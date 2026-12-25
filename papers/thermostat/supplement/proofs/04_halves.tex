@@ -1,0 +1,193 @@
+\section{The Two Halves of a Batch}\label{sec:s-halves}
+
+\RoleHead This section proves \cref{M-prop:halves} and the remaining statements of \cref{M-sec:thermostat,M-sec:relation} on batch covariance estimation (\cref{M-fig:two-halves}), spectral bounds for \cref{M-alg:thermostat}, published single-estimate kicks, and skewness-induced mean shifts tested in \cref{M-fig:prekick-skew,M-fig:means}.
+
+\IntuitionHead Estimating the kick-noise matrix from a single mini-batch adds quadratic fluctuation heat to the velocity variance because the square of a noisy damping matrix exceeds the square of its mean by Jensen's inequality. Splitting each batch into two independent halves measures that fluctuation directly through the squared difference of the half-batch covariances, canceling second-order fluctuation heat without extra gradients while placing friction strictly before the kick prevents skewed noise from shifting posterior means.
+
+\MirrorHead \emph{Cross-paper and within-paper mirror (M5, \cref{tab:s-cross-paper}).} Paper~1 \citep{speagle_2026raytracer} characterizes residual finite-step heating as a small $O(\gn h)$ temperature shift; here, the two-half split cancels single-batch fluctuation heat directly. Within Paper~2, \cref{prop:s-skewed} mirrors the placement of friction across the kick: damping after or across the current batch couples the empirical covariance to the same batch's noise ($\E[\hat Z\zbar]\ne 0$) and creates an $O(h^2)$ mean shift, whereas pre-kick damping keeps the stationary mean exact at every step size.
+
+\ArchitectureHead The section proceeds in four steps: (1)~prove the two-half algebraic identity \cref{M-prop:halves} and verify the spectral bounds $\frac14 I \preceq \hat K \preceq I$ enforced by the cap $\omega = 3/2$; (2)~compute the exact fluctuation spread of a single-batch covariance estimate (\cref{lem:s-spread}); (3)~compare the second-moment expansions of mCCAdL and NOGIN (\cref{prop:s-other-kicks}); and (4)~establish unique stationarity and the exact $O(h^2)$ skewness mean-shift formulas (\cref{prop:s-skewed}, the main technical step via coupled Lyapunov contraction).
+
+\leancorr{\leanfile{RTS/Paper/Thermostat/Halves.lean}, \leanfile{Algorithm.lean}}{\lean{ThermoHalves.halves}, \lean{ThermoHalves.friction\_eigenvalues}, \lean{SpreadAnyErrors.Errors.spread}, \lean{PublishedKicks.mccadl\_kick}, \lean{PublishedKicks.nogin\_kick}, \lean{ThermostatLaw.thermostat\_posterior}}{The Lean statement of \cref{M-prop:halves} does not require $X_1, X_2$ to be symmetric}
+
+\subsection{The Damping Matrix}
+
+\begin{proof}[Proof of \cref{M-prop:halves}]
+We have $(X_1 + X_2)^2 = (X_1 - X_2)^2 + 2(X_1X_2 + X_2X_1)$. The matrices are independent with the mean $Z$, so $\E[X_1X_2] = \E[X_2X_1] = Z^2$ and
+\[
+\E\bigl[(X_1 + X_2)^2\bigr] = \E\bigl[(X_1 - X_2)^2\bigr] + 4Z^2 .
+\]
+With this formula we expand the square on the left of the claim and get
+\[
+\E\Bigl[\bigl(I - \tfrac14(X_1 + X_2)\bigr)^2\Bigr] = I - Z + \tfrac14Z^2 + \tfrac1{16}\,\E\bigl[(X_1 - X_2)^2\bigr] .
+\]
+The first three terms on the right are $(I - \frac12Z)^2$.
+\end{proof}
+
+The damping matrix of the sampler contains an additional multiple of $\Delta^2$ with $\Delta = X_1 - X_2$. Let $A = I - \frac14(X_1 + X_2)$. Then
+\begin{equation}\label{eq:s-third-order}
+\bigl(A - \tfrac1{32}\Delta^2\bigr)^2 = A^2 - \tfrac1{16}\Delta^2 + \tfrac1{128}\bigl[(X_1 + X_2)\Delta^2 + \Delta^2(X_1 + X_2)\bigr] + \tfrac1{1024}\Delta^4 .
+\end{equation}
+By \cref{M-prop:halves} the mean of the first two terms on the right is $(I - \frac12Z)^2$, and the others are of third and fourth order in the estimates.
+
+The cap $\omega = \frac32$ of \cref{M-sec:algorithm} keeps the damping matrix $\hat K$ between $\frac14I$ and $I$. To see this, let $S = \hat X_1 + \hat X_2$. Since $0\preceq\hat X_a\preceq\omega I$, we have $\hat X_a^2\preceq\omega\hat X_a$ and
+\[
+(\hat X_1 - \hat X_2)^2 = 2\hat X_1^2 + 2\hat X_2^2 - S^2\preceq2\omega S - S^2 .
+\]
+Hence $0\preceq I - \hat K\preceq\frac14S + \frac1{32}(2\omega S - S^2)$. Let $e$ be a unit vector and $t = e\cdot Se$. Then $0\le t\le2\omega$, and $\abs{Se}^2\ge t^2$ by the Cauchy-Schwarz inequality. So $e\cdot(I - \hat K)e$ is at most $\frac14t + \frac1{32}(2\omega t - t^2)$. This number increases in $t$ on the interval $[0, 2\omega]$, and its value at $t = 2\omega$ is $\frac\omega2 = \frac34$. Therefore
+\begin{equation}\label{eq:s-friction-range}
+\tfrac14I\preceq\hat K\preceq I .
+\end{equation}
+
+\subsection{The Spread of One Estimate}
+
+\begin{lemma}[Spread of one estimate]\label{lem:s-spread}
+Let $\zeta_1, \dots, \zeta_n$ be $n\ge2$ independent realizations of an error $\zeta$ with mean zero, the covariance matrix $\Sigma_1$ and finite fourth moments, let $\zbar$ be their mean, and let $\hat Z = \frac{h^2}{n(n - 1)}\sum_j(\zeta_j - \zbar)(\zeta_j - \zbar)^\top$ and $Z = \frac{h^2}n\Sigma_1$. Then $\E\hat Z = Z$, and for every $e\in\R^D$
+\begin{equation}\label{eq:s-spread}
+\E\abs{(\hat Z - Z)e}^2 = \frac{h^4}{n^3}\Bigl(\E\bigl[\abs\zeta^2(\zeta\cdot e)^2\bigr] - \abs{\Sigma_1e}^2 + \frac{\tr(\Sigma_1)\,e\cdot\Sigma_1e + \abs{\Sigma_1e}^2}{n - 1}\Bigr) .
+\end{equation}
+For Gaussian errors $\E\hat Z^2 - Z^2 = \frac1{n - 1}(Z^2 + Z\tr Z)$.
+\end{lemma}
+
+\begin{proof}
+Let $Y_j = (\zeta_j\cdot e)\zeta_j - \Sigma_1e$ and $W = \sum_{i\ne j}(\zeta_j\cdot e)\zeta_i$. Expanding the products we get
+\[
+\hat Ze - Ze = \frac{h^2}{n^2}\sum_jY_j - \frac{h^2}{n^2(n - 1)}\,W .
+\]
+A product in which one realization appears only once, through a factor of mean zero, has mean zero. So the right side has mean zero, the $Y_j$ are uncorrelated with each other and with $W$, and in $\E\abs W^2$ only the terms with the same pair of realizations remain. They add up to $\E\abs W^2 = n(n - 1)\bigl(\tr(\Sigma_1)\,e\cdot\Sigma_1e + \abs{\Sigma_1e}^2\bigr)$. With $\E\abs{Y_j}^2 = \E[\abs\zeta^2(\zeta\cdot e)^2] - \abs{\Sigma_1e}^2$ this gives \eqref{eq:s-spread}. For Gaussian errors $\E[\abs\zeta^2(\zeta\cdot e)^2] = \tr(\Sigma_1)\,e\cdot\Sigma_1e + 2\abs{\Sigma_1e}^2$. The bracket in \eqref{eq:s-spread} is then $\frac n{n - 1}\bigl(\tr(\Sigma_1)\,e\cdot\Sigma_1e + \abs{\Sigma_1e}^2\bigr)$. Since $\E\hat Z = Z = \frac{h^2}n\Sigma_1$, the formula becomes
+\[
+e\cdot\bigl(\E\hat Z^2 - Z^2\bigr)e = \frac1{n - 1}\bigl(\abs{Ze}^2 + \tr(Z)\,e\cdot Ze\bigr) .
+\]
+A symmetric matrix is determined by its quadratic form, and this gives the last claim.
+\end{proof}
+
+With $n = B$ the lemma gives \eqref{M-eq:trace}. For the lines of \eqref{M-eq:ladder} let $v\sim\Normal(0, I_D)$ be independent of the batch, and let the kick be $v^+ = \hat Kv + h(s + \zbar)$ with a symmetric matrix $\hat K$ that is computed from the batch. Since $v$ has mean zero, the terms with one factor $v$ average to zero. Apart from the push $hs$ of the full score, the mean square of $e\cdot v^+$ for a unit vector $e$ is therefore $e\cdot(\E\hat K^2 + Z)e$. For an eigenvector $e$ of $Z$ with the eigenvalue $z$ the four lines follow with $\hat K = I$, with $\hat K = I - \frac12Z$, with $\hat K = I - \frac12\hat Z$ and \eqref{M-eq:trace}, and with the damping matrix in \eqref{M-eq:kick} and \eqref{eq:s-third-order}.
+
+\Cref{M-sec:relation} compares the third line with two published kicks, those of NOGIN \citep{matthewsWeare_2018} and of mCCAdL \citep{weiShang_2025}, which also use the single estimate \eqref{M-eq:one-estimate}. The thermostat mCCAdL makes the kick first and then multiplies the velocity by $\exp(-\frac12\hat Z)$. Its published algorithm does not state which batch supplies the covariance, and we use the batch of the last gradient. NOGIN uses $\hat Z$ in place of $Z$ in the balanced kick \eqref{M-eq:midpoint}. We leave out the push of the score, so a kick adds the noise $h\zbar$ to the velocity, where $\zbar$ is the mean of the errors in the batch.
+
+\begin{proposition}[Second moments of two published kicks]\label{prop:s-other-kicks}
+Let $B\ge2$, let the errors of the $B$ gradients in a batch be independent realizations from $\Normal(0, \Sigma_1)$, and let $v\sim\Normal(0, I_D)$ be independent of the batch. Let $\hat P = (I + \frac14\hat Z)^{-1}$.
+\begin{enumerate}[label=(\roman*)]
+\item The velocity $v^+ = (I - \frac12\hat Z)v + h\zbar$ has the second moments $I + \frac14Z^2 + \frac14\bigl(\E\hat Z^2 - Z^2\bigr)$.
+\item The velocity $v^+ = e^{-\hat Z/2}(v + h\zbar)$ of mCCAdL has the second moments $I - \frac12Z^2 + \frac12\bigl(\E\hat Z^2 - Z^2\bigr)$ up to a matrix whose norm is at most $\frac23\,\E\norm{\hat Z}^3$.
+\item The velocity $v^+ = (2\hat P - I)v + h\hat P\zbar$ of NOGIN has the second moments $I + \frac12\bigl(\E\hat Z^2 - Z^2\bigr)$ up to a matrix whose norm is at most $\frac38\,\E\norm{\hat Z}^3$.
+\end{enumerate}
+The remainders are of third order in $Z$, because $\E\norm{\hat Z}^3\le15\bigl(\frac B{B - 1}\tr Z\bigr)^3$.
+\end{proposition}
+
+In both published kicks the fluctuations of $\hat Z$ thus add $\frac12(\E\hat Z^2 - Z^2)$, which is twice as much as in the third line of \eqref{M-eq:ladder}. \Cref{lem:s-spread} gives the size of this matrix.
+
+\begin{proof}
+All three velocities have the form $v^+ = \mathsf Mv + h\mathsf N\zbar$, where the symmetric matrices $\mathsf M$ and $\mathsf N$ are functions of $\hat Z$. Let $u$ be a unit vector. The velocity $v$ is independent of the batch and has the mean zero and the covariance matrix $I$, so $\E(u\cdot v^+)^2 = \E\abs{\mathsf Mu}^2 + h^2\,\E(\mathsf Nu\cdot\zbar)^2$. For Gaussian errors the vector $\zbar$ is independent of the differences $\zeta_j - \zbar$ and therefore of $\hat Z$. With $h^2\,\E[\zbar\zbar^\top] = Z$ we get
+\begin{equation}\label{eq:s-two-parts}
+\E(u\cdot v^+)^2 = \E\bigl[\abs{\mathsf Mu}^2 + \mathsf Nu\cdot Z\mathsf Nu\bigr] .
+\end{equation}
+The norm of a symmetric matrix is the largest absolute value of its quadratic form at unit vectors. It is therefore enough to calculate the right side for every $u$. We use $\E\hat Z = Z$ throughout.
+
+\emph{Part~(i).} For $\mathsf M = I - \frac12\hat Z$ and $\mathsf N = I$ the bracket is $1 - u\cdot\hat Zu + \frac14\abs{\hat Zu}^2 + u\cdot Zu$, and its mean is $1 + \frac14\E\abs{\hat Zu}^2$.
+
+\emph{Part~(ii).} Here $\mathsf M = \mathsf N = \hat U$ with $\hat U = e^{-\hat Z/2}$. For $z\ge0$ we have $1 - z + \frac12z^2 - \frac16z^3\le e^{-z}\le1 - z + \frac12z^2$, and the eigenvalues of $\hat Z$ are not negative. Hence $\abs{\hat Uu}^2 = u\cdot e^{-\hat Z}u$ differs from $1 - u\cdot\hat Zu + \frac12\abs{\hat Zu}^2$ by at most $\frac16\norm{\hat Z}^3$. Let $\hat Uu = u - \frac12\hat Zu + r$. The inequality $0\le e^{-z/2} - 1 + \frac z2\le\frac18z^2$ gives $\abs r\le\frac18\norm{\hat Z}^2$, and $0\le1 - e^{-z/2}\le\frac z2$ gives $\abs{u - \hat Uu}\le\frac12\norm{\hat Z}$. In
+\[
+\hat Uu\cdot Z\hat Uu = u\cdot Zu - Zu\cdot\hat Zu + 2Zu\cdot r + (u - \hat Uu)\cdot Z(u - \hat Uu)
+\]
+the last two terms are together at most $\frac12\norm Z\norm{\hat Z}^2$. The mean of the other terms in \eqref{eq:s-two-parts} is $1 - \abs{Zu}^2 + \frac12\E\abs{\hat Zu}^2$, as claimed. The remainder is at most $\frac16\E\norm{\hat Z}^3 + \frac12\norm Z\,\E\norm{\hat Z}^2$. We have $\norm Z\le\E\norm{\hat Z}$. For a random number $X\ge0$ with the mean $\tau$ the inequality $(X + \tau)(X - \tau)^2\ge0$ gives $X^3\ge\tau X^2 + \tau^2X - \tau^3$ and hence $\E X^3\ge\E X\,\E X^2$. The remainder is therefore at most $\frac23\,\E\norm{\hat Z}^3$.
+
+\emph{Part~(iii).} Here $\mathsf M = 2\hat P - I$ and $\mathsf N = \hat P$. Let $y = \hat Pu$, so that $u = y + \frac14\hat Zy$ and $\abs y\le1$. Then $\mathsf Mu = u - \frac12\hat Zy$ and $\abs{\mathsf Mu}^2 = 1 - y\cdot\hat Zy$. With $T = Z - \hat Z$ the bracket in \eqref{eq:s-two-parts} is $1 + y\cdot Ty$. The vector $d = u - y = \frac14\hat Zy$ satisfies $\abs d\le\frac14\norm{\hat Z}$ and $d = \frac14\hat Zu - \frac14\hat Zd$. This gives
+\[
+y\cdot Ty = u\cdot Tu - 2Tu\cdot d + d\cdot Td = u\cdot Tu - \tfrac12Tu\cdot\hat Zu + \tfrac12Tu\cdot\hat Zd + d\cdot Td .
+\]
+The first term on the right has mean zero, and the second one has the mean $\frac12(\E\abs{\hat Zu}^2 - \abs{Zu}^2)$. The last two are together at most $\frac3{16}\norm T\norm{\hat Z}^2$. With $\norm T\le\norm Z + \norm{\hat Z}$ and the inequalities of part~(ii) the mean of this bound is at most $\frac38\,\E\norm{\hat Z}^3$.
+
+\emph{Third moment.} The matrix $(\zeta_j - \zbar)(\zeta_j - \zbar)^\top$ has the norm $\abs{\zeta_j - \zbar}^2$, and $\sum_j\abs{\zeta_j - \zbar}^2\le\sum_j\abs{\zeta_j}^2$. So $\norm{\hat Z}\le\frac{h^2}{B(B - 1)}\sum_j\abs{\zeta_j}^2$, and by convexity $\bigl(\sum_j\abs{\zeta_j}^2\bigr)^3\le B^2\sum_j\abs{\zeta_j}^6$. Let $\zeta_{j,i}$ be the coordinates of $\zeta_j$ in an orthonormal basis and let $c_i$ be their variances. A coordinate with $c_i = 0$ vanishes, and we leave it out. Convexity also gives $\abs{\zeta_j}^6\le\bigl(\sum_ic_i\bigr)^2\sum_i\zeta_{j,i}^6/c_i^2$. Since $\E\zeta_{j,i}^6 = 15c_i^3$, we get $\E\abs{\zeta_j}^6\le15(\tr\Sigma_1)^3$ and
+\[
+\E\norm{\hat Z}^3\le\Bigl(\frac{h^2}{B(B - 1)}\Bigr)^3B^3\cdot15(\tr\Sigma_1)^3 = 15\Bigl(\frac B{B - 1}\tr Z\Bigr)^3 .
+\]
+The machine-checked versions are \lean{PublishedKicks.simple\_kick}, \lean{PublishedKicks.mccadl\_kick}, \lean{PublishedKicks.nogin\_kick} and \lean{PublishedKicks.third\_order}.
+\end{proof}
+
+\subsection{Skewed Errors}\label{sec:s-skewed}
+
+In mCCAdL and in NOGIN the friction also multiplies the noise of the same batch. We now show that skewed errors then shift the posterior means in proportion to $h^2$, as \cref{M-sec:relation} states. Let $\pi = \Normal(m, H^{-1})$ with a positive definite matrix $H$, so that $s(x) = -H(x - m)$. The errors in a batch are independent copies $\zeta_1, \dots, \zeta_B$ of an error $\zeta$ whose distribution does not depend on the position. We assume $\E\zeta = 0$ and $\E\abs\zeta^3<\infty$ and write $\mathsf k = \E[\zeta\abs\zeta^2]$.
+
+We keep the scalar friction $\gamma>0$ of mCCAdL at a fixed value. Its step evaluates the gradients at the recorded position. It makes the kick and half a drift, and then it damps the velocity by one half of the scalar friction, by $e^{-\hat Z/2}$ and by the other half of the scalar friction. The other half of the drift ends the step. With $r = (1 - e^{-\gamma h})^{1/2}$ and independent vectors $\xi_1, \xi_2\sim\Normal(0, I_D)$ this means
+\[
+v_1 = v + h\bigl(s(x) + \zbar\bigr),\quad v' = e^{-\gamma h/2}e^{-\hat Z/2}\bigl(e^{-\gamma h/2}v_1 + r\xi_1\bigr) + r\xi_2,\quad x' = x + \tfrac h2v_1 + \tfrac h2v' .
+\]
+NOGIN evaluates the gradients at the midpoint $y = x + \frac h2v$. It adds the vector $a = \frac h2(s(y) + \zbar) + t^{1/2}\xi$ with $t = \tanh(\gamma h/2)$ and $\xi\sim\Normal(0, I_D)$ before and after the damping,
+\[
+v' = f(\hat Z)(v + a) + a,\qquad x' = y + \tfrac h2v',\qquad f(z) = \frac{1 - t - z/4}{1 + t + z/4} .
+\]
+
+\begin{proposition}[Skewed errors]\label{prop:s-skewed}
+Let $B\ge2$, and let $\bar x$ be the mean position in a stationary distribution.
+\begin{enumerate}[label=(\roman*)]
+\item For every $h$
+\begin{equation}\label{eq:s-skew}
+\E[\hat Zh\zbar] = \frac{h^3}{B^2}\,\mathsf k .
+\end{equation}
+For $h\to0$ the damped noise of mCCAdL has the mean $\E[e^{-\hat Z/2}h\zbar] = -\frac{h^3}{2B^2}\mathsf k + o(h^3)$, and that of NOGIN has the mean $\E[f(\hat Z)\frac h2\zbar] = -\frac{h^3}{4B^2}\mathsf k + o(h^3)$.
+\item For all small $h$ each of the two samplers has exactly one stationary distribution, and its second moments are finite. In mCCAdL and in NOGIN, respectively,
+\begin{equation}\label{eq:s-skew-shift}
+\bar x - m = -\frac{h^2}{2B^2}\,H^{-1}\mathsf k + o(h^2)\quad\text{and}\quad\bar x - m = -\frac{h^2}{4B^2}\,H^{-1}\mathsf k + o(h^2) .
+\end{equation}
+\item For all small $h$ \cref{M-alg:thermostat} also has exactly one stationary distribution, and its second moments are finite. At every step size $\bar x = m$ in each of its stationary distributions with finite first moments.
+\end{enumerate}
+\end{proposition}
+
+For the dashed lines in \cref{M-fig:means} we use these formulas with the covariance matrix of the posterior in place of $H^{-1}$ and with the average of $\mathsf k$ over a few positions from a Gaussian approximation of the posterior; the main paper (\cref{M-fig:prekick-skew,M-sec:relation}) pairs this result directly with a pre-kick versus post-kick schematic and toy-model curve. In the published scheme the scalar friction of mCCAdL follows the velocities. The chain is then not linear, and the fluctuations of this friction can change the factor in the first formula of \eqref{eq:s-skew-shift}. The posterior means of \cref{M-alg:thermostat} do not shift, because the damping matrix in \eqref{M-eq:kick} multiplies only the old velocity.
+
+\begin{proof}
+\emph{Part~(i).} Since $\sum_j\zeta_j = B\zbar$,
+\[
+\hat Z\zbar = \frac{h^2}{B(B - 1)}\sum_{j=1}^B(\zeta_j - \zbar)\bigl((\zeta_j - \zbar)\cdot\zbar\bigr) = \frac{h^2}{B(B - 1)}\Bigl(\sum_{j=1}^B\zeta_j(\zeta_j\cdot\zbar) - B\zbar\,\abs\zbar^2\Bigr) .
+\]
+A product of three errors has mean zero unless all three belong to the same observation. So the sum has the mean $\mathsf k$, the last term has the mean $\frac1B\mathsf k$, and \eqref{eq:s-skew} follows.
+
+Let $F$ be one of the functions $e^{-z/2}$ and $f$. For $z\ge0$ both satisfy
+\begin{equation}\label{eq:s-half-damping}
+\abs{F(z) - F(0)}\le\tfrac z2\qquad\text{and}\qquad\abs{F(z) - F(0) + \tfrac z2}\le\tfrac32tz + \tfrac14z^2 .
+\end{equation}
+For $f$ this follows from $f(0) - f(z) = \frac z2\big/\bigl((1 + t)(1 + t + \frac z4)\bigr)$. Let $\hat Z = h^2\hat Z_1$, where $\hat Z_1$ does not depend on $h$. The noise has mean zero, so $h^{-2}\E[F(\hat Z)\zbar]$ is the mean of the vector $h^{-2}(F(\hat Z) - F(0))\zbar$. By \eqref{eq:s-half-damping} this vector is at most $\frac12\abs{\hat Z_1\zbar}$ long, and it converges to $-\frac12\hat Z_1\zbar$ for $h\to0$ because $t\to0$. The product $\abs{\hat Z_1\zbar}$ is at most a multiple of $\sum_j\abs{\zeta_j}^3$ and has a finite mean. By dominated convergence and \eqref{eq:s-skew}
+\[
+\E[F(\hat Z)\zbar] = -\frac{h^2}{2B^2}\,\mathsf k + o(h^2) .
+\]
+We multiply by $h$ for mCCAdL and by $\frac h2$ for NOGIN.
+
+\emph{Part~(ii), one stationary distribution.} Let two copies of a sampler use the same batches and the same Gaussian vectors, and let $w = (w_1, w_2)$ be the difference of their positions and velocities. A step changes $w$ to $w'$. Let $\ell w = (w_2, -\gamma w_2 - Hw_1)$, which is the direction of the linear dynamics with friction. We first show for $h\le1$ that
+\begin{equation}\label{eq:s-near-flow}
+\abs{w' - (w + h\,\ell w)}\le C(h^2 + \phi)\abs w,\qquad\phi = \min\bigl\{1, \tfrac12\norm{\hat Z}\bigr\} .
+\end{equation}
+In mCCAdL let $p = w_2 - hHw_1$. Then $w_2' = e^{-\gamma h}e^{-\hat Z/2}p$ and $w_1' = w_1 + \frac h2p + \frac h2w_2'$. In NOGIN let $b = -\frac h2H(w_1 + \frac h2w_2)$. Then $w_2' = f(\hat Z)(w_2 + b) + b$ and $w_1' = w_1 + \frac h2w_2 + \frac h2w_2'$. We have $f(0) = e^{-\gamma h}$ and $\abs f\le1$, so \eqref{eq:s-half-damping} gives $\norm{e^{-\hat Z/2} - I}\le\phi$ and $\norm{f(\hat Z) - e^{-\gamma h}I}\le2\phi$. Together with $0\le e^{-\gamma h} - 1 + \gamma h\le\frac12\gamma^2h^2$ this proves \eqref{eq:s-near-flow}.
+
+Let $\lambda = \min\{1, \lambda_{\min}(H)\}$, and let $\delta>0$ satisfy $\delta\le\lambda$ and $\delta(2\lambda + \gamma^2)\le2\lambda\gamma$. The quadratic form
+\[
+V(w) = w_1\cdot Hw_1 + \abs{w_2}^2 + \delta\,w_1\cdot w_2
+\]
+is at least $\frac\lambda2\abs w^2$, because the last term is at most half as large as the sum of the others. Along the linear dynamics
+\[
+\nabla V(w)\cdot\ell w = -\delta\,w_1\cdot Hw_1 - (2\gamma - \delta)\abs{w_2}^2 - \delta\gamma\,w_1\cdot w_2\le-\tfrac\delta3V(w) .
+\]
+The last inequality follows from $V(w)\le\frac32(w_1\cdot Hw_1 + \abs{w_2}^2)$, $w_1\cdot Hw_1\ge\lambda\abs{w_1}^2$ and $\delta\gamma^2\le\lambda(4\gamma - 3\delta)$. We combine this with \eqref{eq:s-near-flow} and with $\phi^2\le\phi$ and get $V(w')\le(1 - \frac\delta3h)V(w) + C(h^2 + \phi)V(w)$. The mean of $\phi$ is at most $\frac12\E\norm{\hat Z} = O(h^2)$. For all small $h$ therefore
+\begin{equation}\label{eq:s-energy-step}
+\E V(w')\le\bigl(1 - \tfrac\delta6h\bigr)V(w) .
+\end{equation}
+The state $(m, 0)$ moves in one step by a vector with finite second moments, because the matrices $e^{-\hat Z/2}$ and $f(\hat Z)$ do not lengthen vectors. We compare any state with this one and use $V(w + u)\le(1 + \eta)V(w) + (1 + \frac1\eta)V(u)$ with $\eta = \frac\delta{12}h$. With \eqref{eq:s-energy-step} this shows that the mean of $V(x - m, v)$ after a step is at most $1 - \frac\delta{12}h$ times its value before the step plus a constant. So the second moments along a run are bounded. A step is continuous in the state, and there is a stationary distribution with finite second moments. By \eqref{eq:s-energy-step} two copies with the same batches and refresh noise approach each other, so there is no other stationary distribution.
+
+\emph{Part~(ii), the means.} The state before a step is independent of the batch, so we can average the equations of a step in the stationary distribution. Let $\bar v$ be the mean velocity, and let $\bar s = -H(\bar x - m)$ be the mean score.
+
+In mCCAdL the mean position does not change, so the mean velocities in the two halves of the drift add up to zero. The first one is $\bar v + h\bar s$, and the second one is $\bar v$. They are therefore $\frac h2\bar s$ and $-\frac h2\bar s$, and the damping gives
+\[
+-\tfrac h2\,\bar s = e^{-\gamma h}\Bigl(\E\bigl[e^{-\hat Z/2}\bigr]\,\tfrac h2\,\bar s + \E\bigl[e^{-\hat Z/2}h\zbar\bigr]\Bigr) .
+\]
+NOGIN drifts with the old and with the new velocity, which have the same mean. This mean is thus zero, the midpoint has the mean $\bar x$, and
+\[
+0 = \bigl(I + \E[f(\hat Z)]\bigr)\tfrac h2\,\bar s + \E\bigl[f(\hat Z)\tfrac h2\zbar\bigr] .
+\]
+By \eqref{eq:s-half-damping} the means of $e^{-\hat Z/2}$ and $f(\hat Z)$ tend to $I$ for $h\to0$, and $e^{-\gamma h}$ tends to one. With part~(i) we find that $\bar s$ is $\frac{h^2}{2B^2}\mathsf k + o(h^2)$ in mCCAdL and $\frac{h^2}{4B^2}\mathsf k + o(h^2)$ in NOGIN. Since $\bar x - m = -H^{-1}\bar s$, this is \eqref{eq:s-skew-shift}.
+
+\emph{Part~(iii).} The kick is $v^+ = \hat Kv + h(s(y) + \zbar)$, and the damping matrix $\hat K$ depends on the batch alone. All of its eigenvalues lie between $\frac14$ and $1$. We average the equations of a step in a stationary distribution with finite first moments. The mean velocities in the two halves of the drift add up to zero, and the first one is $e^{-\gamma h}$ times the second one. So both are zero. The mean of the kick is then $h$ times the mean score $-H(\bar x - m)$ at the midpoint. It vanishes as well, and $\bar x = m$.
+
+It remains to show that there is exactly one stationary distribution for all small $h$. The eigenvalues of $\hat X_1$ and $\hat X_2$ are at most $\frac32$ and at most $\norm{X_1}$ and $\norm{X_2}$. Hence $\norm{\hat K - I}\le C\phi$ with $\phi = \min\{1, \frac12(\norm{X_1} + \norm{X_2})\}$, whose mean is $O(h^2)$. The difference of two copies satisfies $w_1' = p + \frac h2(\hat Kw_2 - hHp)$ and $w_2' = e^{-\gamma h}(\hat Kw_2 - hHp)$ with $p = w_1 + \frac h2w_2$. This gives \eqref{eq:s-near-flow}, and the rest of the argument is the same as in part~(ii).
+
+The machine-checked versions are \lean{ErrorBatch.Zhat\_mean}, \lean{SkewedNoise.exp\_noise} and \lean{SkewedNoise.nogin\_noise} for part~(i), \lean{StationaryLaws.mccadl\_posterior} and \lean{StationaryLaws.nogin\_posterior} for part~(ii), and \lean{TwoHalvesMean.thermostat\_mean} and \lean{ThermostatLaw.thermostat\_posterior} for part~(iii). They also contain a distribution of the errors with $\mathsf k\ne0$ (\lean{StationaryLaws.errorLaw\_twoPoint}).
+\end{proof}

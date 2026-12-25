@@ -1,0 +1,48 @@
+\documentclass[twoside,11pt]{article}
+\input{preamble}
+\input{../paper/numbers}
+
+\ShortHeadings{Self-Tuning Directional Friction, Online Supplement}{Speagle}
+\firstpageno{1}
+
+\title{Online Supplement: Proofs, Further Results, and Protocols\\[1ex]\large Self-Tuning Matrix-Free Directional Friction for Stochastic Gradient MCMC}
+\onlineauthor
+
+\begin{document}
+\maketitle
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+
+\supppart{Part I}{Navigation, Roadmap, and Verification Guide}
+\input{proofs/01_setting}
+
+\supppart{Part II}{Proofs of Main-Paper Results}
+\input{proofs/02_one_friction}
+\input{proofs/03_refresh}
+\input{proofs/04_halves}
+\input{proofs/05_bias}
+\input{proofs/06_many}
+\input{proofs/07_epochs}
+\input{proofs/08_automatic}
+\input{proofs/09_many_data}
+\input{proofs/10_price}
+\input{proofs/11_cost}
+
+\supppart{Part III}{Further Theoretical Results}
+\input{further/02_one_estimate}
+\input{further/03_noise_limit}
+\input{further/04_unseen_errors}
+\input{further/05_near_normal}
+\input{further/06_nonlinear}
+\input{further/07_explicit_bias}
+\input{further/08_reference_points}
+\input{further/09_linear_growth}
+\input{further/10_long_runs}
+\input{further/11_short_epochs}
+
+\supppart{Part IV}{Experimental Protocols, Extended Figures, and Numerical Checks}
+\input{further/12_experiments}
+
+\bibliography{../paper/refs/references}
+\end{document}

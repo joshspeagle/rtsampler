@@ -1,0 +1,74 @@
+\documentclass[twoside,11pt]{article}
+\input{preamble}
+
+\ShortHeadings{Constant-Speed Ray Tracing MCMC, Online Supplement}{Speagle}
+\firstpageno{1}
+
+\title{Online Supplement: Proofs, Further Results, and Protocols\\[1ex]\large Constant-Speed Ray Tracing MCMC: Implicit Friction, Scaling Limits, and Boundaries Under Exact and Noisy Gradients}
+\onlineauthor
+
+\begin{document}
+\maketitle
+
+\noindent This online supplement accompanies \emph{Constant-Speed Ray Tracing MCMC: Implicit Friction, Scaling Limits, and Boundaries Under Exact and Noisy Gradients}. It collects all complete mathematical proofs in the exact reading order of the main paper (Part~II), derivations of unnumbered main-text and figure claims together with theoretical extensions (Part~III), and complete experimental protocols and numerical verification scripts (Part~IV). Every numbered statement in both the main paper and this supplement has a machine-checked counterpart in Lean~4; Part~I provides a complete navigation roadmap, shared notation table, formal verification audit guide, and proof-dependency graph.
+
+\vspace{0.4em}
+\setcounter{tocdepth}{2}
+\tableofcontents
+
+% =========================================================================
+% PART I: NAVIGATION, NOTATION, AND FORMAL VERIFICATION ROADMAP
+% =========================================================================
+\supppart{Part I}{Navigation, Notation, and Formal Verification Roadmap}
+\input{part1_roadmap}
+
+% =========================================================================
+% PART II: COMPLETE PROOFS OF MAIN-PAPER STATEMENTS
+% =========================================================================
+\supppart{Part II}{Complete Proofs of Main-Paper Statements}
+\input{proofs/02_step}
+\input{proofs/03_weak_noise}
+\input{proofs/03b_forget}
+\input{proofs/04_other_samplers}
+\input{proofs/05_strong_noise}
+\input{proofs/06_times}
+\input{proofs/07_refreshes}
+\input{proofs/08_floor}
+\input{proofs/09_temperatures}
+\input{proofs/10_collapse}
+\input{proofs/14_position}
+\input{proofs/11_test}
+\input{proofs/12_batch_test}
+\input{proofs/13_mode}
+
+% =========================================================================
+% PART III: EXTENDED THEORY AND DERIVATIONS OF UNNUMBERED CLAIMS
+% =========================================================================
+\supppart{Part III}{Extended Theory and Derivations of Unnumbered Claims}
+
+\partgroup{Part III.A: Derivations of Unnumbered Main-Text and Figure Claims}
+\input{further/02_versions}
+\input{further/03_normal_target}
+\input{further/04_acceptance}
+\input{further/10_practice}
+
+\partgroup{Part III.B: Theoretical Extensions}
+\input{further/05_equilibrium}
+\input{further/06_strong}
+\input{further/07_cost}
+\input{further/08_batch_tests}
+\input{further/09_collapse}
+
+% =========================================================================
+% PART IV: COMPLETE EXPERIMENTAL PROTOCOLS AND NUMERICAL CHECKS LEDGER
+% =========================================================================
+\supppart{Part IV}{Complete Experimental Protocols and Numerical Checks Ledger}
+\input{part4_protocols}
+\input{part4_checks}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\bibliography{../paper/refs/references}
+
+\end{document}

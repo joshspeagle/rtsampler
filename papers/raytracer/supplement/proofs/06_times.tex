@@ -1,0 +1,290 @@
+\section{Stationary Distribution and Autocorrelation Times}\label{sec:s-times}
+
+\RoleHead This section proves \cref{M-prop:times}, supplying the exact high-dimensional stationary radius shift and closed-form autocorrelation times tested against simulations in \cref{M-fig:strong}a and used to optimize refreshment in \cref{M-sec:refreshes}.
+
+\IntuitionHead On a high-dimensional standard Gaussian target, rotational symmetry collapses the macroscopic state onto just two numbers, the squared radius and its radial velocity, which track a deterministic planar orbit that settles onto a slightly inflated shell because gradient noise gently pushes the radius outward at order $\gn h$. Once a global Lyapunov construction traps the chain within $O(D^{-1/2})$ of that shell uniformly across step sizes, zooming in on those tiny fluctuations turns the nonlinear sphere dynamics into two decoupled damped linear oscillators whose autocorrelation times follow directly from elementary $2\times 2$ matrix algebra.
+
+\MirrorHead This proof presents two complementary scales of the exact same Markov chain: viewed macroscopically, the radius obeys a deterministic nonlinear relaxation to a single inflated equilibrium shell; viewed at the $D^{-1/2}$ fluctuation scale, the radial shell and any single coordinate decouple into linear kinetic Langevin oscillators whose friction dependence moves in opposite directions ($2\gamma$ for $x_1$ versus $\gamma + 1/\gamma$ for $x_1^2$, driving the refresh trade-off of \cref{sec:s-refreshes}).
+
+\ArchitectureHead The proof splits into two halves matching parts~(i) and~(ii) of \cref{thm:s-times}: (1)~for radial concentration, \Cref{lem:s-near} bounds one-step noise around the deterministic planar map $F_h$, and the hardest step patches three local Lyapunov regimes (near the fixed point in \Cref{lem:s-fixed-point}, bounded radii in \Cref{lem:s-bounded-radius}, and large radii in \Cref{lem:s-large-radius}) into one global drift function $\mathsf W$ (\Cref{prop:s-one-function}); (2)~for autocorrelation times, \Cref{lem:s-linear} extracts the 4D linear fluctuation recursion as $D\to\infty$ and \Cref{lem:s-enlarged} establishes uniform geometric ergodicity via Harris's theorem so lag covariances pass cleanly to the limit.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/Times.lean}, \leanfile{RTS/Paper/RayTracer/TimesLimit.lean}}{\lean{RayTimes.times}, \lean{StepUUniform.uniform\_one}, \lean{RayTimesLimit.all\_times}}{Lean uses separate coordinate and radial limit theorems (\lean{RayCoordinateLimit.coordinates}, \lean{RadiusOscDim.fixed\_step}) and an exponential radial drift weight in \Cref{lem:s-enlarged}, whereas the text merges both blocks via \Cref{lem:s-linear} (\texttt{proofs/README.md})}
+
+\subsection{The Full Statement and One Step}
+
+Let $\pi = \Normal(0, I)$, and let the errors $\zeta$ be standard Gaussian. Each step of the chain consists of the step \eqref{M-eq:step} with the noisy score and of the partial refresh \eqref{M-eq:refresh}, and there are no full refreshes. Let $\gn>0$, $\gr\ge0$, $\gamma = \gn + \gr$ and $\sigma^2 = 2\gn/h$. Let $\varrho_h = (1 + 2\gr h)^{-1/2}$. We use $X = x/\sqrt D$ and write a state as $s = (X, u)$, so that $R = \abs X^2$ and $Q = X\cdot u$, and we let $z = (R, Q)$.
+
+\begin{theorem}[Stationary distribution and autocorrelation times, full version]\label{thm:s-times}
+There is a number $h_0\in(0, 1]$, which depends only on $\gn$ and $\gr$, such that the following holds.
+\begin{enumerate}[label=(\roman*)]
+\item There are $D_0$ and for every integer $k\ge1$ a number $C_k$, which depend only on $\gn$, $\gr$ and $k$, such that for $h\le h_0$ and $D\ge D_0$ the chain has a stationary distribution, and every stationary distribution satisfies
+\begin{equation}\label{eq:s-radius-bounds}
+\E\,\Bigl\lvert\Bigl(\frac{\abs x^2}D - R_\sigma,\ \frac{x\cdot v}D\Bigr)\Bigr\rvert^{2k}\le\frac{C_k}{D^k},\qquad\Bigl\lvert\E\frac{\abs x^2}D - R_\sigma\Bigr\rvert + \Bigl\lvert\E\frac{x\cdot v}D\Bigr\rvert\le\frac{C_1}D .
+\end{equation}
+The number $R_\sigma$ depends only on $h$ and $\gn$, and $\abs{R_\sigma - 1 - \frac16\gn h}\le C_1h^2$.
+\item Let $h\le h_0$ be fixed, let $g$ be one of the functions $x_1$, $x_1^2$ and $\abs x^2$, and let $r_D(k)$ be its autocorrelation at lag $k$ under a stationary distribution. There are $C$, $\varrho_*<1$ and $D_1$, which depend on $h$, $\gn$ and $\gr$, with $\abs{r_D(k)}\le C\varrho_*^k$ for $D\ge D_1$. As $D\to\infty$, $1 + 2\sum_{k\ge1}r_D(k)$ converges to a number $\tau_h(g)$ for every choice of the stationary distributions, and as $h\to0$
+\[
+h\,\tau_h(x_1)\to2\gamma,\qquad h\,\tau_h(x_1^2)\to\gamma + \frac1\gamma,\qquad h\,\tau_h(\abs x^2)\to\gamma .
+\]
+\end{enumerate}
+\end{theorem}
+
+This contains \cref{M-prop:times}. A step from $s = (X, u)$ has the midpoint $Y = X + \frac h2u$, and we write $r = \abs Y^2 = R + hQ + \frac14h^2$, $p = Y\cdot u = Q + \frac h2$ and $m = R - Q^2 = r - p^2$. The turn uses the vector $w = \cD h(-Y + \sigma D^{-1/2}\zeta)$. With the functions $a_1(q) = \sinh\sqrt q/\sqrt q$ and $a_2(q) = (\cosh\sqrt q - 1)/q$, which are smooth for $q\ge0$, the new direction $u'$ satisfies
+\begin{equation}\label{eq:s-turn-smooth}
+b\cdot u' = \frac{b\cdot u + \bigl(a_1 + a_2\,u\cdot w\bigr)\,b\cdot w}{1 + a_2\abs w^2 + a_1\,u\cdot w}\qquad\text{for } b\in\R^D,\ a_i = a_i(\abs w^2) .
+\end{equation}
+For large $D$ the numbers $\abs w^2$, $u\cdot w$ and $Y\cdot w$ are close to $\delta^2 = h^2r + 2\gn h$, $-hp$ and $-hr$. We insert these values for $b = Y$. After a short calculation the result is $Y\cdot u' = p - h\mathsf K$ with
+\begin{equation}\label{eq:s-kfun}
+\mathsf K = \frac{a_1m + 2\gn a_2p}{\cosh\delta - hpa_1},\qquad a_i = a_i(\delta^2) .
+\end{equation}
+The second half of the drift and the refresh then lead from $(R, Q)$ to
+\begin{equation}\label{eq:s-planar-map}
+F_h(R, Q) = \bigl(R + 2hQ + h^2(1 - \mathsf K),\ \varrho_h(Q + h(1 - \mathsf K))\bigr) .
+\end{equation}
+For small $h$ we have $\mathsf K = m + \gn Q + O(h)$, and $F_h$ is a step of the size $h$ along the flow
+\begin{equation}\label{eq:s-planar-flow}
+\dot R = 2Q,\qquad\dot Q = 1 - (R - Q^2) - \gamma_hQ,\qquad\gamma_h = \gn + \frac{1 - \varrho_h}h\in[\gn, \gamma] .
+\end{equation}
+
+In the proof of part~(i) $C$ and $c$ are positive numbers that depend only on $\gn$, $\gr$ and an exponent. The words ``small $h$'' and ``large $D$'' refer to bounds that depend only on $\gn$ and $\gr$ and not on the exponent. The index $1$ denotes the state after one step.
+
+\begin{lemma}[One step at the scale $h/D$]\label{lem:s-near}
+Let $M\ge1$. For small $h$, from every state with $\abs Y\le M$ and for every $k\ge1$
+\[
+\bigl\lvert\E z_1 - F_h(z)\bigr\rvert\le C\frac hD,\qquad\E\abs{z_1 - F_h(z)}^{2k}\le C\Bigl(\frac hD\Bigr)^k,
+\]
+where $C$ and the bound for $h$ also depend on $M$.
+\end{lemma}
+
+\begin{proof}
+Let $c_\zeta = \cD h\sigma D^{-1/2}$, so that $c_\zeta^2\le Ch/D$. The numbers $b\cdot w$, $u\cdot w$ and $\abs w^2$ differ from their means by
+\[
+c_\zeta b\cdot\zeta,\qquad c_\zeta u\cdot\zeta,\qquad-2c_\zeta\cD h\,Y\cdot\zeta + c_\zeta^2(\abs\zeta^2 - D),
+\]
+and the square of each difference is at most $\frac{Ch}D\,G$ with a random number $G$ whose moments are bounded. We expand \eqref{eq:s-turn-smooth} at the means to the second order. The denominator is $z_w(u)\ge e^{-\abs w}$, and the same bound holds between the means and the random values, because the set of all $(\abs w^2, u\cdot w)$ with $(u\cdot w)^2\le\abs w^2$ is convex. The linear terms have mean zero, and the remainder is at most $\frac{Ch}DG$. Replacing $\cD$ by $1$ changes the value at the means by at most $Ch/D$, because $w$ has the factor $h$. This proves the claim for $Y\cdot u'$ and thus for $R_1 = r + h\,Y\cdot u' + \frac14h^2$. The same expansion of the refresh in $\nu\,b\cdot\xi$ and $2\nu\,u'\cdot\xi + \nu^2(\abs\xi^2 - D)$ with $\nu^2 = 2\gamma_rh/D$ shows that $b\cdot u_1$ is close to $\varrho_h\,b\cdot u'$ in the same sense, and we use it for $b = X_1$.
+\end{proof}
+
+\subsection{A Function That Decreases on Average}
+
+\begin{lemma}[Near the fixed point]\label{lem:s-fixed-point}
+For small $h$ the map $F_h$ has a fixed point $z_* = (R_\sigma, 0)$, which does not depend on $\gamma_r$, with $\abs{R_\sigma - 1 - \frac16\gamma_nh}\le Ch^2$. Let $\theta = \gamma_n/(2 + \frac12\gamma^2)$ and $\mathfrak q(a, b) = \frac12a^2 + b^2 + \theta ab$. Then $\frac14(a^2 + b^2)\le\mathfrak q(a, b)\le2(a^2 + b^2)$, and there is $\varrho_0\in(0, 1]$, which depends only on $\gamma_n$ and $\gamma_r$, such that $\abs{R - 1}, \abs Q\le\varrho_0$ implies for all $k\ge1$ and large $D$
+\[
+\E\,\mathfrak q(z_1 - z_*)^k\le(1 - \tfrac1{32}\theta h)\,\mathfrak q(z - z_*)^k + C\frac h{D^k} .
+\]
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:s-planar-map}, $(R, 0)$ is fixed if and only if $\mathsf K(R, 0) = 1$. At $Q = 0$ we have $m = R$ and $p = \frac h2$, so this equation reads
+\[
+a_1R + \gamma_nha_2 = \cosh\delta - \tfrac12h^2a_1,\qquad\delta^2 = 2\gamma_nh + O(h^2) .
+\]
+With $a_1 = 1 + \frac13\gamma_nh + O(h^2)$, $a_2 = \frac12 + O(h)$ and $\cosh\delta = 1 + \gamma_nh + O(h^2)$ it has a solution $R_\sigma$ near $1$, and $R_\sigma = 1 + \gamma_nh(1 - \frac12 - \frac13) + O(h^2)$. It does not contain $\varrho_h$. Let $(a, b) = z - z_*$ and $n = a^2 + b^2$. For small $h$ and $\varrho_0$ the function $\mathsf K$ has near $z_*$ the derivatives $1$ and $\gamma_n$ in $R$ and $Q$ up to an error of at most $C(h + \varrho_0)$. So
+\[
+F_h(z) - z_* = \bigl(a + h(2b + \eta_1),\ b + h(-a - \gamma_hb + \eta_2)\bigr),\qquad\abs{\eta_1} + \abs{\eta_2}\le C(h + \varrho_0)\sqrt n .
+\]
+The part of $\mathfrak q(F_h(z) - z_*) - \mathfrak q(a, b)$ that is linear in $h$ and free of $\eta$ is $h$ times
+\[
+-\theta a^2 - \theta\gamma_hab - 2(\gamma_h - \theta)b^2\le-\tfrac12\theta n,
+\]
+because $\theta(2 + \frac12\gamma_h^2)\le\gamma_n\le\gamma_h$ and $\theta\le\frac12$. Hence $\mathfrak q(F_h(z) - z_*)\le(1 - \frac1{16}\theta h)\,\mathfrak q(z - z_*)$ for small $\varrho_0$ and $h$ (\lean{FixedPointRate.limit\_map}). By \cref{lem:s-near} the fluctuation $z_1 - F_h(z)$ adds to $\mathfrak q$ a linear term with a mean of at most $C\sqrt{\mathfrak q}\,h/D$ and terms of the order $h/D$. This proves the claim for $k = 1$. For larger $k$ we expand the power and use $\mathfrak q^{k-1}/D\le\epsilon\mathfrak q^k + \epsilon^{1-k}D^{-k}$ with a small $\epsilon$ (\lean{FixedPointRate.fixed\_point}).
+\end{proof}
+
+\begin{lemma}[Bounded radius]\label{lem:s-bounded-radius}
+Let $\epsilon = \gamma_n/(5 + \frac12\gamma^2)$ and
+\[
+\mathsf V(R, Q) = -(R - Q^2)e^{-R} + \epsilon Q(R - 1)e^{-2R},\qquad\mathsf D(R, Q) = \gamma_nQ^2e^{-R} + \tfrac\epsilon2(R - 1)^2e^{-2R} .
+\]
+Then $\abs{\mathsf V}\le2$ for $Q^2\le R$, and $\dot{\mathsf V}\le-\mathsf D$ along the flow \eqref{eq:s-planar-flow}. Let $\mathsf V_c = \chi(M_2 - R)\mathsf V$ with $M_2\ge0$ and a smooth nondecreasing $\chi$ that vanishes on $(-\infty, 0]$ and is one on $[1, \infty)$. For small $h$, with constants that also depend on $M_2$, $\E\mathsf V_c(z_1)\le\mathsf V_c(z) + Ch$ at every state, and $\E\mathsf V_c(z_1)\le\mathsf V_c(z) - h\mathsf D(z) + Ch^2 + Ch/D$ if $R<M_2 - 1$.
+\end{lemma}
+
+\begin{proof}
+Along the flow the derivative of $-(R - Q^2)e^{-R}$ is $-2\gamma_hQ^2e^{-R}$, and
+\[
+\begin{aligned}
+\frac{\dd}{\dd t}\,Q(R - 1)e^{-2R} &= e^{-2R}\bigl(-(R - 1)^2 - \gamma_hQ(R - 1) + 5Q^2 - 3RQ^2\bigr)\\
+&\le e^{-2R}\bigl(-\tfrac12(R - 1)^2 + (5 + \tfrac12\gamma_h^2)Q^2\bigr) .
+\end{aligned}
+\]
+Since $\epsilon(5 + \frac12\gamma_h^2)\le\gamma_n\le\gamma_h$, this gives $\dot{\mathsf V}\le-\mathsf D$ (\lean{BoundedRadiusDecrease.along\_flow}).
+
+The function $\mathsf V_c$ has two continuous derivatives and vanishes for $R\ge M_2$. If $\abs X\ge M_2^{1/2} + 1$, it vanishes before and after the step, because $\abs X$ changes by at most $h$. On bounded sets $F_h(z)$ is $z$ plus $h$ times the field of the flow up to $Ch^2$, and \cref{lem:s-near} controls the fluctuations. By Taylor's formula $\E\mathsf V_c(z_1)$ is therefore at most the sum of $\mathsf V_c(z)$, of $h$ times the derivative of $\mathsf V_c$ along the flow and of $Ch^2 + Ch/D$. This derivative is bounded, which proves the first inequality. For $R<M_2 - 1$ we have $\mathsf V_c = \mathsf V$ near $z$, so the derivative is at most $-\mathsf D(z)$, which proves the second one (\lean{BoundedRadiusDecrease.one\_step}).
+\end{proof}
+
+At a large radius the score is strong and turns the direction inward. We follow the cosine $t = Y\cdot u/\abs Y$ between the direction and the outward direction $Y/\abs Y$.
+
+\begin{lemma}[Large radius]\label{lem:s-large-radius}
+Let $\phi(t)$ be the square of the positive part of $t + \frac12$, and let
+\[
+\Lambda(s) = \abs Y + \frac{72}{\gamma_n}\,\phi\bigl(t - \tfrac34\bigr) + \tfrac1{16}\,\phi(t) .
+\]
+There is $\ell_0$, which depends only on $\gamma_n$ and $\gamma_r$, such that for small $h$ and large $D$ the function $f = \cosh((\Lambda - \ell_0)_+)$ satisfies at every state
+\[
+\E f(s_1)\le f(s) - \tfrac h{16}\sinh\bigl((\Lambda(s) - \ell_0)_+\bigr) + C\Bigl(h^2 + \frac hD\Bigr)f(s) .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $a = Y/\abs Y$ and $t' = a\cdot u'$. The next midpoint is $Y_1 = Y + \frac h2(u' + u_1)$, so
+\begin{equation}\label{eq:s-radial-step}
+\abs{Y_1}\le\abs Y + \tfrac h2(a\cdot u' + a\cdot u_1) + \frac h{\abs Y}\qquad\text{for }\abs Y\ge4 .
+\end{equation}
+The radius falls by nearly $\frac h2$ or more if $t'\le-\frac12$, and otherwise it rises by at most about $h$. The other two terms of $\Lambda$ have to make up for this rise. Let $N = \cD h\sigma D^{-1/2}\zeta$ be the noise in $w$, and let $\lambda = \cD h\abs Y - a\cdot N$, $n = \abs N^2 - (a\cdot N)^2$ and $G = (u - ta)\cdot N$. By \eqref{eq:s-turn-smooth}
+\begin{equation}\label{eq:s-cosine}
+(t - t')\bigl(1 + (\lambda^2 + n)a_2 + (G - t\lambda)a_1\bigr) = (1 - t^2)\lambda a_1 + tna_2 + G(ta_1 + \lambda a_2)
+\end{equation}
+with $a_i = a_i(\lambda^2 + n)$. First let $G = 0$ and let $n$ have its mean, which is $2\gamma_nh$ to leading order. If $\abs Y$ is larger than a constant that depends on $\gamma_n$ and $\gamma_r$, then \eqref{eq:s-cosine} shows that
+\begin{itemize}
+\item $t'\le t - \frac1{16}n$ for $t\ge\frac12$, and then the second term of $\Lambda$ falls by at least $\frac54h$,
+\item $t'\le t - \frac19\min\{\lambda, 1\}$ for $\abs t\le\frac12$, and then the third term falls by at least $\frac34h$, or the cosine $t'$ is so far below zero that the radius falls,
+\item $t'\le-\frac12$ for $t\le-\frac12$, so that the radius falls.
+\end{itemize}
+In each case $\Lambda$ falls by at least $\frac h8$. If $h\abs Y$ is not small, the cosine can fall by a number of order one in a single step, and then $\Lambda$ falls by much more. With the random parts of $G$, $n$, $\lambda$ and of the refresh the increment of $\Lambda$ is therefore at most a random variable $\omega$ with $\E\omega\le-\frac h8 + C(h^2 + h/D)$ and $\E\omega^2\le C(h^2 + h/D)$. Finally $y\mapsto\cosh(y_+)$ is nondecreasing, and $\cosh((y + \omega)_+)\le\cosh(y_+) + \omega\sinh(y_+) + C\omega^2\cosh(y_+)$ for bounded $\omega$. If $\abs Y$ is below the constant, $f = 1$ before and after the step for a suitable $\ell_0$. The estimates of the three cases for all sizes of $h\abs Y$ are in \lean{StepUFarDrift.far\_drift}.
+\end{proof}
+
+\begin{proposition}[One function for all states]\label{prop:s-one-function}
+There is $c>0$ such that for small $h$, large $D$ and every integer $k\ge1$ there is a function $\mathsf W\ge0$ of $(R, Q)$ with
+\begin{equation}\label{eq:s-one-function}
+\abs{z - z_*}^{2k}\le C_k\mathsf W(z)\qquad\text{and}\qquad\E\mathsf W(z_1)\le(1 - ch)\mathsf W(z) + C_k\frac h{D^k} .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $M_2 = (\ell_0 + 2)^2 + 2$, let $\mathsf C\ge6$ be a large constant, and let $U = 1 + \frac18(\mathsf V_c + \mathsf C(f - 1))$. Then $\frac34f\le U\le C f$, and $U\le\frac54$ where $f = 1$. We claim that for every $q_1>0$ there is $c_1>0$ with
+\begin{equation}\label{eq:s-outer}
+\E U(s_1)\le U(s) - c_1hf(s)\qquad\text{if }\mathfrak q(z - z_*)\ge q_1,
+\end{equation}
+for small $h$ and large $D$. If $\Lambda\ge\ell_0 + 1$, then the mean of $f$ falls by at least $\frac1{64}hf$ by \cref{lem:s-large-radius}, and for large $\mathsf C$ this exceeds the possible rise $Ch$ of $\mathsf V_c$. If $\Lambda\le\ell_0 + 1$, then $f\le2$ and $R\le M_2 - 2$. The number $\mathsf D(z)$ is bounded below for $\mathfrak q(z - z_*)\ge q_1$, so $\mathsf V_c$ falls by at least a multiple of $h$ by \cref{lem:s-bounded-radius}, and $f$ rises by at most $C(h^2 + h/D)$.
+
+Let $q_3 = \varrho_0^2/16$ and $K_1 = \frac54q_3^{-k}$, and let $\mathsf W = \min\{K_1\mathfrak q(z - z_*)^k, U\}$ where $\mathfrak q(z - z_*)\le q_3$ and $\mathsf W = U$ elsewhere. Where $\mathsf W<U$ we use \cref{lem:s-fixed-point}. There $f(s_1) = 1$, and at such states $\mathsf W\le K_1\mathfrak q^k$, because $U\le\frac54\le K_1\mathfrak q^k$ for $\mathfrak q\ge q_3$. Where $\mathsf W = U$ we have $\mathfrak q(z - z_*)\ge\frac35q_3$, since otherwise $K_1\mathfrak q^k\le\frac34\le U$, and we use \eqref{eq:s-outer}. The first claim holds because $U$ grows exponentially in $\sqrt R$. The numbers $\abs Y$ and $t$ are functions of $R$ and $Q$, so $\mathsf W$ depends on the state only through $(R, Q)$ (\lean{OneFunctionOfState.one\_function}).
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:s-times}(i)]
+Let $\mu$ be a stationary distribution. For every $N$ the bounded function $\min\{\mathsf W, N\}$ has the same mean before and after a step, and by \eqref{eq:s-one-function} its mean after a step is at most $\min\{\mathsf W, N\} - ch\mathsf W\mathbf 1\{\mathsf W\le N\} + C_kh/D^k$. So $\E_\mu\mathsf W\mathbf 1\{\mathsf W\le N\}\le C_k/(cD^k)$, and $N\to\infty$ gives the first bound in \eqref{eq:s-radius-bounds}.
+
+For the existence we start at $x = 0$ with a uniform direction. By \eqref{eq:s-one-function} with $k = 1$ the mean of $\mathsf W$ stays bounded, so the averages of the distributions of the first $n$ states are tight. A step is continuous in the state for almost every value of the noise. Every weak limit point of these averages is therefore stationary.
+
+For the means let $V_1 = \chi(4 - R)Q$ and $V_2 = \chi(4 - R)R$, and let $(a, b) = z - z_*$. The expansion of $\mathsf K$ at $z_*$ gives numbers $l\in[\frac12, C]$ and $\abs{m_1}\le C$ with $\mathsf K = 1 + la + m_1b + O(a^2 + b^2)$. With $gh = 1 - \varrho_h$, \eqref{eq:s-planar-map} and \cref{lem:s-near} show that
+\begin{align*}
+\E V_1(z_1) - V_1(z) &= -h\bigl(gb + \varrho_h(la + m_1b)\bigr) + O\bigl(h(D^{-1} + a^2 + b^2)\bigr),\\
+\E V_2(z_1) - V_2(z) &= h\bigl(2b - h(la + m_1b)\bigr) + O\bigl(h(D^{-1} + a^2 + b^2)\bigr)
+\end{align*}
+at every state. Under $\mu$ the left sides have mean zero, and $\E(a^2 + b^2)\le C/D$. The two linear equations for $\E a$ and $\E b$ give $\abs{\E a} + \abs{\E b}\le C/D$ for small $h$.
+\end{proof}
+
+\subsection{Autocorrelation Times}
+
+Now $h\le h_0$ is fixed, and constants may depend on it. They do not depend on $D$. Let $e$ be a unit vector. We enlarge the state to the scale of its fluctuations,
+\begin{equation}\label{eq:s-fluctuations}
+\mathsf y(s) = (\mathsf q, \mathsf p),\qquad\mathsf q = \sqrt D\,\bigl(\tfrac12(\abs X^2 - R_\sigma),\ e\cdot X\bigr),\qquad\mathsf p = \sqrt D\,(X\cdot u,\ e\cdot u) .
+\end{equation}
+For $e = e_1$ the second component of $\mathsf q$ is $x_1$, and $\abs x^2 = DR_\sigma + 2\sqrt D\,\mathsf q_1$. Let $s'$ be the state after the turn and the second half of the drift, and let $s_1$ be the state after the refresh. Adding up the changes of the two halves of the drift gives
+\begin{equation}\label{eq:s-fluctuation-drift}
+\mathsf q(s_1) = \mathsf q(s') = \mathsf q(s) + \tfrac h2\bigl(\mathsf p(s) + \mathsf p(s')\bigr)
+\end{equation}
+without error. If $\mathsf y(s) = \mathsf y(\tilde s)$, then a rotation that fixes $e$ maps $s$ to $\tilde s$. The step commutes with rotations that also act on the noise. So the values $\mathsf y(s_k)$ form a Markov chain on $\R^4$.
+
+\begin{lemma}[The linear recursion]\label{lem:s-linear}\mbox{}
+\begin{enumerate}[label=(\roman*)]
+\item There are a $4\times4$ matrix $\mathsf J_h$ and a covariance matrix $\mathsf N_h$ with the following property. For every number $C$ and every bounded continuous function $f$ on $\R^4$, the mean of $f(\mathsf y(s_1) - \mathsf J_h\mathsf y(s))$ for the start $s$ converges to $\int f\dd\Normal(0, \mathsf N_h)$ as $D\to\infty$, uniformly over all unit vectors $e$ and all states $s$ with $\abs{\mathsf y(s)}\le C$.
+\item $\mathsf J_h$ acts on the pairs $(\mathsf q_1, \mathsf p_1)$ and $(\mathsf q_2, \mathsf p_2)$ separately. Let $\mathsf J_h^{(i)}$ and $\mathsf N_h^{(i)}$ be the $2\times2$ blocks. As $h\to0$,
+\[
+\frac{\mathsf J_h^{(i)} - I}h\to A_i = \begin{pmatrix}0 & 1\\ -\varkappa_i & -\gamma\end{pmatrix},\qquad\frac{\mathsf N_h^{(i)}}h\to\begin{pmatrix}0 & 0\\ 0 & 2\gamma\end{pmatrix},\qquad\varkappa_1 = 2,\ \varkappa_2 = 1 .
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We establish~(i) in three steps (radial expansion, single-coordinate expansion, and joint Gaussian limit of the noise increment) and then pass to the small-step limit for~(ii).
+
+\paragraph{Step 1 (radial fluctuation block).}
+(i) If the claim were false for some $C$ and $f$, the two means would differ by at least a fixed $\epsilon>0$ along a sequence of dimensions $D\to\infty$, unit vectors $e$ and states $s$ with $\abs{\mathsf y(s)}\le C$. We therefore fix such a sequence and show that $\mathsf y(s_1) - \mathsf J_h\mathsf y(s)$ converges in distribution to $\Normal(0, \mathsf N_h)$. We write $o(1)$ for terms that tend to zero in probability along the sequence. Let $X = Qu + \sqrt m\,\mathsf n$ with a unit vector $\mathsf n\perp u$, and let $X_1 = Q'u' + \sqrt{m'}\,\mathsf n'$ be the same decomposition for the state $s' = (X_1, u')$.
+
+We first expand the step. By \eqref{eq:s-turn-smooth}, $X_1\cdot u'$ is a smooth function of $\cD$, $R$, $Q$, $D^{-1/2}\zeta\cdot u$, $D^{-1/2}\zeta\cdot\mathsf n$ and $D^{-1}\abs\zeta^2$. These arguments differ from $1$, $R_\sigma$, $0$, $0$, $0$ and $1$ by terms of the order $D^{-1/2}$, and the function vanishes there. The first-order expansion at these values is
+\[
+\mathsf p_1(s') = 2\mathsf k_R\,\mathsf q_1(s) + \mathsf k_Q\,\mathsf p_1(s) + \omega_1 + o(1),\qquad\omega_1 = \mathsf k_u\,\zeta\cdot u + \mathsf k_{\mathsf n}\,\zeta\cdot\mathsf n + \mathsf k_\zeta\,\frac{\abs\zeta^2 - D}{\sqrt D} ,
+\]
+with numbers $\mathsf k_R$, $\mathsf k_Q$, $\mathsf k_u$, $\mathsf k_{\mathsf n}$ and $\mathsf k_\zeta$ that depend only on $h$ and $\gamma_n$. In the same way the refresh leads to $\mathsf p_1(s_1) = \varrho_h\mathsf p_1(s') + \varrho_h(2\gamma_rhR_\sigma)^{1/2}\,\mathsf n'\cdot\xi + o(1)$.
+
+\paragraph{Step 2 (single-coordinate fluctuation block).}
+For the second pair $\mathsf c = (\mathsf q_2, \mathsf p_2)$ let $a_i = a_i(\delta^2)$ and $z_{h,*} = \cosh\delta - \frac12h^2a_1$ at $z_*$. The numbers $\abs w^2$ and $u\cdot w$ converge in probability to $\delta^2$ and $-\frac12h^2$, so \eqref{eq:s-turn-smooth} with $b = e$ yields
+\[
+e\cdot u' = \lambda_h\,e\cdot u + \beta_h\bigl(-e\cdot Y + \sigma D^{-1/2}e\cdot\zeta\bigr) + o(D^{-1/2}),\qquad\lambda_h = \frac1{z_{h,*}},\quad\beta_h = \frac h{z_{h,*}}\bigl(a_1 - \tfrac12h^2a_2\bigr) .
+\]
+The refresh changes $e\cdot u'$ to $\varrho_he\cdot u' + \varrho_h\nu\,e\cdot\xi$ with $\nu^2D = 2\gamma_rh$, up to $o(D^{-1/2})$. Together with $e\cdot Y = e\cdot X + \frac h2e\cdot u$ and \eqref{eq:s-fluctuation-drift} we obtain
+\begin{equation}\label{eq:s-second-pair}
+\mathsf c(s_1) = \mathsf J_h^{(2)}\mathsf c(s) + \mathsf L_h\begin{pmatrix}e\cdot\zeta\\ e\cdot\xi\end{pmatrix} + o(1)
+\end{equation}
+with
+\[
+\mathsf J_h^{(2)} = \begin{pmatrix}1 - \frac h2\beta_h & \frac h2(1 + \lambda_h - \frac h2\beta_h)\\ -\varrho_h\beta_h & \varrho_h(\lambda_h - \frac h2\beta_h)\end{pmatrix},\qquad\mathsf L_h = \begin{pmatrix}\frac h2\sigma\beta_h & 0\\ \varrho_h\sigma\beta_h & (1 - \varrho_h^2)^{1/2}\end{pmatrix} .
+\]
+The formula \eqref{eq:s-fluctuation-drift} gives $\mathsf q_1(s_1)$ as well. All four numbers together satisfy $\mathsf y(s_1) = \mathsf J_h\mathsf y(s) + \omega + o(1)$ (\lean{JointFluctuationLimit.step\_small}). The matrix $\mathsf J_h$ acts on the pairs $(\mathsf q_1, \mathsf p_1)$ and $(\mathsf q_2, \mathsf p_2)$ separately, with
+\[
+\mathsf J_h^{(1)} = \begin{pmatrix}1 + h\mathsf k_R & \frac h2(1 + \mathsf k_Q)\\ 2\varrho_h\mathsf k_R & \varrho_h\mathsf k_Q\end{pmatrix}
+\]
+on the first pair. The noise $\omega$ is $\bigl(\frac h2\omega_1,\ \varrho_h\omega_1 + \varrho_h(2\gamma_rhR_\sigma)^{1/2}\,\mathsf n'\cdot\xi\bigr)$ in the first pair and $\mathsf L_h(e\cdot\zeta, e\cdot\xi)^\top$ in the second one.
+
+\paragraph{Step 3 (joint Gaussian noise limit).}
+It remains to find the limit distribution of $\omega$. We have $\sqrt m\,e\cdot\mathsf n = e\cdot X - Q\,e\cdot u$. The right side tends to zero and $m$ tends to $R_\sigma>0$, so $e\cdot\mathsf n\to0$. Since $\mathsf y(s')$ is bounded in probability, $e\cdot\mathsf n'\to0$ in probability by the same argument (\lean{JointFluctuationLimit.normal\_small}). For a fixed $\mathsf a\in\R^4$ there are numbers $l_1, \dots, l_4$ that do not depend on $D$ with
+\[
+\mathsf a\cdot\omega = \mathsf l\cdot\zeta + l_1\mathsf k_\zeta\,\frac{\abs\zeta^2 - D}{\sqrt D} + (l_3\mathsf n' + l_4e)\cdot\xi,\qquad\mathsf l = l_1(\mathsf k_uu + \mathsf k_{\mathsf n}\mathsf n) + l_2e .
+\]
+The vector $\mathsf n'$ is a function of $s$ and $\zeta$. We integrate $e^{\mathrm i\mathsf a\cdot\omega}$ first over $\xi$. This gives the factor $\exp(-\frac12\abs{l_3\mathsf n' + l_4e}^2)$, which tends to $\exp(-\frac12(l_3^2 + l_4^2))$ in mean because $e\cdot\mathsf n'\to0$. The remaining integral over $\zeta$ is a product of one-dimensional integrals in an orthonormal basis that contains $\mathsf l/\abs{\mathsf l}$, so $\mathsf l$ enters only through its length. We have $\abs{\mathsf l}^2\to l_1^2(\mathsf k_u^2 + \mathsf k_{\mathsf n}^2) + l_2^2$, because $e\cdot u$ and $e\cdot\mathsf n$ tend to zero. By the central limit theorem for $\abs\zeta^2$ the integral tends to $\exp\bigl(-\frac12(l_1^2\mathsf k^2 + l_2^2)\bigr)$ with $\mathsf k^2 = \mathsf k_u^2 + \mathsf k_{\mathsf n}^2 + 2\mathsf k_\zeta^2$. The product of the two limits is the characteristic function of $\Normal(0, \mathsf N_h)$ at $\mathsf a$ (\lean{JointFluctuationLimit.noise\_limit}), where the two pairs are independent with the covariances
+\[
+\mathsf N_h^{(1)} = \mathsf k^2\begin{pmatrix}\frac{h^2}4 & \frac h2\varrho_h\\ \frac h2\varrho_h & \varrho_h^2\end{pmatrix} + \begin{pmatrix}0 & 0\\ 0 & 2\gamma_rh\varrho_h^2R_\sigma\end{pmatrix},\qquad\mathsf N_h^{(2)} = \mathsf L_h\mathsf L_h^\top .
+\]
+By L\'evy's theorem $\mathsf y(s_1) - \mathsf J_h\mathsf y(s)$ converges in distribution to $\Normal(0, \mathsf N_h)$ along the sequence. This is the claim (\lean{JointFluctuationLimit.one\_step}).
+
+\paragraph{Step 4 (small-step limits of $\mathsf J_h$ and $\mathsf N_h$).}
+(ii) The step maps $(R, Q)$ to $F_h(R, Q)$ up to noise, so $\mathsf J_h^{(1)}$ is the derivative of $F_h$ at $z_*$ in the coordinates $(\frac12R, Q)$; see \lean{JointFluctuationSmallSteps.radius\_block}. In particular $\mathsf k_R = -h\,\partial_R\mathsf K(z_*)$ and $\mathsf k_Q = 1 - h\,\partial_Q\mathsf K(z_*)$. By the proof of \cref{lem:s-fixed-point} the two derivatives of $\mathsf K$ tend to $1$ and $\gamma_n$. Hence $\mathsf k_R/h\to-1$ and $(\mathsf k_Q - 1)/h\to-\gamma_n$. For the second pair we have $\lambda_h = 1 - \gamma_nh + O(h^2)$ and $\beta_h = h + O(h^2)$. We insert these numbers and $\varrho_h = 1 - \gamma_rh + O(h^2)$ into the two matrices and obtain the limits $A_1$ and $A_2$.
+
+To leading order the noise $\omega_1$ is $h\sigma X\cdot\zeta$, so $\mathsf k_{\mathsf n}^2/h\to2\gamma_n$, while $\mathsf k_u^2/h$ and $\mathsf k_\zeta^2/h$ tend to zero. The variance of the noise in $\mathsf p_1$ is $\varrho_h^2(\mathsf k^2 + 2\gamma_rhR_\sigma)$, and divided by $h$ it tends to $2\gamma$. The noise in $\mathsf p_2$ has the variance $\varrho_h^2(\beta_h^2\sigma^2 + 2\gamma_rh) = 2\gamma h + O(h^2)$. All other entries of $\mathsf N_h$ are smaller by a factor of the order $h$, because by \eqref{eq:s-fluctuation-drift} the noise in $\mathsf q$ is $\frac h2$ times the noise of the turn in $\mathsf p$ (\lean{JointFluctuationSmallSteps.small\_steps}). The formal version of the whole lemma is \lean{JointFluctuationSmallSteps.linear\_recursion}.
+\end{proof}
+
+In high dimensions a step therefore acts on $\mathsf y$ like the recursion $\mathsf y\mapsto\mathsf J_h\mathsf y + \omega$ with independent $\omega\sim\Normal(0, \mathsf N_h)$. The eigenvalues of $A_1$ and $A_2$ have negative real parts. We choose $h_0$ so small that all eigenvalues of $\mathsf J_h$ lie inside the unit circle for $h\le h_0$.
+
+\begin{lemma}[The enlarged chain forgets its start]\label{lem:s-enlarged}
+For every $k\ge1$ there are $C$, $\varrho_*<1$, $D_1$ and for every $D\ge D_1$ and $e$ a function $V\ge1$ on $\R^4$ with the following properties. We have $\abs{\mathsf y}^k\le CV(\mathsf y)$. The values $\mathsf y(s_j)$ have exactly one stationary distribution $\mu_{\mathsf y}$, it satisfies $\int V^2\dd\mu_{\mathsf y}\le C$, and
+\[
+\Bigl\lvert\E\bigl[g(\mathsf y(s_j))\mid s_0\bigr] - \int g\dd\mu_{\mathsf y}\Bigr\rvert\le C\varrho_*^jV(\mathsf y(s_0))
+\]
+for all $j\ge0$, all starts and all measurable $g$ with $\abs g\le V$.
+\end{lemma}
+
+\begin{proof}
+We verify the two conditions of Harris's theorem \citep{hairerMattingly_2011} as in \cref{sec:s-forget}, with constants that do not depend on $D$ and $e$.
+
+\paragraph{Step 1 (Lyapunov drift in $\R^4$).}
+The first condition is a drift. The pair $\mathsf c = (\mathsf q_2, \mathsf p_2)$ satisfies $\mathsf c(s_1) = (\mathsf J_h^{(2)} + E_1)\mathsf c(s) + (\mathsf L_h + E_2)(e\cdot\zeta, e\cdot\xi)$ with the matrix $\mathsf L_h$ of \eqref{eq:s-second-pair}. The matrices $E_1$ and $E_2$ are small if $\abs{z - z_*}\le\eta$ and if the numbers $u\cdot\zeta$, $X\cdot\zeta$ and $(\abs\zeta^2 - D)/\sqrt D$ and the corresponding numbers for $\xi$ are at most $\eta\sqrt D$, for a small $\eta$. The noise violates this condition with a probability of at most $C_iD^{-i}$ for every $i$. In all exceptional cases we use $\abs{\mathsf c(s_1)}\le C\sqrt D(1 + \abs X)$, which is at most $C_\eta\sqrt D\,\abs{z - z_*}$ for $\abs{z - z_*}\ge\eta$. Let $\norm\cdot_*$ be a norm on $\R^2$ in which $\mathsf J_h^{(2)}$ is a contraction. Then there is $r<1$ with
+\[
+\E\norm{\mathsf c(s_1)}_*^{4k}\le r\norm{\mathsf c(s)}_*^{4k} + C\bigl(1 + (\sqrt D\abs{z - z_*})^{4k}\bigr) .
+\]
+Let $\mathsf W$ be the function of \cref{prop:s-one-function} for $2k$ in place of $k$. For a large constant $B$ the function $V_4 = 1 + \norm{\mathsf c}_*^{4k} + BD^{2k}\mathsf W$ satisfies $\E V_4(s_1)\le\lambda V_4(s) + C$ with some $\lambda<1$, and $\abs{\mathsf y}^{4k}\le CV_4$. We use Harris's theorem with $V = V_4^{1/4}$, which has the same kind of drift by Jensen's inequality.
+
+\paragraph{Step 2 (two-step minorization).}
+The second condition is a common part of the distributions after two steps from all $s$ with $\abs{\mathsf y(s)}\le C_*$, for every $C_*$. We first show that the distribution of $\mathsf p(s')$ has a density of at least some $m_0>0$ on $\{\abs{\mathsf p}\le C'\}$ for every $C'$ and large $D$. Let $\mathsf n$ be the unit vector along the part of $X$ that is orthogonal to $u$, and let $\mathsf f$ be the unit vector along the part of $e$ that is orthogonal to $u$ and $\mathsf n$. By \eqref{eq:s-turn-smooth}, $D^{-1/2}\mathsf p(s')$ is a smooth function of $\cD$, of $D^{-1/2}\mathsf y(s)$ and of $D^{-1/2}$ times the vector
+\begin{equation}\label{eq:s-noise-numbers}
+\bigl(\zeta\cdot u,\ \zeta\cdot\mathsf n,\ \zeta\cdot\mathsf f,\ (\abs\zeta^2 - D)/\sqrt D\bigr),
+\end{equation}
+and it vanishes at $\cD = 1$ if the other arguments are zero. So $\mathsf p(s')$ is an affine function of the two numbers $\zeta\cdot\mathsf n$ and $\zeta\cdot\mathsf f$ up to an error whose derivatives tend to zero, if the other two numbers in \eqref{eq:s-noise-numbers} are bounded. The first one enters only $\mathsf p_1$ to leading order and the second one only $\mathsf p_2$. Their coefficients are equal to $(2\gamma_nh)^{1/2}$ up to $O(h)$ and do not vanish for $h\le h_0$. The map from the two numbers to $\mathsf p(s')$ is therefore a small perturbation of an invertible linear map, and the two numbers are independent standard Gaussian variables (\lean{ObsKick.kick\_low}).
+
+If $\gamma_r = 0$, then $s_1 = s'$ and two steps of \eqref{eq:s-fluctuation-drift} give $\mathsf q(s_2) = \mathsf q(s) + \frac h2\mathsf p(s) + h\mathsf p(s_1) + \frac h2\mathsf p(s_2)$. The pairs $\mathsf p(s_1)$ and, given $s_1$, $\mathsf p(s_2)$ have densities that are bounded below on large balls. So the distribution of $\mathsf y(s_2)$ has a density of at least some $m_1>0$ on $\{\abs{\mathsf y}\le1\}$. If $\gamma_r>0$, the refresh gives the pair $\mathsf p(s_1)$ such a density for every $s'$ with bounded $\mathsf y(s')$, by the same argument for the coordinates of $\xi$ along $e$ and along the part of $X_1$ that is orthogonal to $e$. The turn of the second step gives one to $\mathsf p(s_1')$, and $\mathsf q(s_1') = \mathsf q(s') + \frac h2(\mathsf p(s_1) + \mathsf p(s_1'))$. So $\mathsf y(s_1')$ has a density of at least some $m_1$ on $\{\abs{\mathsf y}\le1\}$, and the last refresh maps this common part to a common part of the distributions of $\mathsf y(s_2)$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:s-times}(ii)]
+\paragraph{Step 1 ($D\to\infty$ limit of stationary autocorrelations).}
+Autocorrelations do not change under affine maps, so we replace the three functions by $g(\mathsf y) = \mathsf q_2$, $\mathsf q_2^2$ and $\mathsf q_1$ with $e = e_1$. We use \cref{lem:s-enlarged} with $k = 2$. Under every stationary distribution of the chain $\mathsf y$ has the distribution $\mu_{\mathsf y}$, and
+\[
+\bigl\lvert\Cov\bigl(g(\mathsf y(s_0)), g(\mathsf y(s_k))\bigr)\bigr\rvert\le C\varrho_*^k\int V^2\dd\mu_{\mathsf y}\le C\varrho_*^k .
+\]
+The distributions $\mu_{\mathsf y}$ have bounded moments of every order as $D\to\infty$. For a bounded Lipschitz continuous function $f$ and every $C$, the functions $f(\mathsf J_h\mathsf y + \cdot)$ with $\abs{\mathsf y}\le C$ form a compact set in the uniform norm. The convergence in \cref{lem:s-linear}(i) is therefore uniform for these functions as well, and every limit point is stationary for the recursion $\mathsf y' = \mathsf J_h\mathsf y + \omega$ with $\omega\sim\Normal(0, \mathsf N_h)$. This recursion is stable, so the limit is its only stationary distribution $\Normal(0, \Sigma_h)$. In the same way the joint distribution of $\mathsf y(s_0)$ and $\mathsf y(s_k)$ converges to that of two states of the stationary recursion with lag $k$, and the covariances converge as well. The limits of the variances are positive. Together with the bound $C\varrho_*^k$ this shows that $1 + 2\sum_kr_D(k)$ converges to the same sum $\tau_h(g)$ for the recursion.
+
+\paragraph{Step 2 ($h\to 0$ limit of the integrated autocorrelation times).}
+It remains to let $h\to0$. For the block $i$ let $J = \mathsf J_h^{(i)}$ and $\Sigma = \Sigma_h^{(i)}$. The equation $\Sigma = J\Sigma J^\top + \mathsf N_h^{(i)}$, divided by $h$, tends to $A_i\Sigma + \Sigma A_i^\top + \diag(0, 2\gamma) = 0$, whose only solution is $\Sigma = \diag(1/\varkappa_i, 1)$. The autocorrelation of the first component at lag $k$ is $[J^k\Sigma]_{11}/\Sigma_{11}$, and $h\sum_{k\ge0}J^k = h(I - J)^{-1}\to-A_i^{-1}$. Hence
+\[
+h\,\tau_h(\mathsf q_i)\to2\bigl[-A_i^{-1}\bigr]_{11} = \frac{2\gamma}{\varkappa_i},
+\]
+which is $\gamma$ for $\abs x^2$ and $2\gamma$ for $x_1$. For two jointly Gaussian variables with mean zero and correlation $r$ the squares have correlation $r^2$. So for $x_1^2$ we need $h\sum_kr_k^2$ with the autocorrelations $r_k$ of $\mathsf q_2$. This is the first entry of $P_h = h\sum_{k\ge0}J^kbb^\top(J^k)^\top$ with $b = \Sigma e_1/\Sigma_{11}\to e_1$, and $P_h - JP_hJ^\top = hbb^\top$. As $h\to0$, $P_h$ tends to the solution of $A_2P + PA_2^\top = -e_1e_1^\top$, and its first entry is $(1 + \gamma^2)/(2\gamma)$. Twice this number is $\gamma + 1/\gamma$. The machine-checked version is \lean{RTS.Paper.RayTracer.times}.
+\end{proof}
+
+These exact autocorrelation times $2\gamma$, $\gamma + 1/\gamma$, and $\gamma$ are the dashed theoretical curves confirmed across four orders of magnitude of noise friction in \cref{M-fig:strong}a.

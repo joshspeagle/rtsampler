@@ -1,0 +1,118 @@
+\section{Other Versions of the Step}\label{sec:f-versions}
+
+\RoleHead This section derives the randomized step-splitting factor $\kappa = 13/16$ and both theoretical curves plotted in \cref{M-fig:puzzle}, and proves that drawing random trajectory durations leaves the weak-noise tempering shift of \cref{M-thm:weak} unchanged.
+
+\IntuitionHead Alternating randomly between drift--turn--drift (version~A) and half-turn--drift--half-turn (version~B) lowers the weak-noise heating factor from $1$ to $13/16$ because mixing the two splittings breaks some full velocity turns into half-turns separated by a drift, partially cancelling the third-order cubic weight perturbation at step boundaries. Drawing random trajectory durations leaves the weak-noise temperature shift completely invariant because the telescoping cancellation of \cref{sec:s-weak} holds for every single trajectory length individually.
+
+\MirrorHead Versions~A and~B act as exact-step mirrors of each other: on a standard Gaussian target their deterministic discretization biases have opposite signs ($a_{\mathrm B} = -\frac12 a$), so a $1/3$--$2/3$ mixture cancels leading exact-step bias entirely while any non-trivial mixture shrinks the noisy heating factor $\kappa = 1 - \frac34 p(1-p)$ below $1$.
+
+\ArchitectureHead Three subsections derive the step-variant results: (1)~\Cref{thm:f-versions} extends \Cref{thm:s-weak} to randomized version~A/B steps by tracking each turn's length $\lambda_e$ and trailing drift balance $\Delta_e$ (the hard step in \eqref{eq:f-one-turn}); (2)~\Cref{sec:f-lines} converts \Cref{thm:f-versions} and the discrete HMC second-moment recursion into the two zero-parameter curves of \Cref{M-fig:puzzle}; and (3)~\Cref{prop:f-durations} averages the Harris drift and telescoping identity of \Cref{sec:s-weak} over random durations.
+
+\leancorr{\leanfile{RTS/Bias/RandomLength/RandomVersionsOfTheStep.lean}, \leanfile{RTS/Bias/RandomLength/}}{\lean{RandomVersionsOfTheStep.random\_versions}, \lean{ClasMain.lens\_temper}}{Lean handles version~B via the general composition expansion and groups each step with any preceding half-turn (\lean{NmixLocal.dg\_local}); the median approximations in \Cref{sec:f-lines} are verified numerically in \texttt{checks/versions.py} (\texttt{proofs/README.md})}
+
+\subsection{A Random Choice of the Version}
+
+Version~A of a step is \eqref{M-eq:step}. Version~B leads from $(x, v)$ to $(x', v')$ by
+\[
+v_1 = \mathcal K_{h/2}(v;\,\hat s(x)),\qquad x' = x + hv_1,\qquad v' = \mathcal K_{h/2}(v_1;\,\hat s(x')) .
+\]
+If two steps of version~B follow each other, the second half of a turn meets the first half of the next one at the same position. The two halves use the same evaluation of the score. By \cref{lem:s-turn}(i) two successive turns by $\frac12w$ are one turn by $w$, so we regard them as one turn of length $h$. The energy error \eqref{eq:s-energy} contains the normalizers of all turns.
+
+\begin{theorem}[Random choice of the version]\label{thm:f-versions}
+Let $\pi$ be regular, let $0\le p\le1$, and let trajectories of duration $\vartheta = Kh$ begin with a full refresh. Every step has version~A with probability $p$ and version~B otherwise, independently of everything else. Every evaluation of the score has its own error $\sigma\zeta$ with $\zeta\sim\Normal(0, I)$ and $\sigma\le\bar\sigma$. Then \cref{thm:s-weak}(i) holds for this chain, and its stationary distribution $\mu$ satisfies, uniformly in $\sigma$ and in measurable $f$ with $\abs f\le V$,
+\begin{equation}\label{eq:f-versions}
+\E_\mu f = \E_\pi f + h^2\inner{p\,a + (1 - p)\,a_{\mathrm B}}f_\pi + \kappa\,\eta\Cov_\pi(f, L) + o(h^2),\qquad\kappa = 1 - \tfrac34\,p(1 - p) .
+\end{equation}
+Here $a_{\mathrm B}$ is the solution in \cref{thm:s-weak}(ii) for $\mathcal P_\vartheta\varphi_{\mathrm B} - \bar\varphi_{\mathrm B}$ with
+\begin{equation}\label{eq:f-modifier}
+\varphi_{\mathrm B}(x, v) = \frac1{12}\,v^\top H(x)v - \frac{\cD}{24}\,\abs{P_us(x)}^2 .
+\end{equation}
+In the same uniform sense the noise adds $\kappa\,\eta\Cov_\pi(f, L) + o(h^2)$ to the mean of $f$ over all positions at which the scores of a trajectory are evaluated. Since the number of evaluations is random, we define this mean as the expected sum of $f$ over the evaluations of a trajectory divided by their expected number, which is $(1 + p(1 - p))K + (1 - p)^2$. On the standard Gaussian target $a_{\mathrm B} = -\frac12a$.
+\end{theorem}
+
+Each version alone has $\kappa = 1$. The published code uses $p = \frac12$, and this gives the factor $\kappa = \frac{13}{16}$ of \cref{M-sec:stationary-law}. A random choice also reduces the bias of the exact steps. On the standard Gaussian target it is $\frac12(3p - 1)$ times the bias of version~A, which is one quarter for $p = \frac12$ and zero for $p = \frac13$.
+
+\begin{proof}
+The proof of \cref{thm:s-weak} uses the version of the step in four places. The bounds of \cref{sec:s-forget} only need that the turns of a step have total length $h$ and its drifts total length $h\sqrt D$, so that a step without noise follows the motion up to $O(h^2)$. The reversed trajectory of \cref{lem:s-exchange} now also has the versions in the reverse order, and the reversed sequence of versions has the same distribution. It remains to compute the energy error of an exact step and the effect of the noise.
+
+For the exact step~B let $s = s(x)$, $s' = s(x')$, $w = \cD hs/\sqrt D$ and $w' = \cD hs'/\sqrt D$, and let $u_1$ be the direction between the two halves. The trapezoidal rule along the drift gives
+\[
+L(x') - L(x) = -\tfrac h2(s + s')\cdot v_1 - \tfrac{h^3}{12}\nabla^3L[v, v, v] + O(h^4) .
+\]
+Along a turn $\log\zh$ has derivative $w\cdot U$, and we expand it at $u_1$. With $q = u_1\cdot w$, $p_1 = \abs{P_{u_1}w}^2$ and the corresponding numbers $q'$ and $p_1'$ for $w'$, the two halves have the sum
+\[
+\log z_{w/2} + \log z_{w'/2} = \tfrac12(q + q') + \tfrac18(p_1' - p_1) - \tfrac1{12}\,qp_1 + O(h^4) .
+\]
+Multiplied by $D - 1$, the first term cancels the first term of $L(x') - L(x)$. We use $s' = s - hHv + O(h^2)$ in the second term. The energy error of the step is
+\[
+-h^3\Bigl[\frac1{12}\nabla^3L[v, v, v] + \frac{\cD}4\,v^\top HP_us + \frac{\cD^2}{12D}(v\cdot s)\abs{P_us}^2\Bigr] + O(h^4) = -h^3\,\GenRay\varphi_{\mathrm B} + O(h^4) ,
+\]
+where the last equality uses the two derivatives at the end of the proof of \cref{lem:s-exact-step}. On the standard Gaussian target $v^\top Hv = D$, so $\varphi_{\mathrm B} + \frac12\varphi$ is constant and $a_{\mathrm B} = -\frac12a$.
+
+For the noise we fix the versions and number the turns of a trajectory by $e$. Let $\lambda_eh$ be the length of turn $e$, and let $\Delta_eh$ be the total length of the drifts after it minus the total length of the turns after it. We set the errors of the turns to zero one after the other, from the last turn to the first. Consider the change at turn $e$, and let $\mathsf g(U)$ be the mean weight $e^{-\DeltaE}$ of all moves after this turn as a function of the direction $U$ after it. These moves have no errors any more. A drift of length $ah$ contributes $1 + ah\,v\cdot s$ to the weight and a turn of length $ah$ contributes $1 - ah\,v\cdot s$ to first order in $h$. All complete steps together contribute $O(h^2)$ by the calculation above and by \cref{lem:s-exact-step}. Hence
+\[
+\mathsf g(U) = 1 + \Delta_eh\sqrt D\,U\cdot s + h^2\mathsf q(U),
+\]
+where $\mathsf q$ has two derivatives that are bounded for $x$ in a bounded set. Now \cref{lem:s-averages} with $w_0 = \cD\lambda_ehs/\sqrt D$ and $t = \cD\lambda_eh\sigma/\sqrt D$ gives, as in the proof of \cref{lem:s-noisy-step} and uniformly for $x$ in bounded sets,
+\begin{equation}\label{eq:f-one-turn}
+\mathsf N[\mathsf g] = \frac{\cD\sigma^2h^3}{12}\,\kappa_e\,v\cdot s + O(h^4),\qquad\kappa_e = 12\,\lambda_e^2\Bigl(\frac{\lambda_e}3 - \frac{\Delta_e}2\Bigr) .
+\end{equation}
+There are three kinds of turns. The turn in the middle of a step~A and a turn between two steps~B have $\lambda_e = 1$ and $\Delta_e = \frac12$, so $\kappa_e = 1$. The first half of a turn after a step~A has $\lambda_e = \Delta_e = \frac12$ and $\kappa_e = -\frac14$. The second half of a turn before a step~A has $\lambda_e = \frac12$, $\Delta_e = 0$ and $\kappa_e = \frac12$. At each boundary between two steps the last two kinds have probability $p(1 - p)$ each, and a turn between two steps~B has probability $(1 - p)^2$. The mean of the sum of the $\kappa_e$ per step is therefore
+\[
+p + (1 - p)^2 + p(1 - p)\bigl(\tfrac12 - \tfrac14\bigr) = 1 - \tfrac34\,p(1 - p) = \kappa ,
+\]
+up to the first and the last turn of a trajectory, which contribute $O(h^3)$. As in \cref{lem:s-weights}(ii) the trajectory follows the motion for every sequence of versions as $h\to0$. The mean over the versions of the sum of \eqref{eq:f-one-turn} over all turns is thus $\frac1{12}\cD\sigma^2\kappa h^2\int_0^Tv_t\cdot s(x_t)\dd t + o(h^2)$, which replaces the noise term in \eqref{eq:s-weight-limit}.
+
+For large $\abs x$ the proof of \cref{thm:s-weak} uses the two bounds of \cref{lem:s-weights}(i). The first one holds for the new steps with the same proof. For the second one we add the steps one after the other, each of them together with the half turn that the step before may have left. These moves contain at most two errors, which are independent. We apply the expansion in the proof of \cref{lem:s-noisy-step} to the difference between the energy errors with and without noise. It shows that at every state the noise changes the mean weight of these moves by at most $Ah^3e^{B\abs x}$, and the same holds for the half turn alone. Without noise the new step also changes the weight by at most $Ah^3e^{B\abs x}$, because the bound in \cref{lem:s-exact-step}(ii) holds for version~B as well. The sum over the steps, as in \eqref{eq:s-telescope}, gives $\abs{\E e^{-\DeltaE_K} - 1}\le Ah^2e^{B\abs x}$. From here on the proof of \cref{thm:s-weak} applies with $p\varphi + (1 - p)\varphi_{\mathrm B}$ in place of $\varphi$ and $\kappa\sigma^2$ in place of $\sigma^2$.
+
+For the positions of the evaluations we first count them. The first step of a trajectory has one evaluation, in its middle if it has version~A and at its start otherwise. Every further step with version~A has an evaluation in its middle. The common position of two successive steps has an evaluation unless both steps have version~A, and a last step with version~B has one more at its end. The expected number of evaluations is therefore
+\[
+1 + (K - 1)\bigl(p + 1 - p^2\bigr) + 1 - p = \bigl(1 + p(1 - p)\bigr)K + (1 - p)^2 .
+\]
+The expected sum of $f$ over the evaluations is a sum of means of $f$ at such positions, in which the version of the step before the position is given. The factors of these means depend only on $p$. For each mean we argue as for $k<K$ in the proof of \cref{thm:s-weak}. After the exchange of the two ends the path starts at the recorded position with a uniform direction. If this position is the midpoint of a step~A, the path begins with half a drift. This changes $L$ by $O(h)$ and none of the numbers $\kappa_e$. The given version of one step only affects the turns next to it, which contribute $O(h^3)$. The noise therefore adds the same function $\kappa\eta(L - \E_\pi L)$ to the density of every recorded position, and each mean changes by $\kappa\eta\Cov_\pi(f, L) + o(h^2)$ uniformly in the position. The expected sum changes by this number times the expected number of evaluations. The machine-checked version of the theorem is \lean{RandomVersionsOfTheStep.random\_versions}, and \lean{RandomVersionsOfTheStep.normal\_target} contains the claim for the standard Gaussian target.
+\end{proof}
+
+\subsection{The Two Lines of Figure~\ref*{M-fig:puzzle}}\label{sec:f-lines}
+
+The experiment uses quarter turns, $\vartheta = \frac\cpi2$, and the version of each step is drawn by a fair coin. For each step size it looks for the noise level at which the median of $\log\pi$ over all evaluations moves by one. On this target $L = \frac12\abs x^2$ is a sum over $10^4$ coordinates, its distribution is close to a Gaussian distribution, and the median moves with the mean.
+
+For the ray tracer the noise raises the mean of $L$ by $\kappa\eta\Var_\pi(L) = \frac12\kappa\eta D$ to leading order (\cref{thm:f-versions}). This is equal to one at
+\begin{equation}\label{eq:f-line-ray}
+\sigma^2 = \frac{24(D - 1)}{\kappa D^2h^2},\qquad\kappa = \frac{13}{16} .
+\end{equation}
+
+For HMC we follow the variance that the noise adds to one coordinate. Both versions of the leapfrog step follow the motion $\dot x = v$, $\dot v = -x$, and the error of an evaluation adds $\lambda_eh\sigma\zeta$ to the velocity. The mean of the sum of the $\lambda_e^2$ per step is
+\[
+\kappa_\gamma = p + (1 - p)^2 + \tfrac14\cdot2p(1 - p) = 1 - \tfrac12p(1 - p) = \tfrac78 .
+\]
+The velocity therefore takes up variance at the rate $\kappa_\gamma\sigma^2h$ per unit of time. Let $b$ be the variance that the noise has added at the start of a trajectory. After time $t$ it is $b\cos^2t + \kappa_\gamma\sigma^2h\int_0^t\sin^2r\dd r$ up to higher orders in $h$, because the new velocity at the start carries no added variance. After a quarter turn the first term vanishes, so $b = \frac\cpi4\kappa_\gamma\sigma^2h$. The mean over all times between $0$ and $\frac\cpi2$ is
+\[
+\kappa_\gamma\sigma^2h\cdot\frac2\cpi\int_0^{\cpi/2}\Bigl(\frac\cpi4\cos^2t + \frac{2t - \sin2t}4\Bigr)\dd t = \kappa_\gamma\sigma^2h\Bigl(\frac\cpi4 - \frac1{2\cpi}\Bigr) .
+\]
+This is $1 - 2/\cpi^2 = 0.797$ times the value $b$ at the end of the trajectory. Multiplied by $\frac12D$ it is the shift of the mean of $L$, and it is equal to one at
+\begin{equation}\label{eq:f-line-hmc}
+\sigma^2 = \frac2{\kappa_\gamma\bigl(\frac\cpi4 - \frac1{2\cpi}\bigr)Dh},\qquad\kappa_\gamma = \frac78 .
+\end{equation}
+The first line falls like $\sigma\propto1/h$ and the second one like $\sigma\propto1/\sqrt h$. At the smallest step of the figure the code makes $209$ steps in a quarter turn, and the two formulas give $\sigma = 7.23$ and $\sigma = 0.220$. The lines in the figure use these values of $h$, and for HMC they use the exact recursion of the second moments over the $K$ steps in place of the integral. At the five steps of the figure this recursion has a factor between $0.870$ and $0.874$ in place of $\kappa_\gamma$.
+
+\subsection{Random Durations}
+
+Some samplers sample the duration of each trajectory at random, which avoids that a direction returns to its start in every trajectory. The shift $\eta$ is the same for all durations, so it should not change, and this is the case.
+
+\begin{proposition}[Random durations]\label{prop:f-durations}
+Let $\pi$ be regular and $\vartheta = Kh$ fixed, let the errors be standard Gaussian, and fix a bound $\bar\sigma$. Let every trajectory begin with a full refresh and sample its number of steps from $\{0, \dots, K\}$, independently of everything else, such that the distribution of its duration converges weakly as $h\to0$ to a distribution $\nu$ on $[0, \vartheta]$ with $\nu(\{0\})<1$. Then \cref{thm:s-weak}(i) holds for this chain. For measurable $f$ with $\abs f\le V$, uniformly in $\sigma\le\bar\sigma$,
+\[
+\E_\mu f = \E_\pi f + h^2\inner{a_\nu}f_\pi + \eta\Cov_\pi(f, L) + o(h^2),
+\]
+where $a_\nu$ is the solution with $\E_\pi a_\nu = 0$ of $a_\nu - \mathcal P_\nu a_\nu = \int(\mathcal P_T\varphi - \bar\varphi)\dd\nu(T)$ and $\mathcal P_\nu = \int\mathcal P_T\dd\nu(T)$.
+\end{proposition}
+
+\begin{proof}
+Since $\nu(\{0\})<1$, the support of $\nu$ contains a point $T_*>0$. For every $\epsilon>0$ the durations within $\epsilon$ of $T_*$ have a probability that is bounded below for small $h$. We verify the two conditions in \eqref{eq:s-harris}.
+
+The proof of \cref{lem:s-drift} applies to every duration up to $\vartheta$, and for durations of at least $\frac12T_*$ it gives a drift with common constants. For a shorter duration \eqref{eq:s-path} still shows that a trajectory from a distant point moves almost exactly in the direction of the score, except with a small probability. This direction points inward. For every $\epsilon'>0$ the mean of $V$ therefore rises at most by the factor $1 + \epsilon'$ if $\abs x$ is large and $h$ is small. Since the long durations have a probability that is bounded below, the mean over all durations has a drift with common constants as well.
+
+For the common part we only use the durations within $\epsilon$ of $T_*$. If $\epsilon$ is small, the maps of these trajectories satisfy \eqref{eq:s-near} with $S = \sqrt D\,T_*$, and the proof of \cref{lem:s-minor} needs no other property of them. The same arguments apply to $\mathcal P_\nu$. This gives the first claim (\lean{ClasPaper.random}).
+
+The exchange of the two ends in \cref{lem:s-exchange} holds for every number of steps, and so do the limits \eqref{eq:s-two-limits}, uniformly in the duration. We may therefore take the mean over the durations in \cref{lem:s-identity}. The noise contributes $\frac1{12}\cD\sigma^2(L - \mathcal P_TL)$ at duration $T$, and the mean of this function is $\frac1{12}\cD\sigma^2(L - \mathcal P_\nu L)$. So $L - \E_\pi L$ solves the equation for the noise again, whatever $\nu$ is. The machine-checked version is \lean{ClasMain.lens\_temper}.
+\end{proof}

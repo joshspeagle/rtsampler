@@ -1,0 +1,123 @@
+\section{Reference Points in a Linear Regression}\label{sec:f-reference}
+
+\RoleHead This section proves the leverage-weighted control-variate cost reduction (\cref{prop:f-leverage,thm:f-control,prop:f-reference}) cited in \cref{M-sec:reference-points}, explaining why anchoring gradients near the mode collapses gradient cost from sample size to effective dimension in \cref{M-sec:race}.
+
+\IntuitionHead Replacing the standard score estimator with a control variate centered near the mode shrinks gradient noise from the scale of data residuals down to the distance from the anchor, because the constant residual error cancels out at the anchor. Sampling observations in proportion to their statistical leverages prevents single high-leverage records from dominating the noise covariance, cutting the gradient cost per effective sample from sample size down to a multiple of effective parameter dimension.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{prop:f-reference} exemplifies the estimator-sampler decoupling established in \cref{sec:s-price,sec:s-cost}: keeping directional friction fixed while substituting a control-variate gradient estimator replaces the $O(N)$ floor $c(w)$ with $O(D_{\rm eff})$, while \cref{thm:f-control}(iii) shows why explicit refresh friction $\gr$ becomes essential once noise vanishes at the mode.
+
+\ArchitectureHead The section has three steps: (1)~bound the posterior-averaged error covariance of leverage-weighted control variates (\cref{prop:f-leverage}); (2)~analyze the balanced kick with posterior-averaged friction under general affine position-dependent noise (\cref{thm:f-control}, the core dynamical invariance and martingale-variance step); and (3)~combine both results to establish the $O(D_{\rm eff})$ cost bound (\cref{prop:f-reference}).
+
+\leancorr{\leanfile{RTS/Cost/CostRegression.lean}, \leanfile{CostChain.lean}, \leanfile{BigCostAnyRef.lean}}{\lean{CostRegression.cv\_le}, \lean{CostRegression.choose\_lev}, \lean{CostChain.Chain.balance}, \lean{BigCostAnyRef.control}, \lean{BigCostAnyRef.leverage}}{The Lean theorems allow a separate reference point for each observation}
+
+\subsection{Leverages}
+
+We write every observation in units of its noise level. Let $a_i\in\R^D$ be the covariates and $t_i$ the responses, and let $P\succeq0$ be the precision matrix and $\mu_0$ the center of the prior, so that
+\begin{equation}\label{eq:r-loss}
+L(x) = \tfrac12(x - \mu_0)\cdot P(x - \mu_0) + \tfrac12\sum_{i=1}^N(a_i\cdot x - t_i)^2 .
+\end{equation}
+Let $H_{\rm d} = \sum_ia_ia_i^\top$ be the information matrix of the data, and let $H = P + H_{\rm d}$ be positive definite. The posterior is $\Normal(m, H^{-1})$, also if there are more parameters than observations. The leverage of observation $i$ and the effective number of parameters are
+\begin{equation}\label{eq:r-leverage}
+\ell_i = a_i\cdot H^{-1}a_i,\qquad D_{\rm eff} = \sum_i\ell_i = \tr(H^{-1}H_{\rm d}) = D - \tr(H^{-1}P) .
+\end{equation}
+Let $x_0$ be a reference point at which we know the full gradient. We compute the gradient of the prior exactly. If observation $i$ is drawn with the probability $p_i>0$, the estimate of the score at $y$ is
+\begin{equation}\label{eq:r-estimate}
+g = -\nabla L(x_0) - P(y - x_0) - \frac1{p_i}\bigl(a_i\cdot(y - x_0)\bigr)a_i .
+\end{equation}
+For $p_i = \frac1N$ this is \eqref{M-eq:control}, since the prior is part of every $L_i$. Let $d_i = a_i\cdot(m - x_0)$.
+
+\begin{proposition}[Leverages]\label{prop:f-leverage}
+In the regression \eqref{eq:r-loss} the following holds.
+\begin{enumerate}[label=(\roman*)]
+\item $0\le\ell_i\le1$ for every $i$, and $D_{\rm eff}\le\min\{N, D\}$.
+\item Let $y$ have the mean $m$ and the covariance matrix $S$. If $a_i\cdot Sa_i + d_i^2\le\varrho\,p_i$ for every $i$, then the covariance matrix of the error of \eqref{eq:r-estimate}, averaged over $y$, is at most $\varrho H_{\rm d}$.
+\item Let $\ell_i>0$, $p_i = \ell_i/D_{\rm eff}$ and $d_i^2\le t_0^2\ell_i$ for every $i$, and let $S\preceq k_0H^{-1}$. Then \emph{(ii)} holds with $\varrho = (k_0 + t_0^2)D_{\rm eff}$.
+\end{enumerate}
+\end{proposition}
+
+The posterior variance of the prediction $a_i\cdot x$ is $\ell_i$. The condition on $d_i$ therefore says that the predictions at $x_0$ are within $t_0$ posterior standard deviations of their posterior means. By the Cauchy-Schwarz inequality it holds for all observations if $(m - x_0)\cdot H(m - x_0)\le t_0^2$. At the true parameters the covariance matrix of an estimate without a reference point has the mean $(N - 1)H_{\rm d}$, as we have seen in \cref{sec:s-one-friction}. The reference point replaces $N - 1$ by a multiple of $D_{\rm eff}$.
+
+\begin{proof}
+(i) Let $u = H^{-1}a_i$. Then $\ell_i = u\cdot Hu = u\cdot Pu + \sum_j(a_j\cdot u)^2\ge(a_i\cdot u)^2 = \ell_i^2$, so $0\le\ell_i\le1$ and $D_{\rm eff}\le N$. By \eqref{eq:r-leverage} $D_{\rm eff}\le D$.
+
+(ii) Let $F_i = p_i^{-1}a_ia_i^\top - H_{\rm d}$ and $o_i = p_i^{-1}d_ia_i - \sum_jd_ja_j$. The error of \eqref{eq:r-estimate} is $-F_i(y - m) - o_i$, and $F_i$ and $o_i$ have mean zero over the sampled index $i$. For $e\in\R^D$ the mean square of the error along $e$, averaged over $i$ and $y$, is
+\begin{equation}\label{eq:r-cov}
+\begin{aligned}
+&\sum_ip_i\bigl(F_ie\cdot SF_ie + (o_i\cdot e)^2\bigr)\\
+&\qquad{} = \sum_i\frac{a_i\cdot Sa_i + d_i^2}{p_i}\,(a_i\cdot e)^2 - H_{\rm d}e\cdot SH_{\rm d}e - \Bigl(\sum_id_i\,a_i\cdot e\Bigr)^2,
+\end{aligned}
+\end{equation}
+which is at most $\varrho\sum_i(a_i\cdot e)^2 = \varrho\,e\cdot H_{\rm d}e$.
+
+(iii) We have $a_i\cdot Sa_i + d_i^2\le(k_0 + t_0^2)\ell_i = (k_0 + t_0^2)D_{\rm eff}\,p_i$.
+\end{proof}
+
+\subsection{Friction for Noise That Depends on the Position}
+
+Let the target be $\Normal(m, H^{-1})$ with $h^2\lambda_{\max}(H)<4$, and let $V = (I - \frac14h^2H)^{-1}$. A batch returns the estimate
+\begin{equation}\label{eq:r-score}
+\bar g(y) = -(H + F)(y - m) - o,\qquad\E F = 0,\quad\E o = 0,
+\end{equation}
+with a random symmetric $D\times D$ matrix $F$ and a random vector $o\in\R^D$ that take finitely many values. Every batch of a linear regression has this form. Let $\Sigma_{\rm r}\succeq0$ be the covariance matrix of a refresh. We use the balanced kick \eqref{M-eq:midpoint} of \citet{matthewsWeare_2018} with the matrix
+\begin{equation}\label{eq:r-kick}
+\bigl(I + \tfrac14Z\bigr)v^+ = \bigl(I - \tfrac14Z\bigr)v + h\,\bar g(y) + \xi_{\rm r},\qquad Z = h^2\,\E\bigl[FH^{-1}VF + oo^\top\bigr] + \Sigma_{\rm r},
+\end{equation}
+where $\xi_{\rm r}\sim\Normal(0, \Sigma_{\rm r})$ is independent of the batch. One step consists of the drift to $y = x + \frac h2v$, this kick with a new batch, and the drift to $x' = y + \frac h2v^+$. The new velocity is $v^+$.
+
+\begin{theorem}[Noise that depends on the position]\label{thm:f-control}
+Consider the chain with the kick \eqref{eq:r-kick}.
+\begin{enumerate}[label=(\roman*)]
+\item One step leaves the mean $(m, 0)$ of the state and the covariances $\Cov(x) = H^{-1}$, $\Cov(x, v) = 0$ and $\Cov(v) = V$ unchanged. In this case $Z$ is the covariance matrix of the noise $h(\bar g(y) - s(y)) + \xi_{\rm r}$.
+\item Let $h^2\,\E[oo^\top] + \Sigma_{\rm r}$ be positive definite. From every start with finite second moments the mean and the covariance matrix of the state converge geometrically to the values in \emph{(i)}, and for every $w\in\R^D$ there is $C$ with
+\[
+\Bigl\lvert K\,\E\bigl[(w\cdot(\bar x_K - m))^2\bigr] - \frac1{h^2}\,w\cdot H^{-1}ZH^{-1}w\Bigr\rvert\le\frac CK\qquad\text{for all }K\ge1 .
+\]
+\item If $o = 0$ for every batch and $\Sigma_{\rm r} = 0$, then every multiple of the second moments in \emph{(i)} is unchanged as well.
+\end{enumerate}
+\end{theorem}
+
+Part~(iii) concerns a reference point at the mode. There the noise of the batches is proportional to the distance from the mode, and the friction from this noise does not fix the temperature. This is one reason why \cref{M-sec:reference-points} recommends a friction $\gamma$ that is close to the inverse of the largest posterior standard deviation. The theorem uses the exact matrix $Z$, averaged over the posterior. For \cref{M-alg:thermostat}, which estimates the noise at the current position from the batch, we have only the measurements in \cref{M-sec:practice}.
+
+\begin{proof}
+We take $m = 0$. For $z = (a, b)$ with $a, b\in\R^D$ let $e = (I + \frac14Z)^{-1}(\frac h2a + b)$, $g_z = a - h(H + F)e$ and $Tz = (g_z, \frac h2g_z + 2e - \frac h2a - b)$. If one step leads from $(x, v)$ to $(x', v')$, then
+\begin{equation}\label{eq:r-map}
+z\cdot(x', v') = Tz\cdot(x, v) - h\,e\cdot o + e\cdot\xi_{\rm r} .
+\end{equation}
+Let $G(z) = a\cdot H^{-1}a + b\cdot Vb$, and let $T_0$ be the map $T$ with $F = 0$. The second component of $T_0z$ is $2V^{-1}e - b$. We expand the squares, use $\frac h2a + b = (I + \frac14Z)e$ and obtain $G(T_0z) = G(z) - e\cdot Ze$. Moreover $Tz = T_0z - h(Fe, \frac h2Fe)$, and $G(a', \frac h2a') = a'\cdot H^{-1}Va'$ because $H^{-1}V = H^{-1} + \frac{h^2}4V$. Since $\E F = 0$, the definition of $Z$ gives
+\begin{equation}\label{eq:r-balance}
+\E\,G(Tz) = G(z) - \mathsf N(z),\qquad\mathsf N(z) = h^2\,\E(e\cdot o)^2 + e\cdot\Sigma_{\rm r}e .
+\end{equation}
+The number $\mathsf N(z)$ is the variance of the last two terms in \eqref{eq:r-map}. So the second moments $G$ and the mean zero do not change. The midpoint has the covariance matrix $H^{-1} + \frac{h^2}4V = H^{-1}V$, and this proves~(i). In~(iii) $\mathsf N = 0$, and \eqref{eq:r-balance} holds for every multiple of $G$.
+
+In part~(ii) $\mathsf N(z)>0$ unless $e = 0$. The mean of $G$ after two maps with independent batches is $G(z) - \mathsf N(z) - \E\,\mathsf N(Tz)$. If this is equal to $G(z)$, then $e = 0$, so $b = -\frac h2a$ and $Tz = (a, \frac h2a)$ for every batch. The vector $e$ of this point is $h(I + \frac14Z)^{-1}a$ and has to vanish as well, so $z = 0$. By compactness two maps reduce $G$ at least by a factor $\delta<1$. Therefore the first moments of the state converge to zero geometrically, and so does the difference between its second moments and $G$, because it is mapped in the same way up to a term with the first moments.
+
+For the average let $e_* = \frac1hH^{-1}w$ and $z_* = (\frac1{2h}Ze_*, e_*)$. The vector $e$ of $z_*$ is $e_*$, and $Tz_* + (w, \frac h2w) - z_* = -h(Fe_*, \frac h2Fe_*)$. Let $\mathsf s_k = (x_k, v_k)$ and $\mathcal M_k = \sum_{j<k}w\cdot y_j + z_*\cdot\mathsf s_k$. By \eqref{eq:r-map} the increment
+\[
+\mathcal M_{k + 1} - \mathcal M_k = e_*\cdot\bigl(\xi_{\rm r} - hFy_k - ho\bigr)
+\]
+is the noise of the kick along $e_*$. It has mean zero given the past. Its mean square depends only on the first two moments of $y_k$, which converge geometrically, and by~(i) the limit is $e_*\cdot Ze_*$. The sum of the positions differs from the sum of the midpoints by $\frac12(x_K - x_0) + \frac h4(v_K - v_0)$. These terms and $z_*\cdot\mathsf s_K$ have bounded second moments. We show that their products with $\mathcal M_K$ have bounded means as well. For the terms with the start this holds because the increments have mean zero given the past. For $z\in\R^{2D}$ let $\mathsf u_k(z) = \E[\mathcal M_k\,z\cdot\mathsf s_k]$. By \eqref{eq:r-map} the number $\mathsf u_{k + 1}(z)$ is the sum of $\mathsf u_k(\E Tz)$ and of the mean of the increment times $z\cdot\mathsf s_{k + 1}$, which is at most $C\abs z$ in absolute value. Since $G(\E Tz)\le\E\,G(Tz)$, two applications of $z\mapsto\E Tz$ reduce $G$ at least by the factor $\delta$, and therefore $\mathsf u_k(z)$ is bounded in $k$. So the second moment of the sum of the positions differs from $\E\mathcal M_K^2$ by at most a constant. We divide by $K$ and get~(ii).
+\end{proof}
+
+\subsection{The Cost with a Reference Point}
+
+We combine the two results. Let $c_{\rm d}(w) = w\cdot H^{-1}H_{\rm d}H^{-1}w/(w\cdot H^{-1}w)$, which is the share of the data in the information along $w$ and lies between zero and one.
+
+\begin{proposition}[Cost with a reference point]\label{prop:f-reference}
+Consider the regression \eqref{eq:r-loss}, let $h^2\lambda_{\max}(H)\le g<4$, let $\bar g$ be the mean of $B$ independent evaluations of \eqref{eq:r-estimate}, and let $\Sigma_{\rm r} = \delta\,\frac{h^2}BH$ with $\delta>0$ in the kick \eqref{eq:r-kick}. From every start with finite second moments $KB\,\E[(w\cdot(\bar x_K - m))^2]/(w\cdot H^{-1}w)$ converges to a number $\cost(w)$.
+\begin{enumerate}[label=(\roman*)]
+\item If $(1 - \frac g4)^{-1}\ell_i + d_i^2\le\varrho\,p_i$ for every $i$, then $\cost(w)\le\varrho\,c_{\rm d}(w) + \delta$ for every $w\ne0$.
+\item If $\ell_i>0$, $d_i^2\le t_0^2\ell_i$ and $p_i = \ell_i/D_{\rm eff}$ for every $i$, then \emph{(i)} holds with $\varrho = \bigl((1 - \frac g4)^{-1} + t_0^2\bigr)D_{\rm eff}$.
+\end{enumerate}
+\end{proposition}
+
+So an effective sample costs at most a multiple of $D_{\rm eff}$ gradients and the share $\delta$ of the refresh, at every step size. The pass over the data at $x_0$ is not part of this number. With uniform sampling condition~(i) requires $\varrho\ge N\ell_i$ for every $i$, so a single observation with a large leverage makes the bound as large as without a reference point. For this reason \cref{M-sec:reference-points} samples the observations in proportion to their leverages.
+
+\begin{proof}
+By the proof of \cref{prop:f-leverage} the batch mean has the form \eqref{eq:r-score}, where $F$ and $o$ are the means of $F_i$ and $o_i$ over the batch. The observations in the batch are independent and $F_i$ and $o_i$ have mean zero, so the second moments of $F$ and $o$ are those of one observation divided by $B$. With $e = \frac1hH^{-1}w$ and $S = H^{-1}V$
+\[
+B\,e\cdot Ze = h^2\sum_ip_i\bigl(F_ie\cdot SF_ie + (o_i\cdot e)^2\bigr) + \delta h^2\,e\cdot He .
+\]
+Since $\Sigma_{\rm r}$ is positive definite, \cref{thm:f-control}(ii) shows that the limit is $\cost(w) = B\,e\cdot Ze/(w\cdot H^{-1}w)$. We have $S\preceq(1 - \frac g4)^{-1}H^{-1}$, so $a_i\cdot Sa_i\le(1 - \frac g4)^{-1}\ell_i$, and by \eqref{eq:r-cov} the sum is at most $\varrho\,e\cdot H_{\rm d}e$. With $h^2\,e\cdot He = w\cdot H^{-1}w$ this proves~(i), and~(ii) follows as in \cref{prop:f-leverage}(iii).
+\end{proof}
+
+The machine-checked version of \cref{prop:f-leverage} is \lean{CostRegression.cv\_le} with \lean{CostRegression.choose\_lev}. The parts of \cref{thm:f-control} are \lean{CostChain.Chain.balance}, \lean{BigCostAnyRef.control} and \lean{CostControl.scaled}. For the two parts of \cref{prop:f-reference} we have \lean{BigCostAnyRef.reference} and \lean{BigCostAnyRef.leverage}. These theorems allow a separate reference point for every observation.

@@ -1,0 +1,150 @@
+\section{Matrix-Free Directional Friction from Half-Batches}\label{sec:thermostat}
+
+Eliminating anisotropic heating requires matching velocity friction direction by direction to the local mini-batch noise covariance. We build this operator without forming a $D \times D$ matrix along three conceptual steps: why empirical friction must act before the kick, why splitting each batch into two halves cancels fluctuation heating, and why Gram eigensolves keep per-step cost linear in $D$.
+
+\subsection{Known Covariance and Why Friction Acts Before the Kick}
+
+When mini-batch noise injects variance $z$ into a velocity component during one kick, scaling that component by $1 - a$ lowers its mean square by roughly $2a$, so setting $a = z/2$ cancels first-order heating. Collecting \eqref{eq:heat} into the kick-noise covariance matrix
+\begin{equation}\label{eq:noise-matrix}
+Z(y) = \frac{h^2}{B}\,\Sigma_1(y),
+\end{equation}
+we replace the undamped kick in \eqref{eq:plain} by the pre-kick damped update $v^+ = (I - \frac{1}{2}Z(y))v + h\,\bar g(y)$, defining directional noise friction $\Gamma_n(y) = \frac{1}{2h}Z(y)$ and total friction $\Gamma(y) = \gamma_r I + \Gamma_n(y)$. Along any eigenvector of $Z(y)$ with eigenvalue $z$, unit velocity variance maps to
+\begin{equation}\label{eq:balance}
+\Bigl(1 - \frac{z}{2}\Bigr)^2 + z = 1 + \frac{z^2}{4},
+\end{equation}
+canceling first-order heating across every direction simultaneously (reducing $z = 0.4$ post-kick variance from $1.40$ to $1.04$). Applying friction implicitly at the midpoint velocity $\frac{1}{2}(v + v^+)$ \citep{matthewsWeare_2018},
+\begin{equation}\label{eq:midpoint}
+\bigl(I + \tfrac{1}{4}Z(y)\bigr)v^+ = \bigl(I - \tfrac{1}{4}Z(y)\bigr)v + h\,\bar g(y),
+\end{equation}
+eliminates the remaining $z^2/4$ term identically because $(1 - z/4)^2 + z = (1 + z/4)^2$, turning Gaussian batch noise into an exact partial velocity refresh.
+
+\begin{proposition}[Matched directional noise acts as a velocity refresh]\label{prop:refresh}
+Suppose the batch-mean error $\zbar(y) = \bar g(y) - s(y)$ is Gaussian with known covariance $Z(y)/h^2$. Then the kick \eqref{eq:midpoint} has the same conditional distribution as three exact-score operations: a half kick $v \leftarrow v + \frac{h}{2}s(y)$, a partial Gaussian refresh $v \leftarrow K v + (I - K^2)^{1/2}\xi$ with $K = (I - \frac{1}{4}Z(y))(I + \frac{1}{4}Z(y))^{-1}$ and $\xi \sim \Normal(0, I_D)$, and a second half kick. For every target posterior, the mini-batch chain equals an exact-score chain in distribution.
+\end{proposition}
+
+\Cref{prop:refresh} (Online Supplement, \cref{S-sec:s-refresh}) acts as a discrete fluctuation-dissipation relation. Mini-batching injects stochastic forcing without its conjugate damping, so restoring the matched directional drag converts an unwanted perturbation into an exact partial velocity refresh along noisy directions while leaving the explicit OU refresh in \eqref{eq:plain} to mix quiet axes. This engineered balance is the directional analogue of constant-speed ray tracing \citep{speagle_2026raytracer}, where sphere projection turns isotropic orthogonal noise into scalar drag automatically.
+
+\paragraph{Remark (Why directional friction leaves the constant-speed sphere).}
+On a Gaussian target $\pi = \Normal(0, H^{-1})$ with known Gaussian noise $Z$, the finite-step invariant velocity covariance of \eqref{eq:midpoint} is $(I - \frac{h^2}{4}H)^{-1}$, which is spherical only when $H$ is a scalar multiple of $I_D$. Projecting velocities back onto $\abs{v} = \sqrt{D}$ breaks finite-step directional balance whenever target curvature is anisotropic and leaves quiet subspaces vulnerable to collapse when $\gamma_r = 0$. Working in unconstrained Gaussian velocity space avoids both obstructions while accommodating arbitrary curvature $H$ and position-dependent $Z(y)$.
+
+Moving from known $Z(y)$ to an unknown empirical covariance $\hat Z$ estimated from the current mini-batch forces a decisive architectural choice: apply friction across the kick as in \eqref{eq:midpoint}, or strictly before the kick as in $v^+ = (I - \frac{1}{2}\hat Z)v + h\,\bar g(y)$. Applying current-batch friction across or after the kick multiplies $\hat Z$ by that same batch's score error $\zbar(y)$. Whenever per-observation gradients are skewed, $\E[\hat Z \zbar \mid y] \ne 0$, shifting the stationary posterior mean by $O(h^2)$. Applying empirical friction strictly before the kick restricts $\hat Z$ to act on pre-kick velocity $v$, which is conditionally independent of the fresh mini-batch given midpoint $y$. Pre-kick placement therefore preserves exact conditional mean kicks under arbitrary skewness while accepting only the $O(z^2)$ variance residual in \eqref{eq:balance}.
+
+\subsection{Why Two Independent Half-Batches Cancel Leading-Order Fluctuation Heat}
+
+In practice, $Z(y)$ is unknown and varies with $y$. The per-observation gradients $g_1(y), \dots, g_B(y)$ supply an unbiased sample covariance for any finite-second-moment gradient distribution,
+\begin{equation}\label{eq:one-estimate}
+\hat Z = \frac{h^2}{B(B - 1)}\sum_{j=1}^B (g_j - \bar g)(g_j - \bar g)^\top, \qquad \E[\hat Z \mid y] = Z(y).
+\end{equation}
+Plugging $\hat Z$ into $I - \frac{1}{2}\hat Z$ still cancels first-order heating in expectation, yet random batch-to-batch fluctuations in $\hat Z$ inject secondary heat. Because $(1 - \frac{1}{2}\hat Z)^2$ is strictly convex in $\hat Z$, Jensen's inequality guarantees that fluctuations around $Z$ always raise expected kinetic energy by $\frac{1}{4}\Var(\hat Z)$: under-damped steps inject more squared velocity than over-damped steps remove. In $D$ dimensions, squaring the random matrix $\hat Z$ sums variance across all coordinates through $\tr(Z)$. Under Gaussian noise (Online Supplement, \cref{S-sec:s-halves}),
+\begin{equation}\label{eq:trace}
+\E\bigl[(I - \tfrac{1}{2}\hat Z)^2 \mid y\bigr] + Z = I + \tfrac{1}{4}Z^2 + \tfrac{1}{4}\bigl(\E[\hat Z^2 \mid y] - Z^2\bigr), \qquad \E[\hat Z^2 \mid y] - Z^2 = \frac{Z^2 + Z\tr(Z)}{B - 1}.
+\end{equation}
+Under isotropic noise across $D$ axes, this fluctuation heat exceeds the deterministic $\frac{1}{4}Z^2$ residual by a factor of $(D + 1)/(B - 1)$, reaching $67$ at $D = 1{,}000$ and $B = 16$.
+
+Splitting each mini-batch into the same two disjoint halves of size $B/2$ (even $B \ge 4$) used for the thermometer \eqref{eq:thermometer} cancels this leading-order fluctuation heat with zero extra gradient evaluations. For each half $a \in \{1, 2\}$, define the half-batch sample covariance
+\begin{equation}\label{eq:halves}
+X_a = \frac{2h^2}{B(B - 2)}\sum_{j \in a}(g_j - \bar g_a)(g_j - \bar g_a)^\top, \qquad a = 1, 2.
+\end{equation}
+Conditionally on $y$, $X_1$ and $X_2$ are independent and unbiased for $Z(y)$, so their squared difference directly measures the sampling variance of their average.
+
+\begin{proposition}[Two halves cancel fluctuation heating]\label{prop:halves}
+Let $X_1$ and $X_2$ be i.i.d.\ random symmetric matrices with mean $Z$ and finite second moments. Then
+\[
+\E\Bigl[\bigl(I - \tfrac{1}{4}(X_1 + X_2)\bigr)^2\Bigr] = \bigl(I - \tfrac{1}{2}Z\bigr)^2 + \tfrac{1}{16}\,\E\bigl[(X_1 - X_2)^2\bigr].
+\]
+\end{proposition}
+\begin{proof}
+Independence gives $\E[(X_1 + X_2)^2] - \E[(X_1 - X_2)^2] = 4 Z^2$. Dividing by $16$ and adding $I - \frac{1}{2}\E[X_1 + X_2] = I - Z$ proves the identity.
+\end{proof}
+
+Writing $\bar X = \frac{1}{2}(X_1 + X_2)$ and $\Delta = X_1 - X_2$, squaring $I - \frac{1}{2}\bar X - \frac{1}{32}\Delta^2$ generates $-\frac{1}{16}\Delta^2$ at leading order, canceling the $+\frac{1}{16}\E[\Delta^2]$ variance term of \cref{prop:halves} identically and replacing the biased self-product $\bar X^2$ with the unbiased cross-half U-statistic $\frac{1}{2}(X_1 X_2 + X_2 X_1)$. Physically, the correction adds extra damping precisely along directions where the two halves disagree, yielding our pre-kick directional friction update
+\begin{equation}\label{eq:kick}
+v^+ = \Bigl(I - \tfrac{1}{4}(X_1 + X_2) - \tfrac{1}{32}(X_1 - X_2)^2\Bigr)v + h\,\bar g(y).
+\end{equation}
+Along an eigenvector of $Z$ with eigenvalue $z$, writing $\Var(\hat Z)$ for the diagonal entry of $\E[\hat Z^2] - Z^2$, post-kick velocity variance organizes \cref{sec:bias,sec:step} into a four-line variance ladder,
+\begin{equation}\label{eq:ladder}
+\begin{aligned}
+&1 + z && \text{undamped mini-batch kick,}\\
+&1 + \tfrac{1}{4}z^2 && \text{known covariance } Z,\\
+&1 + \tfrac{1}{4}z^2 + \tfrac{1}{4}\Var(\hat Z) && \text{single empirical batch estimate } \hat Z,\\
+&1 + \tfrac{1}{4}z^2 + O(z^3) && \text{two independent half-batches \eqref{eq:kick}.}
+\end{aligned}
+\end{equation}
+
+\begin{figure}[t]
+\centering
+\paperfig{two_halves_mechanism.pdf}
+\caption{Split-batch fluctuation cancellation. Panel~(a) sketches the batch split into disjoint halves $X_1$ and $X_2$ whose average supplies leading friction while $X_1 - X_2$ measures and cancels leading-order fluctuation heat. Panel~(b) evaluates the exact analytic variance ladder \eqref{eq:ladder} for isotropic Gaussian noise $Z = \text{\TwoHalvesEigenvalue{}}\,I_D$ ($D = \text{\TwoHalvesDim{}}$, $B = \text{\TwoHalvesBatch{}}$): two halves lower post-kick variance from \TwoHalvesSingle{} (single estimate) to \TwoHalvesTwoHalves{}, removing \TwoHalvesFluctReductionPct{}\% of the empirical gap above known $Z$ (\TwoHalvesKnown{}).}
+\label{fig:two-halves}
+\end{figure}
+
+\Cref{fig:two-halves} illustrates this leading-order cancellation along \eqref{eq:ladder}, removing \TwoHalvesFluctReductionPct{}\% of the finite-batch fluctuation gap above known $Z$ at $z = \text{\TwoHalvesEigenvalue{}}$ while leaving only $O(z^3)$ residuals. By contrast, using half one solely for friction and half two solely for the kick doubles kick noise from $Z$ to $2Z$ while still leaving $\frac{1}{4}\Var(X_1)$ fluctuation heating. Moving from line one to line two of \eqref{eq:ladder} upgrades weak error from $O(h)$ to $O(h^2)$ (\cref{sec:bias}), canceling the directional analogue of the $O(\gamma_n h)$ weak-noise residual in constant-speed ray tracing \citep{speagle_2026raytracer}, while line four governs the finite-step stability boundary (\cref{sec:step}).
+
+\subsection{Why Each Step Scales Linearly in Dimension}\label{sec:algorithm}
+
+At finite $h$, an outlier batch can push an eigenvalue of $X_a$ above $2$, making $I - \frac{1}{2}X_a$ negative and reversing momentum. Clipping every eigenvalue of $X_1$ and $X_2$ above $\omega = 3/2$ to $3/2$ forms $\hat X_1, \hat X_2$ with cap exceedance $\max\{\lambda_{\max}(X_a) - \frac{3}{2}, 0\}$, confining every eigenvalue of $\hat K = I - \frac{1}{4}(\hat X_1 + \hat X_2) - \frac{1}{32}(\hat X_1 - \hat X_2)^2$ to $[1/4, 1]$ (Online Supplement, \cref{S-sec:s-halves}). This guarantees strictly non-reversing damping while leaving wide headroom above the mean-noise bound $\E[\bar\lambda] \le 0.4$ of \cref{sec:step}. \Cref{alg:thermostat} specifies one complete step.
+
+\begin{algorithm}[t]
+\SetAlFnt{\small}
+\caption{One step of the matrix-free directional friction sampler}\label{alg:thermostat}
+\KwIn{position $x$ and velocity $v \in \R^D$, step size $h$ (calibrated automatically from warm-up statistics by \cref{alg:step}), refresh friction $\gamma_r$ (default $0.7$ for standard Gaussian priors), even batch size $B \ge 4$ (default $16$)}
+Drift to the midpoint $y = x + \frac{h}{2}v$\;
+Draw $B$ observations independently and evaluate per-observation scores $g_j = -N\nabla L_{i_j}(y)$, the batch mean $\bar g$, and the half-batch means $\bar g_1$ and $\bar g_2$\;
+For each half $a \in \{1, 2\}$, compute the nonzero eigenvalues and eigenvectors of $X_a$ in \eqref{eq:halves} from the $\frac{B}{2} \times \frac{B}{2}$ Gram matrix of centered gradients $g_j - \bar g_a$, and clip eigenvalues above $\frac{3}{2}$ to form $\hat X_a$\;
+Apply pre-kick directional damping and kick: $v^+ = \bigl(I - \frac{1}{4}(\hat X_1 + \hat X_2) - \frac{1}{32}(\hat X_1 - \hat X_2)^2\bigr)v + h\,\bar g$\;
+Complete the position drift $x' = y + \frac{h}{2}v^+$ and record $x'$\;
+Refresh velocity: $v' = e^{-\gamma_r h}v^+ + (1 - e^{-2\gamma_r h})^{1/2}\xi$ with $\xi \sim \Normal(0, I_D)$\;
+\KwOut{state $(x', v')$, thermometer reading $(v \cdot \uhat)^2$ from \eqref{eq:thermometer}, and cap exceedances $\max\{\lambda_{\max}(X_a) - \frac{3}{2}, 0\}$ for $a = 1, 2$}
+\end{algorithm}
+
+Because every nonzero eigenvector of $X_a$ lies in the span of its $B/2$ centered gradients, \cref{alg:thermostat} never forms a $D \times D$ matrix. Stacking the centered half-batch gradients as columns of $G_a = [g_j - \bar g_a]_{j \in a} \in \R^{D \times (B/2)}$ gives the low-rank factorization and its dual $(B/2) \times (B/2)$ Gram matrix,
+\begin{equation}\label{eq:gram}
+X_a = \frac{2h^2}{B(B - 2)}\,G_a G_a^\top, \qquad M_a = \frac{2h^2}{B(B - 2)}\,G_a^\top G_a \in \R^{(B/2) \times (B/2)}.
+\end{equation}
+The nonzero eigenvalues of $X_a$ coincide with those of $M_a$: if $M_a u = \lambda u$ with $\abs{u} = 1$ and $\lambda > 0$, then $q = \lambda^{-1/2}\sqrt{\frac{2h^2}{B(B-2)}}\,G_a u \in \R^D$ is the corresponding unit eigenvector of $X_a$. Clipping replaces each $\lambda$ with $\hat\lambda = \min(\lambda, 3/2)$ directly on the $B/2$ eigenvalues of $M_a$, so $\hat X_a v$ takes only $B/2$ inner products and linear combinations. Applying the disagreement penalty sequentially avoids any matrix-matrix multiplication in $\R^D$,
+\begin{equation}\label{eq:matvec}
+(\hat X_1 - \hat X_2)^2 v = \hat X_1\bigl(\hat X_1 v - \hat X_2 v\bigr) - \hat X_2\bigl(\hat X_1 v - \hat X_2 v\bigr),
+\end{equation}
+keeping per-step complexity at $O(B^2 D + B^3)$ operations and $O(BD)$ working memory.
+
+For generalized linear models and hierarchical regressions, $M_a$ reduces to covariate inner products scaled by per-observation score residuals. For multilayer neural networks, we avoid storing $B$ per-example gradient vectors in $\R^D$ altogether by accumulating $M_a$ layer by layer during backpropagation \citep{goodfellow_2015,dangel_2020}. In any dense layer $\ell$ whose per-example weight gradient is the outer product $g_j^{(\ell)} = \delta_j^{(\ell)} (a_j^{(\ell)})^\top$ of backpropagated sensitivity $\delta_j^{(\ell)}$ and layer input activation $a_j^{(\ell)}$, the Frobenius inner product between examples $j$ and $k$ factors as
+\begin{equation}\label{eq:layer-gram}
+\bigl\langle \delta_j^{(\ell)} (a_j^{(\ell)})^\top,\, \delta_k^{(\ell)} (a_k^{(\ell)})^\top \bigr\rangle = \bigl(\delta_j^{(\ell)} \cdot \delta_k^{(\ell)}\bigr)\bigl(a_j^{(\ell)} \cdot a_k^{(\ell)}\bigr).
+\end{equation}
+Summing these $(B/2) \times (B/2)$ elementwise products across layers builds the exact full-parameter Gram matrix $M_a$ in one backward pass, and projecting the clipped spectral weights back through each layer evaluates $\hat X_a v$ directly without materializing per-example weight tensors.
+
+The default refresh friction $\gamma_r = 0.7$ assumes standard Gaussian prior scaling. Along a unit-variance prior-only axis of \eqref{eq:langevin}, critical damping ($\gamma_r = 1$) gives integrated autocorrelation time $2$ for both means and squares, whereas slightly underdamped $\gamma_r = 0.7$ lowers linear autocorrelation time to $2\gamma_r = 1.4$ while raising squared autocorrelation time only to $\gamma_r + 1/\gamma_r = 2.1$. \Cref{alg:step} sets the step size $h$ automatically from warm-up batch statistics (\cref{sec:step}).
+
+\subsection{Relation to Prior Covariance-Controlled Samplers}\label{sec:relation}
+
+\Cref{tab:prior-art} positions \cref{alg:thermostat,alg:step} across existing SG-MCMC heat-control families: overdamped covariance correctors \citep{ahn_2012,li_2016,vollmer_2016,yeWangLinKong_2026b}, scalar and constant-speed momentum thermostats \citep{chen_2014,ding_2014,speagle_2026raytracer,sommer_2026}, dense $D \times D$ matrix samplers \citep{shang_2015,sekkatStoltz_2023}, and matrix-free free-velocity dampers \citep{matthewsWeare_2018,weiShang_2025}. Unlike dense matrix methods or static/diagonal preconditioners, \cref{alg:thermostat} tracks correlated, rotating, position-dependent $\Sigma_1(x)$ in $O(BD)$ memory.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\caption{Structural comparison of SG-MCMC noise-control families. ``N/A'' under fluctuation heat marks scalar samplers that do not estimate an empirical noise covariance matrix.}
+\label{tab:prior-art}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.95in}lccccc@{}}
+\toprule
+Method family & Dynamics & Memory & Grads & Fluct.\ heat & Skew-free & Auto $h$ \\
+\midrule
+Overdamped \citep{ahn_2012,vollmer_2016} & Overdamped & $O(D^2)$/diag & $1\times$ & No & Yes & No \\
+2-pos.\ corr.\ \citep{yeWangLinKong_2026b} & Overdamped & $O(D^2)$/diag & $2\times$ & No & Yes & No \\
+SGHMC / SGNHT \citep{chen_2014,ding_2014} & Scalar & $O(D)$ & $1\times$ & N/A & Yes & No \\
+Ray tracer / pSMILE \citep{speagle_2026raytracer,sommer_2026} & Const.\ speed & $O(D)$ & $1\times$ & N/A & Yes & Iso / diag \\
+Dense matrix \citep{shang_2015,sekkatStoltz_2023} & Matrix & $O(D^2)$ & $1\times$ & No & No & No \\
+NOGIN / mCCAdL \citep{matthewsWeare_2018,weiShang_2025} & Matrix & $O(BD)$ & $1\times$ & No & No & No \\
+\textbf{Ours (\cref{alg:thermostat,alg:step})} & \textbf{Matrix} & \textbf{$O(BD)$} & \textbf{$1\times$} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\paperfig{prekick_skew_mechanism.pdf}
+\caption{Pre-kick skewness protection versus same-batch empirical dampers. Panel~(a) contrasts our pre-kick step (top blue), where $\hat K$ acts strictly on pre-kick velocity $v$ independent of the fresh batch, against post-kick and midpoint dampers (bottom green), where damping $v + h\bar g$ creates a nonzero cross-term $\E[\hat Z\zbar]$ under skew. Panel~(b) plots exact stationary mean shift $\abs{\E[x]}$ on a $1$D $\Normal(0, 1)$ toy model with Bernoulli noise ($B = 16$, $h = 0.04$, $\sigma_1 = 22$, $\gamma_r = 0.7$): pre-kick friction (blue) remains zero across all skewnesses, whereas mCCAdL and NOGIN (green) drift along their $O(h^2)$ predictions (black dashed; Online Supplement, \cref{S-sec:s-skewed}).}
+\label{fig:prekick-skew}
+\end{figure}
+
+The closest matrix-free relatives are NOGIN \citep{matthewsWeare_2018}, which plugs a single batch estimate $\hat Z$ into the midpoint update \eqref{eq:midpoint}, and mCCAdL \citep{weiShang_2025}, which damps post-kick velocity by $\exp(-\frac{1}{2}\hat Z)$ alongside a scalar Nos\'e-Hoover variable. Both incur $\frac{1}{2}\Var(\hat Z)$ single-batch fluctuation heat under Gaussian noise (twice line three of \eqref{eq:ladder}, Online Supplement, \cref{S-sec:s-halves}), and both suffer the $O(h^2)$ same-batch skewness mean shift shown in \cref{fig:prekick-skew} (Online Supplement, \cref{S-sec:s-skewed}). Estimating friction from an independent second batch removes that shift at double the gradient cost, while exponential moving averages \citep{matthewsWeare_2018} or large batches ($B \in \{500, 1{,}000\}$, \citealp{weiShang_2025}) trade position lag or pass cost instead. All three matrix-free methods agree as $h \to 0$ and separate at the finite steps benchmarked in \cref{sec:bands,sec:race}. With a linear-in-$D$, skewness-free update in place, we next prove that its pointwise heat balance recovers $O(h^2)$ weak error across non-quadratic posteriors.

@@ -1,0 +1,53 @@
+# Publication figure defaults — house style for manuscript figures.
+#
+# Apply with:   plt.style.use("<path>/paper.mplstyle")
+# or via:       import plotstyle, then plotstyle.use_style()
+#
+# Figure WIDTHS are not settable here — they are per-figure geometry.
+# Use COLUMN_WIDTH / TEXT_WIDTH or figsize() from plotstyle.py.
+
+# --- Type: every piece of text in the figure inherits from these -----------
+# Computer Modern for every piece of text, as in LaTeX's own body text.
+# CMU Serif and Latin Modern Roman are complete; cmr10 ships with matplotlib,
+# so the chain always ends on a Computer Modern face, but it lacks the Unicode
+# minus, en dash, curly quotes and bold. plotstyle.use_style() also registers
+# TeX Live's Latin Modern, which matplotlib does not find on its own; with the
+# sheet alone, run plotstyle.verify_style() to see which face resolved.
+font.family:  serif
+font.serif:   CMU Serif, Latin Modern Roman, cmr10
+font.size:    10
+axes.titlesize:  10
+axes.labelsize:  10
+legend.fontsize: 10
+legend.title_fontsize: 10
+figure.titlesize: 12
+xtick.labelsize: 9
+ytick.labelsize: 9
+
+# Computer Modern math, so inline $math$ matches the LaTeX manuscript, and
+# tick labels typeset as math (a true minus sign in every face, cmr10 too).
+mathtext.fontset: cm
+axes.formatter.use_mathtext: True
+
+# --- Ticks: inward, on all four sides -----------------------------------
+xtick.top:       True
+ytick.right:     True
+xtick.direction: in
+ytick.direction: in
+
+# --- Colour: Okabe-Ito colorblind-safe default cycle unless overridden -----
+# Okabe-Ito 8-colour qualitative cycle for categorical series (C0, C1, ...) and
+# viridis for continuous data, pinned here so a personal matplotlibrc cannot
+# quietly substitute non-colorblind-safe defaults.
+axes.prop_cycle: cycler('color', ['0072B2', 'E69F00', '009E73', 'CC79A7', '56B4E9', 'D55E00', 'F0E442', '000000'])
+image.cmap: viridis
+
+# --- Legend: never boxed ------------------------------------------------
+legend.frameon: False
+
+# --- Output: tight 300 dpi PNG -------------------------------------------
+figure.facecolor: w
+figure.dpi:       300
+savefig.dpi:      300
+savefig.bbox:     tight
+savefig.format:   png

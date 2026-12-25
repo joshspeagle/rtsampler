@@ -1,0 +1,71 @@
+\documentclass[twoside,11pt]{article}
+\usepackage{xr-hyper}
+\usepackage[preprint]{jmlr2e}
+\usepackage{xurl}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[inline]{enumitem}
+\usepackage{placeins}
+\usepackage[ruled,vlined]{algorithm2e}
+\hypersetup{hidelinks}
+\usepackage[capitalise,noabbrev]{cleveref}
+\input{macros}
+\input{numbers}
+\externaldocument[S-]{../supplement/supplement}
+
+\ShortHeadings{Constant-Speed Ray Tracing MCMC}{Speagle}
+\firstpageno{1}
+
+\title{Constant-Speed Ray Tracing MCMC: Implicit Friction, Scaling Limits, and Boundaries Under Exact and Noisy Gradients}
+
+\author{\name Joshua S.\ Speagle \email j.speagle@utoronto.ca \\
+       \addr David A.\ Dunlap Department of Astronomy \& Astrophysics\\
+       Department of Statistical Sciences\\
+       Dunlap Institute for Astronomy \& Astrophysics\\
+       Data Sciences Institute\\
+       University of Toronto, Toronto, ON, Canada}
+
+\editor{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/0_abstract}
+\end{abstract}
+
+\begin{keywords}
+anisotropic gradient noise, isokinetic dynamics, Langevin scaling limits, Markov chain Monte Carlo, Metropolis adjustment, ray tracing sampler, stochastic gradient sampling
+\end{keywords}
+
+\input{sections/1_introduction}
+\input{sections/2_sampler}
+\input{sections/3_weak_noise}
+\input{sections/4_strong_noise}
+\input{sections/5_price}
+\input{sections/6_directions}
+\input{sections/7_metropolis}
+\input{sections/8_practice}
+\input{sections/9_discussion}
+
+\acks{\input{sections/acknowledgments}}
+
+\FloatBarrier
+\appendix
+\input{appendix/A_proofs}
+\input{appendix/B_protocols}
+\input{appendix/C_proof_checking}
+
+\FloatBarrier
+{\small
+\setlength{\bibsep}{1.5pt plus 0.5pt}
+\bibliography{refs/references}
+}
+\end{document}

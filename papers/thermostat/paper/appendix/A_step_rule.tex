@@ -1,0 +1,60 @@
+\section{Proof of the Finite-Step Variance Guarantee}\label{app:rule}\label{app:rule-proof}
+
+We prove \cref{thm:rule} by tracking second moments of linear state functionals through one transition (relaxed constants prove \cref{thm:automatic}(i) in Online Supplement, \cref{S-sec:s-automatic}). Monotonicity sandwiches the limiting stationary covariance between explicit super-invariant and sub-invariant quadratic forms. All local symbols in this appendix are disjoint from main-text notation: $\alpha_r = e^{-\gamma_r h}$, mean friction $\bar M$, friction variance $V_{\mathrm{fl}}$, mean-noise spectral bound $\bar z$, curvature bound $\beta_{\max}$, exceedance bound $\delta_{\mathrm{cap}}$, spectral scale $\eta_0$, envelope factors $\nu_{\mathrm{up}}, \nu_{\mathrm{lo}}$, and limiting quadratic form $\mathcal{Q}_\star$.
+
+\paragraph{One step as a monotone operator.}
+Shift $x_\star = 0$. One step of \cref{alg:thermostat} is affine in $(x, v)$ plus independent noise. Write $\hat K = I - \frac{1}{2}\hat X$, where
+\begin{equation}\label{eq:a-friction}
+\hat X = \bar X + \tfrac{1}{16}\Delta^2, \qquad \bar X = \tfrac{1}{2}(\hat X_1 + \hat X_2), \qquad \Delta = \hat X_1 - \hat X_2,
+\end{equation}
+and $\zbar = \bar g(y) - s(y)$. For $d = (d_x, d_v) \in \R^{2D}$, set $e = \frac{h}{2}d_x + \alpha_r d_v$ and $T_{\hat K}d = (d_x - h H e,\ \tfrac{h}{2}d_x + \hat K e - \tfrac{h^2}{2}H e)$. Writing $M[e] = e^\top M e$, one step $(x, v) \mapsto (x', v')$ satisfies
+\begin{equation}\label{eq:a-step}
+d \cdot (x', v') = T_{\hat K}d \cdot (x, v) + h\,e \cdot \zbar + (1 - \alpha_r^2)^{1/2}\,d_v \cdot \xi.
+\end{equation}
+By independence of batch and $\xi$ with $\Cov(\zbar) = Z/h^2$, a zero-mean state with form $f(d) = \E[(d \cdot (x, v))^2]$ maps to the monotone operator
+\begin{equation}\label{eq:a-map}
+\mathcal{U}f(d) = \E\bigl[f(T_{\hat K}d)\bigr] + Z[e] + (1 - \alpha_r^2)\abs{d_v}^2.
+\end{equation}
+
+\paragraph{Reference form and variance cancellation.}
+Set $A = \E[\hat K]$, $\bar M = 2(I - A) = \E[\hat X]$, and $V_{\mathrm{fl}} = \E[(\hat K - A)^2] = \frac{1}{4}\E[(\hat X - \bar M)^2]$. Assuming $Q_{\mathrm{eff}} = \bar M + h^2 H \preceq \eta_0 I$ ($\eta_0 < 4$), let $U_{\mathrm{mat}} = (I - \frac{1}{4}Q_{\mathrm{eff}})^{-1}$ (so $I \preceq U_{\mathrm{mat}} \preceq (1 - \frac{\eta_0}{4})^{-1}I$) and $G(d) = d_x^\top H^{-1} d_x + d_v^\top U_{\mathrm{mat}} d_v$. Because the second block of $T_A d$ equals $2(I - \frac{1}{4}Q_{\mathrm{eff}})e - \alpha_r d_v$, expanding squares gives $G(T_A d) = G(d) - \bar M[e] - (1 - \alpha_r^2)U_{\mathrm{mat}}[d_v]$. Since $T_{\hat K}d - T_A d = (0, (\hat K - A)e)$ has mean zero, taking expectations yields
+\begin{equation}\label{eq:a-G}
+\begin{aligned}
+G(d) - \bar M[e] + V_{\mathrm{fl}}[e] - (1 - \alpha_r^2)U_{\mathrm{mat}}[d_v] &\le \E\bigl[G(T_{\hat K}d)\bigr] \\
+&\le G(d) - \bar M[e] + \frac{V_{\mathrm{fl}}[e]}{1 - \eta_0/4} - (1 - \alpha_r^2)U_{\mathrm{mat}}[d_v].
+\end{aligned}
+\end{equation}
+Let $\omega = \frac{3}{2}$, $\bar C_1 = \E[\hat X_1]$, and $\bar U_1 = \E[(\bar X - \bar C_1)^2] = \frac{1}{2}\E[(\hat X_1 - \bar C_1)^2] = \frac{1}{4}\E[\Delta^2]$. From $0 \preceq \hat X_1 \preceq \omega I$,
+\begin{equation}\label{eq:a-mean}
+\bar M = \bar C_1 + \tfrac{1}{4}\bar U_1, \qquad \bar U_1 \preceq \tfrac{1}{2}\E[\hat X_1^2] \preceq \tfrac{\omega}{2}\bar C_1.
+\end{equation}
+Writing $(\hat X - \bar M)e = (\bar X - \bar C_1)e + \frac{1}{16}(\Delta^2 - \E[\Delta^2])e$ and using $\norm{\Delta} \le \omega$ bounds the second term's mean square by $\frac{\omega^2}{64}\bar U_1[e]$. Minkowski's inequality gives
+\begin{equation}\label{eq:a-spread}
+\bigl(1 - \tfrac{\omega}{8}\bigr)^2 \bar U_1 \preceq 4 V_{\mathrm{fl}} \preceq \bigl(1 + \tfrac{\omega}{8}\bigr)^2 \bar U_1.
+\end{equation}
+Since $\bar C_1 \preceq \E[\bar\lambda] I$, suppose $\bar C_1 \preceq \bar z I$ and $h^2\lambda_{\max}(H) \le \beta_{\max}$ with $\eta_0 = (1 + \frac{\omega}{8})\bar z + \beta_{\max} < 4$. Define $G_+ = (1 + \frac{\omega}{8})^2(1 - \frac{\eta_0}{4})^{-1} - 1 \ge 0$ and $G_- = 1 - (1 - \frac{\omega}{8})^2 \ge 0$. Combining \eqref{eq:a-mean}--\eqref{eq:a-spread} yields
+\begin{equation}\label{eq:a-balance}
+\bar M + h^2 H \preceq \eta_0 I,\qquad \bar M - \frac{V_{\mathrm{fl}}}{1 - \eta_0/4} \succeq \bigl(1 - \tfrac{\omega}{8}G_+\bigr)\bar C_1,\qquad \bar M - V_{\mathrm{fl}} \preceq \bigl(1 + \tfrac{\omega}{8}G_-\bigr)\bar C_1.
+\end{equation}
+Since clipping lowers eigenvalues by at most $\max\{\lambda_1 - \omega, 0\}$ and $\E[X_1] = Z$, we have
+\begin{equation}\label{eq:a-cut}
+\bar C_1 \preceq Z \preceq (1 + \epsilon_{\mathrm{rel}})\,\bar C_1 + \delta_{\mathrm{cap}} I,
+\end{equation}
+with $\epsilon_{\mathrm{rel}} = 0$ and $\delta_{\mathrm{cap}} = \E[\max\{\lambda_1 - \omega, 0\}]$ for \cref{thm:rule} ($\epsilon_{\mathrm{rel}} = 0.03$ for \cref{thm:automatic}).
+
+\paragraph{Envelopes, convergence, and constants.}
+Let $d_v'$ be the second block of $T_{\hat K}d$, with $\E[d_v'] + \alpha_r d_v = 2(I - \frac{1}{4}Q_{\mathrm{eff}})e$. By $\abs{u + \alpha_r v}^2 \le (1 + \alpha_r)(\abs{u}^2 + \alpha_r\abs{v}^2)$,
+\begin{equation}\label{eq:a-refresh}
+4\bigl(1 - \tfrac{\eta_0}{4}\bigr)^2 \abs{e}^2 \le \abs{\E[d_v'] + \alpha_r d_v}^2 \le (1 + \alpha_r)\bigl(\E[\abs{d_v'}^2] + \alpha_r\abs{d_v}^2\bigr).
+\end{equation}
+For $\nu_{\mathrm{up}} \ge 1$, set $F(d) = \nu_{\mathrm{up}} G(d) - \varkappa\abs{d_v}^2$ with $\varkappa = \delta_{\mathrm{cap}}(1 + \alpha_r)/[4(1 - \frac{\eta_0}{4})^2]$. Whenever
+\begin{equation}\label{eq:a-tau}
+\nu_{\mathrm{up}}\bigl(1 - \tfrac{\omega}{8}G_+\bigr) \ge 1 + \epsilon_{\mathrm{rel}}, \qquad \frac{\delta_{\mathrm{cap}}}{\tanh(\gamma_r h/2)} \le 4\bigl(1 - \tfrac{\eta_0}{4}\bigr)^2(\nu_{\mathrm{up}} - 1),
+\end{equation}
+$(1 + \alpha_r)/(1 - \alpha_r) = 1/\tanh(\gamma_r h/2)$ ensures $\varkappa \le (\nu_{\mathrm{up}} - 1)(1 - \alpha_r)$ and $0 \le F \le \nu_{\mathrm{up}} G$. Combining \eqref{eq:a-G} and \eqref{eq:a-balance}--\eqref{eq:a-refresh} gives $\mathcal{U}F \le F$. Setting $\nu_{\mathrm{lo}} = \min\{1 - \frac{\eta_0}{4}, (1 + \frac{\omega}{8}G_-)^{-1}\}$ gives $\mathcal{U}(\nu_{\mathrm{lo}} G) \ge \nu_{\mathrm{lo}} G$.
+
+For $\mathcal{P}f(d) = \E[f(T_{\hat K}d)]$, \eqref{eq:a-G} yields $\mathcal{P}G \le G - (1 - \alpha_r^2)U_{\mathrm{mat}}[d_v]$. If $\mathcal{P}^2 G(d) = G(d)$, then $d_v = 0$ and $d_v' = 0$ a.s., forcing $e = 0$ and $d_x = 0$. Compactness gives $\mathcal{P}^2 G \le \vartheta^4 G$ for some $\vartheta \in (0, 1)$, so $\mathcal{U}^k 0 \uparrow \mathcal{Q}_\star \in [\nu_{\mathrm{lo}} G, F]$. For any finite-second-moment start, $\ell_k(d) = \E[d \cdot (x_k, v_k)]$ and $u_k(d) = \E[(d \cdot (x_k, v_k))^2]$ obey $\ell_k^2 = O(\vartheta^{2k} G)$ and $\abs{u_k - \mathcal{Q}_\star} \le C'\vartheta^k G$. Setting $d = (w, 0)$ gives $\Cov(x_k) \to S$ with
+\begin{equation}\label{eq:a-bounds}
+\nu_{\mathrm{lo}} H^{-1} \preceq S \preceq \nu_{\mathrm{up}} H^{-1}.
+\end{equation}
+Inserting $\epsilon_{\mathrm{rel}} = 0, \beta_{\max} = 0.16, \bar z = 0.4$ ($\eta_0 = 0.635$) into \eqref{eq:a-tau}--\eqref{eq:a-bounds} yields $0.841 H^{-1} \preceq S \preceq \max\{1.146,\, 1 + 0.354\delta_{\mathrm{cap}}/\tanh(\gamma_r h/2)\} H^{-1}$. The third condition of \eqref{eq:rule} proves \cref{thm:rule}. Velocity variances lie in $[0.841, 1.363]$, and $\bar z = \omega = 3/2$ still preserves stability whenever $h^2\lambda_{\max}(H) \le 0.16$.\hfill$\blacksquare$

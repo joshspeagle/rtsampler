@@ -1,0 +1,131 @@
+\FloatBarrier
+\section{The Automatic Step}\label{sec:s-automatic}
+
+\RoleHead This section proves \cref{M-thm:automatic} as parts~(i) and~(ii) of \cref{thm:s-automatic}, supplies the directional thermometer bounds used in \cref{M-sec:automatic}, and establishes the warm-up overshoot and under-sizing probability bounds validated across \cref{M-fig:step-constraints,M-fig:bands,M-fig:multiples}.
+
+\IntuitionHead Safe step sizes form a single interval starting at zero because batch noise eigenvalues grow quadratically with the step size while the refresh budget grows only linearly at small steps and saturates. Allowing a one-third slack in the step-rule thresholds still traps every directional position variance and every directional velocity variance inside fixed universal intervals, while opening a statistical gap that makes finite-sample warm-up overshoot exponentially rare for homogeneous batches and controlled by the probability of missing rare outlier batches otherwise.
+
+\MirrorHead \emph{Cross-paper and within-paper mirror (M4, \cref{tab:s-cross-paper}).} Paper~1 \citep{speagle_2026raytracer} proves the collapse extreme: without directional friction, quiet subspaces freeze irreversibly whenever $D > N$. Here, split-batch directional friction traps every axis simultaneously inside a dimension-free spectral band. Within Paper~2, \cref{thm:s-automatic}(iii) mirrors \cref{sec:f-unseen}: homogeneous batches concentrate exponentially in the warm-up budget $R$, whereas rare extreme-leverage batches create an unavoidable evasion probability governed solely by whether an outlier appears in the warm-up.
+
+\ArchitectureHead The proof has three steps: (1)~use concavity of $\tanh$ to verify monotonicity of the step constraints and apply the monotone covariance sandwich of \cref{M-app:rule} at the relaxed threshold $h_+$ to prove part~(i) (\cref{fig:s-matrix-sandwich}); (2)~combine an exact randomized power-iteration tail bound (\cref{lem:s-power}) with one-sided Bernstein and Chebyshev inequalities for nonnegative averages (\cref{lem:s-low}, the main probabilistic step) to control warm-up overshoot in parts~(ii)--(iii); and (3)~bound overly conservative step selection in part~(iv).
+
+\leancorr{\leanfile{RTS/Paper/Thermostat/AutomaticStep.lean}}{\lean{ThermoAutomaticStep.automatic\_step}, \lean{WarmUpFailure.automatic}, \lean{RevANorm.ratio}, \lean{WarmTail.lower\_tail}, \lean{WarmTail.upper\_tail}}{In Lean, all $R$ warm-up batches are sampled at a single position, and \cref{M-alg:step} formalizes the step calculation without the adaptation phases}
+
+\Cref{fig:s-matrix-sandwich} visualizes the spectral range of $\hat K$ from \eqref{eq:s-friction-range} alongside the monotone covariance trapping that establishes \cref{M-thm:rule,M-thm:automatic}.
+
+\begin{figure}[t]
+\centering
+\paperfig{supp_matrix_sandwich.pdf}
+\caption{Spectral damping map and monotone covariance trapping behind \cref{M-thm:rule,M-thm:automatic}. Panel~(a) plots the scalar damping factor $\hat K(\hat x_1, \hat x_2) = 1 - \frac14(\hat x_1 + \hat x_2) - \frac1{32}(\hat x_1 - \hat x_2)^2 \in [1/4, 1]$ on $[0, 3/2]^2$, \eqref{eq:s-friction-range}; corner markers mark the zero-noise limit $(0, 0)$ (blue, $\hat K = 1$), maximal half-batch disagreement $(3/2, 0)$ (black, $\hat K = 71/128$), and aligned saturation $(3/2, 3/2)$ (dark navy, $\hat K = 1/4$). Panel~(b) shows geometric contraction of the quadratic-form operator from an over-dispersed upper form ($S_0 = 1.85 H^{-1}$, dark gray) and an under-dispersed lower form ($S_0 = 0.35 H^{-1}$, blue) into the step-rule band of \cref{M-thm:rule} ($[0.841, 1.146]$, blue dashed) and the automatic-step band of \cref{M-thm:automatic} ($[0.716, 1.267]$, gray dotted) around target ratio $1$ (black dashed).}
+\label{fig:s-matrix-sandwich}
+\end{figure}
+
+Let $\lambda_1$, $\lambda_2$ and $\bar\lambda$ be the largest eigenvalues of $X_1$, $X_2$ and $\frac12(X_1 + X_2)$ for one batch at $h = 1$. At the step $h$ they are larger by the factor $h^2$. Let $\omega = \frac32$ be the cap, and let
+\[
+\hat r(h) = \frac12\sum_{a=1}^2\max\{h^2\lambda_a - \omega,\,0\}
+\]
+be the average excess of the two halves, which have the same distribution. In this notation the last two conditions in \eqref{M-eq:rule} are $h^2\,\E\bar\lambda\le0.4$ and $\E\hat r(h)\le0.41\tanh(\gamma h/2)$, and the first condition in \eqref{M-eq:safe} is $h^2\,\E\bar\lambda\le\frac43\cdot0.4$. In \cref{M-alg:step} the averages $\langle\cdot\rangle$ over $R$ independent batches replace the means, and $\hat\Lambda = \abs{H^{11}u}/\abs{H^{10}u}$ with a uniformly random unit vector $u$ that is independent of the batches.
+
+\begin{theorem}[Automatic step, full version]\label{thm:s-automatic}
+In the setting of \cref{M-thm:automatic} the following statements hold.
+\begin{enumerate}[label=(\roman*)]
+\item The steps that satisfy \eqref{M-eq:safe} form an interval $(0, h_+]$ with $0<h_+<\infty$. For every step $h\le h_+$ with $h^2\lambda_{\max}(H)\le\frac12$ and every start with finite second moments, the covariance matrix of the positions of \cref{M-alg:thermostat} converges geometrically to one matrix $S$ with $0.716\,H^{-1}\preceq S\preceq1.267\,H^{-1}$. For every $b\in\R^D$ the second moment of $b\cdot v$ converges to a number between $0.716\abs b^2$ and $1.767\abs b^2$.
+\item For every outcome of the warm-up the steps that satisfy the three conditions of \cref{M-alg:step} form an interval $(0, \hat h]$ with $0<\hat h<\infty$. Except on an event with a probability of at most $p_+ + 3.7\cdot10^{-6}\sqrt D$ we have $\hat h\le h_+$ and $\hat h^2\lambda_{\max}(H)\le\frac12$.
+\item Let $q_+$ be the probability that $\hat r(h_+)>0.41\,R\tanh(\gamma h_+/2)$ for one batch. Then $p_+\le(1 - q_+)^R$. At the step $h_+$ one of the two conditions in \eqref{M-eq:safe} is an equality, the second one in the direction of a unit vector $w$. In the second case this means that at the step $h_+$
+\begin{equation}\label{eq:s-touch}
+w\cdot\E\bigl[X_1 - \hat X_1\bigr]w = 0.03\,w\cdot\E\bigl[\hat X_1\bigr]w + \tfrac43\cdot0.41\tanh\frac{\gamma h_+}2 .
+\end{equation}
+Let $Y = \bar\lambda$ in the first case, and let $Y = \frac12\sum_{a=1}^2w\cdot(X_a - \hat X_a)w$ at the step $h_+$ in the second case. If $\E Y^2\le\chi\,(\E Y)^2$ with a number $\chi>1$, then
+\[
+p_+\le\exp\Bigl(-\frac R{32\chi - 29}\Bigr) .
+\]
+\item Let $h_{\max}$ be the largest step that satisfies the last two conditions in \eqref{M-eq:rule}. Then $h_{\max}\le h_+$. If $\E\bar\lambda^2\le\chi\,(\E\bar\lambda)^2$, then the probability that $\hat h<\min\{0.8\,h_{\max},\ 0.4\,\lambda_{\max}(H)^{-1/2}\}$ is at most
+\[
+\frac{4(\chi - 1)}R + R\tanh\frac{\gamma h_{\max}}2 .
+\]
+\end{enumerate}
+\end{theorem}
+
+\Cref{M-thm:automatic} consists of parts~(i) and~(ii), and the bounds for the velocities in part~(i) are the limits of the thermometer that the paper mentions. The first bound in part~(iii) is the one in the text after \cref{M-thm:automatic}. The second bound is useful if all batches are similar, because $\chi$ is then close to one. If $Y$ differs from zero only for rare batches with the probability $\epsilon$, then $\chi\ge1/\epsilon$ by the Cauchy-Schwarz inequality. The first bound is better in this case, provided that one such batch is enough to violate the measured condition. Part~(iv) is useful if $R\gamma h_{\max}$ is small. In the setting of \cref{sec:s-data} this holds as long as $R$ is much smaller than $N$, because \eqref{eq:d-largest} shows that $h_{\max}$ is at most of the order $\frac1N$. A warm-up with $R\gg4\chi$ batches then rarely returns less than $80\%$ of the largest step that the rule allows, unless the curvature limits the step.
+
+\begin{lemma}[Power iteration]\label{lem:s-power}
+Let $H\ne0$ be symmetric, let $\Lambda$ be the largest absolute value of its eigenvalues, and let $e$ be a unit eigenvector for $\Lambda$ or $-\Lambda$. Let $u$ be a unit vector with $\alpha = (u\cdot e)^2>0$, and let $\hat\Lambda_k = \abs{H^{k+1}u}/\abs{H^ku}$. Then
+\[
+\alpha^{1/(2k+2)}\,\Lambda\le\hat\Lambda_k\le\Lambda .
+\]
+If $u$ is uniformly random, then $\Prob(\alpha<t)\le(tD)^{1/2}$ for $0<t\le\frac13$.
+\end{lemma}
+
+\begin{proof}
+Let $\alpha_i$ be the squared coefficients of $u$ in an orthonormal basis of eigenvectors that contains $e$, let $\nu_i$ be the eigenvalues, and let $s_j = \abs{H^ju}^2 = \sum_i\alpha_i\nu_i^{2j}$. Then $s_j\ge\alpha\Lambda^{2j}>0$ and $\hat\Lambda_k^2 = s_{k+1}/s_k\le\Lambda^2$. By the Cauchy-Schwarz inequality $s_{j+1}^2\le s_js_{j+2}$, so the ratios $s_{j+1}/s_j$ do not decrease in $j$ and are at most $\hat\Lambda_k^2$ for $j\le k$. Since $s_0 = 1$, their product shows that $\alpha\Lambda^{2k+2}\le s_{k+1}\le\hat\Lambda_k^{2k+2}$.
+
+For the last claim we write $u = \xi/\abs\xi$ with $\xi\sim\Normal(0, I_D)$. The number $T = \abs\xi^2 - (\xi\cdot e)^2$ is independent of $\xi\cdot e$, and $\alpha<t$ means that $(\xi\cdot e)^2<\frac t{1-t}T$. The density of $\xi\cdot e$ is at most $(2\cpi)^{-1/2}$. So the probability is at most $\bigl(\frac{2t}{\cpi(1-t)}\bigr)^{1/2}\,\E T^{1/2}$, and $\E T^{1/2}\le D^{1/2}$ and $t\le\frac13$ give the claim.
+\end{proof}
+
+\begin{lemma}[Averages over the batches]\label{lem:s-low}
+Let $Y_1, \dots, Y_R$ be independent copies of a random number $Y\ge0$ with mean $\mu>0$ and $\E Y^2\le\chi\mu^2$, where $\chi>1$, and let $\langle Y\rangle$ be their average. Then
+\[
+\Prob\bigl(\langle Y\rangle\le\tfrac34\mu\bigr)\le\exp\Bigl(-\frac R{32\chi - 88/3}\Bigr),\qquad\Prob\bigl(\langle Y\rangle>a\bigr)\le\frac{(\chi - 1)\mu^2}{R(a - \mu)^2}\quad\text{for }a>\mu .
+\]
+\end{lemma}
+
+\begin{proof}
+For $y\le y_0$ with $0\le y_0<3$ we have
+\[
+e^y\le1 + y + \frac{y^2}{2(1 - y_0/3)} .
+\]
+If $y\le0$, this follows from $e^y\le1 + y + \frac12y^2$. On $[0, 3)$ the function $y^2 - 2(1 - \frac y3)(e^y - 1 - y)$ and its first derivative vanish at zero, and its second derivative $\frac23(1 + (y - 1)e^y)$ is not negative. So $e^y - 1 - y\le y^2/(2(1 - \frac y3))$ there. Now let $t = \frac14$, $\beta = \chi - 1 + \frac t3$ and $\eta = \frac t{\beta\mu}$. Then $\eta\mu = \frac t\beta<3$ and $1 - \frac{\eta\mu}3 = \frac{\chi - 1}\beta$. Since $\eta(\mu - Y)\le\eta\mu$ and $\E(\mu - Y)^2\le(\chi - 1)\mu^2$,
+\[
+\E e^{\eta(\mu - Y)}\le1 + \frac{\eta^2(\chi - 1)\mu^2}{2(1 - \eta\mu/3)}\le\exp\Bigl(\frac{t^2}{2\beta}\Bigr) .
+\]
+Markov's inequality for $\exp(\eta\sum_r(\mu - Y_r))$ bounds the first probability by $\exp\bigl(-\eta Rt\mu + \frac{Rt^2}{2\beta}\bigr) = \exp\bigl(-\frac{Rt^2}{2\beta}\bigr)$, and $2\beta/t^2 = 32\chi - \frac{88}3$. The second bound is Chebyshev's inequality.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:s-automatic}]
+\emph{The heat above the cap.} Let $\nu_j\ge0$ be the eigenvalues of $X_1$ at $h = 1$, and let $u_j$ be orthonormal eigenvectors. At the step $h$ the matrix $X_1$ has the same eigenvectors and the eigenvalues $h^2\nu_j$, and those of $\hat X_1$ are $\min\{h^2\nu_j, \omega\}$. For every $w\in\R^D$ we therefore have
+\begin{equation}\label{eq:s-excess}
+\begin{gathered}
+w\cdot\hat X_1w = \sum_j\min\{h^2\nu_j,\,\omega\}\,(u_j\cdot w)^2,\\
+w\cdot(X_1 - \hat X_1)w = \sum_j\max\{h^2\nu_j - \omega,\,0\}\,(u_j\cdot w)^2\le\max\{h^2\lambda_1 - \omega,\,0\}\,\abs w^2 .
+\end{gathered}
+\end{equation}
+The same is true for the second half.
+
+\emph{Intervals of steps.} Let $0<\theta<1$. Since $\tanh$ is concave on $[0, \infty)$, we have for every $\nu\ge0$
+\begin{equation}\label{eq:s-shrink}
+\begin{gathered}
+\max\{\theta^2h^2\nu - \omega,\,0\}\le\theta^2\max\{h^2\nu - \omega,\,0\},\qquad\min\{\theta^2h^2\nu,\,\omega\}\ge\theta^2\min\{h^2\nu,\,\omega\},\\
+\tanh\frac{\theta\gamma h}2\ge\theta\tanh\frac{\gamma h}2\ge\theta^2\tanh\frac{\gamma h}2 .
+\end{gathered}
+\end{equation}
+If we replace $h$ by $\theta h$ in \eqref{M-eq:safe}, then the left sides decrease at least by the factor $\theta^2$, and the right sides decrease at most by this factor. So the conditions at the step $h$ imply those at $\theta h$. For $\nu = \lambda_a$ the same argument applies to the last two conditions in \eqref{M-eq:rule} and in \cref{M-alg:step}.
+
+By \eqref{eq:s-excess} the last two conditions in \eqref{M-eq:rule} imply \eqref{M-eq:safe}. All these conditions hold for small $h$, because the errors have finitely many values and no eigenvalue exceeds the cap if $h$ is small. Both sides of each condition are continuous in $h$, so the sets of steps that satisfy them are closed in $(0, \infty)$. For the means these sets are bounded because $\E\bar\lambda>0$. For the averages the condition $h\le0.4\,\hat\Lambda^{-1/2}$ bounds the set. Here $0<\hat\Lambda\le\lambda_{\max}(H)$ for every $u$, because $H$ is positive definite. Hence the three sets are intervals $(0, h_+]$, $(0, h_{\max}]$ and $(0, \hat h]$, and $h_{\max}\le h_+$.
+
+Suppose that the first condition in \eqref{M-eq:safe} is not an equality at $h_+$, and that \eqref{eq:s-touch} does not hold for any unit vector $w$. Then the left side of \eqref{eq:s-touch} is smaller than the right side for every unit vector $w$. Both sides are continuous functions of the step and of $w$, and the unit sphere is compact. So the strict inequalities also hold at all slightly larger steps, which contradicts the definition of $h_+$.
+
+(i) Let $h\le h_+$ and $h^2\lambda_{\max}(H)\le\frac12$. In \cref{M-app:rule} we can take $g = \frac12$, and the first condition in \eqref{M-eq:safe} gives
+\[
+\E\hat X_1\preceq\tfrac12\E[X_1 + X_2]\preceq h^2\,\E\bar\lambda\,I\preceq\tfrac8{15}I,
+\]
+so that we can take $\bar z = \frac8{15}$. Since $\E X_1 = Z$, the second condition in \eqref{M-eq:safe} is the relation \eqref{M-eq:a-cut} with $t = 0.03$ and $r = \frac43\cdot0.41\tanh(\gamma h/2)$. We have $q = \frac{19}{16}\cdot\frac8{15} + \frac12 = \frac{17}{15}$ and $1 - \frac q4 = \frac{43}{60}$, and with $\omega = \frac32$ we find
+\begin{gather*}
+(1 + t)\bigl(1 - \tfrac\omega8G_+\bigr)^{-1} = 1.03\,\Bigl(\frac{19}{16} - \frac{1083}{4096}\cdot\frac{60}{43}\Bigr)^{-1}\le1.259,\\
+1 + \frac r{4(1 - \frac q4)^2\tanh(\gamma h/2)} = 1 + \frac{0.41}{3(\frac{43}{60})^2}\le1.2661 .
+\end{gather*}
+So $\tau = 1.2661$ satisfies \eqref{M-eq:a-tau}. Since $(1 + \frac\omega8G_-)^{-1} = \frac{4096}{4357}>0.94$, the lower factor is $\tau' = \frac{43}{60}>0.716$. The proof in \cref{M-app:rule} now gives the geometric convergence and the bounds \eqref{M-eq:a-bounds} for $S$. It also shows that the second moment of $b\cdot v$ converges to a number between $\tau'\,b\cdot Vb$ and $\tau\,b\cdot Vb$, where $I\preceq V\preceq\frac{60}{43}I$, and $1.2661\cdot\frac{60}{43}\le1.767$.
+
+(ii) Suppose that $\hat h>h_+$. By \eqref{eq:s-shrink} the averages then satisfy the last two conditions of \cref{M-alg:step} at the step $h_+$. This event has the probability $p_+$. For the curvature we use $\hat h^2\hat\Lambda\le0.16$. \Cref{lem:s-power} with $k = 10$ gives $\alpha\,(\hat h^2\lambda_{\max}(H))^{22}\le0.16^{22}$. So $\hat h^2\lambda_{\max}(H)>\frac12$ is possible only if $\alpha<0.32^{22}$, and this has at most the probability $0.32^{11}\sqrt D\le3.7\cdot10^{-6}\sqrt D$.
+
+(iii) If an average of $R$ nonnegative numbers is at most $a$, then each of them is at most $Ra$. So the measured third condition at the step $h_+$ implies that $\hat r(h_+)\le0.41\,R\tanh(\gamma h_+/2)$ for each of the $R$ independent batches, which has the probability $(1 - q_+)^R$. For the second bound suppose that the averages satisfy the last two conditions of \cref{M-alg:step} at the step $h_+$. In the first case we have $h_+^2\langle\bar\lambda\rangle\le0.4 = \frac34h_+^2\,\E\bar\lambda$. In the second case \eqref{eq:s-excess} gives $Y\le\hat r(h_+)$ for every batch, and by \eqref{eq:s-touch} the mean $\E Y = w\cdot\E[X_1 - \hat X_1]w$ is at least $\frac43\cdot0.41\tanh(\gamma h_+/2)$. Hence
+\[
+\langle Y\rangle\le\langle\hat r(h_+)\rangle\le0.41\tanh\frac{\gamma h_+}2\le\tfrac34\,\E Y .
+\]
+So $\langle Y\rangle\le\frac34\,\E Y$ in both cases, and by \cref{lem:s-low} this has at most the probability $\exp(-R/(32\chi - 29))$.
+
+(iv) Let $h' = 0.8\,h_{\max}$. If the averages satisfy the last two conditions of \cref{M-alg:step} at the step $h'$, then by \eqref{eq:s-shrink} and $\hat\Lambda\le\lambda_{\max}(H)$ all three conditions hold at the step $\min\{h',\ 0.4\,\lambda_{\max}(H)^{-1/2}\}$, which is therefore at most $\hat h$. Otherwise one of these two conditions fails at $h'$. For the first one let $a_0 = 0.4/h'^2$. Then $\E\bar\lambda\le0.4/h_{\max}^2 = \frac{16}{25}a_0$, so $a_0 - \E\bar\lambda\ge\frac12\E\bar\lambda$, and by \cref{lem:s-low} the probability of $\langle\bar\lambda\rangle>a_0$ is at most $4(\chi - 1)/R$. If the second one fails, then $h'^2\lambda_a>\frac32$ for a half of one of the batches. The excess of this half at the step $h_{\max}$ is larger than $\frac32(\frac{25}{16} - 1) = \frac{27}{32}$, so that $\hat r(h_{\max})>\frac{27}{64}$ for this batch. By Markov's inequality and the third condition in \eqref{M-eq:rule} at $h_{\max}$ this has for each batch at most the probability
+\[
+\frac{64}{27}\,\E\hat r(h_{\max})\le\frac{64}{27}\cdot0.41\tanh\frac{\gamma h_{\max}}2\le\tanh\frac{\gamma h_{\max}}2 .
+\]
+The sum over the $R$ batches gives the second term of the bound.
+\end{proof}

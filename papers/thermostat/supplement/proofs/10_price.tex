@@ -1,0 +1,44 @@
+\section{The Lower Bound for the Cost}\label{sec:s-price}
+
+\RoleHead This section proves the minimax oracle lower bound \cref{M-thm:price}, establishing the fundamental gradient-cost floor $c(w)$ tested empirically across all eleven posteriors in \cref{M-fig:price}.
+
+\IntuitionHead On a Gaussian target with an unknown mean, shifting the mean along the least-detectable direction shifts every noisy score reply by the same constant vector regardless of where the algorithm queries. Because every single-observation gradient evaluation carries identical Fisher information about that shift no matter how adaptively the queries are chosen, no sequential algorithm can estimate a linear functional to a target variance using fewer expected oracle queries than its information floor.
+
+\MirrorHead \emph{Cross-paper and within-paper mirror (M6, \cref{tab:s-cross-paper}).} Paper~1 \citep{speagle_2026raytracer} proves the isotropic special case of this sequential van~Trees floor ($\sigma_1^2$ per effective sample); here, $c(w)$ generalizes that floor to arbitrary precision $H$, anisotropic noise $\Sigma_1$, and any query direction $w$. \Cref{sec:s-cost} provides the matching upper bound, proving that \cref{M-alg:thermostat} attains $c(w)$ up to a $1.361$ fluctuation factor plus the refresh penalty.
+
+\ArchitectureHead The proof proceeds in three steps following the Bayesian van~Trees method of \citet{gillLevit_1995} (extending \citealp{wolfowitz_1947} without regularity conditions): (1)~align a one-parameter mean shift with the least-favorable direction $\delta = H^{-1}\Sigma_1 H^{-1}w$ so each query weight satisfies the exact quadratic identity \eqref{eq:p-ratio}; (2)~place a diffuse Gaussian prior on the mean and compute the exact likelihood-ratio second moment over the first $j$ adaptive queries \eqref{eq:p-square} (the key step that neutralizes adaptivity); and (3)~apply Cauchy-Schwarz as the shift vanishes and send $j \to \infty$ followed by the prior variance to infinity.
+
+\leancorr{\leanfile{RTS/Paper/Thermostat/Price.lean}}{\lean{ThermoPrice.price}, \lean{CostRule.lower}, \lean{CostSharp.sharp}}{Lean also permits zero-batch queries ($b = 0$)}
+
+Throughout this section we write $m = \xstar$ for the unknown target mean.
+
+\begin{proof}[Proof of \cref{M-thm:price}]
+Let $u = H^{-1}w$, and let $\sigma_u^2 = u\cdot\Sigma_1u$ be the variance of $u\cdot\zeta$ for the error $\zeta$ of one estimate, so that $c(w) = \sigma_u^2/(w\cdot u)$. If $\sigma_u = 0$, there is nothing to prove. Let $\Sigma_1 = AA^\top$ with a $D\times D$ matrix $A$, and let $\delta = H^{-1}\Sigma_1u$, so that $w\cdot\delta = \sigma_u^2$. The oracle reply to a query at the point $x$ with $b$ estimates is
+\[
+-H(x - m) + b^{-1/2}A\xi,
+\]
+where $\xi\sim\Normal(0, I_D)$ is independent of everything before. If $m + t\delta$ takes the place of $m$, the oracle reply changes by $tH\delta = tAA^\top u$. The same change results if $\xi + t\sqrt b\,A^\top u$ takes the place of $\xi$. So every bounded function of the oracle reply has the same mean for $m + t\delta$ as for $m$ with the weight
+\begin{equation}\label{eq:p-ratio}
+l_t = \exp\bigl(t\sqrt b\,(A^\top u)\cdot\xi - \tfrac12t^2b\sigma_u^2\bigr),\qquad l_t^2 = l_{2t}\,e^{t^2b\sigma_u^2} .
+\end{equation}
+Each estimate thus carries the same information $\sigma_u^2$ about the move, at every point $x$.
+
+Now let $m$ be random with the distribution $\Normal(0, \tau^2I)$ and independent of the randomness of the method, and let $f_\tau$ be its density. Fix $j\ge1$ and consider only the first $j$ queries of the run. They use $n_j$ estimates, and $n_j$ is bounded because each query has a maximum. Let $L_t$ be the product of $f_\tau(m + t\delta)/f_\tau(m)$ and of the weights $l_t$ of these queries. The ratio of the densities satisfies $f_\tau(m + t\delta)^2/f_\tau(m)^2 = e^{t^2\abs\delta^2/\tau^2}f_\tau(m + 2t\delta)/f_\tau(m)$, and so
+\begin{equation}\label{eq:p-square}
+L_t^2 = L_{2t}\,e^{t^2I_j},\qquad I_j = \frac{\abs\delta^2}{\tau^2} + \sigma_u^2n_j .
+\end{equation}
+For every $t$ the pair of $m + t\delta$ and the run has under the weight $L_t$ the same distribution as the pair of $m$ and the run without a weight. To see this, we first use the ratio of the densities, which gives $m + t\delta$ the density $f_\tau$. Given $m$ and the randomness of the method, each query depends only on the earlier oracle replies. We integrate over the last oracle reply first. By \eqref{eq:p-ratio} the weighted oracle replies have the distribution of the oracle replies for the mean $m + t\delta$.
+
+It follows that the mean of $L_t$ is one. The number $I_j$ is a function of the run, so \eqref{eq:p-square} and the claim for $2t$ show that $\E L_t^2 = \E e^{t^2I_j}$. Finally let $T_j$ be the estimate of the method if it stops within $j$ queries, and let $T_j = 0$ otherwise. Then $\E[(T_j - w\cdot(m + t\delta))L_t] = \E[T_j - w\cdot m]$, and therefore
+\[
+t\sigma_u^2 = t\,w\cdot\delta = \E\bigl[(T_j - w\cdot m)(L_t - 1)\bigr] .
+\]
+By the Cauchy-Schwarz inequality $t^2\sigma_u^4\le\E(T_j - w\cdot m)^2\;\E[e^{t^2I_j} - 1]$. We divide by $t^2$ and let $t\to0$. Since $I_j$ is bounded,
+\begin{equation}\label{eq:p-bound}
+\sigma_u^4\le\E(T_j - w\cdot m)^2\,\Bigl(\frac{\abs\delta^2}{\tau^2} + \sigma_u^2\,\E n_j\Bigr) .
+\end{equation}
+
+Let $T$ be the estimate of the method. By assumption $\E(T - w\cdot m)^2\le\mathsf V$ with $\mathsf V = w^\top H^{-1}w/k$, and $\E n_j\le n$. The method stops after finitely many queries, so $T_j\to T$ as $j\to\infty$. Since $(T_j - w\cdot m)^2\le(T - w\cdot m)^2 + (w\cdot m)^2$, dominated convergence turns \eqref{eq:p-bound} into $\sigma_u^4\le\mathsf V(\abs\delta^2/\tau^2 + \sigma_u^2n)$. For $\tau\to\infty$ we obtain $n\ge\sigma_u^2/\mathsf V = k\,c(w)$.
+\end{proof}
+
+The bound cannot be improved. A method that makes a single query with $b = n$ at any point $x$ and returns $w\cdot x + u\cdot\bar g$ has the error $u\cdot\zbar$ with the mean error $\zbar$ of the $n$ estimates, and the mean square of this error is $\sigma_u^2/n$. The assumption of Gaussian errors matters, because other errors can carry more information. For $D = 1$, $H = 1$ and errors that are $\pm\sigma$ with probability $\frac12$ each, the midpoint of the largest and the smallest of $n$ estimates at $x = 0$ is equal to $m$ unless all errors have the same sign. Its mean squared error is $2^{1 - n}\sigma^2$, which is smaller than $\sigma^2/n$ for $n\ge3$. The machine-checked version of \cref{M-thm:price} is \lean{CostRule.lower}.

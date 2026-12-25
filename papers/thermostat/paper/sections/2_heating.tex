@@ -1,0 +1,71 @@
+\section{Anisotropic Heating and Scalar Control Failure}\label{sec:heating}
+
+Mini-batch gradients inject random momentum kicks at every step, and because data inform some directions far more strongly than others, this heating varies dramatically across parameter space. Quantifying directional energy injection inside kinetic Langevin dynamics explains why every scalar kinetic-energy regulator fails silently and leads directly to a zero-cost online diagnostic.
+
+\subsection{Mini-Batch Noise and Kinetic Langevin Integrators}
+
+We sample a $D$-dimensional posterior $\pi(x) \propto e^{-L(x)}$ on $x \in \R^D$ from $N$ observations, with negative log posterior $L(x) = \sum_{i=1}^N L_i(x)$ (each $L_i$ combining observation $i$'s negative log-likelihood with a $1/N$ share of the negative log prior). Evaluating the exact score $s(x) = -\nabla L(x)$ costs one full data pass. Drawing $B \ll N$ indices $i_1, \dots, i_B$ independently and uniformly yields per-observation score estimates $g_j(x) \in \R^D$ and their unbiased batch mean $\bar g(x)$,
+\begin{equation}\label{eq:batch}
+g_j(x) = -N\,\nabla L_{i_j}(x), \qquad \bar g(x) = \frac{1}{B}\sum_{j=1}^B g_j(x).
+\end{equation}
+Let $\Sigma_1(x) \in \R^{D \times D}$ denote the covariance matrix of a single observation estimate $g_j(x)$ at $x$, so the batch-mean error $\zbar(x) = \bar g(x) - s(x)$ has mean zero and covariance $\Sigma(x) = \Sigma_1(x)/B$.
+
+Augmenting position $x \in \R^D$ with an unconstrained Gaussian velocity $v \in \R^D$ defines the joint target $\rho(x, v) = \pi(x)\,\Normal(v \mid 0, I_D)$ on $\R^D \times \R^D$. Momentum suppresses diffusive random walks along ill-conditioned valleys \citep{cheng_2018,dalalyanRiouDurand_2020} and provides a dissipative sink where friction can act independently along each direction. By ensemble equivalence in the strong-noise limit, constant-speed motion on the velocity sphere $\abs{v} = \sqrt{D}$ itself converges to kinetic Langevin dynamics \citep{speagle_2026raytracer}, so working directly with unconstrained Gaussian velocities preserves the underlying continuous-time physics while freeing friction from a single scalar speed constraint. We combine a symmetric position-kick-position leapfrog step with an exact Ornstein-Uhlenbeck (OU) velocity refresh at step size $h > 0$,
+\begin{equation}\label{eq:plain}
+y = x + \tfrac{h}{2}v, \qquad v^+ = v + h\,\bar g(y), \qquad x' = y + \tfrac{h}{2}v^+, \qquad v' = e^{-\gamma_r h}v^+ + \bigl(1 - e^{-2\gamma_r h}\bigr)^{1/2}\xi,
+\end{equation}
+where $\xi \sim \Normal(0, I_D)$ is independent and $\gamma_r > 0$ is the scalar refresh friction. We call $v \mapsto v^+$ the kick. With exact scores ($\bar g = s$), \eqref{eq:plain} belongs to the symmetric splitting family (BAOAB/OBABO) \citep{bussiParrinello_2007,leimkuhlerMatthews_2013,leimkuhlerMatthews_2015} discretizing the kinetic Langevin SDE
+\begin{equation}\label{eq:langevin}
+\dd x_t = v_t\,\dd t, \qquad \dd v_t = s(x_t)\,\dd t - \gamma_r v_t\,\dd t + \sqrt{2\gamma_r}\,\dd W_t,
+\end{equation}
+driven by $D$-dimensional Brownian motion $W_t$, achieving $O(h^2)$ weak bias \citep{leimkuhlerMatthews_2016}.
+
+Mini-batch noise degrades this $O(h^2)$ rate to $O(h)$. Because the batch error $\zbar(y)$ is mean-zero and conditionally independent of the pre-kick velocity $v$ given the midpoint $y$, expanding $(u \cdot v^+)^2$ shows that one noisy kick raises $\E[(u \cdot v)^2]$ along any unit vector $u \in \R^D$ by
+\begin{equation}\label{eq:heat}
+z_u(y) = \frac{h^2}{B}\,u^\top \Sigma_1(y)\,u
+\end{equation}
+for every gradient distribution with finite second moments. Advancing one unit of physical integration time requires $1/h$ steps, turning $O(h^2)$ per-step energy into an $O(h)$ heating rate per unit time that dominates $O(h^2)$ discretization bias. Because the OU refresh removes a fraction $1 - e^{-2\gamma_r h} \approx 2\gamma_r h$ of excess kinetic energy at each step, an undamped chain equilibrates along direction $u$ at directional kinetic temperature $\E[(u \cdot v)^2] \approx 1 + z_u/(2\gamma_r h)$, inflating Gaussian position variances by the same factor.
+
+\subsection{Why Every Scalar Energy Control Fails}
+
+SGHMC \citep{chen_2014} and SGNHT \citep{ding_2014} counter batch heating using a single scalar friction $\gamma$, lowering injected Gaussian diffusion so mini-batches supply the remainder. SGHMC fixes $\gamma$ from a mean noise variance $\bar\sigma^2$, while SGNHT adapts an auxiliary scalar friction online to hold $\frac{1}{D}\sum_{k=1}^D v_k^2 = 1$. Both regulate only a coordinate average, whereas \eqref{eq:heat} varies sharply across directions. To isolate this scalar-friction distortion cleanly at every stable step size, we examine the standard symplectic-Euler discretization of SGHMC,
+\begin{equation}\label{eq:sghmc}
+x' = x + hv, \qquad v' = (1 - \gamma h)\,v + h\,\bar g(x') + \bigl(2\gamma h - h^2\bar\sigma^2\bigr)^{1/2}\xi,
+\end{equation}
+with scalar friction $\gamma > 0$ and mean per-coordinate batch variance $\bar\sigma^2$. Evaluating stationary covariance at the midpoints $x + \frac{h}{2}v$ cancels the $O(h^2)$ symplectic position-velocity shift of \eqref{eq:sghmc}, exposing the exact effect of noise anisotropy without discretization clutter.
+
+\begin{proposition}[Scalar friction yields anisotropic variances]\label{prop:one-friction}
+Let $\pi = \Normal(0, I_D)$, and suppose the batch-mean error $\zbar$ has a constant, nonzero covariance matrix $\Sigma \in \R^{D \times D}$ independent of $x$. Run \eqref{eq:sghmc} with the exact average noise variance $\bar\sigma^2 = \tr(\Sigma)/D$, scalar friction $\gamma \ge h\bar\sigma^2/2$, and step size satisfying $h^2 + 2\gamma h < 4$. From any initial state with finite second moments, the covariance matrix of the midpoints $x + \frac{h}{2}v$ converges to
+\begin{equation}\label{eq:one-friction}
+S = (1 - \theta)\,I_D + \theta\,\frac{\Sigma}{\bar\sigma^2}, \qquad \theta = \frac{h\bar\sigma^2}{2\gamma} \in (0, 1].
+\end{equation}
+\end{proposition}
+
+Here $\theta \in (0, 1]$ is the fraction of heating supplied by mini-batches (Online Supplement, \cref{S-sec:s-one-friction}). Equation~\eqref{eq:one-friction} forms a convex combination of the true covariance $I_D$ and the normalized noise covariance $\Sigma/\bar\sigma^2$. Because $\tr(S) = D$ identically and velocity covariance is a $\theta$-independent multiple of $S$, global kinetic temperature remains calibrated at unity even under severe directional distortion. Shrinking the step size $h$ (or inflating $\gamma$) lowers $\theta$ and shrinks this distortion, yet raises gradient cost proportionally to $1/h$ (an explicit budget-matched comparison follows in \cref{sec:race}). On $\Sigma/\bar\sigma^2 = \diag(2, 0)$ at $h\bar\sigma^2/(2\gamma_r) = 1$, \cref{fig:scalar-vs-directional} contrasts undamped variances $(3, 1)$, scalar-friction distortion $(3/2, 1/2)$ at $\theta = 1/2$ (and mode-freezing $(2, 0)$ at $\theta = 1$), and exact directional calibration $(1, 1)$.
+
+\begin{figure}[t]
+\centering
+\paperfig{scalar_vs_directional.pdf}
+\caption{Analytic stationary covariance ellipses on $\Normal(0, I_2)$ under \cref{prop:one-friction} with pure axis-one noise $\Sigma/\bar\sigma^2 = \diag(2, 0)$ at $h\bar\sigma^2/(2\gamma_r) = 1$, overlaid on the target unit circle (black dashed). Omitting noise friction (panel~(a), gray) inflates axis one to variance $3$. Scalar friction at $\theta = 1/2$ (panel~(b), orange) restores global temperature $T = 1.00$ while distorting variances to $(3/2, 1/2)$, which the noise-aligned thermometer ($\That = 1.50$) flags immediately. Directional friction (panel~(c), blue) matches the target exactly ($T = \That = 1.00$).}
+\label{fig:scalar-vs-directional}
+\end{figure}
+
+Equation~\eqref{eq:one-friction} reflects a universal ceiling shared by every scalar kinetic-energy regulator: fixed drag (SGHMC), an auxiliary Nos\'e-Hoover variable (SGNHT), or the constant-speed sphere $\abs{v} = \sqrt{D}$ \citep{speagle_2026raytracer} cannot separate hot axes from quiet ones. In constant-speed ray tracing, the identical balance produces directional temperatures $T_i = (\gamma_r + \gamma_n C_i)/(\gamma_r + \gamma_n)$, where $\gamma_n = \bar\sigma^2 h/2$ is the implicit scalar noise friction and $C_i = \sigma_i^2/\bar\sigma^2$ is axis $i$'s normalized noise variance, driving quiet subspaces ($C_i = 0$) to zero temperature whenever $D > N$ and $\gamma_r = 0$ \citep{speagle_2026raytracer}. Releasing the global speed constraint into free Gaussian velocities lets friction act as a local matrix operator aligned with $\Sigma_1(y)$.
+
+Noise anisotropy is generic across Bayesian models. In a well-specified model with data Fisher information $H_{\rm d}$ and posterior precision $H = H_{\rm d} + H_{\rm prior}$, Bartlett's score-covariance identity gives $\E[\Sigma_1] = (N - 1)H_{\rm d}$ at the true parameters (Online Supplement, \cref{S-sec:s-one-friction}). Transforming to whitened posterior coordinates where $\pi = \Normal(0, I_D)$ writes the normalized data-noise covariance as
+\begin{equation}\label{eq:fisher-share}
+H^{-1/2} H_{\rm d} H^{-1/2} = I_D - H^{-1/2} H_{\rm prior} H^{-1/2}.
+\end{equation}
+Every eigenvalue of \eqref{eq:fisher-share} lies in $[0, 1]$ and equals that direction's data-information share of posterior precision: near one for global parameters informed by all $N$ observations and near zero for sparse group effects or prior-dominated network weights. When $N \gg D$ and data dominate every axis, static full-matrix score whitening makes noise nearly isotropic \citep{speagle_2026raytracer}. In hierarchical models and neural networks, however, most axes are weakly informed, and whenever $D > N$, the $N$ centered per-observation gradients span at most an $(N - 1)$-dimensional subspace, guaranteeing at least $D - N + 1$ zero-noise directions.
+
+\subsection{A Noise-Aligned Kinetic Temperature Diagnostic}\label{sec:thermometer}
+
+Because the global mean square $\frac{1}{D}\abs{v}^2$ hides opposing distortions on hot and quiet axes, an online check must probe velocity directly inside the noisy subspace. Splitting each mini-batch of even size $B$ into two disjoint halves of size $B/2$ with sample means $\bar g_1(y)$ and $\bar g_2(y)$ cancels the unknown exact score $s(y)$ identically,
+\begin{equation}\label{eq:half-diff}
+\bar g_1(y) - \bar g_2(y) = \bar\zeta_1(y) - \bar\zeta_2(y),
+\end{equation}
+where $\bar\zeta_1$ and $\bar\zeta_2$ are the independent half-batch score errors. Normalizing this pure noise vector and averaging squared pre-kick velocity along it defines a directional thermometer,
+\begin{equation}\label{eq:thermometer}
+\That = \Bigl\langle (v \cdot \uhat)^2 \Bigr\rangle, \qquad \uhat = \frac{\bar g_1 - \bar g_2}{\abs{\bar g_1 - \bar g_2}}.
+\end{equation}
+Because $\uhat$ is drawn from the fresh mini-batch at $y$ independently of pre-kick $v$, $\E[(v \cdot \uhat)^2 \mid y] = \tr\bigl(\Cov(v \mid y)\,\E[\uhat\uhat^\top \mid y]\bigr)$ measures a noise-weighted kinetic temperature targeting $1$ (giving $\That = 3/2$ exactly in \cref{fig:scalar-vs-directional}b while global $T = 1$) at one inner product per step (Monte Carlo SE $\le 4.5\%$ of peak temperature over $1{,}000$ independent Gaussian steps). Because $\uhat$ lies strictly inside the noisy subspace, $\That$ detects noisy-axis overheating without seeing over-cooled noiseless axes or unvisited modes, so we pair it with the cap-exceedance tripwire (\cref{sec:automatic}) and multi-chain checks (\cref{sec:advice}). Detecting directional overheating takes only one half-batch difference per step, and eliminating it without forming a $D \times D$ matrix is the goal of \cref{sec:thermostat}.

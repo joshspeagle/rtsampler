@@ -1,0 +1,254 @@
+\section{Navigation, Notation, and Formal Verification Roadmap}\label{sec:s-setting}
+
+This online supplement combines complete proofs of every numbered statement in the main paper, derivations of every unnumbered formula and theoretical curve printed in the main text or figures, theoretical extensions, granular experimental protocols, and an index of the numerical verification scripts. Sections, statements, equations, tables, and figures in this supplement carry the prefix \texttt{S}, and all internal cross-references are clickable hyperlinks; references without the prefix \texttt{S} belong to the main paper.
+
+Every section in Parts~II and~III opens with five navigational elements matching the companion supplement \citep{speagle_2026thermostat}: a \textbf{Role in the paper} summary linking the section to the main-paper statements and figures that rely on it, a plain-language \textbf{Intuition} paragraph explaining the mechanism before equations appear, a \textbf{Mirror viewpoint} paragraph articulating complementary within-paper and cross-paper perspectives (\Cref{tab:s-cross-paper}), a \textbf{Proof architecture} roadmap highlighting the key technical step, and a framed \textbf{Lean correspondence} box naming the exact file in \leanfile{proofs/lean/RTS/Paper/RayTracer/} (or the core archive), the primary machine-checked theorem identifiers in the form \texttt{Module.theorem}, and any intentional step differences recorded in \texttt{proofs/README.md}.
+
+\subsection{Master Claim-to-Proof-to-Lean Index}\label{sec:s-master-index}
+
+\Cref{tab:s-master-main} maps all twelve numbered statements and two algorithms of the main paper in their exact reading order to their proof sections in Part~II and their paper-facing Lean files. \Cref{tab:s-master-claims} maps the unnumbered claims, figure curves, and theoretical extensions in Part~III to their sections, Lean theorems, and numerical verification scripts.
+
+\begin{table}[htbp]
+\centering\scriptsize
+\caption{Master index of main-paper statements, supplement proof sections, and Lean~4 correspondence in exact main-paper reading order. All 12 statements are formally verified with zero axioms beyond Lean's three standard axioms; the two algorithms are formalized as definitions.}
+\label{tab:s-master-main}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llll>{\raggedright\arraybackslash}p{1.96in}@{}}
+\toprule
+Main paper & Statement & Supp.\ sec. & Supp.\ items & Primary Lean file \& theorem \\
+\midrule
+\Cref{M-prop:step} & One step \& continuous flow & \Cref{sec:s-step} & \ref{lem:s-turn}--\ref{prop:s-turning} & \leanfile{RTS/Paper/RayTracer/Step.lean} (\lean{RayStep.one\_step}) \\
+\Cref{M-alg:raytracer} & Ray-tracer trajectory & \Cref{sec:s-step} & Def. & \leanfile{RTS/Paper/RayTracer/Algorithm.lean} (\lean{RayAlgorithm.trajectory}) \\
+\Cref{M-thm:weak} & Weak noise tempering & \Cref{sec:s-weak} & \ref{thm:s-weak}--\ref{lem:s-minor} & \leanfile{RTS/Paper/RayTracer/WeakNoise.lean} (\lean{RayWeakNoise.weak\_noise}) \\
+\Cref{M-prop:others} & ULA, HMC, SGHMC scaling & \Cref{sec:s-others} & \ref{thm:s-others} & \leanfile{RTS/Paper/RayTracer/OtherSamplers.lean} (\lean{RayOtherSamplers.other\_samplers}) \\
+\Cref{M-thm:strong} & Strong noise Langevin limit & \Cref{sec:s-strong} & \ref{thm:s-strong}--\ref{lem:s-two-copies} & \leanfile{RTS/Paper/RayTracer/StrongNoise.lean} (\lean{RayStrongNoise.strong\_noise}) \\
+\Cref{M-prop:times} & Variance \& autocorrelation times & \Cref{sec:s-times} & \ref{thm:s-times}--\ref{lem:s-enlarged} & \leanfile{RTS/Paper/RayTracer/Times.lean} (\lean{RayTimes.times}) \\
+\Cref{M-prop:refreshes} & Partial refresh optimality & \Cref{sec:s-refreshes} & \ref{thm:s-refreshes}--\ref{lem:s-full} & \leanfile{RTS/Paper/RayTracer/Refreshes.lean} (\lean{RayRefreshes.refreshes}) \\
+\Cref{M-thm:floor} & Efficiency lower bound & \Cref{sec:s-floor} & Direct & \leanfile{RTS/Paper/RayTracer/Floor.lean} (\lean{RayFloor.floor}) \\
+\Cref{M-prop:temperatures} & Coordinate temperatures & \Cref{sec:s-temperatures} & \ref{thm:s-temperatures} & \leanfile{RTS/Paper/RayTracer/Temperatures.lean} (\lean{RayTemperatures.temperatures}) \\
+\Cref{M-thm:collapse} & Subspace collapse ($k\ge4$) & \Cref{sec:s-collapse} & \ref{lem:s-small-steps} & \leanfile{RTS/Paper/RayTracer/Collapse.lean} (\lean{RayCollapse.collapse}) \\
+\Cref{M-prop:position} & Position-dependent noise & \Cref{sec:s-position} & \ref{prop:s-profile} & \leanfile{RTS/Paper/RayTracer/NoiseByPosition.lean} (\lean{RayNoiseByPosition.noise\_by\_position}) \\
+\Cref{M-thm:test} & Exact-gradient MH adjustment & \Cref{sec:s-test} & \ref{thm:s-test} & \leanfile{RTS/Paper/RayTracer/Test.lean} (\lean{RayTest.test}) \\
+\Cref{M-prop:batch-test} & Mini-batch MH lower bound & \Cref{sec:s-batch-test} & \ref{prop:s-batch-test}--\ref{lem:s-jump} & \leanfile{RTS/Paper/RayTracer/BatchTest.lean} (\lean{RayBatchTest.batch\_test}) \\
+\Cref{M-alg:batches} & Mini-batch ray tracer & \Cref{sec:f-practice} & \ref{prop:f-unequal-steps}--\ref{prop:f-unbounded} & \leanfile{RTS/Paper/RayTracer/StepBias.lean} (\lean{RayStepBias.unequal\_steps}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering\scriptsize
+\caption{Index of unnumbered main-text claims, figure derivations, and theoretical extensions across Parts~II and~III, with plain-language descriptors ahead of core archive Lean theorem names.}
+\label{tab:s-master-claims}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.48in}>{\raggedright\arraybackslash}p{0.90in}>{\raggedright\arraybackslash}p{2.13in}>{\raggedright\arraybackslash}p{1.14in}@{}}
+\toprule
+Claim, figure curve, or extension & Supp.\ sec. & Plain descriptor \& primary Lean theorem(s) & Check script \\
+\midrule
+Rate $\cD\gn$ of noisy velocity turn & \Cref{sec:s-step} (\ref{prop:s-turning}) & Noisy turn first/second moments (\lean{NoisyTurnMeans.noisy\_turn}) & \texttt{one\_step.py} \\
+Regular target examples \& funnel counterexample & \Cref{sec:s-weak} & Regular Gaussian target (\lean{RayWeakNoise.regular\_normal}) & \texttt{one\_step.py} \\
+Factor $13/16$, random step variants, \Cref{M-fig:puzzle} curves & \Cref{sec:f-versions} (\ref{thm:f-versions}--\ref{prop:f-durations}) & Randomized A/B step tempering (\lean{RandomVersionsOfTheStep.random\_versions}) & \texttt{versions.py} \\
+Next-order variance \eqref{M-eq:next-terms}, $-h^2/6$, score rescaling & \Cref{sec:f-normal} (\ref{thm:f-normal}) & Fixed-step Gaussian variance (\lean{VarianceAtFixedStep.variance\_at\_fixed\_step}) & \texttt{normal.py} \\
+MH rejection limit, \Cref{M-fig:metropolis}, $D=341$ crossover & \Cref{sec:f-acceptance} (\ref{thm:f-tested}) & Limiting 2D adjusted chain (\lean{LimitOfTheTestedChain.tested\_chain}) & \texttt{acceptance.py} \\
+Mode-start overshoot \& stall (\Cref{M-fig:coldstart}) & \Cref{sec:s-mode} (\ref{prop:s-start}--\ref{thm:s-mode}) & Mode-start stall \& unadjusted return (\lean{RayStartAtMode.start\_at\_mode}) & \texttt{mode.py} \\
+Pre-whitened scatter $J$, 3 step limits, curvature bias & \Cref{sec:f-practice} (\ref{prop:f-unequal-steps}) & Unequal-curvature step bias (\lean{RayStepBias.unequal\_steps}) & \texttt{practice.py}, \texttt{unequal.py} \\
+Full vs.\ partial refreshes at unequal scales & \Cref{sec:s-refreshes,sec:f-practice} (\ref{prop:f-full-exact}) & Full-refresh exact-score variances (\lean{VariancesWithFullRefreshes.variances}) & \texttt{full\_or\_partial.py} \\
+Misjudged noise \& unbounded position-dependent noise & \Cref{sec:s-others,sec:f-practice} (\ref{prop:f-more-friction}--\ref{prop:f-unbounded}) & Extra-friction SGHMC (\lean{ConstFriction.const\_friction}); exponential-noise non-stationarity (\lean{TextDirHalf.loglinear}) & \texttt{practice.py} \\
+Off-shell step variants, far starts, warm starts with MH & \Cref{sec:f-equilibrium} (\ref{prop:f-off-shell}--\ref{prop:f-warm}) & Far-tail acceptance bound (\lean{FarMix.up}); warm-start adjusted closeness (\lean{AccTeleMain.chain}) & \texttt{equilibrium.py} \\
+Strong noise at fixed $D$; partial refresh variants & \Cref{sec:f-strong} (\ref{prop:f-finite}--\ref{prop:f-unequal}) & Fixed-$D$ strong-noise variance (\lean{FinDSampler.finiteD\_first}); high-$D$ refresh rate (\lean{ChiMoments.rate\_limit}) & \texttt{strong\_further.py} \\
+Calibrated SGHMC floor; non-Gaussian \& finite-$N$ bounds & \Cref{sec:f-cost} (\ref{prop:f-sghmc}--\ref{prop:f-finite-data}) & Calibrated SGHMC floor (\lean{SghmcLongRun.long\_run}); finite-data lower bound (\lean{CostGrad.gradient\_floor}) & \texttt{cost\_further.py} \\
+Ceperley--Dewing \& sequential mini-batch MH bounds & \Cref{sec:f-batch-tests} (\ref{prop:f-batch-tests}) & Penalty-rule floor (\lean{WhitePenalty.white\_penalty}); sequential-rule floor (\lean{WhiteSeq.white\_sequential}) & \texttt{batch\_tests.py} \\
+Gaussian-factor collapse \& $k=2,3$ noisy directions & \Cref{sec:f-collapse} (\ref{thm:f-collapse}--\ref{lem:f-test-functions}) & Strong-noise Gaussian collapse (\lean{RankStrongCollapse.collapse\_limit}); $k=2$ weak-noise collapse (\lean{RankTwoCollapse.collapse\_limit}) & \texttt{collapse.py} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Shared Notation and Conventions}\label{sec:s-notation}
+
+This supplement shares its notation contract (\texttt{common/macros\_common.tex}) with the main paper (Paper~1). A companion paper on self-tuning matrix-free directional friction \citep{speagle_2026thermostat} (Paper~2) builds on the same contract to handle anisotropic and rank-deficient gradient noise. \Cref{tab:s-notation} defines all recurring symbols natively for Paper~1 and notes the exact unit conventions used in the Lean archive.
+
+The velocity always has fixed Euclidean length $\abs v = \sqrt D$, and $u = v/\sqrt D \in \Sph$ denotes its unit direction. A state is a pair $z = (x, v)$ in the phase space $\PhaseSpace = \R^D \times \sqrt D\,\Sph$, and $\dd z$ denotes the reference measure $\dd x \otimes \Unif(\sqrt D\,\Sph)$. All state densities are taken with respect to $\dd z$, so the equilibrium distribution $\rho = \pi \otimes \Unif(\sqrt D\,\Sph)$ has density $\pi(x)$ with respect to $\dd z$. We reserve $C$ for positive constants independent of the step size $h$, time $t$, and state $z$ (their value may change from line to line, and each section declares what else they may depend on), and $O(\cdot)$ hides such a constant. For a Markov transition operator $\mathcal Q$ acting on test functions via $\mathcal Qf(x) = \E[f(x')\mid x]$, we refer to the chain by its operator $\mathcal Q$.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Shared notation across the main paper and online supplement. Vectors are columns. Where the older Lean archive modules use unit speed ($\abs v = 1$, arc step $\sqrt D\,h$), the paper-facing module \texttt{RTS/Paper/RayTracer/Algorithm.lean} proves exact equivalence.}
+\label{tab:s-notation}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.85in}>{\raggedright\arraybackslash}p{3.90in}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$x, y, v \in \R^D$, $D \ge 2$ & position, step midpoint, velocity with fixed speed $\abs v = \sqrt D$ \\[2pt]
+$u = v/\sqrt D$, $\Sph$, $\Unif$ & unit velocity direction, unit sphere in $\R^D$, uniform distribution on $\Sph$ \\[2pt]
+$z = (x, v) \in \PhaseSpace$, $\dd z$ & state in phase space $\PhaseSpace = \R^D \times \sqrt D\,\Sph$, reference measure $\dd x \otimes \Unif$ \\[2pt]
+$\Rflip(x, v) = (x, -v)$ & velocity reversal involution on $\PhaseSpace$ \\
+\addlinespace[3pt]
+$L$, $s = -\nabla L$, $H = \nabla^2 L$ & negative log posterior (potential) of $\pi \propto e^{-L}$, score, Hessian ($D\times D$) \\[2pt]
+$\xstar$, $\postmean$ & mode or center of the target, posterior mean \\[2pt]
+$\hat s(y) = s(y) + \sigma\zeta$ & noisy score with fresh $\zeta \in \R^D$ per step, $\E\zeta = 0$, $\Cov(\zeta) = I$ \\[2pt]
+$\Sigma_1(x)$ & covariance of the single-observation gradient estimator $N\nabla L_j(x)$ at $x$: $N\sum_{j=1}^N \nabla L_j(x)\nabla L_j(x)^\top - \nabla L(x)\nabla L(x)^\top$ \\[2pt]
+$J = \sum_{j=1}^N \nabla L_j(\xstar)\nabla L_j(\xstar)^\top$ & empirical score scatter at the mode $\xstar$, satisfying $NJ = \Sigma_1(\xstar)$ because $\nabla L(\xstar) = 0$ \\[2pt]
+$\rho$, $\inner fg_\pi$, $\Cov_\pi(f, g)$ & equilibrium distribution $\pi \otimes \Unif(\sqrt D\,\Sph)$, expectation of $fg$, covariance under $\pi$ \\
+\addlinespace[3pt]
+$h$, $K$, $\vartheta = Kh$ & step size, steps per trajectory, trajectory duration \\[2pt]
+$\cD = D/(D-1)$, $P_u = I - uu^\top$ & constant-speed geometric factor in \eqref{M-eq:motion}, orthogonal projection onto $u^\perp$ \\[2pt]
+$\Turn_w(u)$, $\zh(u; w)$ & hyperbolic velocity turn of $u$ by $w \in \R^D$ and its scalar normalizer \eqref{eq:s-turn} \\[2pt]
+$\flow_t$, $\GenRay$, $\Lang$ & constant-speed flow, Liouville derivative along $\flow_t$, kinetic Langevin generator \\[2pt]
+$\DeltaE$, $W_t$ & energy error of a step or trajectory \eqref{eq:s-energy}, standard Brownian motion in $\R^D$ \\
+\addlinespace[3pt]
+$\gn = \sigma^2 h/2$, $\gr$, $\gamma = \gn + \gr$ & noise friction, partial-refresh friction, total friction \\[2pt]
+$\NoisySub$, $\PNoisy$ & $k$-dimensional noisy subspace $\NoisySub \subset \R^D$ and orthogonal projection onto $\NoisySub$ \\[2pt]
+$\eta = \cD\sigma^2 h^2/12$ & leading weak-noise temperature shift \\[2pt]
+$\abs a$, $\norm A$, $\norm A_F$ & Euclidean norm of a vector, operator norm and Frobenius norm of a matrix \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cross-Paper Correspondence with Paper~2}\label{sec:s-cross-paper}
+
+Paper~1 establishes the constant-speed theory on the sphere $\abs v = \sqrt D$ and identifies the exact structural boundary where every scalar speed or friction control fails (anisotropic and rank-deficient $D > N$ noise). Paper~2 \citep{speagle_2026thermostat} starts cleanly at that boundary, releasing the global speed constraint to free Gaussian velocities $v \sim \Normal(0, I_D)$ so friction can act direction by direction via split mini-batches. \Cref{tab:s-cross-paper} records the six mirror pairs linking the two papers and their online supplements.
+
+\begin{table}[htbp]
+\centering\scriptsize
+\caption{Six cross-paper mirror correspondences (\textbf{M1}--\textbf{M6}) linking Paper~1 (this constant-speed ray tracing paper) to Paper~2 (self-tuning matrix-free directional friction, \citealp{speagle_2026thermostat}).}
+\label{tab:s-cross-paper}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{1.55in}>{\raggedright\arraybackslash}p{1.60in}>{\raggedright\arraybackslash}p{2.35in}@{}}
+\toprule
+Pair & Paper~1 (this supplement) & Paper~2 \citep{speagle_2026thermostat} & Shared physical / statistical mirror \\
+\midrule
+\textbf{M1} & Geometric FDR: sphere projection turns orthogonal noise into scalar drag $\gn$ (\Cref{M-sec:mechanism}; \Cref{sec:s-step}) & Engineered FDR: matched directional friction turns Gaussian noise into exact partial refresh & Both convert gradient noise into an Ornstein--Uhlenbeck velocity refresh: automatically via scalar sphere projection in Paper~1, deliberately direction by direction in Paper~2. \\[2pt]
+\textbf{M2} & Strong-noise canonical Langevin limit (\Cref{M-thm:strong,sec:s-strong}) & Free-velocity kinetic Langevin equilibrium $\rho = \pi\otimes\Normal(0, I_D)$ & Equivalence of ensembles: Paper~1 proves constant-speed dynamics already converges to kinetic Langevin at strong noise, motivating Paper~2's direct free-velocity setting. \\[2pt]
+\textbf{M3} & Anisotropic temperatures $T_i = (\gr + \gn C_i)/(\gr + \gn)$ (\Cref{M-prop:temperatures,sec:s-temperatures}) & Scalar-friction distortion $S = (1 - \theta)I + \theta\Sigma/\bar\sigma^2$ & Universal trace-only ceiling: any scalar energy control calibrates global average temperature while silently distorting individual directions. \\[2pt]
+\textbf{M4} & Irreversible subspace collapse ($T_{\NoisySub^\perp} \to 0$; \Cref{M-thm:collapse,sec:s-collapse}) & Dimension-free covariance trapping inside a certified band & Collapse versus containment: Paper~1 proves quiet axes freeze when $D > N$ without refresh; Paper~2 proves split-batch directional friction traps every axis inside a certified band. \\[2pt]
+\textbf{M5} & Weak-noise residual tempering ($\eta = \gn h/6$; \Cref{M-thm:weak,sec:s-weak}) & Two-half fluctuation cancellation and $O(h^2)$ pointwise generator cancellation & Residual finite-step heat: Paper~1 characterizes the $O(\gn h)$ geometric residual; Paper~2 cancels first-order heating and single-batch fluctuation heat to reach $O(h^2)$ weak error. \\[2pt]
+\textbf{M6} & Isotropic minimax Fisher floor $\sigma_1^2$ (\Cref{M-thm:floor,sec:s-floor}) & Anisotropic directional floor $c(w)$ and estimator--sampler decoupling & Same sequential van~Trees information ceiling: Paper~2 generalizes Paper~1's unit-scale scalar bound to arbitrary $(H, \Sigma_1)$ and linear functionals $w\cdot\xstar$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How to Audit the Lean~4 Proofs in 30 Minutes}\label{sec:s-lean-guide}
+
+All 75 mathematical statements across the main paper and this supplement (plus 2 formalized algorithm definitions, totaling 77 rows in \texttt{proofs/LEDGER\_raytracer.md}) are machine-checked in Lean~4 without \texttt{sorry} and using only Lean's three standard axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). A referee does not need to inspect the 1,645 core archive modules to verify that the formal theorems match the printed statements. The recommended three-step audit (detailed further in \texttt{proofs/README.md}) takes roughly 30~minutes:
+
+\begin{enumerate}[label=\textbf{Step \arabic*.},leftmargin=*,itemsep=3pt]
+\item \textbf{Run the automated kernel, axiom, and ledger checks.} Execute \texttt{bash proofs/check.sh} from the repository root to rebuild the Lean library, run \texttt{Audit.lean} (verifying zero \texttt{sorry}s and only standard axioms), execute the SymPy checks, and run \texttt{python3 proofs/check\_ledger.py} (confirming that every numbered statement and every \texttt{Module.theorem} reference in the paper and supplement resolves to a checked declaration). Optionally run \texttt{bash proofs/recheck.sh} to validate the compiled proofs independently in three external type checkers (\texttt{nanoda\_bin}, \texttt{con-ron}, and \texttt{con-leche}; \citealp{nanoda_2026,conron_2026,conleche_2026}).
+\item \textbf{Inspect the paper-facing specification layer.} Open the 14 primary files in \leanfile{proofs/lean/RTS/Paper/RayTracer/} listed in \Cref{tab:s-master-main}. Each file prints the paper statement verbatim in its header docstring, defines the exact objects in \texttt{section Definitions}, and states the main theorem at the top level before delegating to \texttt{section Bridge} (which translates between $\abs v = \sqrt D$ and the archive's unit-speed convention). Readers can skip \texttt{section Bridge} and the four \texttt{PaperRefresh} adapter files (\texttt{OrbitAttracts.lean}, \texttt{SmallStepLimit.lean}, \texttt{CoordinateLimit.lean}, \texttt{TimesLimit.lean}) once the kernel check passes.
+\item \textbf{Verify the twelve foundational definitions and recorded divergences.} Check the core definitions table in \texttt{proofs/README.md}, which lists the core definitions (kick, drift, energy error, regular targets, reversible chains, Gaussian oracle) that bridge mathematics to code, together with the complete list of deliberate proof-step differences between the prose proofs below and the Lean scripts.
+\end{enumerate}
+
+\subsection{Proof-Dependency Architecture}\label{sec:s-dag}
+
+\Cref{fig:s-dag} summarizes how the 12 main-paper statements depend on one another and on the Part~II proof sections (\Cref{sec:s-step} through \Cref{sec:s-mode}). Four independent branches grow from the foundational one-step geometry (\Cref{sec:s-step}): weak-noise tempering (\Cref{sec:s-weak,sec:s-others}), strong-noise Langevin scaling and efficiency (\Cref{sec:s-strong,sec:s-times,sec:s-refreshes,sec:s-floor}), anisotropic and position-dependent noise (\Cref{sec:s-temperatures,sec:s-collapse,sec:s-position}), and Metropolis adjustment with exact or mini-batch gradients (\Cref{sec:s-test,sec:s-batch-test,sec:s-mode}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth,
+  every node/.style={font=\scriptsize},
+  stmt/.style={
+    rectangle, rounded corners=3pt, draw=dagboxdraw, fill=dagboxfill,
+    line width=0.65pt, align=center, inner sep=4pt, text width=3.55cm, minimum height=1.18cm
+  },
+  root/.style={
+    stmt, fill=blue!55!black!12, line width=0.95pt, text width=6.4cm
+  },
+  edge/.style={->, draw=dagboxdraw!85, line width=0.7pt},
+  dashededge/.style={->, draw=dagboxdraw!65, line width=0.6pt, dashed}
+]
+
+% Root: Section S2 (Prop 1 + Alg 1)
+\node[root] (step) at (0,0) {
+  \textbf{\Cref{M-prop:step} \& \Cref{M-alg:raytracer}} (\Cref{sec:s-step})\\
+  One step, volume, flow, rate $\cD\gn$\\
+  \texttt{Step.lean}, \texttt{Algorithm.lean}
+};
+
+% Row 1: Four main branches
+\node[stmt] (weak) at (-6.45,-2.15) {
+  \textbf{\Cref{M-thm:weak}} (\Cref{sec:s-weak})\\
+  Weak noise tempering\\
+  \texttt{WeakNoise.lean}
+};
+\node[stmt] (strong) at (-2.15,-2.15) {
+  \textbf{\Cref{M-thm:strong}} (\Cref{sec:s-strong})\\
+  Strong noise Langevin\\
+  \texttt{StrongNoise.lean}
+};
+\node[stmt] (times) at (2.15,-2.15) {
+  \textbf{\Cref{M-prop:times}} (\Cref{sec:s-times})\\
+  Variance \& autocorr.\ times\\
+  \texttt{Times.lean}
+};
+\node[stmt] (test) at (6.45,-2.15) {
+  \textbf{\Cref{M-thm:test}} (\Cref{sec:s-test})\\
+  Exact-gradient MH ($D^{-1/4}$)\\
+  \texttt{Test.lean}
+};
+
+% Row 2: Downstream statements
+\node[stmt] (others) at (-6.45,-4.35) {
+  \textbf{\Cref{M-prop:others}} (\Cref{sec:s-others})\\
+  ULA, HMC, SGHMC\\
+  \texttt{OtherSamplers.lean}
+};
+\node[stmt] (refreshes) at (-2.15,-4.35) {
+  \textbf{\Cref{M-prop:refreshes}} (\Cref{sec:s-refreshes})\\
+  Partial \& full refreshes\\
+  \texttt{Refreshes.lean}
+};
+\node[stmt] (temps) at (2.15,-4.35) {
+  \textbf{\Cref{M-prop:temperatures}} (\Cref{sec:s-temperatures})\\
+  Anisotropic temperatures\\
+  \texttt{Temperatures.lean}
+};
+\node[stmt] (batchtest) at (6.45,-4.35) {
+  \textbf{\Cref{M-prop:batch-test}} (\Cref{sec:s-batch-test})\\
+  Mini-batch MH floor\\
+  \texttt{BatchTest.lean}
+};
+
+% Row 3: Deep results & Sec 6.3 / 7.3
+\node[stmt] (collapse) at (-6.45,-6.65) {
+  \textbf{\Cref{M-thm:collapse}} (\Cref{sec:s-collapse})\\
+  Subspace collapse ($k\ge4$)\\
+  \texttt{Collapse.lean}
+};
+\node[stmt] (position) at (-2.15,-6.65) {
+  \textbf{\Cref{M-prop:position}} (\Cref{sec:s-position})\\
+  Position-dependent noise\\
+  \texttt{NoiseByPosition.lean}
+};
+\node[stmt] (floor) at (2.15,-6.65) {
+  \textbf{\Cref{M-thm:floor}} (\Cref{sec:s-floor})\\
+  Oracle efficiency floor\\
+  \texttt{Floor.lean}
+};
+\node[stmt] (mode) at (6.45,-6.65) {
+  \textbf{\Cref{M-sec:warm-up} Mode Start} (\Cref{sec:s-mode})\\
+  Overshoot \& MH stall\\
+  \texttt{StartAtMode.lean}
+};
+
+% Arrows from root
+\draw[edge] (step.south west) -- (weak.north);
+\draw[edge] ([xshift=-0.8cm]step.south) -- (strong.north);
+\draw[edge] ([xshift=0.8cm]step.south) -- (times.north);
+\draw[edge] (step.south east) -- (test.north);
+
+% Direct branch edges (routed cleanly in corridors)
+\draw[edge] ([xshift=-0.6cm]times.south) -- (refreshes.north east);
+\draw[edge] (times.south) -- (temps.north);
+\draw[edge] (refreshes.south east) -- (floor.north west);
+\draw[edge] ([xshift=0.7cm]times.south) -- ++(0,-0.30) -| (4.15,-5.50) -| ([xshift=0.3cm]floor.north);
+\draw[dashededge] (others.south east) -- (position.north west);
+\draw[edge] (collapse.east) -- (position.west);
+\draw[dashededge] (step.west) -| (-8.85,-5.5) |- (collapse.west);
+\draw[edge] (test.south) -- (batchtest.north);
+\draw[dashededge] ([xshift=1.15cm]times.south) -- ++(0,-0.46) -| (4.45,-5.32) -| ([xshift=-0.5cm]mode.north);
+\draw[edge] (test.east) -- ++(0.45,0) |- (mode.east);
+
+\end{tikzpicture}%
+}
+\caption{Proof-dependency architecture linking all 12 main-paper statements and the unnumbered mode-start result (\Cref{sec:s-mode}) to their Part~II sections and \texttt{RTS/Paper/RayTracer/} Lean files. Solid arrows mark direct lemma reuse; dashed arrows mark shared tools (planar flow, small-step semigroup, or SGHMC moment equations).}
+\label{fig:s-dag}
+\end{figure}

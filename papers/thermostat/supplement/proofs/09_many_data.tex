@@ -1,0 +1,420 @@
+\section{Many Observations}\label{sec:s-data}
+
+\RoleHead This section proves \cref{M-thm:many} as \cref{thm:s-data} together with the logistic-regression regularity check (\cref{prop:s-logistic}), explaining why the tight $[0.841, 1.146]$ step-rule band transfers to large-sample non-Gaussian posteriors across \cref{M-fig:bands,M-fig:price}.
+
+\IntuitionHead When the sample size grows at fixed parameter dimension, a regular posterior concentrates near its mode where the negative log posterior is nearly quadratic and the automatic step scales inversely with sample size. Because the nonlinear chain tracks a frozen-noise Gaussian reference chain over constant-pass windows while a high-order Lyapunov energy blocks tail escapes over polynomial horizons, the reference chain's tight covariance band transfers directly to the true posterior without extra curvature slack.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{thm:s-data} and \cref{sec:f-near} provide complementary regimes for non-Gaussian accuracy: \cref{sec:f-near} gives explicit non-asymptotic perturbation constants at fixed sample size, whereas here growing sample size makes local curvature variation vanish automatically and shrinks the curvature product $h^2\lambda_{\max}(H)$ to zero, restoring the tight $[0.841, 1.146]$ band despite finite-sample warm-up noise. \Cref{sec:f-long} extends the polynomial horizon $N^p$ to infinite runs via a wide domain-return safeguard.
+
+\ArchitectureHead The proof of \cref{thm:s-data} proceeds in five steps: (1)~couple the nonlinear chain to a frozen-noise Gaussian reference chain over $O(N)$ steps via a velocity-corrected position martingale (\cref{sec:s-data-pair,sec:s-data-distance,sec:s-data-sets}, proving part~(i)); (2)~derive an explicit geometric mixing rate for the reference chain via a cross-term quadratic form (\cref{lem:s-rate} in \cref{sec:s-data-reference}, proving part~(ii)); (3)~verify that \cref{M-alg:step} selects $h \asymp 1/N$ inside the tight $[0.841, 1.146]$ band with failure probability at most $e^{-cR}$ (\cref{sec:s-data-step}, part~(iv)); (4)~construct a high-order Lyapunov energy keeping the nonlinear chain inside the local neighborhood for $N^p$ steps (\cref{sec:s-data-long}, the main long-horizon step proving part~(iii)); and (5)~prove Bernstein-von Mises covariance closeness for convex $L$ and verify the hypotheses on logistic regression (\cref{sec:s-data-convex}, part~(v) and \cref{prop:s-logistic}).
+
+\leancorr{\leanfile{RTS/Paper/Thermostat/ManyData.lean}}{\lean{ThermoManyData.many\_data}, \lean{BigAlgo.main}, \lean{BigWin.rate}, \lean{BigLongWarm.warm}, \lean{RateFromCutMean.rate}, \lean{PosteriorRelativeRate.posterior\_covariance}, \lean{LogisticRegularData.logistic\_regular}}{In Lean, the mode $m = \xstar$ need only be a local minimum and $p$ is a natural number (real $p$ follows from $\lceil p\rceil$)}
+
+Throughout this section we write $m = \xstar$ for the minimizer of $L$.
+
+Let \eqref{M-eq:regular} hold, and fix $D$, an even $B\ge4$ and $\gamma>0$. For a point $q_0\in\R^D$ the \emph{reference chain} is \cref{M-alg:thermostat} with the score $-H(x - m)$ and with the errors $\zeta_i(q_0)$ at every position. It has the same start, the same batches and the same refresh vectors as the algorithm. We write $(\tilde x_k, \tilde v_k)$ for its states, and $y_k = x_k + \frac h2v_k$ and $\tilde y_k = \tilde x_k + \frac h2\tilde v_k$ for the midpoints. In this section $C\ge1$ denotes numbers that depend only on $M$, $\lambda$, $\varsigma$, $r$, $D$, $B$, $\gamma$ and on the numbers $\beta_0$, $\beta_1$, $C_0$, $T$ and $p$ that occur in a statement. They do not depend on $N$, on the data, on the step or on $\epsilon$. A statement holds \emph{for large} $N$ if it holds for all $N\ge C$. A few letters such as $V$, $q$, $\tau$ and $t$ denote different auxiliary quantities in different subsections, and each subsection defines them where they first occur.
+
+\begin{theorem}[Many data, full version]\label{thm:s-data}
+Let $0<\beta_0\le hN\le\beta_1$ and $\abs{q_0 - m}\le C_0N^{-1/2}$, and let the start of the algorithm satisfy
+\begin{equation}\label{eq:d-start}
+\E\bigl[(\sqrt N\abs{y_0 - m})^4 + \abs{v_0}^4\bigr]\le C_0 .
+\end{equation}
+\begin{enumerate}[label=(\roman*)]
+\item For every $T>0$, all $N\ge1$ and $0<\epsilon\le1$
+\[
+\Prob\Bigl(\max_{k\le TN}\sqrt N\abs{x_k - \tilde x_k}\ge\epsilon\Bigr)\le\frac C{N\epsilon^4} .
+\]
+\item For large $N$ the reference chain has exactly one stationary distribution. Under this distribution the position has the mean $m$ and a covariance matrix $S$ with $0.514\,H^{-1}\preceq S\preceq C\,H^{-1}$. There is a number $C_1$ that does not depend on $T$ such that for $0<\epsilon\le\frac12$, $N\ge C\epsilon^{-5}$ and $C_1\log(\frac1\epsilon)N\le k\le TN$ the position $x_k$ can be coupled with a vector $x_*$ from this distribution with
+\begin{equation}\label{eq:d-couple}
+\Prob\bigl(\sqrt N\abs{x_k - x_*}\ge\epsilon\bigr)\le\epsilon .
+\end{equation}
+\item Let the run start at $q_0$ with a standard Gaussian velocity, and let $p\ge1$. There are $C_1$ and, for every $0<\epsilon\le\frac12$, a number $N_0$ that depends only on $\epsilon$ and on the numbers above, such that \eqref{eq:d-couple} holds for $N\ge N_0$ and $C_1\log(\frac1\epsilon)N\le k\le N^p$.
+\item Let \cref{M-alg:step} take the step $\hat h$ from $R$ batches at $q_0$. There are $c, \beta_0, \beta_1>0$ that depend only on $M$, $\lambda$, $\varsigma$, $r$, $D$, $B$ and $\gamma$ such that for large $N$ the following holds, except on an event of the warm-up with a probability of at most $e^{-cR}$. We have $\beta_0\le\hat hN\le\beta_1$, and at the step $h = \hat h$ the matrix in~(ii) satisfies $0.841\,H^{-1}\preceq S\preceq1.146\,H^{-1}$.
+\item If $L$ is convex, then the covariance matrix $S_\pi$ of the posterior satisfies
+\[
+\bigl(1 - CN^{-1/2}\bigr)H^{-1}\preceq S_\pi\preceq\bigl(1 + CN^{-1/2}\bigr)H^{-1},\qquad\sqrt N\,\abs{\E_\pi x - m}\le CN^{-1/2} .
+\]
+\end{enumerate}
+\end{theorem}
+
+\Cref{M-thm:many} follows from parts~(iii) to~(v). The batches of the run are independent of the warm-up, so part~(iii) applies to the step $\hat h$ for every outcome of the warm-up outside of the event in~(iv). For a convex negative log posterior and large $N$ part~(v) turns the factors $0.841$ and $1.146$ for $H^{-1}$ into $0.841 - \epsilon$ and $1.146 + \epsilon$ for $S_\pi$. The machine-checked theorems \lean{BigLongWarm.warm} and \lean{BigLongWarm.warm\_ever} state that such numbers $C$ exist and depend only on the numbers in the assumptions, and the machine-checked version of part~(v) is \lean{PosteriorRelativeRate.posterior\_covariance}.
+
+\subsection{A Comparison at Every Position}\label{sec:s-data-pair}
+
+\begin{proof}[Proof of \cref{thm:s-data}(i)]
+We prove part~(i) in three sub-steps across \cref{sec:s-data-pair,sec:s-data-distance,sec:s-data-sets}: build a velocity-corrected position martingale with uniform fourth moments, bound the coupled distance of the globally regular chains, and transfer the bound from a mode-truncated chain to the original algorithm.
+
+\emph{Step~1a (Corrected positions and fourth moments).} In this subsection and the next one we use only the following properties of the algorithm. Let $\hat K(y)$ be the damping matrix and $\zbar(y)$ the error of the batch mean for one batch at the position $y$, and let $\E$ be the mean over the batch and the refresh vector of a step, when the states before the step are given. We assume that $h\le C/N$, that $\max\{\frac12, 1 - C/N\}\le c\le1$, and that $\abs{q_0 - m}\le CN^{-1/2}$. For all $x, y\in\R^D$ and every batch let $\hat K(y)$ be symmetric with $0\preceq\hat K(y)\preceq I$, and let
+\begin{equation}\label{eq:d-cmp}
+\begin{gathered}
+A(y) = \E\hat K(y)\preceq(1 - \alpha)I,\qquad\E\zbar(y) = 0,\\
+\norm{\hat K(x) - \hat K(y)} + h\abs{\zbar(x) - \zbar(y)} + h\abs{s(x) - s(y)}\le C\abs{x - y},\\
+h\abs{\zbar(y)} + h\abs{s(y)} + h\norm H\le C,\qquad h\abs{s(y) + H(y - m)}\le C\abs{y - m}^2
+\end{gathered}
+\end{equation}
+with a number $0<\alpha\le1$. In this subsection and the next one $C$ may also depend on $\alpha$. Let $\sigma = (1 - c^2)^{1/2}\le CN^{-1/2}$. If $y$ is the midpoint of a step, $v$ the velocity before the step, $v'$ the velocity after it and $y'$ the next midpoint, then \eqref{eq:s-step} says that
+\begin{equation}\label{eq:d-step}
+w = \hat K(y)v + h\bigl(s(y) + \zbar(y)\bigr),\qquad v' = cw + \sigma\xi,\qquad y' = y + \tfrac12h(1 + c)w + \tfrac12h\sigma\xi .
+\end{equation}
+The reference chain has $\tilde w = \hat K(q_0)\tilde v + h(\zbar(q_0) - H(\tilde y - m))$ in place of $w$.
+
+In units of the width $N^{-1/2}$ of the posterior the midpoint moves in one step by a vector of order $N^{-1/2}$ whose mean is not zero. The moves of successive steps are correlated, and a bound that adds their sizes would grow like $\sqrt N$ over $N$ steps. We therefore add a multiple of the velocity to the position, such that the sum moves by a term with mean zero and by terms of order $\frac1N$. Since $0\preceq A(y)\preceq(1 - \alpha)I$, the matrices $Y(y) = (I - cA(y))^{-1}$ and $\Psi(y) = Y(y)A(y)$ satisfy
+\begin{equation}\label{eq:d-mats}
+\begin{gathered}
+I\preceq Y(y)\preceq\tfrac1\alpha I,\qquad0\preceq\Psi(y)\preceq\tfrac1\alpha I,\qquad Y(y) = I + c\Psi(y),\\
+\norm{Y(x) - Y(y)} + \norm{\Psi(x) - \Psi(y)}\le C\abs{x - y} .
+\end{gathered}
+\end{equation}
+The last bound follows from $\Psi(x) - \Psi(y) = Y(x)(A(x) - A(y))Y(y)$. Let $\mathsf k = \frac12\sqrt N\,h(1 + c)$, so that $\mathsf k\le CN^{-1/2}$. The corrected positions of the two chains are
+\[
+P = \sqrt N(y - m) + \mathsf k\Psi(y)v,\qquad\tilde P = \sqrt N(\tilde y - m) + \mathsf k\Psi(q_0)\tilde v .
+\]
+With $\Xi(y) = \mathsf k\sigma\Psi(y)\xi + \frac12\sqrt N\,h\sigma\,\xi$ one step changes them to
+\begin{equation}\label{eq:d-P}
+\begin{aligned}
+P'&= P + \mathsf k Y(y)\bigl[(\hat K(y) - A(y))v + h\bigl(s(y) + \zbar(y)\bigr)\bigr] + \mathsf k\bigl(\Psi(y') - \Psi(y)\bigr)v' + \Xi(y),\\
+\tilde P'&= \tilde P + \mathsf k Y(q_0)\bigl[(\hat K(q_0) - A(q_0))\tilde v + h\bigl(\zbar(q_0) - H(\tilde y - m)\bigr)\bigr] + \Xi(q_0) .
+\end{aligned}
+\end{equation}
+For the first formula we insert $\sqrt N(y' - y) = \mathsf k w + \frac12\sqrt N\,h\sigma\xi$ and $v' = cw + \sigma\xi$. The terms with $w$ and $v$ add up to $\mathsf k(I + c\Psi(y))w - \mathsf k\Psi(y)v = \mathsf k Y(y)(w - A(y)v)$. The matrix $\Psi(q_0)$ does not change in a step of the reference chain, which gives the second formula.
+
+We will use two bounds along a run. Let $z_0, z_1, \dots$ be the states of a Markov chain, let $G, G_0\ge0$ be functions of the state, and let $\E[G(z_{k+1})\mid z_k]\le g\,G(z_k) + \beta G_0(z_k)$ with $g, \beta\ge0$. If $\E G_0(z_j)\le b_0$ for every $j<n$, then induction gives the first bound in
+\begin{equation}\label{eq:d-rec}
+\begin{gathered}
+\E G(z_n)\le g^n\,\E G(z_0) + \beta b_0\sum_{j<n}g^j,\\
+\Prob\Bigl(\max_{k\le n}G(z_k)\ge t\Bigr)\le\frac{g^n}t\bigl(\E G(z_0) + n\beta b_0\bigr)\quad\text{for }g\ge1,\ t>0 .
+\end{gathered}
+\end{equation}
+For the second one we stop the chain at the first time with $G\ge t$ and replace $G_0$ by zero from then on. The stopped chain satisfies the same inequality because $g\ge1$, and the claim follows from the first bound and Markov's inequality. The batch and the refresh vector of a step are independent of the past, so the pair of the two chains is a Markov chain, and \eqref{eq:d-rec} holds for functions of both states.
+
+We now bound the fourth moments, first for the velocities. Since $0\preceq\hat K(y)\preceq I$, we have $\abs{\hat K(y)v}\le\abs v$ and $\E\abs{\hat K(y)v}^2\le v\cdot A(y)v\le(1 - \alpha)\abs v^2$. Hence $\E\abs{\hat K(y)v}^l\le(1 - \alpha)\abs v^l$ for every integer $l\ge2$. The other terms of $v'$ are at most $C(1 + \abs\xi)$ in norm. For $r_1, r_2\ge0$ the power $(r_1 + r_2)^l$ is at most $(1 + \frac\alpha2)r_1^l$ plus a multiple of $r_2^l$ that depends on $l$ and $\alpha$. Since $(1 + \frac\alpha2)(1 - \alpha)\le1 - \frac\alpha2$, there are numbers $C_l$ with
+\begin{equation}\label{eq:d-vel}
+\E\abs{v'}^l\le\bigl(1 - \tfrac\alpha2\bigr)\abs v^l + C_l,\qquad\E\abs{\tilde v'}^4\le\bigl(1 - \tfrac\alpha2\bigr)\abs{\tilde v}^4 + C\Bigl(1 + \frac{a^4}{N^2}\Bigr),\qquad a = \sqrt N\abs{\tilde y - m} .
+\end{equation}
+The term with $a$ comes from the linear score, which is at most $h\norm H\abs{\tilde y - m}\le CN^{-1/2}a$.
+
+For the position we write the second line of \eqref{eq:d-P} as $\tilde P' = \tilde P + X - d$ with $d = \mathsf k hY(q_0)H(\tilde y - m)$. Given the state, $X$ has mean zero, and $\abs X\le CN^{-1/2}(1 + \abs{\tilde v} + \abs\xi)$ and $\abs d\le CN^{-1}a$. Expanding the square of $\abs{\tilde P + X}^2 = \abs{\tilde P}^2 + 2\tilde P\cdot X + \abs X^2$ we get
+\[
+\abs{\tilde P + X}^4\le\abs{\tilde P}^4 + 4\abs{\tilde P}^2\,\tilde P\cdot X + 8\abs{\tilde P}^2\abs X^2 + 3\abs X^4 .
+\]
+The second term on the right has mean zero. We subtract $d$ with the help of $(r_1 + r_2)^4\le(1 + \frac1N)^3r_1^4 + (1 + N)^3r_2^4$ and obtain
+\begin{equation}\label{eq:d-pos}
+\E\abs{\tilde P'}^4\le\Bigl(1 + \frac CN\Bigr)\abs{\tilde P}^4 + \frac CN\bigl(1 + \abs{\tilde v}^4 + a^4\bigr) .
+\end{equation}
+Since $\tilde P$ and $\sqrt N(\tilde y - m)$ differ by at most $CN^{-1/2}\abs{\tilde v}$, we can replace $a^4$ by $8\abs{\tilde P}^4 + CN^{-2}\abs{\tilde v}^4$ in the last two inequalities. Let $\Phi = \abs{\tilde P}^4 + \frac{C'}N\abs{\tilde v}^4$. If the number $C'$ is large enough, the dissipation of the velocity in \eqref{eq:d-vel} absorbs the term with $\abs{\tilde v}^4$ in \eqref{eq:d-pos}, and the mean of $\Phi$ after a step is at most $(1 + \frac CN)\Phi + \frac CN$. By \eqref{eq:d-start} and \eqref{eq:d-rec} the mean of $\Phi$ is at most $C$ after every number $k\le TN$ of steps. This bounds the mean of $a^4$, and \eqref{eq:d-vel} and \eqref{eq:d-rec} give
+\begin{equation}\label{eq:d-mom}
+\E\Bigl[\bigl(\sqrt N\abs{\tilde y_k - m}\bigr)^4 + \abs{\tilde v_k}^4 + \abs{v_k}^4\Bigr]\le C\qquad\text{for all }k\le TN .
+\end{equation}
+
+\subsection{The Distance of the Two Chains}\label{sec:s-data-distance}
+
+\emph{Step~1b (Coupled distance of the two chains).} For the states of the two chains before a step let
+\[
+u = \sqrt N(y - \tilde y),\qquad\delta = v - \tilde v,\qquad \Delta_P = P - \tilde P,\qquad J = 1 + a^2 + \abs v^2 + \abs{\tilde v}^2,\qquad\mathsf q = \abs u^2 + \frac{J^2}N .
+\]
+The number $J$ measures the size of the two states, and \eqref{eq:d-mom} bounds the mean of $J^2$. The algorithm evaluates the friction and the errors at $y$, and the reference chain uses those at $q_0$. The distance of these points satisfies
+\begin{equation}\label{eq:d-dist}
+\sqrt N\abs{y - q_0}\le\abs u + a + C,\qquad(\abs u + a + C)^2\le2\abs u^2 + CJ .
+\end{equation}
+The change of the friction between the two points acts on the velocity $\tilde v$. Its square contains the product $\frac1N\abs u^2\abs{\tilde v}^2$ of two factors without a bound, and second moments do not control such a product. For large velocities we use instead that the friction itself is bounded. Let $\vartheta, \mathsf b\ge0$ be numbers with
+\begin{equation}\label{eq:d-split}
+\vartheta\le\frac{C\,\mathsf b^2}N\,(\abs u + a + C)^2,\qquad\vartheta\le C\,\mathsf b^2\qquad\text{and}\qquad\mathsf b^2\le CJ .
+\end{equation}
+Then $\vartheta\le C\,\mathsf q$. If $\mathsf b^2\le N$, this follows from the first bound and \eqref{eq:d-dist}. If $\mathsf b^2>N$, it follows from the second bound, because $\mathsf b^2\le\frac1N\mathsf b^4\le\frac{CJ^2}N$.
+
+By \eqref{eq:d-step} the velocities after the kick differ by $w - \tilde w = \hat K(y)\delta + f$ with
+\[
+f = \bigl(\hat K(y) - \hat K(q_0)\bigr)\tilde v + h\bigl(s(y) + H(\tilde y - m)\bigr) + h\bigl(\zbar(y) - \zbar(q_0)\bigr) .
+\]
+By \eqref{eq:d-cmp} and \eqref{eq:d-dist} the squares of the first and of the third term satisfy \eqref{eq:d-split} with $\mathsf b = \abs{\tilde v}$ and with $\mathsf b = 1$. For the second term we have
+\begin{equation}\label{eq:d-score}
+h\abs{s(y) + H(\tilde y - m)}\le h\abs{s(y) - s(\tilde y)} + h\abs{s(\tilde y) + H(\tilde y - m)}\le\frac C{\sqrt N}\Bigl(\abs u + \frac{a^2}{\sqrt N}\Bigr) .
+\end{equation}
+So $\abs f^2\le C\,\mathsf q$. We use $\abs{x_1 + x_2}^2\le(1 + \frac\alpha2)\abs{x_1}^2 + (1 + \frac2\alpha)\abs{x_2}^2$ and $\E\abs{\hat K(y)\delta}^2\le(1 - \alpha)\abs\delta^2$. The difference $\delta'$ of the velocities after the step is $c(w - \tilde w)$, and therefore
+\begin{equation}\label{eq:d-dvel}
+\E\abs{\delta'}^2\le\bigl(1 - \tfrac\alpha2\bigr)\abs\delta^2 + C\,\mathsf q .
+\end{equation}
+
+For the corrected positions we subtract the two lines of \eqref{eq:d-P}. The parts $\frac12\sqrt N\,h\sigma\xi$ of $\Xi(y)$ and $\Xi(q_0)$ cancel, and the difference $\Delta_P'$ after the step is
+\begin{equation}\label{eq:d-dP}
+\Delta_P' = \Delta_P + \mathsf k\eta + \mathsf k(t_1 + t_2 + t_3)
+\end{equation}
+with
+\begin{gather*}
+\eta = Y(y)\bigl[(\hat K(y) - A(y))v + h\zbar(y)\bigr] - Y(q_0)\bigl[(\hat K(q_0) - A(q_0))\tilde v + h\zbar(q_0)\bigr],\\
+t_1 = hY(y)s(y) + hY(q_0)H(\tilde y - m),\qquad t_2 = \bigl(\Psi(y') - \Psi(y)\bigr)v',\qquad t_3 = \sigma\bigl(\Psi(y) - \Psi(q_0)\bigr)\xi .
+\end{gather*}
+The mean of $\eta$ is zero. For its mean square let $\eta_1 = \hat K(y)\delta + (\hat K(y) - \hat K(q_0))\tilde v + h(\zbar(y) - \zbar(q_0))$ and $\eta_2 = (\hat K(q_0) - A(q_0))\tilde v + h\zbar(q_0)$. Then $\eta_1 - \E\eta_1 + \eta_2 = (\hat K(y) - A(y))v + h\zbar(y)$, and
+\[
+\eta = Y(y)(\eta_1 - \E\eta_1) + \bigl(Y(y) - Y(q_0)\bigr)\eta_2 .
+\]
+The mean square of the first part is at most $C\,\E\abs{\eta_1}^2\le C(\abs\delta^2 + \mathsf q)$ by the bounds for $f$. The square of the second part satisfies \eqref{eq:d-split} with $\mathsf b = 1 + \abs{\tilde v}$. Hence
+\begin{equation}\label{eq:d-noise}
+\E\eta = 0,\qquad\E\abs\eta^2\le C\bigl(\abs\delta^2 + \mathsf q\bigr) .
+\end{equation}
+The other three terms are small. With $\varphi = N^{-1/2}\abs u + N^{-1}J$ we have for every batch and every $\xi$
+\begin{equation}\label{eq:d-small}
+\abs{t_1} + \abs{t_2} + \abs{t_3}\le C\varphi\,\bigl(1 + \abs\xi^2\bigr) .
+\end{equation}
+For the first term we write $t_1 = hY(y)(s(y) + H(\tilde y - m)) - h(Y(y) - Y(q_0))H(\tilde y - m)$. The first part is at most $C\varphi$ by \eqref{eq:d-score}. By \eqref{eq:d-mats} and \eqref{eq:d-dist} the second part is at most
+\[
+\frac{Ca}{\sqrt N}\,\min\Bigl\{1,\ \frac{\abs u + a + C}{\sqrt N}\Bigr\} .
+\]
+For $a\le\sqrt N$ the second number in the minimum gives $C\varphi$. For $a>\sqrt N$ the first one does, because then $\frac a{\sqrt N}\le\frac{a^2}N$. For $t_2$ we use $\abs{y' - y}\le CN^{-1}(1 + \abs v + \abs\xi)$ and $\abs{v'}\le C(1 + \abs v + \abs\xi)$, and for $t_3$ we use $\sigma\le CN^{-1/2}$ and \eqref{eq:d-dist}.
+
+We square \eqref{eq:d-dP} with $\abs{x_1 + x_2}^2\le(1 + \frac1N)\abs{x_1}^2 + (1 + N)\abs{x_2}^2$, where $x_1 = \Delta_P + \mathsf k\eta$. We have $(1 + N)\mathsf k^2\le C$ and $\varphi^2\le\frac2N\mathsf q$, and the mean of $\Delta_P\cdot\eta$ is zero. So \eqref{eq:d-noise} and \eqref{eq:d-small} give the first bound in
+\begin{equation}\label{eq:d-dp}
+\E\abs{\Delta_P'}^2\le\Bigl(1 + \frac1N\Bigr)\abs{\Delta_P}^2 + \frac CN\bigl(\abs\delta^2 + \mathsf q\bigr),\qquad\abs u^2\le2\abs{\Delta_P}^2 + \frac CN\bigl(\abs\delta^2 + \abs{\tilde v}^2\bigr) .
+\end{equation}
+The second bound follows from $u = \Delta_P - \mathsf k\bigl[\Psi(y)\delta + (\Psi(y) - \Psi(q_0))\tilde v\bigr]$, which is the definition of the corrected positions. Let $\Phi_1 = \abs{\Delta_P}^2 + \frac{C'}N\abs\delta^2$. If the number $C'$ is large enough, the dissipation of $\delta$ in \eqref{eq:d-dvel} absorbs the term with $\abs\delta^2$ in \eqref{eq:d-dp}. By the second bound in \eqref{eq:d-dp} we have $\mathsf q\le C\Phi_1 + \frac CNJ^2$. So the mean of $\Phi_1$ after a step is at most $(1 + \frac CN)\Phi_1 + \frac C{N^2}J^2$.
+
+At the start $\delta = 0$ and $\Delta_P = \mathsf k(\Psi(y_0) - \Psi(q_0))v_0$, so the mean of $\Phi_1$ is at most $\frac CN$. By \eqref{eq:d-mom} the mean of $J^2$ is at most $C$ up to the time $TN$. The second bound in \eqref{eq:d-rec} therefore shows that $\Phi_1$ reaches $\mu^2$ before the time $TN$ with a probability of at most $\frac C{N\mu^2}$, for every $\mu>0$. Markov's inequality for the fourth powers in \eqref{eq:d-mom} and the sum over the steps give
+\begin{equation}\label{eq:d-far}
+\Prob\Bigl(\max_{k\le TN}\max\bigl\{\sqrt N\abs{\tilde y_k - m},\,\abs{v_k},\,\abs{\tilde v_k}\bigr\}\ge\sqrt N\mu\Bigr)\le\frac C{N\mu^4} .
+\end{equation}
+Since $\abs u^2\le C(\Phi_1 + \frac1N\abs{\tilde v}^2)$ by \eqref{eq:d-dp}, we conclude that for $0<\mu\le1$
+\begin{equation}\label{eq:d-whole}
+\Prob\Bigl(\max_{k\le TN}\Bigl[\sqrt N\abs{y_k - \tilde y_k} + \frac{\abs{v_k} + \abs{\tilde v_k}}{\sqrt N}\Bigr]\ge\mu\Bigr)\le\frac C{N\mu^4} .
+\end{equation}
+
+\subsection{Data Sets and the Proof of Part (i)}\label{sec:s-data-sets}
+
+\emph{Step~1c (Mode truncation and completion of part~(i)).} The bounds in \eqref{M-eq:regular} hold in the ball of radius $r$ around $m$, and \eqref{eq:d-cmp} is an assumption at every position. We therefore change the gradients far from the mode. Let $r_0 = \min\{r, \sqrt\varsigma/(4M)\}$, and let $y^\circ$ be the point of the ball of radius $r_0$ around $m$ that is closest to $y$. The map $y\mapsto y^\circ$ has the Lipschitz constant one. The \emph{truncated chain} is \cref{M-alg:thermostat} with $s(y^\circ)$ and $\zeta_i(y^\circ)$ in place of $s(y)$ and $\zeta_i(y)$. By \eqref{M-eq:regular} we have $\abs{\nabla L_i}\le M(1 + r)$ in the ball of radius $r$, and $\nabla L(m) = 0$. So for all $x, y\in\R^D$
+\begin{equation}\label{eq:d-err}
+\begin{gathered}
+\abs{s(y^\circ)}\le NMr,\qquad\abs{s(x^\circ) - s(y^\circ)}\le NM\abs{x - y},\\
+\abs{s(y^\circ) + H(y - m)}\le CN\abs{y - m}^2,\\
+\abs{\zeta_i(y^\circ)}\le2NM(1 + r),\qquad\abs{\zeta_i(x^\circ) - \zeta_i(y^\circ)}\le2NM\abs{x - y} .
+\end{gathered}
+\end{equation}
+For $\abs{y - m}\le r_0$ the third bound follows if we integrate the second line of \eqref{M-eq:regular} along the segment from $m$ to $y$. For $\abs{y - m}>r_0$ it holds because its left side is at most $2NM\abs{y - m}\le\frac{2NM}{r_0}\abs{y - m}^2$. The errors do not vanish near the mode. We have $\zeta_i(m) = -N\nabla L_i(m)$, and $\zeta_i(y^\circ)$ differs from it by at most $2NMr_0$. With $(t + t')^2\ge\frac12t^2 - t'^2$, the last bound in \eqref{M-eq:regular} and $16M^2r_0^2\le\varsigma$ we get for all $y, u\in\R^D$
+\begin{equation}\label{eq:d-fisher}
+\frac1N\sum_{i=1}^N\bigl(\zeta_i(y^\circ)\cdot u\bigr)^2\ge\frac N2\sum_{i=1}^N\bigl(\nabla L_i(m)\cdot u\bigr)^2 - 4N^2M^2r_0^2\abs u^2\ge\frac{N^2\varsigma}4\,\abs u^2 .
+\end{equation}
+
+We show that the truncated chain satisfies the assumptions of \cref{sec:s-data-pair} for large $N$. The conditions on $h$, $c$ and $q_0$ hold because $hN\le\beta_1$ and $1 - c\le\gamma h$. By \eqref{eq:s-friction-range} the eigenvalues of $\hat K(y)$ lie in $[0, 1]$. The bounds for $s$, $\zbar$ and $H$ in \eqref{eq:d-cmp} follow from \eqref{eq:d-err}. The matrix $X_a$ in \eqref{M-eq:halves} is $h^2$ times a quadratic function of the errors, so the root of the sum of the squared entries of $X_a(x) - X_a(y)$ is at most $C\abs{x - y}$. The cap at $\frac32$ does not increase this distance. To see this, let two symmetric matrices have the eigenvalues $\nu_i$ and $\nu_j'$ with orthonormal eigenvectors $u_i$ and $u_j'$. The sum of the squared entries of their difference is $\sum_{i,j}(\nu_i - \nu_j')^2(u_i\cdot u_j')^2$. The cap replaces $\nu_i - \nu_j'$ by $\min\{\nu_i, \frac32\} - \min\{\nu_j', \frac32\}$, which is not larger in absolute value. So $\norm{\hat K(x) - \hat K(y)}\le C\abs{x - y}$ for every batch. Finally $I - \hat K(y)\succeq\frac14(\hat X_1 + \hat X_2)$, and the two halves have the same distribution, so that $I - A(y)\succeq\frac12\E\hat X_1$. The eigenvalues of $X_1$ are at most $C$, so the cap reduces each of them at most by a factor of $\frac1C$. With \eqref{eq:s-moments-batch} and \eqref{eq:d-fisher} it follows that
+\begin{equation}\label{eq:d-full}
+\E\hat X_1\succeq\frac1C\,\E X_1 = \frac1C\cdot\frac{h^2}{BN}\sum_{i=1}^N\zeta_i(y^\circ)\zeta_i(y^\circ)^\top\succeq\alpha_1I\qquad\text{with a number }\alpha_1\ge\frac1C .
+\end{equation}
+So the first bound in \eqref{eq:d-cmp} holds with $\alpha = \frac12\min\{1, \alpha_1\}$.
+
+We can now prove part~(i) of \cref{thm:s-data}. The truncated chain makes the same steps as the algorithm as long as its midpoints have at most the distance $r_0$ from $m$. For large $N$ we have $q_0^\circ = q_0$, so its reference chain is the one in the theorem. Let $N\ge4/r_0^2$. By \eqref{eq:d-whole} with $\mu = 1$ and \eqref{eq:d-far} with $\mu = \frac{r_0}2$ the midpoints $y_k$ of the truncated chain satisfy
+\[
+\abs{y_k - m}\le\abs{y_k - \tilde y_k} + \abs{\tilde y_k - m}<\frac1{\sqrt N} + \frac{r_0}2\le r_0\qquad\text{for all }k\le TN,
+\]
+except on an event with a probability of at most $\frac CN$. Outside of this event the two runs agree. Since $x_k = y_k - \frac h2v_k$ and $hN\le\beta_1$, the number $\sqrt N\abs{x_k - \tilde x_k}$ is at most $C$ times the bracket in \eqref{eq:d-whole}. So \eqref{eq:d-whole} with $\mu = \epsilon/C$ proves~(i) for large $N$. For the other $N$ the right side in~(i) is at least one if $C$ is large.
+\end{proof}
+
+\subsection{The Reference Chain}\label{sec:s-data-reference}
+
+The reference chain is \cref{M-alg:thermostat} for a Gaussian target with errors that do not depend on the position. We use the notation of \cref{M-app:rule}. In particular $z = (a, b)\in\R^{2D}$ contains the coefficients of a linear function of the state, $e = \frac h2a + cb$, $V = (I - \frac14Q)^{-1}$ and $\mathcal Pf(z) = \E f(T_{\hat K}z)$. The matrices $\hat X_1$ and $Z$ belong to the errors $\zeta_i(q_0)$, and $\hat r(h)$ is the average excess of the two halves over the cap, as in \cref{sec:s-automatic}. Its mean is $\E\max\{h^2\lambda_1 - \frac32, 0\}$.
+
+The third condition of the rule compares $\E\hat r(h)$ with $\tanh(\gamma h/2)$, because it requires that the refresh alone removes the heat above the cap. Here $\tanh(\gamma h/2)$ is only of order $\frac1N$. By \eqref{eq:d-full} the batches supply friction in every direction, and this friction can remove the heat as well. Let $\bar z\le\frac32$ and $g\le0.16$ be numbers with $\E\hat X_1\preceq\bar zI$ and $h^2\lambda_{\max}(H)\le g$, let $q = \frac{19}{16}\bar z + g$ and $G_+ = \frac{361}{256}(1 - \frac q4)^{-1} - 1$ as in \cref{M-app:rule}, and let $\tau\ge1$ satisfy
+\begin{equation}\label{eq:d-tau}
+1 + \frac{\E\hat r(h)}{\alpha_1}\le\tau\bigl(1 - \tfrac3{16}G_+\bigr) .
+\end{equation}
+The cap lowers no eigenvalue by more than the excess. With \eqref{eq:d-full} we therefore have $Z\preceq\E\hat X_1 + \E\hat r(h)\,I\preceq(1 + \E\hat r(h)/\alpha_1)\,\E\hat X_1$. This is the relation \eqref{M-eq:a-cut} with $t = \E\hat r(h)/\alpha_1$ and $r = 0$. The first condition in \eqref{M-eq:a-tau} is then \eqref{eq:d-tau}, and the second one always holds. The calculation in \cref{M-app:rule} therefore applies with $F = \tau G$. So the second moments converge from every start with finite second moments, and their limits $\Gamma$ and the matrix $S$ satisfy
+\begin{equation}\label{eq:d-S}
+\tau'G\le\Gamma\le\tau G,\qquad\tau'H^{-1}\preceq S\preceq\tau H^{-1},\qquad\tau' = \min\bigl\{1 - \tfrac q4,\ 0.94\bigr\} .
+\end{equation}
+For large $N$ we can take $\bar z = \frac32$ and $g = 0.16$, because $h^2\lambda_{\max}(H)\le M\beta_1^2/N$. Then $1 - \frac q4\ge0.514$ and $1.485\,(1 - \frac3{16}G_+)\ge1$. Since $\E\hat r(h)\le C$, the condition \eqref{eq:d-tau} holds for $\tau = C$, and we get the bounds for $S$ in part~(ii).
+
+The next lemma gives the rate at which the start is forgotten. We will use it again in \cref{sec:s-cost}. The form $G$ loses nothing in the direction of the positions, so we add a cross term to it.
+
+\begin{lemma}[Rate for Gaussian targets]\label{lem:s-rate}
+Consider \cref{M-alg:thermostat} for the target $\Normal(m, H^{-1})$ with $h^2\lambda_{\max}(H)\le0.16$ and with errors that do not depend on the position. Let $\E\hat X_1\preceq\bar zI$ with $\bar z\le\frac32$, and let
+\[
+\Omega = \frac{(1 - c)\bigl(1 - c + \frac{19}{32}\bar z\bigr)}{h^2\lambda_{\min}(H)},\qquad\nu = \frac{1 - c^2}{4.375 + 2.5\,\Omega} .
+\]
+\begin{enumerate}[label=(\roman*)]
+\item There is a quadratic form $\mathcal G$ on $\R^{2D}$ with $\mathcal P\mathcal G\le(1 - \nu)\mathcal G$ such that for all $a, b, x, v\in\R^D$
+\begin{equation}\label{eq:d-form}
+\begin{gathered}
+(a\cdot x + b\cdot v)^2\le\bigl(x\cdot Hx + \tfrac53\abs v^2\bigr)\mathcal G(a, b),\\
+G\le\tfrac53\,\mathcal G,\qquad\mathcal G(a, 0)\le(1.1 + 0.4\Omega)\,a\cdot H^{-1}a .
+\end{gathered}
+\end{equation}
+\item Let two copies of the chain use the same batches and the same refresh vectors, and let $f_k(z)$ be the second moment of $z\cdot(x_k - \tilde x_k, v_k - \tilde v_k)$ for their states after $k$ steps. Then $f_{k+1} = \mathcal Pf_k$. If $f_0\le b_0\,\mathcal G$, then $f_k\le b_0(1 - \nu)^k\,\mathcal G$ for every $k$.
+\item The chain has exactly one stationary distribution. Under this distribution $(x - m, v)$ has the mean zero and the second moments $\Gamma$, the limits in \cref{M-app:rule}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Let $U_0 = a\cdot H^{-1}a$, $\bar a = H^{-1}a$ and $A = \E\hat K$. By \eqref{M-eq:a-mean} we have $R\preceq\frac{19}{16}\E\hat X_1$, and hence
+\begin{equation}\label{eq:d-damp}
+0\preceq I - A = \tfrac12R\preceq\tfrac{19}{32}\bar zI .
+\end{equation}
+In \cref{M-app:rule} we saw that $\mathcal PG(z)\le G(z) - (1 - c^2)\,b\cdot Vb$. The cross term is
+\[
+\mathcal C(z) = \frac1{2h}\,\bar a\cdot(I - cA)\bar a - c\,\bar a\cdot\bigl(b - \tfrac h2a\bigr) .
+\]
+Under $T_{\hat K}$ the vector $\bar a$ becomes $\bar a - he$, and $b - \frac h2a$ becomes $\hat Ke$. We expand the products in $\mathcal C(T_{\hat K}z)$, take the mean and use $\bar a\cdot e = \frac h2U_0 + c\,\bar a\cdot b$. The result is the identity
+\begin{equation}\label{eq:d-cross}
+\mathcal P\mathcal C(z) = \mathcal C(z) - \tfrac12h(1 + c)\,U_0 + \tfrac h2\,e\cdot(I + cA)e .
+\end{equation}
+Let $\mathcal G = G + \frac{0.8(1 - c)}h\,\mathcal C$. We have $e\cdot(I + cA)e\le(1 + c)\abs e^2$. Since $h^2\abs a^2\le0.16\,U_0$, also $\abs e^2\le(\frac h2\abs a + \abs b)^2\le0.2\,U_0 + 1.25\abs b^2$. With $V\succeq I$ we get
+\[
+\mathcal P\mathcal G\le\mathcal G - (1 - c^2)\bigl[b\cdot Vb + 0.4\,U_0 - 0.4\,(0.2\,U_0 + 1.25\abs b^2)\bigr]\le\mathcal G - 0.32\,(1 - c^2)\,G .
+\]
+To compare $\mathcal G$ with $G$ we write
+\[
+\frac{0.8(1 - c)}h\,\mathcal C(z) = \frac{0.4(1 - c)}{h^2}\,\bar a\cdot(I - cA)\bar a - \frac{0.8(1 - c)}h\,c\,\bar a\cdot b + 0.4\,c(1 - c)\,U_0 .
+\]
+By \eqref{eq:d-damp} the number $\bar a\cdot(I - cA)\bar a$ lies between $(1 - c)\abs{\bar a}^2$ and $(1 - c + \frac{19}{32}\bar z)\abs{\bar a}^2$. The absolute value of the second term is at most $0.4\,h^{-2}(1 - c)^2\abs{\bar a}^2 + 0.4\abs b^2$. With $c(1 - c)\le\frac14$ and $\lambda_{\min}(H)\abs{\bar a}^2\le U_0$ we find
+\begin{equation}\label{eq:d-compare}
+U_0 + 0.6\,b\cdot Vb\le\mathcal G(z)\le(1.1 + 0.8\Omega)\,U_0 + 1.4\,b\cdot Vb,\qquad\mathcal G(a, 0)\le(1.1 + 0.4\Omega)\,U_0 .
+\end{equation}
+So $\mathcal G\le(1.4 + 0.8\Omega)\,G$, and $\nu\,(1.4 + 0.8\Omega) = 0.32\,(1 - c^2)$ gives $\mathcal P\mathcal G\le(1 - \nu)\mathcal G$. The first bound in \eqref{eq:d-form} is the Cauchy-Schwarz inequality with $U_0 + \frac35\abs b^2\le\mathcal G(z)$. This proves~(i). In \eqref{M-eq:a-step} the noise is the same for both copies, which gives $f_{k+1} = \mathcal Pf_k$, and~(ii) follows by induction, because $\mathcal P$ preserves the order.
+
+For~(iii) we first construct a squared distance of two states that decreases in every step. Let two copies as in~(ii) start from states with the difference $d\in\R^{2D}$, and let $\mathcal D_k(d)$ be the mean of $\abs{x_k - \tilde x_k}^2 + \abs{v_k - \tilde v_k}^2$. This is the sum of $f_k(z)$ over the unit vectors $z$ along the axes of $\R^{2D}$, so by~(ii) it is a quadratic form in $d$. By \eqref{eq:d-form} the number $f_0(z) = (z\cdot d)^2$ is at most a multiple of $\abs d^2\,\mathcal G(z)$, and~(ii) gives a number $b_1$ with $\mathcal D_k(d)\le b_1(1 - \nu)^k\abs d^2$ for all $k$ and $d$. Let $\vartheta = 1 - \frac\nu2$, choose $k_0$ with $b_1(1 - \nu)^{k_0}\le\vartheta^{k_0}$, and put $\mathcal W = \sum_{k=0}^{k_0}\vartheta^{-k}\,\mathcal D_k$. This is a quadratic form with $\mathcal W(d)\ge\mathcal D_0(d) = \abs d^2$. If $d'$ is the difference of the two states after the first step, then the mean of $\mathcal D_k(d')$ is $\mathcal D_{k+1}(d)$. It follows that
+\[
+\E\,\mathcal W(d') = \sum_{k=0}^{k_0}\vartheta^{-k}\,\mathcal D_{k+1}(d) = \vartheta\bigl(\mathcal W(d) - \abs d^2\bigr) + \vartheta^{-k_0}\,\mathcal D_{k_0+1}(d)\le\vartheta\,\mathcal W(d) ,
+\]
+because the last term is at most $(1 - \nu)\abs d^2$.
+
+Next we show that the chain stays near the mode. Let $\mathsf s'$ and $\mathsf m'$ be the states after one step from $\mathsf s\in\R^{2D}$ and from $\mathsf m = (m, 0)$ with the same batch and the same refresh vector. For all $t>0$ and $d, \tilde d\in\R^{2D}$ we have $\mathcal W(d + \tilde d)\le(1 + t)\,\mathcal W(d) + (1 + \frac1t)\,\mathcal W(\tilde d)$. With $d = \mathsf s' - \mathsf m'$, $\tilde d = \mathsf m' - \mathsf m$ and $(1 + t)\vartheta = \frac{1 + \vartheta}2$ we get
+\[
+\E\,\mathcal W(\mathsf s' - \mathsf m)\le\tfrac{1 + \vartheta}2\,\mathcal W(\mathsf s - \mathsf m) + b_2
+\]
+with a number $b_2$ that does not depend on $\mathsf s$. So the second moments of the chain that starts at zero are bounded in $k$, and a subsequence of its distributions converges weakly to a distribution with finite second moments. We couple this chain with a second one that starts one step later. Their mean square distance tends to zero, so the distributions after $k$ and after $k + 1$ steps have the same limit points. One step is a continuous function of the state for every batch and every refresh vector, and therefore these limit points are stationary distributions. If a chain starts from any state, we couple it with one that starts from such a stationary distribution, and we see that its distributions converge to this stationary distribution. Since this holds for every state, it also holds for a chain with any other stationary distribution at the start. There is therefore no other stationary distribution.
+
+A chain with the stationary distribution at the start has constant second moments. By \cref{M-app:rule} they converge to $\Gamma$, so they are equal to $\Gamma$, and $\Gamma\le\tau G$ with a number $\tau$. Let $\ell(z)$ be the mean of $z\cdot(x - m, v)$ under the stationary distribution. By \eqref{M-eq:a-step} we have $\ell(z) = \E\,\ell(T_{\hat K}z)$, and Jensen's inequality gives $\ell^2\le\mathcal P\ell^2$. From $\ell^2\le\Gamma\le\frac53\tau\,\mathcal G$ and~(i) we get $\ell^2\le\frac53\tau(1 - \nu)^k\,\mathcal G$ for every $k$ by induction. Hence $\ell = 0$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:s-data}(ii)--(v)]
+We prove the remaining parts of \cref{thm:s-data} across four steps: Step~2 combines \cref{lem:s-rate} with part~(i) for part~(ii); Step~3 analyzes the automatic step at large $N$ for part~(iv); Step~4 builds a high-order Lyapunov energy for polynomial-horizon coupling in part~(iii); and Step~5 establishes Bernstein-von Mises closeness for convex $L$ in part~(v).
+
+\emph{Step~2 (Reference-chain mixing and completion of part~(ii)).} We apply \cref{lem:s-rate} to the reference chain for large $N$. We have $1 - c\le\gamma h$ and $\lambda_{\min}(H)\ge N\lambda$, so $\Omega\le\frac{2\gamma}{\beta_0\lambda}$. Since $1 - c^2\ge\gamma h$ for large $N$, there is a number $\nu_0>0$ with $\nu\ge\frac{\nu_0}N$. We start one copy at $(x_0, v_0)$ and another one, independent of it, from the stationary distribution. By \eqref{eq:d-start} the mean of $(x_0 - m)\cdot H(x_0 - m) + \frac53\abs{v_0}^2$ is at most $C$, and $\Gamma\le\tau G\le C\mathcal G$. So $f_0\le C\mathcal G$. The sum of $f_k(e_i, 0)$ over the unit vectors $e_i$ along the axes gives $\E\abs{\tilde x_k - x_*}^2\le\frac CN(1 - \frac{\nu_0}N)^k$, and hence
+\begin{equation}\label{eq:d-appr}
+\Prob\bigl(\sqrt N\abs{\tilde x_k - x_*}\ge\epsilon\bigr)\le\frac C{\epsilon^2}\,e^{-\nu_0k/N}\qquad\text{for all }\epsilon>0 .
+\end{equation}
+None of the numbers in \eqref{eq:d-appr} depends on $T$. So there is a number $C_1$ such that for $0<\epsilon\le\frac12$ and $k\ge C_1\log(\frac1\epsilon)N$ this bound with $\frac\epsilon2$ in place of $\epsilon$ is at most $\frac\epsilon2$. For $k\le TN$ and $N\ge C\epsilon^{-5}$ part~(i) shows that $\sqrt N\abs{x_k - \tilde x_k}\ge\frac\epsilon2$ has at most the probability $\frac\epsilon2$ too. The first of these bounds is about a coupling of the reference chain with the stationary distribution, and the second one about a coupling of the algorithm with the reference chain. To join them, we generate $x_k$ and $x_*$ independently of each other from their conditional distributions given the state of the reference chain after $k$ steps. Both pairs keep their joint distributions, and \eqref{eq:d-couple} follows. This proves part~(ii).
+
+\subsection{The Automatic Step for Many Data}\label{sec:s-data-step}
+
+\emph{Step~3 (Automatic step selection at large $N$, part~(iv)).} We prove part~(iv) with the notation of \cref{sec:s-automatic} for the errors $\zeta_i(q_0)$. Let
+\[
+\beta_0 = 0.4\,\min\Bigl\{M^{-1/2},\ \frac1{M(1 + r)}\Bigr\},\qquad\beta_1 = \max\Bigl\{\beta_0,\ \Bigl(\frac{32B}{15\varsigma}\Bigr)^{1/2}\Bigr\},
+\]
+let $\alpha_1$ be the number in \eqref{eq:d-full} for this choice, and let $r_* = \alpha_1/1600$. Suppose that $\beta_0\le hN\le\beta_1$ and
+\begin{equation}\label{eq:d-soft}
+h^2\,\E\bar\lambda\le\tfrac8{15},\qquad\E\hat r(h)\le r_* .
+\end{equation}
+Then $\E\hat X_1\preceq\frac12\E[X_1 + X_2]\preceq\frac8{15}I$, so we can use \eqref{eq:d-tau} with $\bar z = \frac8{15}$ and, for large $N$, with $g = 0.002$. For these numbers $1 - \frac q4\ge0.841$ and $1.146\,(1 - \frac3{16}G_+)\ge1 + \frac1{1600}$. So \eqref{eq:d-tau} holds with $\tau = 1.146$, and \eqref{eq:d-S} gives $0.841\,H^{-1}\preceq S\preceq1.146\,H^{-1}$. This band is as narrow as in \cref{M-thm:rule}, although \eqref{eq:d-soft} allows a mean of $h^2\bar\lambda$ that exceeds the limit $0.4$ of the rule by a third. The reason is the first condition of the rule. For many observations the step is so short that $h^2\lambda_{\max}(H)$ tends to zero, whereas the rule only requires $0.16$, and this margin compensates for the errors of the measured averages. It remains to show that $\hat hN\ge\beta_0$, and that with high probability $\hat hN\le\beta_1$ and \eqref{eq:d-soft} holds at $\hat h$.
+
+At $h = 1$ the eigenvalues of $X_1$ and $X_2$ are at most $\frac1{B - 2}(2NM(1 + r))^2\le2M^2(1 + r)^2N^2$ by \eqref{eq:d-err}, and by \eqref{eq:d-fisher}
+\begin{equation}\label{eq:d-largest}
+\max\{\lambda_1, \lambda_2, \bar\lambda\}\le2M^2(1 + r)^2N^2,\qquad\E\bar\lambda\ge\frac\varsigma{4B}\,N^2 .
+\end{equation}
+The power iteration in \cref{M-alg:step} uses the Hessian of $L$ at $q_0$. By \eqref{M-eq:regular} this matrix differs from $H$ by at most $MC_0\sqrt N$ in norm, so it is positive definite for large $N$. Its eigenvalues are at most $NM$, because the gradients in \eqref{M-eq:regular} have the Lipschitz constant $M$. By \cref{lem:s-power} the estimate $\hat\Lambda$ of the largest curvature therefore satisfies $0<\hat\Lambda\le NM$. At the step $h = \beta_0/N$ we have $h^2\hat\Lambda\le0.16$, and $h^2\lambda_1$, $h^2\lambda_2$ and $h^2\bar\lambda$ are at most $2(\beta_0M(1 + r))^2\le0.32$. No eigenvalue exceeds the cap, $\hat r(h) = 0$, and all conditions of \cref{M-alg:step} hold for every outcome of the warm-up. Hence $\hat h\ge\beta_0/N$.
+
+The left sides in \eqref{eq:d-soft} are continuous and nondecreasing in $h$, and the first one is not bounded. Let $h_*$ be the largest step with \eqref{eq:d-soft}, so that one of the two inequalities is an equality at $h_*$. By \eqref{eq:d-largest} we have $\frac\varsigma{4B}(Nh_*)^2\le\frac8{15}$ and thus $Nh_*\le\beta_1$. Let $X = \bar\lambda$ if the first inequality is an equality at $h_*$, and $X = \hat r(h_*)$ otherwise. In both cases \eqref{eq:d-largest} bounds $X$ by a multiple of its mean, so there is a number $\chi_1>1$ of the kind $C$ with $\E X^2\le\chi_1(\E X)^2$. Suppose now that $\hat h>h_*$. By \eqref{eq:s-shrink} the last two conditions of \cref{M-alg:step} then hold at $h_*$. In the first case this gives $h_*^2\langle\bar\lambda\rangle\le0.4 = \frac34h_*^2\,\E\bar\lambda$. In the second case it gives for large $N$
+\[
+\langle\hat r(h_*)\rangle\le0.41\tanh\frac{\gamma h_*}2\le\frac{0.21\,\gamma\beta_1}N\le\tfrac34r_* = \tfrac34\,\E\hat r(h_*) .
+\]
+So $\langle X\rangle\le\frac34\E X$ in both cases. By \cref{lem:s-low} this has at most the probability $e^{-cR}$ with $c = 1/(32\chi_1 - \frac{88}3)$. If $\hat h\le h_*$, then $\hat hN\le\beta_1$ and \eqref{eq:d-soft} holds at $\hat h$. This proves part~(iv).
+
+\subsection{Long Runs}\label{sec:s-data-long}
+
+\emph{Step~4 (High-order Lyapunov energy and polynomial horizons, part~(iii)).} For part~(iii) we show that the truncated chain of \cref{sec:s-data-sets} stays near the mode for $N^p$ steps. Its corrected position $P$ is pulled toward zero by the score, and a power of its energy decreases on average up to a bounded term. For $u\in\R^D$ let $\mathcal E(u) = h\,u\cdot Hu$, and let $\bar P = hHP$, so that $\mathcal E(P) = \bar P\cdot P$. Since $N\lambda I\preceq H\preceq NMI$ and $\beta_0\le hN\le\beta_1$,
+\begin{equation}\label{eq:d-energy}
+\tfrac1C\abs u^2\le\mathcal E(u)\le C\abs u^2,\qquad\tfrac1C\,\mathcal E(P)\le\abs{\bar P}^2\le C\,\mathcal E(P) .
+\end{equation}
+
+By \eqref{eq:d-P} the score moves $P$ by $d = \mathsf k hY(y)s(y^\circ)$. We claim that there are numbers $c_1>0$ and $0<r_1\le r_0$ such that for $\abs{y - m}\le r_1$
+\begin{equation}\label{eq:d-pull}
+\bar P\cdot d\le-\frac{2c_1}N\,\mathcal E(P) + \frac C{N^2}\,\abs v^2 .
+\end{equation}
+Let $\psi = \mathsf k\Psi(y)v$, so that $\sqrt N(y - m) = P - \psi$ and $\abs\psi\le CN^{-1/2}\abs v$. By the last bound in \eqref{eq:d-cmp} we have $\sqrt N\,hs(y) = -\bar P + f$ with
+\[
+\abs f\le C\abs\psi + C\sqrt N\abs{y - m}^2\le C\abs\psi + Cr_1\abs{P - \psi}\le C\abs\psi + Cr_1\abs P .
+\]
+The number $\sqrt N\,\mathsf k$ lies between $\frac12\beta_0$ and $C$, and $I\preceq Y(y)\preceq CI$. Hence
+\[
+N\,\bar P\cdot d = \sqrt N\,\mathsf k\,\bar P\cdot Y(y)(-\bar P + f)\le-\tfrac12\beta_0\abs{\bar P}^2 + C\abs{\bar P}\abs\psi + Cr_1\abs{\bar P}\abs P .
+\]
+We have $\abs P\le C\abs{\bar P}$, so the last term is at most $\frac18\beta_0\abs{\bar P}^2$ if $r_1$ is small enough. By Young's inequality the second term is at most $\frac18\beta_0\abs{\bar P}^2 + C\abs\psi^2$. This gives \eqref{eq:d-pull} with \eqref{eq:d-energy}.
+
+Let $t = 1 + \abs v + \abs\xi$. By \eqref{eq:d-P} we can write $P' = P + d + X + \mathcal R$, where the vector $X = \mathsf k Y(y)[(\hat K(y) - A(y))v + h\zbar(y)] + \Xi(y)$ has mean zero given the state and $\mathcal R = \mathsf k(\Psi(y') - \Psi(y))v'$. The bounds in \cref{sec:s-data-pair} show that
+\begin{equation}\label{eq:d-move}
+\abs d + \abs X\le CN^{-1/2}t,\qquad\abs{\mathcal R}\le CN^{-3/2}t^2 .
+\end{equation}
+For $\eta, \tau\ge0$ and $\mu^2\le\eta\tau$ we have
+\begin{equation}\label{eq:d-power}
+(\eta + 2\mu + \tau)^{p+1}\le\eta^{p+1} + 2(p + 1)\,\eta^p\mu + C\,\tau(\eta + \tau)^p .
+\end{equation}
+This is the binomial formula for $\eta + x$ with $x = 2\mu + \tau$. In the linear term the part with $\tau$ is at most $(p + 1)\,\tau(\eta + \tau)^p$. The terms from the second power of $x$ on contain a factor $x^2\le8\tau(\eta + \tau)$, and the other factors are at most $2(\eta + \tau)$. We may assume that $p$ is an integer, and we use \eqref{eq:d-power} with $\eta = \mathcal E(P)$, $\mu = \bar P\cdot(P' - P)$ and $\tau = \frac{C'}Nt^4$. Then $\mathcal E(P') = \eta + 2\mu + \mathcal E(P' - P)$, and \eqref{eq:d-energy} and \eqref{eq:d-move} show that $\mathcal E(P' - P)\le\tau$ and $\mu^2\le\eta\tau$ if $C'$ is large. In the linear term the part with $X$ has mean zero. By \eqref{eq:d-pull}, \eqref{eq:d-energy} and \eqref{eq:d-move}
+\[
+\bar P\cdot(d + \mathcal R)\le-\frac{2c_1}N\eta + \frac C{N^2}t^2 + \frac{C\eta^{1/2}t^2}{N^{3/2}}\le-\frac{c_1}N\eta + \frac C{N^2}t^4 .
+\]
+The last term in \eqref{eq:d-power} and the part of the linear term with $t^4$ are together at most $\frac CNt^4(\eta + Ct^4)^p$. By Young's inequality this is at most $\frac{c_1}N\eta^{p+1} + \frac CNt^{4(p+1)}$. Since $2(p + 1)\ge2$, we get for $\abs{y - m}\le r_1$
+\[
+\E\,\mathcal E(P')^{p+1}\le\Bigl(1 - \frac{c_1}N\Bigr)\mathcal E(P)^{p+1} + \frac CN\bigl(1 + \abs v^{4(p+1)}\bigr) .
+\]
+We add a multiple of the first bound in \eqref{eq:d-vel} with $l = 4(p + 1)$. For $V(y, v) = \mathcal E(P)^{p+1} + \frac{C'}N\abs v^{4(p+1)}$ with a large number $C'$ there is a number $c_2>0$ such that the mean of $V$ after a step is at most
+\begin{equation}\label{eq:d-drift}
+\Bigl(1 - \frac{c_2}N\Bigr)V(y, v) + \frac CN\qquad\text{if }\abs{y - m}\le r_1 .
+\end{equation}
+The function $V$ controls the distance from the mode. We have $\sqrt N\abs{y - m}\le\abs P + CN^{-1/2}\abs v$, and therefore
+\begin{equation}\label{eq:d-size}
+\bigl(\sqrt N\abs{y - m}\bigr)^{2(p+1)}\le C\,\bigl(V(y, v) + 1\bigr) .
+\end{equation}
+
+Now let the truncated chain start at $q_0$ with a standard Gaussian velocity. Let $E_k$ be the event that its midpoints $y_0, \dots, y_{k-1}$ have at most the distance $r_1$ from $m$, and let $W_k = \E[V(y_k, v_k)\,\mathbf 1_{E_k}]$, where $\mathbf 1_{E_k}$ is one on the event $E_k$ and zero outside of it. Since $E_{k+1}\subseteq E_k$, \eqref{eq:d-drift} gives $W_{k+1}\le(1 - \frac{c_2}N)W_k + \frac CN$. All moments of the velocity at the start are bounded, so $W_0\le C$, and hence $W_k\le C$ for every $k$. On $E_k\setminus E_{k+1}$ we have $\abs{y_k - m}>r_1$, and then $V(y_k, v_k) + 1\ge\frac1CN^{p+1}$ by \eqref{eq:d-size}. So the event $E_k\setminus E_{k+1}$ has at most the probability $CN^{-p-1}$. The sum over the steps shows that
+\begin{equation}\label{eq:d-exit}
+\Prob\bigl(\abs{y_k - m}\le r_1\text{ for all }k\le N^p\bigr)\ge1 - \frac CN .
+\end{equation}
+On this event the truncated chain agrees with the algorithm, because $r_1\le r_0$. Since $p\ge1$, \eqref{eq:d-size} also bounds the mean of $(\sqrt N\abs{y_k - m})^4\,\mathbf 1_{E_k}$, and \eqref{eq:d-vel} bounds the mean of $\abs{v_k}^4$. Both bounds are numbers $C$ that do not depend on $k$.
+
+We can now prove part~(iii). Let $\bar C$ be the number $C_1$ of part~(ii) for starts that satisfy \eqref{eq:d-start} with the last two bounds in place of $C_0$. For $0<\epsilon\le\frac12$ let $j$ be the smallest integer with $j\ge\bar C\log(\frac2\epsilon)N$. Let $j\le k\le N^p$ and $i = k - j$. We consider the state after $i$ steps and replace it by $(q_0, 0)$ outside of the event $E_i$. The new state satisfies \eqref{eq:d-start} with a number that depends neither on $i$ nor on $\epsilon$. For large $N$, where the bound now depends on $\epsilon$, part~(ii) with $\frac\epsilon2$ in place of $\epsilon$ and with $T = \bar C\log(\frac2\epsilon) + 1$ couples the position of the algorithm $j$ steps later with $x_*$. The stationary distribution of $x_*$ depends on $q_0$ and $h$ and not on the start. By \eqref{eq:d-exit} the replacement changes the run with a probability of at most $\frac CN\le\frac\epsilon2$. Since $\log\frac2\epsilon\le2\log\frac1\epsilon$, this proves~(iii) with $C_1 = 2\bar C + 2$.
+
+\subsection{Convex Negative Log Posteriors and Logistic Regression}\label{sec:s-data-convex}
+
+\emph{Step~5 (Bernstein-von Mises covariance closeness, part~(v)).} We prove part~(v). Let $L$ be convex, let $\tilde\pi = \Normal(m, H^{-1})$ and $t = \sqrt N\abs{x - m}$. We show that for every measurable function $f$ with $\abs{f(x)}\le1 + t^2$
+\begin{equation}\label{eq:d-post}
+\abs{\E_\pi f - \E_{\tilde\pi}f}\le\frac C{\sqrt N} .
+\end{equation}
+Let $g(x) = \exp(L(m) - L(x))$ and $\tilde g(x) = \exp(-\frac12(x - m)\cdot H(x - m))$, which are the densities of $\pi$ and $\tilde\pi$ up to factors. We integrate the second line of \eqref{M-eq:regular} twice along the segment from $m$ to $x$ and get
+\begin{equation}\label{eq:d-taylor}
+\bigl\lvert L(x) - L(m) - \tfrac12(x - m)\cdot H(x - m)\bigr\rvert\le NM\abs{x - m}^3 = \frac{Mt^3}{\sqrt N}\qquad\text{for }\abs{x - m}\le r .
+\end{equation}
+Let $\varrho = \min\{r, \frac\lambda{4M}\}$. For $\abs{x - m}\le\varrho$ it follows that $L(x) - L(m)\ge\frac\lambda2t^2 - M\varrho t^2\ge\frac\lambda4t^2$. For $\abs{x - m}\ge\varrho$ we use the convexity of $L$ on the ray from $m$ through $x$ and the bound at the distance $\varrho$. This gives $L(x) - L(m)\ge\frac{\abs{x - m}}\varrho\cdot\frac{N\lambda\varrho^2}4\ge a_0t$ with $a_0 = \frac{\lambda\varrho}4$. So $g$ and $\tilde g$ are at most $Ce^{-a_0t}$ everywhere. For $\abs{x - m}\le\varrho$ the mean value theorem and \eqref{eq:d-taylor} bound $\abs{g - \tilde g}$, and for $\abs{x - m}\ge\varrho$ we have $1\le t/(\varrho\sqrt N)$. In both cases
+\[
+\abs{g(x) - \tilde g(x)}\le\frac C{\sqrt N}\,(1 + t)^3e^{-a_0t} .
+\]
+For $t\le\varrho$ both functions are at least $\frac1C$. With the substitution $x = m + N^{-1/2}u$ we find that the integrals of $g$ and $\tilde g$ are at least $\frac1CN^{-D/2}$, that the integral of $(1 + t^2)g$ is at most $CN^{-D/2}$, and that the integral of $(1 + t^2)\abs{g - \tilde g}$ is at most $CN^{-(D+1)/2}$. We insert these bounds into
+\[
+\E_\pi f - \E_{\tilde\pi}f = \frac{\int f(g - \tilde g)\dd x}{\int\tilde g\dd x} + \frac{\int fg\dd x\,\int(\tilde g - g)\dd x}{\int g\dd x\,\int\tilde g\dd x}
+\]
+and obtain \eqref{eq:d-post}.
+
+Now let $u$ be a unit vector. The function $\sqrt N\,u\cdot(x - m)$ is at most $1 + t^2$ in absolute value, and its mean under $\tilde\pi$ is zero. So $\sqrt N\abs{u\cdot(\E_\pi x - m)}\le CN^{-1/2}$. The function $N(u\cdot(x - m))^2\le t^2$ has the mean $N\,u\cdot H^{-1}u\ge\frac1M$ under $\tilde\pi$. Its mean under $\pi$ is $N\,u\cdot S_\pi u + N(u\cdot(\E_\pi x - m))^2$, and by the bound for $\E_\pi x$ the last term is at most $\frac CN$. Hence $N\,u\cdot S_\pi u$ differs from $N\,u\cdot H^{-1}u$ by at most $CN^{-1/2}\le CMN^{-1/2}\cdot N\,u\cdot H^{-1}u$. This proves part~(v) and completes the proof of \cref{thm:s-data}.
+\end{proof}
+
+It remains to show that logistic regression satisfies \eqref{M-eq:regular} if the classes overlap. Let $L_i(x) = \log(1 + e^{-y_ia_i\cdot x}) + \frac\tau{2N}\abs x^2$ with labels $y_i = \pm1$, covariates $\abs{a_i}\le A$ and $0\le\tau\le A$. The classes overlap if there is a number $\delta>0$ with
+\begin{equation}\label{eq:d-overlap}
+\frac1N\sum_{i=1}^N\max\{0,\ -y_ia_i\cdot u\}\ge\delta\abs u\qquad\text{for all }u\in\R^D .
+\end{equation}
+For a unit vector $u$ the left side is the mean distance by which the observations lie on the wrong side of the hyperplane through the origin with orthogonal vector $u$.
+
+\begin{proposition}[Logistic regression]\label{prop:s-logistic}
+Let \eqref{eq:d-overlap} hold. Then $L$ is convex and has a minimum $m$, and for all $N\ge N_1$ the condition \eqref{M-eq:regular} holds with $r = 1$ and with numbers $M$, $\lambda$ and $\varsigma$, where $N_1$, $M$, $\lambda$ and $\varsigma$ depend only on $A$ and $\delta$. If the $(a_i, y_i)$ are independent copies of a pair $(a, y)$ with $\abs a\le A$ and $\Prob(y\,a\cdot u<0)>0$ for all $u\ne0$, then there is $\delta>0$ such that almost surely \eqref{eq:d-overlap} holds for all large $N$.
+\end{proposition}
+
+\begin{proof}
+In this proof $C$ depends only on $A$ and $\delta$. Since $\log(1 + e^{-t})\ge\max\{0, -t\}$, we have $L(x)\ge N\delta\abs x$. So $L$ has a minimum $m$, and $N\delta\abs m\le L(m)\le L(0) = N\log2$ gives $\abs m\le C$. Let $p_i = 1/(1 + e^{y_ia_i\cdot m})$, which lies between $\frac1C$ and $1 - \frac1C$. Then
+\[
+\nabla L_i(m) = -p_iy_ia_i + \frac\tau Nm,\qquad H = \sum_{i=1}^Np_i(1 - p_i)\,a_ia_i^\top + \tau I .
+\]
+By \eqref{eq:d-overlap} and the Cauchy-Schwarz inequality $(N\delta\abs u)^2\le N\sum_i(a_i\cdot u)^2$, and hence $\sum_i(a_i\cdot u)^2\ge N\delta^2\abs u^2$. This gives $H\succeq\frac NCI$. With $(t + t')^2\ge\frac12t^2 - t'^2$ it also gives $\sum_i(\nabla L_i(m)\cdot u)^2\ge\frac NC\abs u^2 - \frac CN\abs u^2$, which is at least $\frac N{2C}\abs u^2$ for large $N$. For the other bounds in \eqref{M-eq:regular} let $\psi(t) = 1/(1 + e^{-t})$. Since $0\le\psi'\le1$, this function has the Lipschitz constant one. The same holds for $\psi(1 - \psi)$, whose values at $t$ and $t'$ differ by $(\psi(t) - \psi(t'))(1 - \psi(t) - \psi(t'))$. For all $x$ we have
+\[
+\nabla L_i(x) = -\psi(-y_ia_i\cdot x)\,y_ia_i + \frac\tau Nx,\qquad\nabla^2L(x) = \sum_{i=1}^N\psi(a_i\cdot x)\bigl(1 - \psi(a_i\cdot x)\bigr)\,a_ia_i^\top + \tau I .
+\]
+So $\nabla L_i$ has the Lipschitz constant $A^2 + A$, and $\norm{\nabla^2L(x) - H}\le NA^3\abs{x - m}$. The formulas also give $\abs{\nabla L_i(m)}\le C$ and $H\preceq CNI$.
+
+For the second claim let $G(u) = \E\max\{0, -y\,a\cdot u\}$. This function is continuous, and it is positive on the unit sphere. Let $2\delta$ be its minimum there. We choose finitely many unit vectors $u_j$ such that every unit vector has at most the distance $\frac\delta{2(A + 1)}$ from one of them. By the law of large numbers the average over the observations is almost surely at least $\frac32\delta$ for all $u_j$ and all large $N$. The average changes by at most $A\abs{u - u_j}\le\frac12\delta$ between $u_j$ and $u$, so it is at least $\delta$ on the unit sphere. Both sides of \eqref{eq:d-overlap} are homogeneous in $u$.
+\end{proof}
+
+The negative log posterior does not have to be convex for \eqref{M-eq:regular}. An example is the location of a Cauchy distribution with $L_i(x) = \log(1 + (x - a_i)^2)$ on $\R$, where one half of the observations are $a_i = \frac12$ and the other half are $a_i = -\frac12$. Here $m = 0$, $\nabla L_i(0) = \mp\frac45$ and $H = \frac{24}{25}N$, and the first three derivatives of the $L_i$ are bounded.
+
+Together, \cref{thm:s-data,prop:s-logistic} explain why non-Gaussian regular posteriors such as Forest Covertype and simulated logistic regressions remain cleanly inside the certified calibration band in \cref{M-fig:bands} while achieving $O(1)$-pass mixing in \cref{M-fig:price}.

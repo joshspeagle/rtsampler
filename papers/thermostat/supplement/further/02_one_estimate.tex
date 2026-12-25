@@ -1,0 +1,51 @@
+\section{Heat from a Single Estimate}\label{sec:f-estimate}
+
+\RoleHead This section proves all-orders upper and lower bounds on single-estimate fluctuation heating (\cref{prop:f-estimate}), supporting the variance-ladder comparison of \cref{M-sec:thermostat} and \cref{prop:s-other-kicks}.
+
+\IntuitionHead Plugging a noisy single-batch covariance estimate into even the exact implicit midpoint kick injects excess kinetic heat into every noisy direction, because the nonlinear resolvent is convex and random fluctuations in the damping matrix raise its expected square above the square of its mean. Unlike the known-covariance discretization remainder, this fluctuation heat scales with the sum of noise variances across all dimensions, which is why splitting each batch into two halves removes the dominant error source in high dimensions.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{prop:f-estimate} gives the exact penalty of using one shared covariance estimate, mirroring \cref{sec:s-halves} where the half-batch difference cancels that leading trace-scaled heat at second order without extra gradients.
+
+\ArchitectureHead The proof has three steps: (1)~derive the exact velocity-variance excess matrix $\mathcal H = \E[\hat P(h^2\zbar\zbar^\top - \hat Z)\hat P]$ using independence of the batch mean and sample covariance under Gaussian noise; (2)~compute the exact Wishart third-moment bound \eqref{eq:f-third} via Gaussian sixth moments (the main technical calculation); and (3)~expand $\hat P$ around $(I + \frac14 Z)^{-1}$ to obtain matching upper and lower bounds in terms of $\ell(a)$ \eqref{eq:f-heat}.
+
+\leancorr{\leanfile{RTS/Algorithm/MidpointOrder.lean}}{\lean{MidpointOrder.excess\_exact}, \lean{MidpointOrder.price}, \lean{MidpointOrder.price\_inst}}{}
+
+\begin{proposition}[Heat from one estimate]\label{prop:f-estimate}
+Let the errors of the $B\ge2$ estimates in a batch be independent realizations from $\Normal(0, \Sigma_1)$, let $\zbar$ be their mean, let $\hat Z$ be the estimate \eqref{M-eq:one-estimate}, and let $\hat P = (I + \frac14\hat Z)^{-1}$. Let $\hat Z$ replace $Z$ in the balanced kick \eqref{M-eq:midpoint}. If the velocity after the first half of the push by the score has the distribution $\Normal(0, I_D)$ and is independent of the batch, then its second moments before the second half of the push are $I + \mathcal H$ with $\mathcal H = \E[\hat P(h^2\zbar\zbar^\top - \hat Z)\hat P]$. For $a\in\R^D$ let
+\begin{equation}\label{eq:f-heat}
+\ell(a) = \frac1{2(B - 1)}\,a\cdot\bigl(Z^2 + Z\tr Z\bigr)a .
+\end{equation}
+Then
+\[
+\Bigl(1 - \Bigl(\frac78 + \frac9{4(B - 1)}\Bigr)\tr Z\Bigr)\,\ell(a)\le a\cdot\mathcal Ha\le\bigl(1 + \tfrac18\lambda_{\max}(Z)\bigr)\,\ell(a) .
+\]
+\end{proposition}
+
+The leading term $\ell$ is one half of the spread \eqref{M-eq:trace} of the estimate, in agreement with the kick of NOGIN in \cref{prop:s-other-kicks}(iii). It contains the trace of $Z$. If the noise has the size $z$ in all $D$ directions, then $\ell(a) = \frac{(D + 1)z^2}{2(B - 1)}\abs a^2$, which exceeds the remainder $\frac14z^2$ of a friction with the known covariance matrix by the factor $2(D + 1)/(B - 1)$. The two halves of a batch remove this heat at second order. By \cref{M-prop:halves} and \eqref{eq:s-third-order} the heat that remains with \eqref{M-eq:kick} is $\frac14z^2$ and terms of third order. The advantage of the two halves therefore grows with the number of directions with noise per observation in the batch.
+
+\begin{proof}
+Let $w$ be the velocity after the first half of the push. As in \eqref{eq:s-three-moves}, the friction and the noise turn it into $(2\hat P - I)w + h\hat P\zbar$, whose second moments are $\E[(2\hat P - I)^2 + h^2\hat P\zbar\zbar^\top\hat P]$. The formula \eqref{eq:s-pzp} with $\hat Z$ in place of $Z$ gives $(2\hat P - I)^2 = I - \hat P\hat Z\hat P$. This is the formula for $\mathcal H$.
+
+The bounds require moments of the estimate up to the third order. Let $d = B - 1$, let $\mathsf M = \sum_j(\zeta_j - \zbar)(\zeta_j - \zbar)^\top$ and $t = \frac{h^2}{Bd}$, so that $\hat Z = t\mathsf M$ and $Z = td\,\Sigma_1$. The vectors $\zeta_j - \zbar$ are uncorrelated with $\zbar$ and jointly Gaussian with it. So $\mathsf M$ is independent of $\zbar$, and $\sqrt B\,\zbar$ has the distribution $\Normal(0, \Sigma_1)$. Fix $e\in\R^D$, and let
+\[
+Y(\zeta) = (\zeta\cdot e)\zeta - \Sigma_1e,\qquad X = \mathsf Me - d\,\Sigma_1e,\qquad\mathsf v = \tr(\Sigma_1)\,e\cdot\Sigma_1e + \abs{\Sigma_1e}^2 .
+\]
+By \cref{lem:s-spread} and its proof $\E X = 0$, $\E\abs X^2 = d\,\mathsf v$ and $\E\abs{Y(\zeta_j)}^2 = \mathsf v$. For the third moment we compute the mean of $\sum_j\abs{\zeta_j}^2\,\bigl\lvert\sum_jY(\zeta_j)\bigr\rvert^2$ in two ways. Let $\mathsf w = \E\abs{\zeta_1}^2\abs{Y(\zeta_1)}^2$. The realizations are independent and $Y(\zeta_j)$ has mean zero, so this mean is $B(\mathsf w + d\tr(\Sigma_1)\mathsf v)$. On the other hand $\sum_j\abs{\zeta_j}^2 = \tr\mathsf M + B\abs\zbar^2$ and $\sum_jY(\zeta_j) = X + Y(\sqrt B\,\zbar)$. Since $\mathsf M$ and $\zbar$ are independent, the mean is also $\E[\tr(\mathsf M)\abs X^2] + 2d\tr(\Sigma_1)\mathsf v + \mathsf w$. Hence
+\begin{equation}\label{eq:f-third}
+\E\bigl[\tr(\mathsf M)\abs X^2\bigr] = d\,\bigl(\mathsf w + (d - 1)\tr(\Sigma_1)\,\mathsf v\bigr)\le d(d + 6)\tr(\Sigma_1)\,\mathsf v .
+\end{equation}
+The last step uses the sixth moments of a Gaussian vector, which give
+\[
+\mathsf w = \bigl((\tr\Sigma_1)^2 + 2\tr\Sigma_1^2\bigr)e\cdot\Sigma_1e + 3\tr(\Sigma_1)\abs{\Sigma_1e}^2 + 4\,e\cdot\Sigma_1^3e\le7\tr(\Sigma_1)\,\mathsf v .
+\]
+
+Because $\zbar$ is independent of $\hat P$, the number $a\cdot\mathcal Ha$ is the mean of $\hat Pa\cdot(Z - \hat Z)\hat Pa$. Let $b = (I + \frac14Z)^{-1}a$, $u = (Z - \hat Z)b$ and $r = \hat Pu$. Then $a = (I + \frac14\hat Z)b + \frac14u$, so $\hat Pa = b + \frac14r$ and
+\[
+\hat Pa\cdot(Z - \hat Z)\hat Pa = u\cdot b + \tfrac12u\cdot r + \tfrac1{16}\,r\cdot(Z - \hat Z)r .
+\]
+We insert $u = r + \frac14\hat Zr$. Since $Z$ and $\hat Z$ are positive semidefinite,
+\[
+u\cdot b + \tfrac12\abs u^2 - \tfrac3{16}\,u\cdot\hat Zu\le\hat Pa\cdot(Z - \hat Z)\hat Pa\le u\cdot b + \bigl(\tfrac12 + \tfrac1{16}\lambda_{\max}(Z)\bigr)\abs u^2 .
+\]
+For the lower bound we used $u\cdot\hat Zu\ge r\cdot\hat Zr + \frac12\abs{\hat Zr}^2$. We now take means and use the moments with $e = b$, for which $u = -tX$. Then $u\cdot b$ has mean zero, and $\E\abs u^2 = t^2d\,\mathsf v = 2\ell(b)$. Since $u\cdot\hat Zu\le t^3\tr(\mathsf M)\abs X^2$, \eqref{eq:f-third} bounds the mean of $u\cdot\hat Zu$ by $2(1 + \frac6d)\tr(Z)\,\ell(b)$. So $a\cdot\mathcal Ha$ lies between $\bigl(1 - \frac38(1 + \frac6d)\tr Z\bigr)\ell(b)$ and $\bigl(1 + \frac18\lambda_{\max}(Z)\bigr)\ell(b)$. Finally, $b$ differs from $a$ by a factor of $(1 + \frac z4)^{-1}$ along the eigenvectors of $Z$ with the eigenvalue $z$, and $1 - \frac12\tr Z\le(1 + \frac z4)^{-2}\le1$. Hence $(1 - \frac12\tr Z)\,\ell(a)\le\ell(b)\le\ell(a)$, and the claim follows with $\frac12 + \frac38(1 + \frac6d) = \frac78 + \frac9{4d}$.
+\end{proof}

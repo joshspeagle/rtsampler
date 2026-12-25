@@ -1,0 +1,64 @@
+\section{Gradient Complexity and Minimax Efficiency}\label{sec:price}
+
+Autocorrelation times measure mixing in integration time, whereas computational budgets in stochastic-gradient MCMC are governed by total per-observation gradient evaluations. Smaller mini-batches make each step cheaper while raising the noise friction $\gamma_n$, which slows mixing. We now show that these two effects cancel identically once $\gamma_n \ge 1$, matching an information-theoretic ceiling. Because every observation gradient carries a fixed quantum of Fisher information about the posterior center, constant-speed sampling attains the minimax oracle lower bound for posterior mean estimation.
+
+\subsection{Cancellation of Batch Size and Step Size}\label{sec:batch-size}
+
+Let $\sigma_1^2$ denote the per-coordinate variance of the score estimator formed from a single randomly chosen observation. Averaging over a mini-batch of $B$ observations sampled with replacement reduces the variance to $\sigma^2 = \sigma_1^2 / B$ and sets the noise friction to $\gamma_n = h\sigma_1^2 / (2B)$. Because the chain takes $1/h$ steps per unit integration time and evaluates $B$ per-observation gradients per step, one unit of integration time costs
+\begin{equation}\label{eq:unit-cost}
+\frac{B}{h} = \frac{\sigma_1^2}{2\gamma_n}
+\end{equation}
+per-observation gradient evaluations. Both $B$ and $h$ enter this price solely through $\gamma_n$. Multiplying \eqref{eq:unit-cost} by the autocorrelation times \eqref{eq:times} of the unrefreshed chain ($\gamma = \gamma_n$) gives the gradient costs per effective sample of $x_1$ and $x_1^2$,
+\begin{equation}\label{eq:cost}
+\frac{\sigma_1^2}{2\gamma_n}\,\tau(x_1) = \sigma_1^2, \qquad \frac{\sigma_1^2}{2\gamma_n}\,\tau(x_1^2) = \frac{\sigma_1^2}{2}\Bigl(1 + \frac{1}{\gamma_n^2}\Bigr).
+\end{equation}
+The linear-observable cost $\sigma_1^2$ is strictly invariant to batch size and step size because shrinking $B$ cuts step cost by the exact factor by which the increased noise friction slows the chain \citep[cf.][Section~4.3]{matthewsWeare_2018}. The quadratic-observable cost decreases monotonically with $\gamma_n$ and falls below $\sigma_1^2$ once $\gamma_n \ge 1$. For every $\gamma_n \ge 1$, the slower of the two statistics therefore costs exactly $\sigma_1^2$ per-observation gradients.
+
+To express $\sigma_1^2$ in data passes, consider a well-specified model with $N$ independent observations and negative log likelihoods $\ell_j(\theta)$ under a weak prior, standardized so that the full-data posterior covariance is $I$ (Hessian curvature equal to one). By Bartlett's second identity \citep{bartlett_1953}, the per-observation score covariance matches the expected per-observation Hessian at the true parameter $\theta_\star$,
+\begin{equation}\label{eq:bartlett}
+\E\bigl[\nabla\ell_j(\theta_\star)\,\nabla\ell_j(\theta_\star)^\top\bigr] = \E\bigl[\nabla^2\ell_j(\theta_\star)\bigr],
+\end{equation}
+so each observation contributes score variance $1/N$ when the $N$-observation Hessian equals $I$. Scaling a single-observation score by $N$ to form an unbiased estimator of the full score yields $\sigma_1^2 \approx N^2(1/N) = N$. An effective sample from a well-specified unit-scale posterior therefore costs one full data pass for every $(B, h)$ pair satisfying $\gamma_n \ge 1$. Plain subsampling thus retains $O(N)$ scaling per effective sample, while model misspecification pushes the score variance above the Hessian and raises the pass count proportionally. Lowering the constant below $\sigma_1^2$ requires variance reduction such as control variates \citep{baker_2019,quiroz_2019}, which shrink $\sigma_1^2$ directly.
+
+\subsection{Optimal Partial Refreshment and Batch-Size Plateau}\label{sec:refreshes}
+
+When mini-batches are large or steps are short so that $\gamma_n < 1$, integration time becomes expensive by \eqref{eq:unit-cost}, while $x_1^2$ mixes poorly because oscillation amplitudes persist for time $1/\gamma_n$. Partial refreshment \eqref{eq:refresh} supplies the missing damping at zero extra gradient cost.
+
+\begin{proposition}[Optimal partial refreshment]\label{prop:refreshes}
+Let $\pi = \Normal(0, I)$ with Gaussian gradient errors of variance $\sigma^2 = \sigma_1^2/B$, and take $D \to \infty$ followed by $h \to 0$ at fixed $\gamma_n > 0$. Consider the maximum gradient cost per effective sample across $x_1$ and $x_1^2$.
+\begin{enumerate}[label=(\roman*)]
+\item If $\gamma_n \ge 1$, the unrefreshed chain ($\gamma_r = 0$) achieves cost $\sigma_1^2$, and any $\gamma_r > 0$ increases this cost.
+\item If $\gamma_n < 1$, the unique optimal partial refresh friction is $\gamma_r = 1 - \gamma_n$, which achieves cost $\sigma_1^2 / \gamma_n$. Every other partial refresh friction and the unrefreshed chain have strictly higher cost.
+\end{enumerate}
+\end{proposition}
+
+Setting $\gamma_r = \max\{0, 1 - \gamma_n\}$ brings the worst-case cost down to $\sigma_1^2 / \min\{1, \gamma_n\}$. A parallel complementarity between gradient noise and partial refreshment arises in variable-norm Langevin dynamics \citep{matthewsWeare_2018}, where preserving the stationary distribution requires knowing the noise covariance. At constant speed, because velocity normalization balances whatever isotropic noise is present, misestimating $\sigma$ in $\gamma_r = \max\{0, 1 - \gamma_n\}$ alters only the mixing speed and never distorts the stationary balance. For small $\gamma_n$, full refreshment at tuned trajectory lengths can improve efficiency on isotropic Gaussians by a factor below $4/\cpi \approx 1.27$. Fixed trajectory periods, however, risk strong periodic resonances along narrow directions when posterior scales differ (\cref{S-sec:f-practice} and \cref{S-fig:s-refresh-resonance}).
+
+\Cref{prop:refreshes} also determines the largest mini-batch size that stays on the minimum-cost plateau for a given bias tolerance $\epsilon$. At $\gamma_n = 1$ with $\sigma_1^2 = N$, the step size satisfies $h = 2B/N$, and the weak-noise tempering shift \eqref{eq:shift} equals $\gamma_n h / 6 = B/(3N)$. Every mini-batch size up to $B = 3\epsilon N$ therefore attains the minimum cost of one data pass per effective sample within bias $\epsilon$. At $\epsilon = 1\%$, this plateau extends to $3\%$ of the data. For comparison, an unadjusted full-gradient chain on $\Normal(0, I)$ held to the same $1\%$ discretization variance bias ($h^2/6 = 0.01$, so $h \approx 0.245$) takes roughly $6.4$ full-data steps per quarter turn and requires \MetropolisCostUntested{} data passes per effective sample (\cref{S-sec:f-acceptance}). Operating on the $B = 3\% N$ mini-batch plateau thus cuts gradient cost roughly sevenfold.
+
+\subsection{Fisher-Information Duality and a Minimax Oracle Lower Bound}\label{sec:floor}
+
+The dynamical cancellation in \eqref{eq:cost} is not a quirk of constant-speed motion. Rather, it reflects an information-theoretic limit governing any adaptive stochastic-gradient method. To formalize this limit, we analyze a Gaussian location oracle. Let the target be $\Normal(x_\star, I)$ with unknown center $x_\star \in \R^D$. At each round, an arbitrary algorithm may query any point $x$ and batch size $B$ (up to a cap), observing the noisy score $x_\star - x + \sigma_1 B^{-1/2}\zeta$ with fresh $\zeta \sim \Normal(0, I)$. Both the query sequence and the finite stopping time may depend adaptively on all past oracle outputs and auxiliary randomness, while initialization is independent of $x_\star$. Because the mean of $k$ independent posterior samples estimates $x_{\star,1}$ with mean squared error $1/k$, we bound the expected number of observations any adaptive estimator needs to match that precision uniformly over $x_\star$.
+
+\begin{theorem}[Minimax oracle lower bound]\label{thm:floor}\mbox{}
+\begin{enumerate}[label=(\roman*)]
+\item Any adaptive algorithm that uses at most $n$ observations on average and estimates $x_{\star,1}$ with mean squared error at most $1/k$ for all $x_\star \in \R^D$ must satisfy $n \ge k\,\sigma_1^2$.
+\item Run the unrefreshed ray tracer ($\gamma_r = 0$) from $x_0 \sim \Normal(x_\star, I)$ and a uniform velocity direction at fixed $\gamma_n > 0$, with batch size $B$ and step size $h = 2\gamma_n B / \sigma_1^2$. There exists $h_1 > 0$, depending only on $\gamma_n$, such that for every $h \le h_1$ and $\epsilon > 0$, all sufficiently large $D$, and all sufficiently long runs using $n$ total observations, the sample mean $\bar x_1$ satisfies
+\[
+\E\bar x_1 = x_{\star,1} \qquad \text{and} \qquad n\Var(\bar x_1) \le (1 + \epsilon)\,\sigma_1^2.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\paperfig{price.pdf}
+\caption{Per-observation gradient cost per effective sample on $\Normal(0, I)$ (maximum over $x_1$ and $x_1^2$, in units of $\sigma_1^2$, equal to data passes when $\sigma_1^2 = N$) versus noise friction $\gamma_n$. Markers show $16$-chain simulations ($D = 400$, $h = 0.05/\max\{1, \gamma_n\}$, standard errors smaller than markers) alongside dashed predictions for unrefreshed dynamics \eqref{eq:cost} (gray) and optimal partial refreshment $\gamma_r = \max\{0, 1 - \gamma_n\}$ of \cref{prop:refreshes} (blue). Horizontal references mark the minimax floor of \cref{thm:floor} (black dashed, at $1$) and the $1\%$-bias unadjusted full-gradient baseline (dotted, \cref{sec:with-without}). Once $\gamma_n \ge 1$, the unrefreshed ray tracer sits directly on the minimax floor.}
+\label{fig:price}
+\end{figure}
+
+The lower bound follows directly from Fisher-information additivity. Translating $x_\star$ shifts every oracle output by the exact same vector regardless of where the algorithm queries, so a batch of size $B$ carries Fisher information exactly $B/\sigma_1^2$ about $x_{\star,1}$. Averaging a sequential Cram\'er-Rao (van Trees) inequality over a prior on $x_\star$ yields part~(i) \citep[][\cref{S-sec:s-floor}]{wolfowitz_1947,gillLevit_1995}. The bound applies strictly to mean estimation under independent Gaussian score queries. Second moments, stored past gradients, and control variates modify the oracle structure and lie outside its scope.
+
+Part~(ii) proves that the unrefreshed ray tracer saturates this information ceiling. Summing the discrete updates over a long trajectory telescopes the velocity displacements, which remain bounded in equilibrium. Because high-dimensional turns are nearly linear in the score, the sum of noisy scores remains bounded as well, leaving $\bar x_1 - x_{\star,1}$ dominated by the simple average of all batch errors with variance $\sigma_1^2 / n$. Calibrated SGHMC attains the identical $\sigma_1^2$ floor (\cref{S-sec:f-cost}), confirming that constant speed improves robustness rather than lowering the theoretical cost floor. The bound extends directly to arbitrary noise covariances and anisotropic Gaussian scales (\cref{S-sec:s-floor}). Earlier, \citet[Section~6.2]{mandt_2017} argued heuristically for one-pass efficiency via Polyak-Juditsky averaging \citep{polyakJuditsky_1992}. \Cref{thm:floor} establishes the exact non-asymptotic minimax lower bound $\sigma_1^2$ for arbitrary adaptive query policies in part~(i) and its asymptotic attainment as $D \to \infty$ in part~(ii), complementing finite-sample distribution-distance lower bounds \citep{chatterji_2022,chenChewi_2026,ouWang_2026}.
+
+\Cref{fig:price} validates both results quantitatively. At $\gamma_n = \PriceWeakestFriction$, an effective sample costs \PriceNoneWeakest{}\,$\sigma_1^2$ without refreshment and \PricePartialWeakest{}\,$\sigma_1^2$ with optimal partial refreshment. As $\gamma_n$ reaches one, the two curves merge onto the minimax floor, with a measured cost of \PriceNoneAtOne{}\,$\sigma_1^2$ at $\gamma_n = 1$. Accounting for the finite-$D$ and finite-$h$ correction (at most $1\%$), all markers match theory within \PriceLargestDeviation{} standard errors. Practically, choosing a step eight times too small at fixed batch size inflates cost eightfold with partial refreshment and $32$-fold without it.

@@ -1,0 +1,96 @@
+\section{Second-Order Weak Error and Shuffled-Epoch Duality}\label{sec:bias}
+
+On realistic statistical models, the negative log posterior $L(x)$ is non-quadratic, the score covariance $\Sigma_1(y)$ varies with position $y$, and small-batch gradients can be strongly skewed. First-order heating still cancels everywhere in parameter space because batch noise and empirical directional friction match pointwise at every midpoint $y$,
+\begin{equation}\label{eq:pointwise}
+\E\bigl[h^2 \zbar \zbar^\top \mid y\bigr] = \E[X_1 \mid y] = \E[X_2 \mid y] = Z(y),
+\end{equation}
+where $\zbar = \bar g(y) - s(y)$. Constant scalar friction cannot satisfy \eqref{eq:pointwise} even in one dimension once $\Sigma_1(y)$ varies with $y$.
+
+\subsection{Second-Order Bias Beyond Lipschitz Gradients}\label{sec:second-order}
+
+Establishing $O(h^2)$ weak error on practical Bayesian posteriors requires moving past globally Lipschitz gradients. \citet{yeWangLinKong_2026b} prove second-order accuracy when gradient errors grow at most linearly in $\abs{x}$, whereas neural-network gradients grow polynomially in the weights and hierarchical log-scales produce exponential gradients. Under independent Gaussian priors, however, steep gradients occur only where $L(x)$ itself is large, so $L$ controls tail excursions through the polynomial-in-$L$ growth envelope \eqref{eq:loss-class} in \cref{app:bias}.
+
+\Cref{tab:models} summarizes the model families satisfying \cref{thm:bias} alongside three excluded choices and their standard remedies: smooth activations (softplus, swish, tanh, sigmoid) replace ReLU kinks, Gaussian log-scale priors replace flat-left-tail half-normal scales, and non-centered parameterizations \citep{papaspiliopoulos_2007,betancourtGirolami_2015} resolve Neal's funnel \citep{neal_2003} for uninformed centered group effects.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Model families satisfying \cref{thm:bias} under independent Gaussian priors on coefficients, weights, and log-scales, alongside three excluded modeling choices and their standard remedies.}
+\label{tab:models}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.65in}@{\hspace{0.14in}}>{\raggedright\arraybackslash}p{1.55in}@{\hspace{0.14in}}>{\raggedright\arraybackslash}p{2.3in}@{}}
+\toprule
+Model & Parameters & Conditions \\
+\midrule
+Generalized linear models & coefficients & Gaussian, Student-$t$, logistic, softmax, or Poisson likelihood, or convex negative log-likelihood (\cref{app:bias})\\\addlinespace[2pt]
+Neural networks (any depth/width, including weight sharing) & weights and biases & smooth activation (tanh, sigmoid, softplus, swish) with Gaussian, Student-$t$, logistic, or softmax likelihood\\\addlinespace[2pt]
+Hierarchical models, non-centered & coefficients, standardized effects, log-scales & same likelihoods as neural networks\\\addlinespace[2pt]
+Hierarchical linear, centered & coefficients, effects, log-scales & known observation noise and data informing every group effect\\\addlinespace[2pt]
+Unknown noise levels & log noise scales added & Gaussian likelihood with linear, non-centered hierarchical, or network mean\\
+\midrule
+Networks with ReLU & weights and biases & non-smooth kinks (use softplus or swish)\\\addlinespace[2pt]
+Half-normal scale priors & log-scales & left tail too flat (use Gaussian prior on log-scale)\\\addlinespace[2pt]
+Uninformed centered effects & effects, log-scales & funnel geometry \citep{neal_2003} (use non-centered parameterization \citealp{papaspiliopoulos_2007,betancourtGirolami_2015})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Even under \cref{tab:models}, explicit unadjusted integrators on super-quadratic potentials can diverge when initialized or kicked far into the tails because local curvature outstrips a fixed step size $h$ \citep{robertsTweedie_1996,mattingly_2002,hutzenthaler_2011}. Part~(i) of \cref{thm:bias} prevents this super-polynomially rare explosion with a mild tail-excursion reset outside a logarithmically growing ball (Online Supplement, \cref{S-fig:s-reset-ball}), preserving $O(h^2)$ stationary bias without altering the bulk dynamics. Part~(ii) governs unmodified \cref{alg:thermostat} over any polynomially long horizon.
+
+\begin{theorem}[Second-order weak error]\label{thm:bias}
+Let $\pi$ be the posterior of any model in the upper section of \cref{tab:models}, and fix $\gamma_r > 0$ and an even batch size $B \ge 4$. Let $f \colon \R^D \to \R$ be a smooth observable whose value and partial derivatives grow at most exponentially.
+\begin{enumerate}[label=(\roman*)]
+\item Augment \cref{alg:thermostat} with a reset that replaces any state satisfying $\abs{x}^2 + \abs{v}^2 > A(\log\frac{1}{h})^{3/2}$ by a fixed state, for any $A > 0$. For all sufficiently small $h$, the chain has a unique stationary distribution $\mu_h$ and there exists $b_f \in \R$ with
+\[
+\E_{\mu_h}[f] = \E_\pi[f] + h^2 b_f + O(h^3).
+\]
+Under $\mu_h$, the reset triggers with probability smaller than every power of $h$.
+\item For the unmodified \cref{alg:thermostat} without the reset, let $\bar f_n$ be the average of $f$ over the first $n$ steps from a fixed start, with $T = n h \ge 1$. For every $q > 0$, there exists $C > 0$ such that for all sufficiently small $h$, all $n \ge 1/h$, and all $\delta > 0$,
+\[
+\Prob\bigl(\abs{\bar f_n - \E_\pi[f]} \ge \delta\bigr) \le C n h^q + \frac{C}{\delta^2}\bigl(T^{-1/2} + h^2\bigr)^2.
+\]
+\end{enumerate}
+\end{theorem}
+
+Part~(i) matches the $O(h^2)$ rate of exact-gradient integrators, whereas omitting directional friction leaves $O(h)$ bias (\cref{prop:epochs}, consistent with \citealp{sekkatStoltz_2023}). Part~(ii) confirms that unmodified \cref{alg:thermostat} combines $T^{-1/2}$ Monte Carlo error with $O(h^2)$ bias over any polynomial horizon ($n \le h^{-p}$) outside a super-polynomially rare tail event. Known-variance linear regressions need no reset at large $B$ (Online Supplement, \cref{S-sec:f-growth}). All benchmarks in this paper disable the reset to evaluate unmodified \cref{alg:thermostat} directly (\cref{sec:advice,app:protocols}).
+
+\subsection{Pointwise Generator Cancellation}\label{sec:cancellation}
+
+Expanding one transition of \cref{alg:thermostat} against the kinetic Langevin generator $\Lang$ of \eqref{eq:langevin} isolates why $O(h)$ bias vanishes identically. For any smooth test function $\phi(x, v)$, the $O(h^2)$ kick perturbation combines mini-batch noise and empirical directional friction into
+\begin{equation}\label{eq:refresh-generator}
+\tfrac{1}{2}\tr\bigl(Z(y)\nabla_v^2 \phi\bigr) - \tfrac{1}{2}\bigl(Z(y)v\bigr) \cdot \nabla_v \phi.
+\end{equation}
+At every fixed midpoint $y$, \eqref{eq:refresh-generator} is the generator of an OU velocity refresh with diffusion covariance $Z(y)$. Because every OU refresh preserves $\Normal(0, I_D)$, Gaussian integration by parts in $v$ gives zero expectation under $\rho = \pi \otimes \Normal(0, I_D)$ for every $\phi$ and every positive semidefinite $Z(y)$. Mini-batch noise thus modifies local velocity mixing without shifting the stationary distribution at $O(h)$, extending the discrete fluctuation-dissipation cancellation of \cref{prop:refresh} to non-Gaussian targets and non-Gaussian noise. Omitting directional friction leaves the unbalanced diffusion $\frac{1}{2}\tr(Z\nabla_v^2 \phi)$ and $O(h)$ bias proportional to gradient variance, as seen in undamped SG-UBU \citep{lu_2026}.
+
+At next order, the bias coefficient $b_f$ decomposes into the exact-gradient discretization bias $b_f^0$, a pre-kick asymmetry term proportional to $\frac{1}{4}\Sigma_1 s / B$ arising because damping acts before the midpoint kick rather than symmetrically across it, and a third-moment noise term that vanishes for symmetric gradient distributions. \Cref{app:bias} derives $b_f$ explicitly (\cref{thm:coefficient}) for bounded-derivative negative log posteriors via the kinetic Langevin Poisson equation $\Lang\phi = f - \E_\pi[f]$ \citep{talayTubaro_1990,mattingly_2010}, whose solution and exponential ergodicity rely on hypocoercivity and Harris-type contraction \citep{hairerMattingly_2011,dolbeault_2015,bernard_2022,yeWangZhang_2026}. Online Supplement, \cref{S-sec:s-bias} extends this expansion to the unbounded-derivative models of \cref{tab:models}. On strongly log-concave targets, the batch share of $b_f$ scales with the posterior standard deviation (SD) of $f$, and for weakly coupled coordinates at fixed $B/N$ that bound is independent of $D$ (Online Supplement, \cref{S-sec:s-many}, paralleling \citealp{chenCheng_2026a,chenCheng_2026b}).
+
+\subsection{Shuffled Epochs}\label{sec:epochs}
+
+A standard alternative to independent mini-batch sampling traverses a fresh random permutation of all $N$ observations each epoch \citep{gurbuzbalaban_2021,mishchenko_2020,franzese_2022,paulin_2025,shawWhalley_2025}. Because every observation appears exactly once per $N/B$ steps, the batch score errors sum to zero across each pass, $\sum_{k=1}^{N/B}\zbar_k = 0$. This deterministic constraint creates an exact physical mirror flip relative to independent batches. With independent batches, successive kicks are uncorrelated, so kinetic energy accumulates linearly across steps and requires directional friction to reach $O(h^2)$ bias. With shuffled epochs, negative correlation across steps cancels later kicks against earlier ones whenever the epoch duration $\tau = hN/B$ is shorter than the trajectory's position autocorrelation time. Almost no net heat accumulates over a short epoch, so adding directional friction removes energy that was never deposited, over-cooling the chain back to $O(h)$ bias. Conversely, once $\tau$ exceeds the decorrelation time at large $N/B$, the particle has moved across the posterior before compensating observations arrive, breaking negative-correlation cancellation and restoring independent-batch heating.
+
+\begin{proposition}[Shuffled-epoch duality]\label{prop:epochs}
+Suppose $L$ and per-observation gradient errors satisfy the bounded-derivative conditions of \cref{app:bias}. Let each epoch traverse the $N$ observations in an independent random permutation, fix $\gamma_r > 0$ and $N/B$, and let $h \to 0$.
+\begin{enumerate}[label=(\roman*)]
+\item Under the undamped kick $v^+ = v + h\,\bar g(y)$, the stationary bias of every smooth $f$ as in \cref{thm:bias} is $O(h^2)$.
+\item Under the directional kick \eqref{eq:kick}, the stationary bias is $O(h)$ in general. For $\pi = \Normal(0, I_D)$ with position-independent errors, the stationary variance along any unit vector $u \in \R^D$ satisfies
+\[
+1 - \frac{h}{2\gamma_r}\,\frac{N}{N - 1}\,\frac{u^\top \Sigma_1 u}{B} + O(h^2).
+\]
+\item Let $\pi = \Normal(0, I_D)$ with position-independent errors, and take $h \to 0$ with fixed epoch duration $\tau = hN/B$. Averaged over steps within an epoch, the undamped kick retains the fraction
+\[
+1 - \frac{2}{\tau^2}\int_0^\tau (\tau - t)\,r(t)\,\dd t
+\]
+of the excess variance of independent batches, where $r(t)$ is the position autocorrelation function of a coordinate of \eqref{eq:langevin}. This fraction is at most $\frac{1}{12}\tau^2$ for every $\gamma_r > 0$. Along any principal axis of a general Gaussian target with standard deviation $\sigma$, the same formula holds with $\tau/\sigma$ and $\gamma_r \sigma$ replacing $\tau$ and $\gamma_r$.
+\end{enumerate}
+For independent mini-batches, parts~(i) and~(ii) reverse: the undamped kick has $O(h)$ bias, whereas \eqref{eq:kick} achieves $O(h^2)$ bias.
+\end{proposition}
+
+\begin{figure}[t]
+\centering
+\paperfig{order.pdf}
+\caption{Exact weak-error rates and shuffled-epoch mirror duality at $\gamma_r = 0.7$ (zero Monte Carlo noise). Panel~(a) plots relative variance error on a $1$D binomial log-odds posterior (\OrderSuccesses{}/\OrderTrials{} successes, $B = 16$): two-half friction (blue solid) and single-estimate friction (light-blue dashed) match the $O(h^2)$ asymptotes (black dashed; \cref{thm:coefficient}), while undamped batches (gray) decay only as $O(h)$. Panel~(b) verifies the exact slope-$1$/slope-$2$ mirror swap between independent batches (b1) and shuffled epochs (b2, $N = 32$) on $\Normal(0, 1)$ proved in \cref{prop:epochs}.}
+\label{fig:order}
+\end{figure}
+
+Part~(i) recovers the $O(h^2)$ random-reshuffling rate of \citet{franzese_2022}, while parts~(ii) and~(iii) establish the exact pairing rule and its finite-epoch boundary (Online Supplement, \cref{S-sec:s-epochs}): pair directional friction with independent mini-batches, and omit it with short shuffled epochs. In part~(iii), the triangular kernel $(\tau - t)/\tau^2$ weights the position autocorrelation $r(t)$ across the epoch (Online Supplement, \cref{S-fig:s-epoch-kernel} of \cref{S-sec:s-epoch-heat}). At $\gamma_r = 0.7$, undamped shuffling retains only \OrderShareOne{} of independent-batch excess variance at $\tau = 1$, yet retains half by $\tau = \text{\OrderLengthHalf{}}$ and \OrderShareTenThousand{} by $\tau = \text{\OrderLengthTenThousand{}}$, a transition we convert into condition-number scaling in \cref{sec:shuffle}.
+
+\Cref{fig:order} confirms both theorems via exact finite-state linear solves with zero Monte Carlo noise. On the $1$D binomial logistic posterior (\cref{fig:order}a, $81$ distinct half-batch kicks), \cref{alg:thermostat} decays at slope \OrderSlopeHalves{} (matching \cref{thm:coefficient}: \OrderCoefficientSolved{} solved versus \OrderCoefficientHalves{} exact) against slope \OrderSlopeNone{} undamped, and at $h = \text{\OrderStep{}}$ two halves halve variance error relative to single-estimate friction (\OrderErrorHalves{}\% versus \OrderErrorOne{}\%, against $> 1{,}000\%$ undamped and $< \text{\OrderFullMost{}}\%$ exact). On $\Normal(0, 1)$ (\cref{fig:order}b), slopes swap cleanly from \OrderSlopeIndependentHalves{}/\OrderSlopeIndependentNone{} under independent batches to \OrderSlopeShuffledHalves{}/\OrderSlopeShuffledNone{} under shuffled epochs. Asymptotic $O(h^2)$ rates, however, do not tell us how large a finite step $h$ stays accurate in practice, so we turn next to non-asymptotic step-size guarantees.

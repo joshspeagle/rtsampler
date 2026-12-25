@@ -1,0 +1,21 @@
+% Written by scripts/race_figure.py. Do not edit.
+\newcommand{\tabrace}{%
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{California Housing} & \multicolumn{3}{c}{Doctor Visits} & \multicolumn{3}{c}{Amazon Access} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Sampler & step & var. & mean & step & var. & mean & step & var. & mean \\
+\midrule
+ours &  & 0.053 & 0.036 &  & 0.117 & 0.099 &  & 0.124 & 0.074 \\
+ours, CV &  & 0.026 & 0.010 &  & 0.039 & 0.012 &  & -- & -- \\
+SGHMC & 1 & 0.572 & 0.046 & 1/4 & 0.789 & 0.109 & 1/4 & 0.314 & 0.199 \\
+SGHMC, $\gamma$ tuned & 4 (8) & 0.164 & 0.178 & 8 (4) & 0.292 & 0.232 & 32 (8) & 0.227 & 0.209 \\
+SGNHT & 1 & 0.572 & 0.046 & 1/4 & 0.788 & 0.109 &  & -- & -- \\
+mCCAdL & 2 & 0.049 & 0.295 & 2 & 0.095 & 0.922 &  & -- & -- \\
+NOGIN & 2 & 0.049 & 0.153 & 2 & 0.091 & 0.466 & 1 & 0.133 & 0.081 \\
+undamped & 1 & 0.163 & 0.054 & 1/2 & 0.154 & 0.079 &  & -- & -- \\
+SMS-UBU & 1 & 0.133 & 0.064 & 1/2 & 0.106 & 0.084 & 1 & 0.214 & 0.186 \\
+SGLD-CV & 1/4 & 0.034 & 0.023 & 1/8 & 0.037 & 0.030 & 1/16 & 0.161 & 0.158 \\
+NUTS &  & 0.034 & 0.018 &  & 0.032 & 0.015 &  & 0.041 & 0.015 \\
+\bottomrule
+\end{tabular}}

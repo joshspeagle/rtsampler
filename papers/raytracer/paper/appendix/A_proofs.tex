@@ -1,0 +1,42 @@
+\section{Proof Architecture and Supplement Map}\label{app:proofs}
+
+Complete proofs of all twelve numbered statements appear in Part~II of the Online Supplement (\cref{S-sec:s-step} through \cref{S-sec:s-mode}), in exact main-paper reading order. Part~III (\cref{S-sec:f-versions} through \cref{S-sec:f-collapse}) derives unnumbered text and figure claims alongside theoretical extensions. Part~IV (\cref{S-sec:s-protocols} and \cref{S-sec:s-checks}) documents full experimental protocols, extended figure dossiers, and numerical verification scripts. \Cref{fig:proof-dag} summarizes how five recurring proof techniques support the twelve main statements.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4mm and 2.5mm,
+  tech/.style={rectangle,rounded corners=2pt,draw=black!70,fill=black!4,font=\scriptsize\bfseries,align=center,minimum width=2.25cm,minimum height=6.5mm},
+  stmt/.style={rectangle,draw=blue!55!black!70,fill=blue!55!black!6,font=\scriptsize,align=center,minimum width=2.25cm,minimum height=6.5mm},
+  arr/.style={-{Stealth[length=4pt]},thick,black!65}
+]
+  \node[tech] (t1) {Reversibility \&\\Volume Jacobian};
+  \node[tech,right=of t1] (t2) {Small-Step\\Perturbation};
+  \node[tech,right=of t2] (t3) {High-$D$ Radial\\Recursions};
+  \node[tech,right=of t3] (t4) {Coupling \&\\Diffusions};
+  \node[tech,right=of t4] (t5) {Concentration \&\\Information};
+
+  \node[stmt,below=5.5mm of t1] (s1) {\cref{prop:step}\\\cref{thm:test}(i)\\\cref{prop:batch-test}};
+  \node[stmt,below=5.5mm of t2] (s2) {\cref{thm:weak}\\\cref{prop:position}(ii)};
+  \node[stmt,below=5.5mm of t3] (s3) {\cref{prop:others}\\\cref{prop:times}\\\cref{prop:refreshes}\\\cref{prop:temperatures}};
+  \node[stmt,below=5.5mm of t4] (s4) {\cref{thm:strong}\\\cref{thm:collapse}\\\cref{prop:position}(i)};
+  \node[stmt,below=5.5mm of t5] (s5) {\cref{thm:floor}\\\cref{thm:test}(ii)\\Cold start (\cref{sec:warm-up})};
+
+  \draw[arr] (t1) -- (s1);
+  \draw[arr] (t2) -- (s2);
+  \draw[arr] (t3) -- (s3);
+  \draw[arr] (t4) -- (s4);
+  \draw[arr] (t5) -- (s5);
+\end{tikzpicture}}
+\caption{Proof architecture linking five core analytical techniques to all twelve numbered statements and the cold-start analysis, whose complete proofs appear in Part~II of the Online Supplement (\cref{S-sec:s-step} through \cref{S-sec:s-mode}).}
+\label{fig:proof-dag}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \textbf{Reversibility and volume (\cref{S-sec:s-step,S-sec:s-test,S-sec:s-batch-test}):} exact integration of the constant-score ODE gives time-reversibility and spherical Jacobian $\zh^{-(D-1)}$ (\cref{prop:step}). This structure yields exact Metropolis invariance under time-reversal-invariant noise (\cref{thm:test}(i)) and the exponential acceptance penalty behind the $D/4$-pass barrier (\cref{prop:batch-test}).
+\item \textbf{Small-step perturbation (\cref{S-sec:s-weak,S-sec:s-position}):} expanding one-step weights to $O(h^3)$ and pairing endpoint telescoping with Harris geometric ergodicity yields \cref{thm:weak}, while stationary cubic moment equations for SGHMC yield \eqref{eq:skewness} (\cref{prop:position}(ii)).
+\item \textbf{High-$D$ radial recursions (\cref{S-sec:s-others,S-sec:s-times,S-sec:s-refreshes,S-sec:s-temperatures}):} exact linear solves give \cref{prop:others}, and linearizing the planar $(\abs{x}^2/D, x\cdot v/D)$ recursion around $1 + \gamma_n h/6$ yields \cref{prop:times,prop:refreshes,prop:temperatures}.
+\item \textbf{Coupling and diffusions (\cref{S-sec:s-strong,S-sec:s-collapse,S-sec:s-position}):} synchronous coupling to an intermediate Ornstein-Uhlenbeck splitting proves \cref{thm:strong}, while fixed-$D$ small-step spherical diffusion limits yield collapse onto $\mathcal{C}$ (\cref{thm:collapse}) and state-dependent invariance (\cref{prop:position}(i)).
+\item \textbf{Concentration and information (\cref{S-sec:s-floor,S-sec:s-test,S-sec:s-mode}):} spherical concentration for odd step discrepancies gives $D^{-1/4}$ scaling (\cref{thm:test}(ii)), straight-line mode starts yield permanent rejection (\cref{S-sec:s-mode}), and sequential Cram\'er-Rao bounds paired with trajectory telescoping prove \cref{thm:floor}.
+\end{itemize}

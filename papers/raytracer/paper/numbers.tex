@@ -1,0 +1,24 @@
+% numbers.tex: loads the number macros that the experiment scripts write.
+\makeatletter
+\newcommand{\loadnumbers}[1]{\IfFileExists{../../../experiments/raytracer/numbers/#1.tex}{\input{../../../experiments/raytracer/numbers/#1.tex}}{\typeout{numbers missing: #1}}}
+\makeatother
+\loadnumbers{puzzle}
+\loadnumbers{mechanism}
+\loadnumbers{weak_noise}
+\loadnumbers{strong_noise}
+\loadnumbers{price}
+\loadnumbers{metropolis}
+\loadnumbers{directions}
+\loadnumbers{batches}
+\loadnumbers{batches_e1_extra}
+\input{../../../experiments/raytracer/numbers/batches_parity_table}
+\loadnumbers{robust}
+\loadnumbers{robust_e1_extra}
+\loadnumbers{exact_gradients}
+\loadnumbers{exact_highd}
+\loadnumbers{compute}
+\loadnumbers{lean}
+\loadnumbers{lean_table}
+\newcommand{\placeholder}[1]{\ifdefined#1\else\newcommand#1{??}\fi}
+\providecommand{\tablean}{\textbf{(table to be written by a script)}}
+\providecommand{\ExactGradientsTable}{\textbf{(table to be written by a script)}}

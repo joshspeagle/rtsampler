@@ -1,0 +1,83 @@
+\section{Strong Noise: Fixed Dimensions and Refreshes}\label{sec:f-strong}
+
+\RoleHead This section proves three structural extensions of the strong-noise theory (\cref{M-prop:times,M-prop:temperatures}): fixed-dimension accuracy at $O(h^2)$, equivalence of partial-refresh parameterizations, and the exact dilution of anisotropic temperature errors under periodic full refreshes.
+
+\IntuitionHead Three clean mechanisms govern the boundaries of the strong-noise limit. First, the leading temperature shift $\eta = \frac{\cD}{6}\gn h$ remains exact to $O(h^2)$ at every fixed dimension $D \ge 2$ without taking $D\to\infty$ because the one-step density defect against the tempered Gaussian cancels through $O(h^2)$ in expectation. Second, alternative partial-refresh rules produce identical high-dimensional limits because only their leading $O(h)$ contraction rate $\gr$ enters the limiting dynamics. Third, periodic full velocity refreshes dilute anisotropic coordinate-temperature errors by an explicit factor $\Upsilon$ because each fresh isotropic velocity partially resets the energy imbalance accumulated along one trajectory, reducing but never eliminating anisotropy.
+
+\MirrorHead Taking $h\to 0$ at fixed $D$ (\cref{prop:f-finite}) mirrors the $D\to\infty$-first limit of \cref{sec:s-times}, confirming that the same geometric factor $\cD = D/(D-1)$ controls strong-noise warming across every dimension. Similarly, full-refresh temperature dilution (\cref{prop:f-unequal}) sits directly between zero refreshes ($\Upsilon = 1$) and continuous partial refreshes ($\Upsilon = \gn/(\gn + \gr)$) from \cref{sec:s-temperatures}.
+
+\ArchitectureHead Three independent propositions establish these extensions: (1)~\Cref{prop:f-finite} proves uniqueness and $O(h^2)$ variance accuracy at fixed $D$ by combining a fifth-order density-defect expansion \eqref{eq:f-defect} with an exponential radial drift bound (the hard step); (2)~\Cref{prop:f-refresh} checks equivalence of $(1 + 2\gr h)^{-1/2}$ and $(1 - \gr h)$ refresh parameterizations; and (3)~\Cref{prop:f-unequal} integrates the damped oscillator between refreshes to derive the exact dilution factor $\Upsilon$.
+
+\leancorr{\leanfile{RTS/Langevin/FixedDimension/FixedDimensionSampler.lean}, \leanfile{RTS/Langevin/FixedDimension/DefectCoefficients.lean}, \leanfile{RTS/Langevin/FixedDimension/FarDriftChain.lean}}{\lean{FinDSampler.finiteD\_first}, \lean{FinDCoef.expand}, \lean{FinDDrift.one\_step}, \lean{ChiMoments.rate\_limit}, \lean{CoordRefreshedMain.temperatures}}{In \Cref{prop:f-unequal}, Lean passes directly to the refreshed Langevin limit (\lean{CoordRefreshedMain.langevin\_refreshed}); the numerical values $\Upsilon = 0.15, 0.61$ are verified in \texttt{checks/strong\_further.py} (\texttt{proofs/README.md})}
+
+The two limits of \cref{M-prop:times}(ii) can also be taken together: the bounds \eqref{eq:s-radius-bounds} hold for all $h\le h_0$ and $D\ge D_0$ with uniform constants, so $\abs x^2/D$ and $x\cdot v/D$ differ from one and zero by at most $C(h + D^{-1/2})$ in root mean square for every relation between $D$ and $h$.
+
+\subsection{A Fixed Dimension}
+
+\begin{proposition}[Strong noise in a fixed dimension]\label{prop:f-finite}
+Let $\pi = \Normal(0, I)$ in a fixed dimension $D\ge2$, let the errors be standard Gaussian, let $\gn>0$ and $\sigma^2 = 2\gn/h$, and run the chain without refreshes. There are positive numbers $h_D$ and $C_D$, which depend on $D$ and $\gn$, such that for $h\le h_D$ the chain has exactly one stationary distribution. This distribution is invariant under rotations, and
+\[
+\abs{\Var(x_1) - 1 - \eta}\le C_Dh^2,\qquad\eta = \frac{\cD\sigma^2h^2}{12} = \frac{\cD}6\,\gn h .
+\]
+\end{proposition}
+
+\begin{proof}
+Let $\mu_\eta$ be the distribution under which $x\sim\Normal(0, (1 - \eta)^{-1}I)$ and the direction is independent and uniform. We compare it with the distribution after one step. By \cref{prop:s-trajectory}(i) and (iii) the density of the latter with respect to $\mu_\eta$ at $(x, u)$ is the mean over $\zeta$ of $\mathsf f(a, b, -u)$ with
+\[
+\mathsf f(a, b, u) = z_{a + b}(u)^{-(D-1)}\exp\Bigl(\tfrac{D-1}2(1 - \eta)\,a\cdot\bigl(u + \Turn_{a + b}(u)\bigr)\Bigr),
+\]
+where $a = -\cD hD^{-1/2}(x - \frac h2v)$ and $b = \cD hD^{-1/2}\sigma\zeta$. The quantities $a$, $\abs b^2$, and $\eta$ all have order $h$ (so $b$ has order $h^{1/2}$). The mean of $\mathsf f(0, b, u) = z_b(u)^{-(D-1)}$ is one by \cref{lem:s-turn}(iii), because the distribution of $b$ is invariant under rotations. Setting $w = a + b$ and expanding $\log z_w(u) = u\cdot w + \frac12\abs{P_uw}^2 - \frac13(u\cdot w)\abs{P_uw}^2 + O(\abs w^4)$ and $u + \Turn_w(u) = 2u + P_uw - \frac12\abs{P_uw}^2 u - \frac12(u\cdot w)P_uw + O(\abs w^3)$ via \cref{lem:s-turn}(iv), the $O(h)$ linear terms $-(D-1)(u\cdot a)$ from $\log z_{a+b}(u)^{-(D-1)}$ and $+(D-1)(u\cdot a)$ from $\frac{D-1}{2}a\cdot(2u)$ cancel identically. Collecting the remaining terms in $\mathsf f(a, b, u) - \mathsf f(0, b, u)$ through order $h^2$ (power $h^{4/2}$) yields (\lean{FinDCoef.expand})
+\begin{equation}\label{eq:f-defect}
+-\tfrac{D-1}2P_ua\cdot P_ub + (D-1)(u\cdot a)\Bigl(\tfrac1{12}\abs{P_ub}^2 - \eta\Bigr) + \tfrac{(D-1)(6D-1)}{12}(u\cdot b)(P_ua\cdot P_ub)
+\end{equation}
+up to terms of order $h^{5/2}$. The first and third terms have mean zero because $b$ has mean zero and covariance proportional to $I$. The second has mean zero because $\E\abs{P_ub}^2 = \frac{D-1}{D}\cD^2 h^2 \sigma^2 = 2\cD\gn h = 12\eta$, which fixes the value of $\eta$. All terms of order $h^{5/2}$ are odd in $b$ and vanish in expectation. Thus the density after one step is $1 + O(h^3)$, with a constant growing at most exponentially in $\abs x$.
+
+There is at most one stationary distribution of the state. Two of them would give two disjoint nonempty sets of states that the chain almost surely does not leave. The turn of a step contains a Gaussian error, so what holds almost surely for the direction after the turn holds for almost all directions. The midpoint of the next step is the present one plus $h\sqrt D$ times this direction. The midpoints reachable after two steps therefore fill a ball up to a set of volume zero, and further steps carry this ball to every place. So both sets contain a state with the same midpoint near the origin and the same direction, which is impossible for disjoint sets.
+
+The chain commutes with rotations. A stationary distribution is therefore invariant under rotations, and the pair $(\abs x^2, x\cdot v)$ is a Markov chain as well. To prove exponential drift far from the origin, introduce the Lyapunov function $\ell(x, u) = \abs y + C_1\bigl(1 + y\cdot u/\abs y\bigr)^2$ at the midpoint $y = x + \frac h2\sqrt D\,u$, which satisfies $\abs x - h\sqrt D \le \ell(x, u) \le \abs x + h\sqrt D + 4C_1$. For $\abs y \ge \rho_0$ (chosen large relative to $C_1$ and $\gn$), the strong inward score $-y$ turns $u$ toward $-y/\abs y$ and lowers $\ell$ in expectation by at least $\frac14 h$ per step (\lean{FinDDrift.one\_step}), while every single step changes $\ell$ by at most $h\sqrt D + 4C_1$. Iterating over a fixed time $T$ lowers $\ell$ by at least $1$ on average with bounded increments, yielding $\E[e^{\lambda\abs{x_T}}\mid x, v] \le (1 - c)e^{\lambda\abs x} + C$ for a small $\lambda > 0$ independent of $h$. The averages of the distributions of the first states are therefore tight, and every limit point is a stationary distribution. From all starts in a bounded set the distributions after a common time of order one share a common minorization component whose mass is bounded below for small $h$. As in \cref{sec:s-forget}, the mean of every function of $(\abs x^2, x\cdot v)$ bounded by $e^{\lambda\abs x}$ converges geometrically to its stationary value per unit time. Starting from $\mu_\eta$, each step perturbs the distribution by $O(h^3)$ and only the last $O(1/h)$ steps contribute. Hence the stationary mean of $\abs x^2$ differs from its mean under $\mu_\eta$ by $O(h^2)$, and the latter is $D(1 - \eta)^{-1} = D(1 + \eta) + O(h^2)$ (\lean{FinDSampler.finiteD\_first}).
+\end{proof}
+
+\subsection{Two Forms of the Partial Refresh}
+
+The refresh \eqref{M-eq:refresh} adds $\sqrt{2\gr h}\,\xi$ to the velocity. The machine-checked versions of \cref{M-prop:times,M-prop:refreshes,M-prop:temperatures} use the same formula. Some theorems of the library define the strength of the refresh by the correlation that it leaves in high dimensions. The next proposition shows that the two definitions have the same limits.
+
+\begin{proposition}[Correlation after a partial refresh]\label{prop:f-refresh}
+Let $\nu>0$ and $\xi\sim\Normal(0, I)$, and let $u' = (u + \nu\xi)/\abs{u + \nu\xi}$ for a direction $u$. Then $\E[u'\mid u] = r_\nu u$ with the following properties.
+\begin{enumerate}[label=(\roman*)]
+\item At a fixed $D$, $1 - r_\nu = \frac{D-1}2\nu^2 + O(\nu^4)$. For \eqref{M-eq:refresh} we have $\nu^2 = 2\gr h/D$, and $(1 - r_\nu)/h\to\frac{D-1}D\gr$ as $h\to0$.
+\item If $D\to\infty$ and $\nu^2D\to\nu_\infty^2$, then $r_\nu\to(1 + \nu_\infty^2)^{-1/2}$.
+\item \Cref{M-prop:times,M-prop:refreshes,M-prop:temperatures} remain true if the number $2\gr h$ in \eqref{M-eq:refresh} is replaced by $(1 - \gr h)^{-2} - 1$, which makes the limit in~(ii) equal to $1 - \gr h$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Let $\xi_1 = u\cdot\xi$ and $\mathsf t = \abs\xi^2 - \xi_1^2$. These variables are independent, and $\mathsf t$ has the chi-square distribution with $D - 1$ degrees of freedom. We have $u\cdot u' = (1 + \nu\xi_1)\bigl((1 + \nu\xi_1)^2 + \nu^2\mathsf t\bigr)^{-1/2}$ and
+\begin{equation}\label{eq:f-refresh-expansion}
+\Bigl\lvert u\cdot u' - \bigl(1 - \tfrac12\nu^2\mathsf t + \nu^3\xi_1\mathsf t\bigr)\Bigr\rvert\le32\,\nu^4\bigl(1 + \xi_1^2 + \mathsf t\bigr)^2 .
+\end{equation}
+For $\abs{\nu\xi_1}\le\frac12$ this is an expansion of the square root. For $\abs{\nu\xi_1}>\frac12$ it holds because $4\nu^2\xi_1^2>1$ and $\abs{u\cdot u'}\le1$. With $\E\mathsf t = D - 1$ and $\E[\xi_1\mathsf t] = 0$ we get~(i). In~(ii) $\nu\xi_1\to0$ and $\nu^2\mathsf t\to\nu_\infty^2$ in mean square, and $u\cdot u'$ is bounded and depends continuously on these two numbers. The distribution of $u'$ is symmetric around $u$, so its mean is a multiple of $u$.
+
+For~(iii) let $\varrho_h$ be the factor by which the refresh multiplies the velocity in high dimensions. It is $(1 + 2\gr h)^{-1/2}$ for \eqref{M-eq:refresh} and $1 - \gr h$ for the new number, and the refresh adds variance $\varrho_h^{-2} - 1$ in both cases. The proofs in \cref{sec:s-times,sec:s-refreshes,sec:s-temperatures} only use that $(1 - \varrho_h)/h$ is at most $\gr$ and tends to $\gr$ as $h\to0$, so they apply to both forms. The machine-checked versions of~(i) and~(ii) are \lean{ChiMoments.rate\_friction} and \lean{ChiMoments.rate\_limit}. For~(iii) the limits are machine-checked in both forms, with \eqref{M-eq:refresh} in the files of \cref{M-tab:lean} and with the new number in \lean{ObsAll.coordinate\_cost}, \lean{ObsCost.observable\_costs} and \lean{CoordLangevin.temperatures}.
+\end{proof}
+
+\subsection{Unequal Noise with Full Refreshes}
+
+\Cref{M-prop:temperatures} concerns chains without full refreshes. A full refresh gives every component of the velocity variance one, whatever its share of the noise is. The next proposition gives the temperatures that remain.
+
+\begin{proposition}[Temperatures with full refreshes]\label{prop:f-unequal}
+Let the assumptions of \cref{M-prop:temperatures} hold with $\gr = 0$, but let the velocity be replaced by an independent uniform one after every $\lfloor\vartheta/h\rfloor$ steps with a fixed $\vartheta>0$. Let $\mathcal C$ and $\mathcal S$ be the solutions of $\ddot y + \gn\dot y + y = 0$ with $\mathcal C(0) = 1$, $\dot{\mathcal C}(0) = 0$, $\mathcal S(0) = 0$ and $\dot{\mathcal S}(0) = 1$. As $D\to\infty$ and then $h\to0$, the coordinate $x_i$ at the refreshes converges in distribution under stationary distributions to a Gaussian variable with mean zero and variance
+\begin{equation}\label{eq:f-refresh-temperature}
+1 + (C_i - 1)\,\Upsilon,\qquad\Upsilon = \frac{1 - \mathcal C(\vartheta)^2 - \mathcal S(\vartheta)^2}{1 - \mathcal C(\vartheta)^2} = \frac{2\gn}{1 - \mathcal C(\vartheta)^2}\int_0^\vartheta\mathcal S(t)^2\dd t .
+\end{equation}
+For $\sin\vartheta\ne0$ and $\gn\to0$, $\Upsilon/\gn\to(2\vartheta - \sin2\vartheta)/(2\sin^2\vartheta)$.
+\end{proposition}
+
+Without a refresh the variance of the coordinate is $C_i$, which corresponds to $\Upsilon = 1$, and with partial refreshes \eqref{M-eq:temperatures} is $1 + (C_i - 1)\frac{\gn}{\gn + \gr}$. For weak noise and quarter turns $\Upsilon\approx\frac\cpi2\gn$. The refresh times $\vartheta_0$ of \cref{prop:s-full-refreshes} are the first zeros of $\mathcal C$, and $\Upsilon$ is $0.15$ there for $\gn = 0.1$ and $0.61$ for $\gn = 0.5$. So full refreshes help if the noise is weak, and the errors that remain are proportional to the noise friction.
+
+\begin{proof}
+Between two refreshes the coordinate satisfies the linear recursion of \cref{lem:s-linear}, in which its own noise has variance $C_i\sigma^2$. For large $D$ stationary distributions exist by the argument for \cref{lem:s-full}. As in the proof of \cref{thm:s-refreshes}(ii) the radius stays close to its fixed point and the limits exist, now with the constants of \cref{thm:s-temperatures}(i). For small steps the limit is the equation $\dot x = v$, $\dd v = -(x + \gn v)\dd t + (2\gn C_i)^{1/2}\dd W$ with a fresh $v\sim\Normal(0, 1)$ at each refresh. Hence $x(\vartheta) = \mathcal C(\vartheta)x(0) + \mathcal S(\vartheta)v(0) + \omega$ with an independent centered Gaussian variable $\omega$ of variance $2\gn C_i\int_0^\vartheta\mathcal S^2$. From $\dot{\mathcal C} = -\mathcal S$ and $\dot{\mathcal S} = \mathcal C - \gn\mathcal S$ we get $\frac{\dd}{\dd t}(\mathcal C^2 + \mathcal S^2) = -2\gn\mathcal S^2$, so this variance is $C_i(1 - \mathcal C(\vartheta)^2 - \mathcal S(\vartheta)^2)$. The stationary variance $\mathsf v$ solves
+\[
+\bigl(1 - \mathcal C(\vartheta)^2\bigr)\mathsf v = \mathcal S(\vartheta)^2 + C_i\bigl(1 - \mathcal C(\vartheta)^2 - \mathcal S(\vartheta)^2\bigr),
+\]
+which is \eqref{eq:f-refresh-temperature}. As $\gn\to0$, $\mathcal C$ and $\mathcal S$ tend to cosine and sine; the formal theorem is \lean{CoordRefreshedMain.temperatures}.
+\end{proof}

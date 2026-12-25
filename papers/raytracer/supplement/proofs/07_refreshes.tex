@@ -1,0 +1,110 @@
+\section{Partial and Full Refreshes}\label{sec:s-refreshes}
+
+\RoleHead This section proves \cref{M-prop:refreshes} and compares optimal partial refreshment against periodic full refreshment, establishing the cost plateau and refresh trade-offs tested in \cref{M-fig:price} and discussed in \cref{M-sec:refreshes}.
+
+\IntuitionHead Choosing the right velocity refreshment rate balances two competing modes of slow mixing because linear observables and quadratic observables react oppositely to friction. A linear coordinate mixes slowly when friction is strong because frequent random turns turn ballistic motion into a slow random walk, whereas a squared coordinate mixes slowly when friction is weak because the sampler orbits along nearly constant-energy contours without changing its amplitude. Topping up weak noise friction with partial refreshes until the total friction equals $1$ sits at the exact balance point minimizing the slower of the two costs; periodic full refreshes can erase lag-one correlation along a single isotropic scale at weak noise, saving at most $22\%$, but only by tuning the trajectory length to that scale.
+
+\MirrorHead The opposite friction preferences of $x_1$ (favoring small friction) and $x_1^2$ (favoring moderate friction near critical damping) form the central mixing mirror of kinetic Langevin dynamics. A second mirror compares partial and full refreshment: partial refreshes achieve uniform, resonance-free mixing across arbitrary scales, whereas full refreshes trade that robustness for a small isotropic-only discount that turns into severe $O(1/\gn^2)$ resonance spikes under unequal curvatures (\cref{sec:f-full}).
+
+\ArchitectureHead Three pieces establish the refresh comparison: (1)~\Cref{thm:s-refreshes}(i) and~(iii) optimize the exact partial-refresh costs from \Cref{sec:s-times} and solve for the first zero $\vartheta_0(\gn)$ of the damped oscillator; (2)~\Cref{prop:s-full-refreshes} bounds the resulting full-refresh savings uniformly by $4/\cpi$; and (3)~\Cref{lem:s-full} and the proof of \Cref{thm:s-refreshes}(ii) tackle the hardest step, augmenting the radial Lyapunov functions of \Cref{sec:s-times} with trajectory age $\varsigma = j/K$ so periodic full refreshes preserve radial concentration and yield an exact AR(1) coordinate limit.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/Refreshes.lean}, \leanfile{RTS/Paper/RayTracer/FullRefreshes.lean}}{\lean{RayRefreshes.refreshes}, \lean{RayFullRefreshes.full\_refreshes}, \lean{RayRefreshCorrelations.refresh\_correlations}}{In \Cref{thm:s-refreshes}(ii), Lean passes directly to the refreshed Langevin limit (\lean{CoordRefreshedMain.langevin\_refreshed}) rather than iterating the fixed-step recursion \eqref{eq:s-coordinate-step} first (\texttt{proofs/README.md})}
+
+\begin{theorem}[Partial and full refreshes]\label{thm:s-refreshes}
+Let $\pi = \Normal(0, I)$, let the errors be standard Gaussian, let $\sigma^2 = \sigma_1^2/B = 2\gn/h$ with $\gn>0$, and let $D\to\infty$ and then $h\to0$.
+\begin{enumerate}[label=(\roman*)]
+\item With partial refreshes of friction $\gr\ge0$ and $\gamma = \gn + \gr$, an effective sample of $x_1$ costs $\frac\gamma{\gn}\sigma_1^2$ gradients, and an effective sample of $x_1^2$ costs $\frac1{2\gn}(\gamma + \frac1\gamma)\sigma_1^2$. The larger cost is the first one for $\gamma\ge1$ and the second one for $\gamma\le1$. It is strictly decreasing in $\gamma$ on $(0, 1]$ and strictly increasing on $[1, \infty)$.
+\item Let $\gr = 0$ and $\vartheta>0$, and let the direction be replaced by an independent uniform one after every $\lfloor\vartheta/h\rfloor$ steps. Let $\mathcal C$ solve
+\begin{equation}\label{eq:s-oscillator}
+\ddot{\mathcal C} + \gn\dot{\mathcal C} + \mathcal C = 0,\qquad\mathcal C(0) = 1,\quad\dot{\mathcal C}(0) = 0 .
+\end{equation}
+Under stationary distributions the values of $x_1$ at successive refreshes converge in finite-dimensional distributions to the stationary sequence
+\begin{equation}\label{eq:s-autoregression}
+x^{(j + 1)} = \mathcal C(\vartheta)\,x^{(j)} + \bigl(1 - \mathcal C(\vartheta)^2\bigr)^{1/2}\xi_j
+\end{equation}
+with independent $\xi_j\sim\Normal(0, 1)$. The autocorrelations of $x_1$ and $x_1^2$ at lag $j$ converge to $\mathcal C(\vartheta)^j$ and $\mathcal C(\vartheta)^{2j}$.
+\item For $\gn<2$ the first zero of $\mathcal C$ is
+\begin{equation}\label{eq:s-first-zero}
+\vartheta_0(\gn) = \frac{\frac\cpi2 + \arcsin\frac{\gn}2}{\sqrt{1 - \gn^2/4}} .
+\end{equation}
+It increases strictly with $\gn$ from $\vartheta_0(0) = \frac\cpi2$, and it is equal to $2$ at exactly one number $\gamma_c$, which is $0.638$ to three digits.
+\end{enumerate}
+\end{theorem}
+
+Part~(i) contains \cref{M-prop:refreshes}. For $\gn\ge1$ the cost without refreshes is $\sigma_1^2$, and every partial refresh increases it, because it raises $\gamma$ above $\gn$. For $\gn<1$ the best value $\gamma = 1$ belongs to $\gr = 1 - \gn$ and costs $\sigma_1^2/\gn$. The other two parts lead to the comparison with full refreshes.
+
+\begin{proposition}[Full refreshes]\label{prop:s-full-refreshes}
+Let $\pi = \Normal(0, I)$, let the errors be Gaussian with $\sigma^2 = \sigma_1^2/B$, and let $D\to\infty$ and then $h\to0$ at a fixed $\gn$ with $0<\gn<2$.
+\begin{enumerate}[label=(\roman*)]
+\item Full refreshes after the time $\vartheta_0(\gn)$ of \eqref{eq:s-first-zero} make the values of $x_1$ at successive refreshes independent.
+\item The positions at the refreshes then cost $\frac12\vartheta_0(\gn)\,\sigma_1^2/\gn$ gradients per effective sample.
+\item For $\gn<1$ this is less than the cost $\sigma_1^2/\gn$ with the best partial refresh exactly if $\gn<\gamma_c$. The best partial refresh always costs less than $4/\cpi\approx1.273$ times as much as these full refreshes.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $\mathcal C(\vartheta_0(\gn)) = 0$, the limit \eqref{eq:s-autoregression} consists of independent standard Gaussian numbers, and this is~(i). By \eqref{M-eq:unit-cost} a trajectory of duration $\vartheta_0(\gn)$ costs $\vartheta_0(\gn)B/h = \frac12\vartheta_0(\gn)\sigma_1^2/\gn$ gradients, which proves~(ii). For $\gn<1$ the cost $\sigma_1^2/\gn$ of the best partial refresh is $2/\vartheta_0(\gn)$ times this number. By \cref{thm:s-refreshes}(iii) $\vartheta_0(\gn)$ increases strictly from $\frac\cpi2$ and is equal to $2$ at $\gamma_c$. So the factor is always less than $4/\cpi$, and it is larger than one exactly if $\gn<\gamma_c$. For $\gn\ge1$ the best partial refresh is $\gr = 0$ and costs $\sigma_1^2$, which is $2\gn/\vartheta_0(\gn)$ times the cost in~(ii). Since $\gn(1 - \gn^2/4)^{1/2}\le1$, \eqref{eq:s-first-zero} gives $\vartheta_0(\gn)>\frac\cpi2\gn$, and this factor is less than $4/\cpi$ as well.
+\end{proof}
+
+The time $\vartheta_0$ belongs to a target whose directions all have variance one. \Cref{sec:f-full} describes what happens in directions with unequal variances, where the same time can induce resonance. The formal versions of \cref{M-prop:refreshes} and of \cref{prop:s-full-refreshes} are \lean{RTS.Paper.RayTracer.refreshes} and \lean{RTS.Paper.RayTracer.full\_refreshes}.
+
+\begin{proof}[Proof of \cref{thm:s-refreshes}(i) and (iii)]
+A unit of time costs $B/h = \sigma_1^2/(2\gn)$ gradients, and an effective sample of a function $g$ takes the time $\tau(g)$. The two costs follow with $\tau(x_1) = 2\gamma$ and $\tau(x_1^2) = \gamma + 1/\gamma$ from \cref{thm:s-times}(ii). We have $\gamma\ge\frac12(\gamma + \frac1\gamma)$ if and only if $\gamma\ge1$ (\lean{CostOfFriction.larger}). On $[1, \infty)$ the larger cost is therefore proportional to $\gamma$ and strictly increasing (\lean{CostOfFriction.increasing}). On $(0, 1]$ it is proportional to $\gamma + \frac1\gamma$. For $0<a<b\le1$ we have
+\[
+a + \frac1a - b - \frac1b = \frac{(b - a)(1 - ab)}{ab}>0 ,
+\]
+so it is strictly decreasing there (\lean{CostOfFriction.decreasing}).
+
+For part~(iii) let $\gn = 2\sin\alpha$ with $0\le\alpha<\frac\cpi2$. The solution of \eqref{eq:s-oscillator} is
+\[
+\mathcal C(t) = e^{-t\sin\alpha}\,\frac{\cos(t\cos\alpha - \alpha)}{\cos\alpha} .
+\]
+It is positive for $0\le t<(\frac\cpi2 + \alpha)/\cos\alpha$ and vanishes at the end of this interval, which is $\vartheta_0(\gn)$. In $\alpha$ the numerator increases and the denominator decreases, so $\vartheta_0$ is continuous and strictly increasing. It is $\frac\cpi2$ at $\alpha = 0$ and exceeds $2$ at $\alpha = 1$. So it takes the value $2$ exactly once, and a numerical solution gives $\gamma_c = 0.638$.
+\end{proof}
+
+For part~(ii) we first need the analogue of \cref{thm:s-times}(i).
+
+\begin{lemma}[Full refreshes keep the radius in place]\label{lem:s-full}
+Let the errors be standard Gaussian, and let there be no partial refreshes. Let $\vartheta>0$ and $K = \lfloor\vartheta/h\rfloor$. There is $h_\vartheta>0$, which depends only on $\gn$ and $\vartheta$, such that for $h\le h_\vartheta$ and large $D$ the positions at the refreshes have a stationary distribution. Under every stationary distribution and for every $k\ge1$ we have $\E\abs{z - z_*}^{2k}\le C_k/D^k$ at all steps of a trajectory, where $C_k$ depends only on $\gn$, $\vartheta$ and $k$.
+\end{lemma}
+
+\begin{proof}
+A full refresh keeps $R$ and replaces $Q = X\cdot u$ by $X\cdot v$ with a uniform direction $v$, whose mean is zero and whose variance is $R/D$. The functions of \cref{sec:s-times} can rise at this moment. We therefore give them a term that grows with the age $\varsigma = j/K$ of a trajectory after $j$ steps and that compensates for this rise. Let
+\begin{gather*}
+\mathfrak q_\varsigma(a, b) = \mathfrak q(a, b) + \tfrac14\theta^2\varsigma a^2,\qquad\mathsf V_\varsigma = \mathsf V + \tfrac14\epsilon^2\varsigma(R - 1)^2e^{-2R},\\
+\Lambda_\varsigma = \abs Y + \frac{72}{\gamma_n}\,\phi\bigl(t - \tfrac34\bigr) + C_3\,\phi(t) + \tfrac12C_3\varsigma .
+\end{gather*}
+The age rises by at most $2h/\vartheta$ in a step. If the constants $\theta$, $\epsilon$ and $C_3$ are small enough, where the bounds depend on $\gamma_n$ and $\vartheta$, then the new terms rise in a step by at most half of the decrease in \cref{lem:s-fixed-point,lem:s-bounded-radius,lem:s-large-radius}. These lemmas and \cref{prop:s-one-function} remain true with other constants for functions $\mathsf W_\varsigma$ that are built in the same way, where the age changes from $\varsigma$ to $\varsigma + 1/K$ in a step. At a refresh the age falls from one to zero, and
+\begin{align*}
+\mathfrak q_1(a, b) - \mathfrak q_0(a, 0) &= (b + \tfrac12\theta a)^2\ge0,\\
+\mathsf V_1(R, Q) - \mathsf V_0(R, 0) &\ge\bigl(Q + \tfrac12\epsilon(R - 1)\bigr)^2e^{-2R}\ge0 .
+\end{align*}
+We also have $\Lambda_0(X, v)\le\Lambda_1(X, u)$ if $\abs{X\cdot v}\le\frac1{32}\abs X$ and $\abs X\ge5$, because then $\phi(t - \frac34) = 0$ and $\phi(t)\le\frac{25}{64}$ for the cosine $t$ after the refresh, and $\abs Y$ rises by at most $h$, which is less than $(\frac12 - \frac{25}{64})C_3$ for small $h$. The exceptional directions have a probability of at most $C/D$. So $\E\mathsf W_0(X, v)\le(1 + \frac14c\vartheta)\mathsf W_1(X, u) + C_k/D^k$ for large $D$, and over a trajectory with its refresh the mean of $\mathsf W$ falls by a factor $(1 - ch)^K(1 + \frac14c\vartheta)<1$ up to the last term. The conclusions follow as in the proof of \cref{thm:s-times}(i). The estimates are carried out in \lean{StepUStep.lyap} and \lean{StepUCycle.refreshed}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:s-refreshes}(ii)]
+\paragraph{Step 1 (iterating the single-coordinate recursion across one trajectory).}
+Let $h$ be small and fixed, let $J = \mathsf J_h^{(2)}$ be the matrix of \cref{lem:s-linear} for $\gamma_r = 0$, and let $\beta_h$ be the number in the proof of this lemma. By \cref{lem:s-full} and the proof of \cref{lem:s-enlarged} the pair $\mathsf c = (x_1, v_1)$ satisfies in every step of a trajectory
+\begin{equation}\label{eq:s-coordinate-step}
+\E\bigl\lvert\mathsf c(s_1) - J\mathsf c(s) - \mathsf l\,\zeta_1\bigr\rvert^2\le\epsilon_D\bigl(1 + \E\abs{\mathsf c(s)}^2\bigr),\qquad\mathsf l = \sigma\beta_h\bigl(\tfrac h2, 1\bigr)^\top,
+\end{equation}
+under a stationary distribution, where $\epsilon_D\to0$ as $D\to\infty$. The states with $\abs{z - z_*}>\eta$ contribute at most $CD^{-1}$ to the left side, because their probability is at most $C_kD^{-k}$ for every $k$. At the start of a trajectory $v_1$ is $\sqrt D$ times a coordinate of a uniform direction, which converges in distribution to a standard Gaussian variable that is independent of $x$. We iterate \eqref{eq:s-coordinate-step} over the $K$ steps. The endpoint is
+\begin{equation}\label{eq:s-endpoint}
+x_1' = [J^K]_{11}x_1 + [J^K]_{12}\xi + \omega
+\end{equation}
+with independent $\xi\sim\Normal(0, 1)$ and $\omega\sim\Normal(0, \varpi^2)$, up to an error whose mean square is at most $C\epsilon_D(1 + \E x_1^2)$. Without refreshes, $\diag(R_\sigma, 1)$ is the stationary covariance of the recursion $\mathsf c' = J\mathsf c + \mathsf l\zeta_1$. This follows from \cref{thm:s-times}(i), because the stationary distribution that we constructed there is invariant under rotations and has $\E x_1^2 = \E\abs x^2/D$ and $\E x_1v_1 = \E x\cdot v/D$. Hence
+\begin{equation}\label{eq:s-variance-balance}
+[J^K]_{11}^2R_\sigma + [J^K]_{12}^2 + \varpi^2 = R_\sigma ,
+\end{equation}
+and $\varpi>0$, because the noise of the last step enters the position with the coefficient $\frac12h\sigma\beta_h$. So $\abs{[J^K]_{11}}<1$. For stationary distributions \eqref{eq:s-endpoint} now shows that $\E x_1^2$ is bounded as $D\to\infty$, and the only possible limit of the distribution of $x_1$ is the stationary distribution $\Normal(0, R_\sigma)$ of the recursion \eqref{eq:s-endpoint}. The values at successive refreshes converge to the stationary autoregression with the coefficient $[J^K]_{11}$ and the variance $R_\sigma$.
+
+\paragraph{Step 2 (uniqueness, rotational invariance, and uniform higher moments).}
+For the autocorrelations we also need bounds for higher moments of $x_1$. We first show for all $D\ge2$ and $K\ge1$ that the positions at the refreshes have at most one stationary distribution. From the position $x$ at a refresh the next one is $x + h\sqrt D\,(\frac12u_0 + u_1 + \dots + u_{K - 1} + \frac12u_K)$ with the directions $u_0, \dots, u_K$ of the trajectory. Every turn contains a Gaussian error, so a property that holds almost surely for these directions also holds almost surely for independent uniform directions. Two different stationary distributions would give two disjoint nonempty sets of positions that the chain almost surely does not leave. Each of these sets contains almost every point of some ball, because the map $(u, u')\mapsto u + u'$ has a derivative of full rank at two orthogonal directions. For every unit vector $e$ the set also contains almost every point of a slightly smaller ball whose center is shifted by $Kh\sqrt D\,e$, because all directions of the trajectory can be close to $e$. Finitely many such shifts lead to the origin. So both sets contain almost every point of a ball around the origin, which is impossible for disjoint sets.
+
+A rotation maps stationary distributions to stationary distributions, so the stationary distribution is invariant under rotations. Hence $x_1 = \abs x\,w_1$ with a uniform direction $w$ that is independent of $\abs x$. By \cref{lem:s-full} all moments of $\abs x^2/D$, and with them all moments of $x_1$, are bounded for small $h$ and large $D$ by constants that depend only on $\gamma_n$, $\vartheta$ and the order. The covariances of $x_1$ and of $x_1^2$ therefore converge together with the distributions.
+
+\paragraph{Step 3 (small-step damped oscillator limit).}
+As $h\to0$, $J = I + hA_2 + O(h^2)$ gives $J^K\to e^{\vartheta A_2}$. The first column of $e^{tA_2}$ solves $\dot x = v$, $\dot v = -x - \gamma_nv$ from $(1, 0)$, so its first entry is $\mathcal C(t)$. Since $R_\sigma\to1$, the limit is the sequence \eqref{eq:s-autoregression}. For two jointly Gaussian variables with mean zero the correlation of the squares is the square of the correlation. The machine-checked versions are \lean{CoordRefreshedMain.langevin\_refreshed} for the limit of the values, \lean{RayRefreshUnique.unique} for the uniqueness of the stationary distribution and \lean{RTS.Paper.RayTracer.refresh\_correlations} for the autocorrelations.
+\end{proof}
+
+Together, \cref{thm:s-refreshes,prop:s-full-refreshes} explain the horizontal optimal-refresh cost floor of \cref{M-fig:price} once $\gn \ge 1$ and the $1/\gn$ climb prevented by partial refreshment when $\gn < 1$.

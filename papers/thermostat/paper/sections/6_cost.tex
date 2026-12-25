@@ -1,0 +1,77 @@
+\section{Information-Theoretic Efficiency, Conditioning, and Control Variates}\label{sec:cost}
+
+We measure sampling efficiency in single-observation gradient evaluations (or full data passes) per effective sample \citep[ESS,][]{geyer_1992,sokal_1997}. For exact-gradient momentum samplers, pass cost grows with condition number $\kappa$ \citep{cheng_2018,hirdLivingstone_2025}. Under independent mini-batches, sampling efficiency decouples cleanly into two orthogonal components: a statistical information floor $c(w)$ set solely by the gradient estimator covariance $\Sigma_1$ and posterior precision $H$, plus a dynamical overhead controlled by friction and step size. On well-specified large-sample posteriors, that floor equals roughly one data pass per ESS across all parameters simultaneously, and directional friction tracks it up to high condition numbers.
+
+\subsection{Long-Run Averages, Estimator-Sampler Decoupling, and the Minimax Floor}\label{sec:long-run}
+
+Summing the momentum updates of \cref{alg:thermostat} over $n$ stationary steps cancels boundary velocity changes at $O(1/n)$. Setting aside friction and refresh fluctuations for intuition, the average exact score along the trajectory must balance the average batch error. On $\Normal(x_\star, H^{-1})$ with $s(y) = -H(y - x_\star)$, the midpoint average $\bar y_n$ therefore obeys
+\begin{equation}\label{eq:long-run}
+\bar y_n - x_\star \approx H^{-1}\,\frac{1}{n B}\sum_{\ell=1}^n \sum_{j=1}^B \zeta_{\ell, j},
+\end{equation}
+where $\zeta_{\ell, j} = g_{\ell, j} - s(y_\ell)$ are the $nB$ per-observation score errors. Only total gradient count $nB$ enters \eqref{eq:long-run}, rather than step size $h$ or batch size $B$ separately. Projecting onto any target direction $w \in \R^D$ yields asymptotic estimator variance $w^\top H^{-1}\Sigma_1 H^{-1} w / (nB)$. Equating this variance to $w^\top H^{-1} w / k$ defines the gradient cost per ESS,
+\begin{equation}\label{eq:price}
+c(w) = \frac{w^\top H^{-1}\Sigma_1 H^{-1} w}{w^\top H^{-1} w}.
+\end{equation}
+On well-specified data-dominated posteriors, Bartlett's identity gives $\Sigma_1 \approx N H$ (\cref{sec:heating}), so $c(w) \approx N$ for every $w$: one full pass yields roughly one effective sample across all $D$ parameters at once. Under model misspecification, $\Sigma_1/N$ is the outer product of per-observation scores at $x_\star$, so $c(w)/N$ equals the Huber-White sandwich variance of the maximum likelihood estimator \citep[MLE,][]{huber_1967,white_1982} divided by the posterior variance \citep{kleijnVaart_2012}. \citet[Section~6.2]{mandt_2017} noted this one-pass law for averaged stochastic gradient descent (SGD), and \citet[Section~4.3]{matthewsWeare_2018} observed batch-size invariance in the noise-dominated regime. Generalizing the isotropic unit-scale Fisher floor of \citet{speagle_2026raytracer} to arbitrary anisotropic $(H, \Sigma_1)$ and every linear functional $w \cdot x_\star$, the next theorem proves that $c(w)$ is an unimprovable statistical floor in mean squared error (MSE) for \emph{any} adaptive Gaussian score oracle.
+
+\begin{theorem}[Minimax information lower bound]\label{thm:price}
+Let $\pi = \Normal(x_\star, H^{-1})$ with unknown mean $x_\star \in \R^D$. Consider any sequential algorithm that at each oracle query chooses a query point and batch size $b \ge 1$ (bounded by a query-specific preset maximum), receives $s(x) + \eta$ with $\eta \sim \Normal(0, \Sigma_1/b)$, adapts future choices using past replies and auxiliary randomness, and stops after finitely many queries. If the algorithm estimates $w \cdot x_\star$ with MSE at most $w^\top H^{-1} w / k$ for every $x_\star \in \R^D$ using at most $n$ expected single-observation queries for every $x_\star$, then $n \ge k\,c(w)$.
+\end{theorem}
+
+The sequential van~Trees proof \citep{wolfowitz_1947,gillLevit_1995} (Online Supplement, \cref{S-sec:s-price}) shows that every Gaussian score query contributes identical Fisher information about $x_\star$ per observation, so neither adaptive trajectories nor larger batches can beat $c(w)$. This paper shares the underlying sequential van~Trees formalization with the companion paper \citep{speagle_2026raytracer} inside the common Lean~4 verification archive (\cref{app:lean}). \Cref{thm:cost} completes the estimator-sampler decoupling by showing that \cref{alg:thermostat} attains $c(w)$ up to a $1.361$ fluctuation factor plus explicit refresh cost.
+
+\begin{theorem}[Gradient cost of the directional thermostat]\label{thm:cost}
+Let $\bar x_n$ be the average of the first $n$ positions of \cref{alg:thermostat}, and define the refresh cost
+\begin{equation}\label{eq:refresh-cost}
+c_{\gamma_r}(w) = \frac{4B}{h^2}\tanh\Bigl(\frac{\gamma_r h}{2}\Bigr)\,\frac{\abs{H^{-1} w}^2}{w^\top H^{-1} w}.
+\end{equation}
+\begin{enumerate}[label=(\roman*)]
+\item Under the setting and step-size rule \eqref{eq:rule} of \cref{thm:rule}, $nB\,\E[(w \cdot (\bar x_n - x_\star))^2] / (w^\top H^{-1} w)$ converges as $n \to \infty$ from every finite-second-moment start to a limit $\cost(w)$ satisfying
+\begin{equation}\label{eq:cost-band}
+c(w) + 0.707\,c_{\gamma_r}(w) \le \cost(w) \le 1.361\,c(w) + c_{\gamma_r}(w).
+\end{equation}
+\item Under the large-sample setting of \cref{thm:many} with the automatic step size $h$ and $c(w)$ at $x_\star$, fix $\delta \in (0, 1)$ and $M_{\max} > 0$. There exist constants $c_0, C, M_0, N_1 > 0$ depending on the data only through the constants of \cref{thm:many} (with only $N_1$ depending on $M_{\max}$) such that for $N \ge N_1$, outside a warm-up event of probability at most $e^{-c_0 R}$, every $w \ne 0$ admits $\cost(w)$ satisfying
+\[
+c(w) - C\sqrt{N} \le \cost(w) \le 1.361\,c(w) + C\sqrt{N}.
+\]
+Setting $\sigma_n^2 = \cost(w)\,w^\top H^{-1} w / (nB)$, for $M_0 N \le n \le M_{\max} N$ the average $w \cdot \bar x_n$ lies, with probability at least $1 - \delta$, within $\delta \sigma_n$ of a random variable whose MSE for $w \cdot x_\star$ is at most $(1 + \delta)\sigma_n^2$. If $L$ is convex, the posterior mean and covariance replace $x_\star$ and $H^{-1}$.
+\end{enumerate}
+\end{theorem}
+
+The $1.361$ factor bounds finite-step half-batch friction fluctuations and converges to $1$ as $h \to 0$ (Online Supplement, \cref{S-sec:s-cost}). For a unit eigenvector $w$ of $H$, the dynamical refresh penalty satisfies $c_{\gamma_r}(w) \approx (2\gamma_r B/h)\Var_\pi(w \cdot x)$ and grows as $1/h$ along wide axes, quantifying why keeping $h$ near its calibrated limit (\cref{sec:step}) minimizes cost. Relative to the statistical floor $c(w) \asymp N$, this refresh penalty vanishes as $O(\sqrt{B/N})$, adding at most $2.2\sqrt{B/N}$ passes at $\gamma_r = 0.7$ when a single axis sets $h$.
+
+\begin{figure}[t]
+\centering
+\paperfig{price.pdf}
+\caption{Data passes per ESS at $h_{\mathrm{auto}}$ across the \BandsProblems{} benchmarks (blue dots show individual principal axes, and vertical bars show predicted or ratio medians). Panel~(a) shows measured cost spanning four orders of magnitude, with well-specified regressions (light-blue rows) clustering near one pass (dashed line). Panel~(b) shows measured over predicted cost $(c(w) + c_{\gamma_r}(w))/N$, with the median and $90\%$ of axes falling inside the shaded $[0.707, 1.361]$ band of \cref{thm:cost} (proved for Gaussian targets).}
+\label{fig:price}
+\end{figure}
+
+\Cref{fig:price} confirms \eqref{eq:cost-band} across four orders of magnitude. On the two Gaussian targets, measured-to-predicted ratios span \PriceExactLeast{}--\PriceExactMost{} (median \PriceExact{}). Across the nine non-Gaussian posteriors, the median ratio is \PriceOther{}, with $90\%$ of axes inside \PriceOtherLow{}--\PriceOtherHigh{} against \PriceError{}\% Monte Carlo error (extremes \PriceOtherLeast{} on Amazon Access and \PriceOtherMost{} on Breast Cancer). The physical regimes separate cleanly in \cref{fig:price}a. The four well-specified regressions cluster near one pass per ESS (medians \PriceMedianCover{}--\PriceMedianHouse{}), while Poisson overdispersion lifts Doctor Visits to \PriceMedianDoctor{} via the sandwich ratio $c(w)/N$. Explicit refresh dominates Amazon Access (\PriceMedianAccess{}), Breast Cancer (\PriceMedianTumors{}), and the $N = 50, D = 200$ regression (\PriceMedianWide{}), whereas \PriceUnequalCheap{} quiet axes of the anisotropic Gaussian cost under $0.1$ pass. Along shared eigenvectors of $H$ and $\Sigma_1$, variances cost at most half as much as means under noise dominance (Online Supplement, \cref{S-sec:f-price}, which also extends \cref{thm:price} to nonlinear observables).
+
+\subsection{Shuffled Epochs and Condition-Number Scaling}\label{sec:shuffle}
+
+Shuffled epochs cancel gradient noise across a pass (\cref{prop:epochs}) only while epoch duration $\tau = hN/B$ stays short relative to the fastest posterior oscillation period $2\cpi\sigma_{\min}$, where $\sigma_{\min} = \lambda_{\max}(H)^{-1/2}$ is the narrowest principal SD. Specifically, holding retained epoch heat in \cref{prop:epochs}(iii) below relative variance tolerance $\epsilon$ along the narrowest axis requires $\tau^2/(12\sigma_{\min}^2) \lesssim \epsilon$, bounding $\tau \lesssim \sqrt{12\epsilon}\,\sigma_{\min}$. Crossing the widest axis $\sigma_{\max} = \lambda_{\min}(H)^{-1/2}$ under friction $\gamma_r$ requires physical time $O(\gamma_r\sigma_{\max}^2 + 1/\gamma_r)$, or $O(\gamma_r\sigma_{\max}^2 / \tau)$ epochs. Balancing this narrow-axis duration ceiling against wide-axis mixing time forces pass cost to grow polynomially in condition number $\kappa = \sigma_{\max}^2/\sigma_{\min}^2$: optimizing $\gamma_r$ and $h$ on a well-specified Gaussian target gives asymptotic pass cost
+\begin{equation}\label{eq:epoch-cost}
+\frac{2\,\kappa^{2/3}}{(24\,\epsilon)^{1/3}}
+\end{equation}
+for undamped shuffling ($\approx 2$ passes at $\kappa = 1$ and $40$ at $\kappa = 100$ for $\epsilon = 0.05$). Forward-backward symmetric shuffling \citep[SMS-UBU,][]{sanzSernaZygalakis_2021,paulin_2025} cancels the leading odd term and improves the exponent from $\kappa^{2/3}$ to $\kappa^{3/5}$ (Online Supplement, \cref{S-sec:f-epochs}).
+
+Directional friction eliminates the narrow-axis epoch-duration bottleneck. Because batch friction absorbs gradient heating at any epoch length, pass cost stays on a flat $O(1)$-pass plateau as long as wide-axis batch friction $\frac{h}{2B}N\lambda_{\min}(H)$ matches the natural oscillation scale $\lambda_{\min}(H)^{1/2}$. When narrow-axis noise sets $h^2 N\lambda_{\max}(H)/B \approx 0.1$, this plateau extends up to $\kappa \approx N/(40B)$, and up to $\frac{N}{4B}(h^2 N\lambda_{\max}(H)/B)$ in general. Only at very small $N/B$ do shuffled epochs regain their short-epoch advantage: on our $N = 50, D = 200$ simulated linear regression, one epoch spans just \BandsWideEpoch{} narrow-axis SDs and cancels all but \BandsWideHeat{}\% of independent-batch heat.
+
+\begin{figure}[t]
+\centering
+\paperfig{scaling.pdf}
+\caption{Worst-axis passes per ESS on $10$D linear regressions ($B = 16$, where lines show exact theory and markers show simulations with one-SE bars). Panel~(a) varies sample size $N$ at $\kappa = 30$, showing \cref{alg:thermostat,alg:step} at default $\gamma_r = 0.7$ (blue solid) and matched $\gamma_r = 1/\sigma_{\max}$ (blue dashed, variance error $\le \text{\ScalingOursError{}}\%$) outperforming oracle undamped shuffling (pink solid), oracle SMS-UBU (pink dotted), and diagonal NUTS excluding warm-up (black dotted). Panel~(b) varies condition number $\kappa$ at $N = 10^5$, confirming a flat one-pass plateau out to $\kappa \approx N/(40B) \approx 156$ against $\kappa^{3/5}$ and $\kappa^{2/3}$ shuffled-epoch growth.}
+\label{fig:scaling}
+\end{figure}
+
+\Cref{fig:scaling} confirms both laws on $10$D linear regressions. At $N = 10^5$ and $\kappa = 100$, our automatic sampler stays at \ScalingOursKappaHundred{} passes/ESS versus \ScalingUbuKappaHundred{} for oracle SMS-UBU, \ScalingUndampedKappaHundred{} for undamped shuffling, and \ScalingNutsKappaHundred{} for diagonal NUTS excluding warm-up (full-mass NUTS matches $\kappa = 1$ at \ScalingNutsKappaOne{}), with measured slopes \ScalingUbuExponent{} and \ScalingUndampedExponent{} matching $\kappa^{3/5}$ and $\kappa^{2/3}$. Past the $\kappa \approx N/(40B) \approx 156$ plateau edge (\cref{fig:scaling}b), our cost rises mildly to \ScalingOursKappaThousand{} passes at $\kappa = 1{,}000$, over $30\times$ below SMS-UBU. Below $N \approx \text{\ScalingEqualData{}}$ (\cref{fig:scaling}a), matching $\gamma_r = 1/\sigma_{\max}$ removes excess default refresh noise and lowers cost from \ScalingDefaultFewest{} to \ScalingWidestFewest{} ($N = 112$) and \ScalingDefaultFew{} to \ScalingWidestFew{} ($N = 320$), beating oracle SMS-UBU at every $N$.
+
+\subsection{Orthogonal Estimator Upgrades via Control Variates}\label{sec:reference-points}
+
+Because the minimax floor $c(w)$ in \eqref{eq:price} depends on the gradient estimator strictly through $\Sigma_1$, variance reduction lowers the floor orthogonally without altering the directional friction mechanism. After one full pass at an anchor point $x_0$ near the posterior mode, the control-variate score \citep{baker_2019,quiroz_2019}
+\begin{equation}\label{eq:control}
+g_j(y) = -\nabla L(x_0) - N\bigl(\nabla L_{i_j}(y) - \nabla L_{i_j}(x_0)\bigr)
+\end{equation}
+remains unbiased for $s(y)$ while shrinking per-observation error from residual scale to $O(\abs{y - x_0})$. This mirrors variance-reduced underdamped Langevin schemes such as SVRG-UBU and SAGA-UBU, which recover second-order accuracy and outperform plain SG-UBU once an anchor suppresses gradient variance \citep{lu_2026}. Statistical leverage subsampling \citep{drineas_2012,maMahoneyYu_2015} further lowers linear-regression pass cost to a multiple of effective dimension (Online Supplement, \cref{S-sec:f-reference}). \Cref{alg:thermostat} accepts \eqref{eq:control} verbatim because it estimates local covariance directly from the centered $g_j$. Because control-variate noise varies with $\abs{y - x_0}$ (lying outside \cref{thm:rule}'s constant-noise hypotheses) and reduces batch friction, we set $\gamma_r$ to the inverse largest posterior SD when pairing \eqref{eq:control} with \cref{alg:thermostat}. We next test how these equilibrium cost laws translate into finite-budget, cold-start accuracy and wall-clock time on real posteriors and Bayesian neural networks.

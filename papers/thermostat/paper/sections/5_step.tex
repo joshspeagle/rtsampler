@@ -1,0 +1,117 @@
+\section{Non-Asymptotic Step-Size Guarantees and Automatic Calibration}\label{sec:step}
+
+Advancing one unit of physical integration time requires $1/h$ steps, so choosing an overly conservative step wastes compute proportionally to $1/h$, yet asymptotic $O(h^2)$ expansions cannot say how large a finite step $h$ stays accurate. We resolve this directly along three questions: what measurable spectral bounds set the step size, why those bounds hold without dimensional factors or fourth-moment assumptions, and how online diagnostics verify calibration in practice.
+
+\subsection{Three Spectral Conditions on the Step Size}\label{sec:conditions}
+
+Three distinct physical limits govern the finite step size $h$ in \cref{alg:thermostat}. First, leapfrog discretization must stay stable against the steepest precision eigenvalue $\lambda_{\max}(H)$ of $H = \nabla^2 L(x_\star)$. Second, mean directional damping $\E[\bar\lambda]$ must stay well below unity so second-order $O(z^2)$ residuals remain small. Third, outlier batches whose largest half-batch eigenvalue $\lambda_1$ exceeds the cap $\omega = 3/2$ leak excess heat past $\hat K$, and that leaked tail heat can only be drained by the explicit OU velocity refresh, whose per-step dissipation scales as $\tanh(\gamma_r h/2)$.
+
+\begin{theorem}[Finite-step variance guarantee]\label{thm:rule}
+Let $\pi = \Normal(x_\star, H^{-1})$ with mean-zero, finitely supported, position-independent per-observation gradient errors. Fix even $B \ge 4$ and $\gamma_r > 0$, and let $\lambda_1$ and $\bar\lambda$ be the largest eigenvalues of $X_1$ and $\frac{1}{2}(X_1 + X_2)$ for one batch. If $h > 0$ satisfies
+\begin{equation}\label{eq:rule}
+h^2 \lambda_{\max}(H) \le 0.16, \qquad \E[\bar\lambda] \le 0.4, \qquad \E\Bigl[\max\bigl\{\lambda_1 - \tfrac{3}{2},\, 0\bigr\}\Bigr] \le 0.41 \tanh\Bigl(\frac{\gamma_r h}{2}\Bigr),
+\end{equation}
+then from every initial state with finite second moments, the position covariance matrix of \cref{alg:thermostat} converges to a unique matrix $S$ satisfying
+\begin{equation}\label{eq:rule-band}
+0.841\,H^{-1} \preceq S \preceq 1.146\,H^{-1}.
+\end{equation}
+\end{theorem}
+
+The Loewner sandwich \eqref{eq:rule-band} holds the posterior SD of \emph{every} linear functional $w \cdot x$ within $9\%$ of truth, independently of dimension $D$, condition number $\kappa = \lambda_{\max}(H)/\lambda_{\min}(H)$, noise rank, and batch size $B$. This containment answers the subspace-collapse boundary of scalar constant-speed friction \citep{speagle_2026raytracer}: whereas a fixed global speed freezes quiet axes whenever $D > N$, directional friction traps both data-rich and zero-noise directions inside \eqref{eq:rule-band} simultaneously. Physically, $h\sqrt{\lambda_{\max}(H)} \le 0.4$ stays well below the Verlet limit of $2$, $\E[\bar\lambda] \le 0.4$ automatically shrinks $h$ when $D \gg B$ pushes $\E[\bar\lambda] = O(z D/B)$ (\cref{eq:trace}), and the third inequality keeps uncapped spike heat inside the explicit OU refresh budget.
+
+\Cref{thm:rule} avoids both dimensional factors and unknown fourth-moment kurtosis constants because spectral clipping enforces $0 \preceq \hat X_a \preceq \frac{3}{2}I$ deterministically, bounding random friction variance $V_{\mathrm{fl}}$ linearly in the clipped mean friction $\bar C_1 = \E[\hat X_1]$ via Minkowski's inequality without invoking fourth moments. Because one transition maps positive semidefinite quadratic forms monotonically, \cref{app:rule} builds explicit super-invariant and sub-invariant quadratic forms around $H^{-1}$ that sandwich $S$ directly in Loewner order (Online Supplement, \cref{S-fig:s-matrix-sandwich} of \cref{S-sec:s-automatic}). Unlike rules requiring full-dataset energy checks \citep{robnik_2026}, quadratic preconditioners \citep{wang_2026}, or heuristic tuning \citep{coullon_2023}, \eqref{eq:rule} is matrix-free and non-asymptotic.
+
+\subsection{Automatic Step Selection and Online Diagnostics}\label{sec:automatic}
+
+Every quantity in \eqref{eq:rule} is observable directly from warm-up mini-batches. Because $\lambda_1$ and $\bar\lambda$ scale linearly with $h^2$, one batch sequence evaluates the second and third inequalities simultaneously for every candidate $h > 0$, while randomized power iteration estimates $\lambda_{\max}(H)$ via Hessian-vector products \citep{pearlmutter_1994} with dimension-logarithmic accuracy \citep{kuczynskiWozniakowski_1992}. \Cref{alg:step} opens with a brief Adam stage \citep{kingmaBa_2015,baker_2019} to prevent stalled burn-in on concentrated targets, then alternates measurement updates with short sampling phases so final calibration runs inside the posterior bulk. We denote the returned step by $h_{\mathrm{auto}}$. Full warm-up settings appear in \cref{app:warm-up}, costing \WarmLargeLeast{}--\WarmLargeMost{} passes per chain on $N \ge 20{,}000$ benchmarks (\cref{tab:posteriors}).
+
+\begin{algorithm}[t]
+\SetAlFnt{\small}
+\caption{Automatic step-size calibration}\label{alg:step}
+\KwIn{batch size $B$ and refresh friction $\gamma_r$ of \cref{alg:thermostat}, phases (default $5$), batches per phase $R$ (default $\max\{1{,}000, \lfloor N/(2B)\rfloor\}$)}
+Initialize near the prior center and minimize $L$ with $4R$ steps of Adam, ending at $x$\;
+Draw $v \sim \Normal(0, I_D)$ and evaluate $R$ mini-batches at $x$\;
+\For{each phase, and once more before sampling}{
+Estimate $\hat\Lambda = \abs{H^{11}u}/\abs{H^{10}u}$ using $H = \nabla^2 L(x)$ and a random direction $u$ (full $11$-product power iteration before phase~$1$ and before sampling; warm-started $2$-product updates between intermediate phases)\;
+From the last $R$ batches, compute the unit-step ($h = 1$) largest eigenvalues $\lambda_1, \lambda_2$, and $\bar\lambda$ of $X_1, X_2$, and $\frac{1}{2}(X_1 + X_2)$\;
+Set $h$ to the largest step size satisfying, with averages $\langle\cdot\rangle$ over those $R$ batches and $a = 1, 2$,
+\[
+h \le 0.4\,\hat\Lambda^{-1/2}, \qquad h^2 \langle\bar\lambda\rangle \le 0.4, \qquad \bigl\langle\max\{h^2 \lambda_a - \tfrac{3}{2},\, 0\}\bigr\rangle \le 0.41 \tanh\Bigl(\frac{\gamma_r h}{2}\Bigr)\;
+\]\\
+During each phase, run $R$ steps of \cref{alg:thermostat} at step size $h$ and retain their batch eigenvalues\;
+}
+\KwOut{calibrated step size $h$ and starting state $(x, v)$}
+\end{algorithm}
+
+Even when finite-$R$ warm-up sampling error nudges $h_{\mathrm{auto}}$ slightly above the exact threshold \eqref{eq:rule}, clipped half-batches still damp noisy axes strongly. Allowing $X_1 - \hat X_1$ up to $3\%$ of $\E[\hat X_1]$ alongside a $4/3$-relaxed refresh drainage margin yields a non-asymptotic finite-sample guarantee.
+
+\begin{theorem}[Finite-sample automatic step guarantee]\label{thm:automatic}
+In the setting of \cref{thm:rule} with nonzero noise, let $h_+$ be the largest step size satisfying
+\begin{equation}\label{eq:safe}
+\E[\bar\lambda] \le \tfrac{4}{3}\cdot 0.4, \qquad \E\bigl[X_1 - \hat X_1\bigr] \preceq 0.03\,\E[\hat X_1] + \tfrac{4}{3}\cdot 0.41 \tanh\Bigl(\frac{\gamma_r h}{2}\Bigr) I.
+\end{equation}
+\begin{enumerate}[label=(\roman*)]
+\item For every $h \le h_+$ with $h^2 \lambda_{\max}(H) \le \frac{1}{2}$, the position covariance matrix of \cref{alg:thermostat} converges from every start with finite second moments to a matrix $S$ satisfying
+\begin{equation}\label{eq:automatic-band}
+0.716\,H^{-1} \preceq S \preceq 1.267\,H^{-1}.
+\end{equation}
+\item Let $p_+$ be the probability that empirical averages over $R$ independent batches satisfy the last two inequalities of \cref{alg:step} at step size $h_+$. Then the step size returned by \cref{alg:step} from $R$ batches satisfies part~(i) with probability at least $1 - p_+ - 4 \cdot 10^{-6}\sqrt{D}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\paperfig{step_constraints.pdf}
+\caption{Measured warm-up constraint curves of \cref{alg:step} ($R = 4{,}000$ batches across four chains, $B = 16$, $\gamma_r = 0.7$) plotted as ratios to each threshold against $h/h_{\mathrm{auto}}$. Shaded zones mark feasible steps below unity. On $200$D simulated logistic regression (panel~(a)), smooth mean noise (blue) binds at $h_{\mathrm{auto}}$ just before rare-batch exceedance (orange) turns upward. On heavy-tailed Doctor Visits (panel~(b)), rare-batch exceedance binds nearly two orders of magnitude below mean noise.}
+\label{fig:step-constraints}
+\end{figure}
+
+\Cref{fig:step-constraints} contrasts both binding regimes on real warm-up batches: smooth mean-noise binding on $200$D logistic regression versus steep rare-batch exceedance binding on heavy-tailed Doctor Visits. Under \eqref{eq:automatic-band}, every directional posterior SD stays within $16\%$ of truth (Online Supplement, \cref{S-sec:s-automatic}), while the power-iteration error $4 \cdot 10^{-6}\sqrt{D}$ remains below $1\%$ up to $D = 6 \times 10^6$. Our Lean~4 proof verifies single-position calibration from $R$ batches without Adam or multi-phase loops (\cref{tab:lean}).
+
+Calibration risk is therefore governed by rare high-leverage observations: if one batch violates the exceedance bound with probability $q_+$, then $p_+ \le (1 - q_+)^R$. Pooling four chains ($4{,}000$ warm-up batches) lowers worst-case $p_+$ across \cref{tab:posteriors} from \SafeMostSingle{}\% (single chain) to $\le \text{\SafeMost{}}\%$, so we default to four chains. On Doctor Visits, a single $72$-visit record carries a gradient \DoctorGradientRatio{} times the median and stretches $h_{\mathrm{auto}}$ by \DoctorStepRatio{}$\times$ whenever warm-up misses it, although variances stay inside \eqref{eq:automatic-band} through $1.5\times h_{\mathrm{auto}}$ in \cref{fig:multiples}. Online Supplement, \cref{S-sec:f-unseen} proves that this rare-leverage barrier \citep{drineas_2012,maMahoneyYu_2015} is universal across every batch-local, non-reversing damper \citep[complementing][]{paulinWhalley_2026b,xiongRao_2026}. Production runs therefore pair two online checks (\cref{sec:advice}). Mean cap exceedance above $\frac{4}{3}\cdot 0.41\tanh(\gamma_r h/2)$ acts as a high-sensitivity tripwire as soon as unseen heavy batches arrive. Meanwhile, the noise-aligned thermometer $\That \in [0.716, 1.767]$ (widened above $1.267$ by the finite-step leapfrog velocity factor $60/43$, Online Supplement, \cref{S-sec:s-automatic}) provides a high-specificity physical check verifying whether variance has drifted outside \eqref{eq:automatic-band}.
+
+\subsection{Large-Sample Asymptotics on Regular Posteriors}\label{sec:many}
+
+As sample size $N \to \infty$ at fixed dimension $D$, a regular posterior concentrates by the Bernstein-von Mises theorem \citep{vanDerVaart_1998} within $O(N^{-1/2})$ of its mode $x_\star$ with Hessian $H = \nabla^2 L(x_\star)$, where $L$ is locally quadratic. Writing $\abs{\cdot}$ for the Euclidean norm and $\norm{\cdot}$ for the spectral operator norm, assume continuously differentiable $L_i$ and constants $M \ge 1$ and $\lambda, \varsigma, r > 0$ such that for all $i$ and all $x, x'$ within $r$ of $x_\star$,
+\begin{equation}\label{eq:regular}
+\begin{gathered}
+\abs{\nabla L_i(x_\star)} \le M, \qquad \abs{\nabla L_i(x) - \nabla L_i(x')} \le M\abs{x - x'},\\
+\norm{\nabla^2 L(x) - H} \le N M \abs{x - x_\star},\\
+N\lambda I \preceq H \preceq N M I, \qquad \sum_{i=1}^N \nabla L_i(x_\star)\nabla L_i(x_\star)^\top \succeq N\varsigma I.
+\end{gathered}
+\end{equation}
+Here $r$ gives the neighborhood radius around $x_\star$, $M$ bounds per-observation gradients, Lipschitz constants, and third-order Hessian variation, and the bottom line enforces strong curvature ($\lambda > 0$) and non-degenerate gradient scatter ($\varsigma > 0$) in every direction.
+
+\begin{theorem}[Large-sample variance guarantee]\label{thm:many}
+Assume \eqref{eq:regular}, and fix $D$, even $B \ge 4$, $\gamma_r > 0$, and $p \ge 1$. Let \cref{alg:step} choose $h$ from $R$ batches at $q_0$ with $\abs{q_0 - x_\star} \le C_0 N^{-1/2}$, and start \cref{alg:thermostat} at $q_0$ with standard Gaussian velocity. There exist $c, C > 0$, and for every $\epsilon \in (0, \frac{1}{2}]$ a threshold $N_0$, depending on the data only through $(M, \lambda, \varsigma, r, C_0)$, such that for $N \ge N_0$ the following holds outside a warm-up event of probability at most $e^{-cR}$. For every $k$ with $C\log(\frac{1}{\epsilon})N \le k \le N^p$, the position $x_k$ lies, with probability at least $1 - \epsilon$, within $\epsilon N^{-1/2}$ of a random vector with mean $x_\star$ and covariance $S$ satisfying
+\[
+0.841\,H^{-1} \preceq S \preceq 1.146\,H^{-1}.
+\]
+If $L$ is convex, the exact posterior covariance replaces $H^{-1}$ after widening the factors by $\epsilon$.
+\end{theorem}
+
+The chain mixes in $O(N)$ steps ($O(1)$ data passes) and holds certified accuracy over polynomial horizons $N^p$ (Online Supplement, \cref{S-sec:s-data}, with infinite-horizon stationarity via domain return in \cref{S-sec:f-long}). The tighter $[0.841, 1.146]$ band returns automatically because $h^2\lambda_{\max}(H) \ll 0.16$ at large $N$, and bounded-covariate logistic regression satisfies \eqref{eq:regular} uniformly in $N$ (Online Supplement, \cref{S-sec:s-data}).
+
+\subsection{Empirical Calibration Across Eleven Benchmarks}\label{sec:bands}
+
+We test \cref{alg:thermostat,alg:step} across the \BandsProblems{} benchmark posteriors (\BandsDirections{} principal axes, $B = 16$) in \cref{tab:posteriors}, spanning two constant-noise Gaussians, three linear regressions (including an underdetermined $N = 50, D = 200$ model with $D > N$), and six non-Gaussian posteriors up to \AccessDim{}-parameter Amazon Access. Nine targets are rare-batch limited during warm-up and two (rank-$20$ Gaussian and $200$D simulated logistic) are mean-noise limited.
+
+\begin{figure}[t]
+\centering
+\paperfig{bands.pdf}
+\caption{Principal-axis variance accuracy at $h_{\mathrm{auto}}$ across \BandsProblems{} posteriors (\BandsDirections{} directions, $B = 16$), showing min--max variance ratios across mode-Hessian eigenvectors. Panel~(a) contrasts tuning-free \cref{alg:thermostat,alg:step} (blue circles) with SGNHT (orange squares) at the identical step size on a log scale. Panel~(b) zooms to a linear scale against same-batch mCCAdL (filled green) and NOGIN (open green, with daggers marking models where neither ran), alongside ideal unbiased Monte Carlo scatter (gray bars) and the \eqref{eq:automatic-band} band (dashed lines).}
+\label{fig:bands}
+\end{figure}
+
+Across all \BandsDirections{} directions in \cref{fig:bands}, our automatic sampler keeps every principal-axis variance ratio inside \BandsLow{}--\BandsHigh{}, nearly matching ideal zero-bias Monte Carlo scatter (\BandsUnbiasedLow{}--\BandsUnbiasedHigh{}). The clearest genuine offset is \BandsStudentMost{}\% on Student-$t$ California Housing against \BandsStudentUnbiased{}\% sampling noise. At the same step size and equilibrium starting friction, SGNHT holds global averages inside \BandsRivalMeanLow{}--\BandsRivalMeanHigh{} while hiding a $280$-fold directional spread (\BandsRivalLow{}--\BandsRivalHigh{}). Budget-matched comparisons follow in \cref{sec:race}. On skewed targets (\cref{fig:bands}b), same-batch mCCAdL and NOGIN inflate sharply, reaching \BandsHouseMccadl{} and \BandsHouseNogin{} on linear California Housing, \BandsDoctorMccadl{} and \BandsDoctorNogin{} on Doctor Visits, and \BandsBinaryMccadl{} and \BandsBinaryNogin{} on $200$D simulated logistic alongside \SecondShiftMccadl{} and \SecondShiftNogin{} SD mean shifts. Estimating friction from an independent second batch removes the mean shift while still leaving \SecondExcessMccadl{}\% fluctuation inflation.
+
+Comparing our two-half update against a single batch estimate \eqref{eq:one-estimate} inside \cref{alg:thermostat} lowers the $200$D simulated logistic mean variance ratio from \OneBinarySingle{} to \OneBinaryHalves{} (\OneBinaryShift{}\% at $\tr(Z) = \text{\OneTrace{}}$) and halves the $1$D log-odds error in \cref{fig:order}a, while both agree within \OneOtherShift{}\% on the \OneOtherCount{} lower-trace benchmarks ($\tr(Z) \le \text{\OneOtherTrace{}}$). Beyond that direct gain, splitting each batch removes fourth-moment constants from \cref{thm:rule,thm:automatic}, blocks the $O(D/B)$ fluctuation growth of \eqref{eq:trace} in high-dimensional noisy models, and supplies $\That$ at zero extra gradient cost.
+
+\begin{figure}[t]
+\centering
+\paperfig{multiples.pdf}
+\caption{Step-size safety margin and online diagnostics across \MultiplesCount{} benchmarks, highlighting mean-noise-limited $200$D logistic (blue circles) and rare-batch-limited Doctor Visits (dark-gray squares) over seven context posteriors (light gray). Panel~(a) plots worst variance ratio against $h/h_{\mathrm{auto}}$ (dashed line at $1.267$, crosses mark diverged chains). Panel~(b) maps thermometer $\That$ against worst variance ratio (dashed thresholds at $1.267$ and $1.767$), yielding zero false alarms. Panel~(c) plots mean cap exceedance divided by the \eqref{eq:rule} bound (downward triangles mark zero).}
+\label{fig:multiples}
+\end{figure}
+
+Sweeping multiples of $h_{\mathrm{auto}}$ across \MultiplesCount{} benchmarks (\cref{fig:multiples}) keeps every variance ratio inside $[0.716, 1.267]$ through $1.5\times h_{\mathrm{auto}}$ before widening to \MultiplesTwiceLeast{}--\MultiplesTwiceMost{} at $2\times$ and \MultiplesThriceLeast{}--\MultiplesThriceMost{} at $3\times$ (strongly skewed binary targets narrow this margin, with the cap acting on every success-bearing half-batch above \OrderCap{}$\times h_{\mathrm{auto}}$ in \cref{fig:order}a). Across all \MultiplesRuns{} runs, cap exceedance (\cref{fig:multiples}c) catches all \MultiplesOutside{}/\MultiplesOutside{} band violations (firing conservatively on \MultiplesFalseExcess{} targets at $1\times$ and all \MultiplesCount{} at $1.5\times$), while $\That$ (\cref{fig:multiples}b) gives zero false alarms and catches \MultiplesOutsideThermometer{}/\MultiplesOutside{} violations, missing only mild excursions near $1.3$--$1.7$. With finite-step accuracy secured automatically across heterogeneous posteriors, we next determine how many data passes directional friction requires per effective sample.

@@ -1,0 +1,172 @@
+\section{Setting, Roadmap, and Verification Guide}\label{sec:s-setting}
+
+This Online Supplement is a self-contained mathematical and empirical companion to Paper~2 of our two-paper series, \emph{Self-Tuning Matrix-Free Directional Friction for Stochastic Gradient MCMC}. It consolidates every proof omitted from the main paper (Part~II, \cref{sec:s-one-friction,sec:s-refresh,sec:s-halves,sec:s-bias,sec:s-many,sec:s-epochs,sec:s-automatic,sec:s-data,sec:s-price,sec:s-cost}), every theoretical extension cited in the main text (Part~III, \cref{sec:f-estimate,sec:f-noise,sec:f-unseen,sec:f-near,sec:f-price,sec:f-explicit,sec:f-reference,sec:f-growth,sec:f-long,sec:f-epochs}), and all granular experimental protocols, extended empirical exhibits, software provenance records, and numerical verification scripts (Part~IV, \cref{sec:f-experiments}). Companion geometric visuals sit directly beside the proof sections they illuminate (\cref{fig:s-reset-ball,fig:s-epoch-kernel,fig:s-matrix-sandwich}), while extended empirical figures (\cref{fig:s-ext-race,fig:s-ext-batch-size,fig:s-ext-covertype,fig:s-ext-network-timing}) are docked in Part~IV.
+
+Every numbered statement in the main paper and in this supplement (52 statements in total: 11 propositions/theorems and 2 algorithms in the main paper, plus 39 statements \textbf{S1} through \textbf{S39} here) is machine-checked in Lean~4 \citep{deMouraUllrich_2021} using Mathlib \citep{mathlib_2020}, with zero unproved axioms beyond Lean's standard three (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) and zero \texttt{sorry} placeholders. References to the main paper carry plain numbers without prefix (for example, \cref{M-thm:rule} or \eqref{M-eq:kick}); sections, statements, equations, tables, and figures internal to this supplement carry the prefix \textbf{S} and are live clickable hyperlinks.
+
+\subsection{Master Claim-to-Proof-to-Lean Index}\label{sec:s-index}
+
+\Cref{tab:s-master-index} maps every main-paper algorithm, proposition, and theorem, together with every supplement section, to its proof location and entry point in the Lean archive. Each entry file in \leanfile{proofs/lean/RTS/Paper/Thermostat/} restates the exact mathematical claim in Lean before invoking the internal proof library.
+
+{\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.22in}>{\raggedright\arraybackslash}p{1.05in}>{\raggedright\arraybackslash}p{1.32in}>{\raggedright\arraybackslash}p{2.00in}@{}}
+\caption{Master map linking main-paper results, supplement sections, supplementary statements, and Lean~4 entry files.}
+\label{tab:s-master-index}\\
+\toprule
+Main-paper claim & Supplement section & Supp.\ statements & Lean entry file / module\\
+\midrule
+\endfirsthead
+\toprule
+Main-paper claim & Supplement section & Supp.\ statements & Lean entry file / module\\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r}{\footnotesize\itshape Continued on next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\Cref{M-prop:one-friction} & \cref{sec:s-one-friction} & Running proof & \leanfile{RTS/Paper/Thermostat/OneFriction.lean}\\
+\Cref{M-prop:refresh} & \cref{sec:s-refresh} & \cref{thm:s-refresh} & \leanfile{RTS/Paper/Thermostat/Refresh.lean}\\
+\Cref{M-prop:halves}, \cref{M-alg:thermostat} & \cref{sec:s-halves} & \cref{lem:s-spread,prop:s-other-kicks,prop:s-skewed} & \leanfile{RTS/Paper/Thermostat/Halves.lean}, \leanfile{Algorithm.lean}\\
+\Cref{M-thm:bias}, \cref{M-thm:coefficient} & \cref{sec:s-bias} & \cref{thm:s-models,prop:s-models,lem:s-poisson} & \leanfile{RTS/Paper/Thermostat/Bias.lean}, \leanfile{Coefficient.lean}\\
+\Cref{M-sec:cancellation} (bias size) & \cref{sec:s-many} & \cref{thm:s-size,prop:many,thm:s-weak} & \leanfile{RTS/Paper/Thermostat/OneParameter.lean}\\
+\Cref{M-prop:epochs} & \cref{sec:s-epochs} & \cref{thm:s-epochs,prop:s-epoch-heat} & \leanfile{RTS/Paper/Thermostat/Epochs.lean}\\
+\Cref{M-thm:rule} & Main \cref{M-app:rule} & (see also \cref{sec:f-noise}) & \leanfile{RTS/Paper/Thermostat/StepRule.lean}\\
+\Cref{M-alg:step}, \cref{M-thm:automatic} & \cref{sec:s-automatic} & \cref{thm:s-automatic,lem:s-power,lem:s-low} & \leanfile{RTS/Paper/Thermostat/AutomaticStep.lean}\\
+\Cref{M-thm:many} & \cref{sec:s-data} & \cref{thm:s-data,lem:s-rate,prop:s-logistic} & \leanfile{RTS/Paper/Thermostat/ManyData.lean}\\
+\Cref{M-thm:price} & \cref{sec:s-price} & Running proof & \leanfile{RTS/Paper/Thermostat/Price.lean}\\
+\Cref{M-thm:cost} & \cref{sec:s-cost} & Running proof & \leanfile{RTS/Paper/Thermostat/Cost.lean}\\
+\midrule
+\Cref{M-sec:thermostat} (single-estimate heat) & \cref{sec:f-estimate} & \cref{prop:f-estimate} & Single-estimate excess heat (\lean{MidpointOrder.price})\\
+\Cref{M-app:rule} (general damping $\hat K$) & \cref{sec:f-noise} & \cref{thm:f-noise,prop:f-memory} & General damping sandwich \& autocorrelation (\lean{NfxForm.general\_limit}, \lean{RateFromCutMean.memory})\\
+\Cref{M-sec:automatic} (unseen rare tails) & \cref{sec:f-unseen} & \cref{prop:f-unseen} & Heavy-tail variance \& warm-up evasion (\lean{HeavyTail.variance}, \lean{UnseenErrorsInRuns.unseen\_errors})\\
+\Cref{M-sec:many} (near-Gaussian bands) & \cref{sec:f-near} & \cref{prop:f-near,prop:f-near-mode} & Global \& local near-Gaussian bands (\lean{GsrRule.near\_gauss}, \lean{ChainNearMode.chain\_near\_mode})\\
+\Cref{M-sec:long-run} (nonlinear cost) & \cref{sec:f-price} & \cref{thm:f-friction,thm:f-averages,prop:f-value,thm:f-optimal} & Nonlinear average error \& minimax floor (\lean{CovaMain.algo}, \lean{LamMain.minimax})\\
+\Cref{M-sec:cancellation} (explicit finite-$h$ bias) & \cref{sec:f-explicit} & \cref{thm:f-speed,thm:f-bias,lem:f-onestep} & Explicit fixed-step contraction \& bias (\lean{BiasAtGivenStep.bias}, \lean{NearStep.one\_step})\\
+\Cref{M-sec:reference-points} (control variates) & \cref{sec:f-reference} & \cref{prop:f-leverage,thm:f-control,prop:f-reference} & Leverage control-variate cost (\lean{CostRegression.cv\_le}, \lean{BigCostAnyRef.leverage})\\
+\Cref{M-sec:second-order} (linear-growth tails) & \cref{sec:f-growth} & \cref{thm:f-growth,cor:f-regression} & Reset-free linear-growth tails \& runs (\lean{GrowSlow.tail}, \lean{GrowRuns.runs})\\
+\Cref{M-sec:many} (infinite-horizon safeguard) & \cref{sec:f-long} & \cref{prop:f-long} & Safeguarded infinite-horizon coupling (\lean{BigLongEver.always}, \lean{BigLongStat.stat})\\
+\Cref{M-sec:shuffle} (epoch cost scaling) & \cref{sec:f-epochs} & \cref{prop:f-epoch-price,prop:f-symmetric} & Shuffled \& symmetric epoch optima (\lean{CostPrice.price\_bounds}, \lean{CostSymmetricBest.symPrice\_limit})\\
+\Cref{M-app:protocols} (protocols \& checks) & \cref{sec:f-experiments} & Protocols, extended figs., checks & \texttt{supplement/checks/run.sh} (18 scripts)\\
+\end{longtable}
+}
+
+\subsection{Proof-Dependency Roadmap}\label{sec:s-dag}
+
+\Cref{fig:s-dag} summarizes the logical dependencies across the main paper and this supplement. Four largely independent pillars branch out from the basic kick identities in \cref{sec:s-one-friction,sec:s-refresh,sec:s-halves}: (1)~$O(h^2)$ weak-error expansions via the Langevin Poisson equation (\cref{sec:s-bias,sec:s-many,sec:s-epochs,sec:f-explicit,sec:f-growth}); (2)~finite-step covariance trapping via monotone quadratic-form operators (\cref{M-app:rule}, \cref{sec:s-automatic,sec:s-data,sec:f-noise,sec:f-unseen,sec:f-near,sec:f-long}); (3)~information-theoretic cost lower bounds and martingale variance limits (\cref{sec:s-price,sec:s-cost,sec:f-price,sec:f-reference}); and (4)~exact linear-chain epoch-duration asymptotics (\cref{sec:s-epoch-heat,sec:f-epochs}).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw=black!65, rounded corners=2pt, align=center, inner sep=4pt, text width=4.6cm, fill=blue!4},
+  pillar/.style={draw=black!70, rounded corners=2pt, align=center, inner sep=3.5pt, text width=3.15cm, minimum height=1.25cm, fill=green!5},
+  ext/.style={draw=black!50, dashed, rounded corners=2pt, align=center, inner sep=3.5pt, text width=3.15cm, minimum height=1.25cm, fill=gray!5},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!70}
+]
+  \node[box] (kick) at (0, 0) {\textbf{Kick \& Halves}\\ \cref{sec:s-one-friction,sec:s-refresh,sec:s-halves}\\ \cref{M-prop:one-friction,M-prop:refresh,M-prop:halves}};
+
+  \node[pillar] (bias) at (-5.55, -2.0) {\textbf{Weak Error $O(h^2)$}\\ \cref{sec:s-bias,sec:s-many}\\ \cref{M-thm:bias,M-thm:coefficient}};
+  \node[pillar] (rule) at (-1.85, -2.0) {\textbf{Finite-Step Rule}\\ \cref{M-app:rule}, \cref{sec:s-automatic}\\ \cref{M-thm:rule,M-thm:automatic}};
+  \node[pillar] (cost) at (1.85, -2.0) {\textbf{Cost \& Floor}\\ \cref{sec:s-price,sec:s-cost}\\ \cref{M-thm:price,M-thm:cost}};
+  \node[pillar] (ep)   at (5.55, -2.0) {\textbf{Shuffled Epochs}\\ \cref{sec:s-epochs}\\ \cref{M-prop:epochs}};
+
+  \node[ext] (bext) at (-5.55, -4.0) {\textbf{Bias Extensions}\\ \cref{sec:f-explicit,sec:f-growth}\\ explicit $h$; linear growth};
+  \node[ext] (rext) at (-1.85, -4.0) {\textbf{Non-Gaussian / Large-$N$}\\ \cref{sec:s-data,sec:f-noise,sec:f-unseen,sec:f-near,sec:f-long}\\ \cref{M-thm:many}; unseen tails};
+  \node[ext] (cext) at (1.85, -4.0) {\textbf{Cost Extensions}\\ \cref{sec:f-estimate,sec:f-price,sec:f-reference}\\ nonlinear; control variates};
+  \node[ext] (eext) at (5.55, -4.0) {\textbf{Epoch Cost}\\ \cref{sec:f-epochs}\\ $\kappa^{2/3}$ \& $\kappa^{3/5}$ bounds};
+
+  \draw[arr] (kick.south) -- ++(0,-0.28) -| (bias.north);
+  \draw[arr] (kick.south) -- ++(0,-0.28) -| (rule.north);
+  \draw[arr] (kick.south) -- ++(0,-0.28) -| (cost.north);
+  \draw[arr] (kick.south) -- ++(0,-0.28) -| (ep.north);
+  \draw[arr] (bias.south) -- (bext.north);
+  \draw[arr] (rule.south) -- (rext.north);
+  \draw[arr] (cost.south) -- (cext.north);
+  \draw[arr] (ep.south)   -- (eext.north);
+  \draw[arr] (rule.east)  -- (cost.west);
+  \draw[arr] (rext.east)  -- (cext.west);
+\end{tikzpicture}
+\caption{Proof-dependency roadmap linking the core kick identities (top), the four main-paper theoretical pillars (solid green boxes), and the Part~III extensions (dashed gray boxes).}
+\label{fig:s-dag}
+\end{figure}
+
+\subsection{Relation to Paper~1}\label{sec:s-relation-p1}
+
+Although this paper and supplement stand on their own, they build directly on Paper~1 of the series \citep{speagle_2026raytracer}, which analyzes constant-speed (isokinetic, microcanonical) ray-tracing MCMC on the velocity sphere $\abs{v} = \sqrt{D}$. Making the link between the two papers explicit clarifies why Paper~2 works with unconstrained Gaussian velocities $v \sim \Normal(0, I_D)$ on $\R^D \times \R^D$ rather than on the constant-speed sphere $\PhaseSpace = \R^D \times \sqrt{D}\Sph$.
+
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{From the constant-speed sphere to free-velocity kinetic Langevin dynamics.} Paper~1 proves that when mini-batch noise is isotropic with per-step variance $\sigma^2$, projection onto the constant-speed sphere automatically turns orthogonal gradient errors into scalar implicit friction $\gn = \sigma^2 h / 2$ with zero lag. In the strong-noise limit, constant-speed dynamics converges to kinetic Langevin dynamics with equilibrium $\rho = \pi \otimes \Normal(0, I_D)$ and total scalar friction $\gr + \gn$. Paper~2 therefore starts directly in this free-velocity kinetic Langevin setting.
+\item \textbf{Why releasing $\abs{v} = \sqrt{D}$ enables directional friction.} Constraining $\abs{v} = \sqrt{D}$ couples all $D$ coordinates through one global normalizer. Paper~1 proves that any scalar energy control calibrates only the average temperature across directions: under anisotropic noise, individual coordinate temperatures distort as $T_i = (\gr + \gn C_i)/(\gr + \gn)$, and under rank-deficient noise ($D > N$), quiet directions freeze irreversibly (subspace collapse). Releasing the single global speed constraint into free Gaussian velocities $v \sim \Normal(0, I_D)$ allows friction to act independently along each direction through the local matrix operator $\Gamma(y) = \gr I_D + \frac{h}{2B}\Sigma_1(y)$, estimated matrix-free from two half-batches without $O(D^2)$ storage.
+\item \textbf{Symbol correspondence across papers.} Paper~1's single-observation score scatter matrix $J = \frac{1}{N}\Sigma_1(\xstar)$ at the mode $\xstar$ maps to $\Sigma_1(y) = \frac{1}{N}\sum_{i=1}^N \zeta_i(y)\zeta_i(y)^\top$ here; Paper~1's scalar noise friction $\gn = \sigma^2 h / 2$ generalizes to the kick-noise matrix $Z(y) = (h^2/B)\Sigma_1(y)$ and total friction matrix $\Gamma(y) = \gr I_D + \frac{h}{2B}\Sigma_1(y)$; and Paper~1's constant-speed generator $\GenRay$ on $\PhaseSpace = \R^D \times \sqrt{D}\Sph$ corresponds to the kinetic Langevin generator $\Lang$ on $\R^D \times \R^D$.
+\end{enumerate}
+
+\Cref{tab:s-cross-paper} pairs the six core theoretical results of Paper~1 \citep{speagle_2026raytracer} with their directional counterparts in this supplement. Each Part~II section below names the corresponding mirror link in its \emph{Mirror viewpoint} signpost.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Cross-paper correspondence (mirror pairs M1--M6) linking Paper~1 \citep{speagle_2026raytracer} and Paper~2 (this supplement).}
+\label{tab:s-cross-paper}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.28in}>{\raggedright\arraybackslash}p{1.60in}>{\raggedright\arraybackslash}p{1.52in}>{\raggedright\arraybackslash}p{2.12in}@{}}
+\toprule
+Pair & Paper~1 (constant-speed sphere) & Paper~2 (this supplement) & Shared physical or statistical mirror\\
+\midrule
+M1 & Geometric FDR: sphere projection turns orthogonal noise into scalar drag $\gn$ & Engineered FDR: matched directional friction turns Gaussian noise into exact partial refresh (\cref{sec:s-refresh}) & Both convert gradient noise into an Ornstein-Uhlenbeck velocity refresh: Paper~1 automatically via scalar sphere projection, Paper~2 deliberately direction by direction.\\
+M2 & Strong-noise canonical Langevin limit ($\abs{v}=\sqrt{D} \to \Normal(0, I_D)$) & Free-velocity kinetic Langevin equilibrium $\rho = \pi\otimes\Normal(0, I_D)$ (\cref{sec:s-notation}) & Equivalence of ensembles: Paper~1 proves constant-speed motion becomes kinetic Langevin at strong noise, motivating Paper~2's direct free-velocity setting.\\
+M3 & Anisotropic directional temperatures $T_i = (\gr + \gn C_i)/(\gr + \gn)$ & Scalar friction distortion $S = (1 - \theta)I + \theta\Sigma/\bar\sigma^2$ (\cref{sec:s-one-friction}) & Universal trace-only ceiling: every scalar control (constant speed, SGHMC, SGNHT) calibrates global energy while silently distorting individual directions.\\
+M4 & Irreversible subspace collapse ($T_{\NoisySub^\perp} \to 0$ when $D > N$) & Dimension-free covariance trapping $S \in [0.716, 1.267]H^{-1}$ (\cref{sec:s-automatic}) & Collapse versus containment: Paper~1 proves quiet axes freeze without directional damping; Paper~2 proves split-batch directional friction traps every axis inside a certified band.\\
+M5 & Weak-noise residual tempering ($\eta = \gn h/6$) & Two-half fluctuation cancellation \& $O(h^2)$ generator cancellation (\cref{sec:s-halves,sec:s-bias}) & Residual finite-step heat: Paper~1 characterizes the $O(\gn h)$ geometric residual; Paper~2 cancels first-order heating and single-batch fluctuation heat to achieve $O(h^2)$ weak error.\\
+M6 & Isotropic minimax Fisher floor $\sigma_1^2$ & Anisotropic directional minimax floor $c(w)$ \& decoupling (\cref{sec:s-price,sec:s-cost}) & Same sequential van~Trees information ceiling: Paper~2 generalizes Paper~1's unit-scale scalar floor to arbitrary $(H, \Sigma_1)$ and any linear functional $w\cdot\xstar$.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Shared Notation and Conventions}\label{sec:s-notation}
+
+This supplement uses the notation of the main paper and the shared cross-paper contract in \texttt{papers/common/macros\_common.tex} (\cref{tab:s-notation}). As in the main paper, $\pi(x)\propto e^{-L(x)}$ is the target posterior on $\R^D$ with negative log posterior $L(x) = \sum_{i=1}^N L_i(x)$ and exact score $s(x) = -\nabla L(x)$. At position $y$, observation $i$ supplies the score estimate $G_i(y) = -N\nabla L_i(y)$ with error $\zeta_i(y) = G_i(y) - s(y)$ and single-observation covariance $\Sigma_1(y) = \frac{1}{N}\sum_{i=1}^N \zeta_i(y)\zeta_i(y)^\top$. A mini-batch of even size $B \ge 4$ drawn independently and uniformly produces the batch mean $\bar g(y)$ with error $\zbar(y) = \bar g(y) - s(y)$, covariance $\Sigma(y) = \Sigma_1(y)/B$, and kick-noise matrix $Z(y) = h^2\Sigma(y) = (h^2/B)\Sigma_1(y)$. One step of \cref{M-alg:thermostat} with step size $h > 0$, OU retention factor $c = e^{-\gr h}$, damping matrix $\hat K(y)$, and independent $\xi \sim \Normal(0, I_D)$ maps $(x, v)$ to $(x', v')$ via
+\begin{equation}\label{eq:s-step}
+y = x + \tfrac{h}{2}v,\quad v^+ = \hat K(y)v + h\bigl(s(y) + \zbar(y)\bigr),\quad x' = y + \tfrac{h}{2}v^+,\quad v' = cv^+ + (1 - c^2)^{1/2}\xi .
+\end{equation}
+Conditionally on the midpoint $y$, the batch-mean error and the two half-batch sample covariance matrices $X_1(y), X_2(y)$ satisfy the unbiased moment identities
+\begin{equation}\label{eq:s-moments-batch}
+\E\bigl[\zbar(y)\mid y\bigr] = 0,\qquad \E\bigl[h^2\zbar(y)\zbar(y)^\top\mid y\bigr] = \E\bigl[X_1(y)\mid y\bigr] = \E\bigl[X_2(y)\mid y\bigr] = Z(y) .
+\end{equation}
+
+For a vector $a\in\R^D$, $\abs{a}$ is its Euclidean norm; for a matrix $A$, $\abs{A}$ is its Frobenius norm $\bigl(\tr(A^\top A)\bigr)^{1/2}$ and $\norm{A}$ is its operator norm $\sup_{\abs{u}=1}\abs{Au}$. The ordering $A\preceq B$ on symmetric matrices means that $B - A$ is positive semidefinite, $\lambda_{\min}(A)$ and $\lambda_{\max}(A)$ are the extreme eigenvalues of a symmetric matrix $A$, and $A:B = \tr(A^\top B)$. The Hessian of $L$ is $H = \nabla^2 L$, $\nabla\Delta L$ is the gradient of the Laplacian $\Delta L = \tr H$, and for a smooth function $g\colon\R^D\to\R^D$, $(u\cdot\nabla)g$ denotes the directional derivative of $g$ along $u$. All positive constants $C, c, \dots$ depend only on the parameters listed in each statement.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Principal notation used across the main paper and this Online Supplement.}
+\label{tab:s-notation}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.05in}>{\raggedright\arraybackslash}p{2.25in}>{\raggedright\arraybackslash}p{1.20in}@{}}
+\toprule
+Symbol & Meaning & Reference\\
+\midrule
+$L(x),\, s(x) = -\nabla L(x),\, H(x) = \nabla^2 L(x)$ & Negative log posterior, score, Hessian & \cref{M-sec:heating}\\
+$\pi(x)\propto e^{-L(x)},\, \rho = \pi\otimes\Normal(0, I_D)$ & Target posterior and equilibrium & \cref{M-sec:heating}\\
+$\xstar,\, \postmean$ & Target mode (Gaussian mean), post.\ mean & \cref{M-sec:step}\\
+$N,\, D,\, B$ & Observations, parameters, batch size & \cref{M-sec:heating}\\
+$h,\, \gr,\, c = e^{-\gr h}$ & Step size, refresh friction, OU factor & \cref{M-sec:heating}\\
+$\Sigma_1,\, \Sigma = \Sigma_1/B,\, Z = h^2\Sigma$ & Single-obs., batch, kick noise cov. & \cref{M-sec:heating,M-sec:thermostat}\\
+$X_1, X_2,\, \hat X_1, \hat X_2,\, \hat K$ & Half-batch matrices, capped, damping & \cref{M-alg:thermostat}\\
+$\Lang = v\cdot\nabla_x + s\cdot\nabla_v + \gr(\Delta_v - v\cdot\nabla_v)$ & Kinetic Langevin generator & \eqref{M-eq:b-generator}\\
+$\Smooth$ & Sub-Gaussian smooth test functions & \cref{M-app:bias}\\
+$W_t,\, r(t)$ & Brownian motion, autocorrelation & \cref{M-sec:heating,M-prop:epochs}\\
+$c(w),\, c_{\gr}(w)$ & Information floor and refresh cost & \eqref{M-eq:price}, \eqref{M-eq:refresh-cost}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How to Audit the Lean~4 Archive in 30 Minutes}\label{sec:s-audit}
+
+Every section below opens with five short signposts: a \emph{Role in the paper} anchor linking the proofs to the main-paper claim and figures, a plain-language \emph{Intuition} summary, a \emph{Mirror viewpoint} noting complementary within-paper or cross-paper perspectives (\cref{tab:s-cross-paper}), a numbered \emph{Proof architecture} roadmap, and a framed \emph{Lean correspondence} box naming the exact Lean files and theorems. Every proof in this supplement is self-contained in prose, and any mechanical algebra checked independently in Lean or SymPy is identified explicitly via \lean{Module.theorem} (where \texttt{Module} resolves through \leanfile{proofs/lean/modules.tsv}). Referees wishing to audit the machine-checked proofs need not read the \LeanModules{} internal modules or \LeanTheorems{} explicit theorems:
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{Verify zero trusted axioms and ledger parity (5~minutes).} Run \texttt{python3 proofs/check\_ledger.py} and \texttt{bash proofs/check.sh} (or \texttt{bash proofs/recheck.sh} for a clean rebuild from scratch). These scripts confirm that every statement in the paper and this supplement maps to a compiled Lean theorem, that \leanfile{proofs/lean/Audit.lean} permits only Lean's three standard axioms, and that all 18 SymPy algebraic checks pass.
+\item \textbf{Inspect the paper-facing statement files (15~minutes).} Read only the statements and \texttt{section Definitions} blocks in the 12 thin entry files under \leanfile{proofs/lean/RTS/Paper/Thermostat/} (summarized in \cref{tab:s-master-index} and \cref{M-app:lean}). Each file translates the paper's objects verbatim into Lean types and invokes the internal library in a single line.
+\item \textbf{Spot-check core definitions (10~minutes).} Consult \leanfile{proofs/README.md} for the 12 shared definitions (algorithm step, stationary distribution, weak error, oracle method) and for every minor hypothesis difference documented in \cref{M-app:lean}.
+\end{enumerate}
+In addition, the folder \texttt{supplement/checks/} contains 18 standalone Python scripts (\cref{sec:f-checks-index}) that numerically evaluate the inequalities, constants, and running-text calculations of every section in this supplement.

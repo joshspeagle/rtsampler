@@ -1,0 +1,100 @@
+\section{Isokinetic Dynamics and Implicit Friction}\label{sec:sampler}
+
+Holding the velocity norm constant changes both how a deterministic trajectory preserves a target distribution and how a stochastic chain responds to noisy gradients. Whereas Hamiltonian dynamics preserve phase-space volume by allowing speed to vary with potential energy, constant-speed dynamics focus angular directions on the sphere and convert orthogonal gradient errors from kinetic heating into rotational drag. Here we construct the continuous isokinetic flow from two complementary geometric viewpoints, derive its exact time-reversible discrete step, and obtain the exact rate at which isotropic gradient noise decorrelates the velocity direction.
+
+\subsection{Motion, Dual Geometries, and Discretization}\label{sec:motion}
+
+Our target is a smooth probability density $\pi(x) \propto e^{-L(x)}$ on $\R^D$ with $D \ge 2$, where $L$ is the negative log posterior up to an additive constant and $s(x) = -\nabla L(x)$ is the score. We augment the position $x \in \R^D$ with a velocity $v \in \R^D$ constrained to the sphere $\abs{v} = \sqrt{D}$, so that the phase space is $\PhaseM = \R^D \times (\sqrt{D}\,\mathbb{S}^{D-1})$ and typical velocity components have unit scale matching $\Normal(0, I)$. Preserving $\abs{v} = \sqrt{D}$ requires any acceleration to act orthogonally to $v$. Projecting the score onto the tangent hyperplane orthogonal to $v$ gives the isokinetic equations of motion \citep{hoover_1982,evans_1983,evansMorriss_2007,fang_2014,verSteeg_2021,robnik_2023,behroozi_2026},
+\begin{equation}\label{eq:motion}
+\dot x = v, \qquad \dot v = \frac{D}{D-1}\Bigl(I - \frac{vv^\top}{D}\Bigr)s(x).
+\end{equation}
+Here $I - vv^\top/D$ removes the radial component of $s(x)$ parallel to $v$, while the remaining tangential component bends the velocity toward regions of higher posterior density. In high dimensions, projecting out a single direction out of $D$ barely perturbs individual coordinates, so deterministic orbits resemble HMC except that speed never slows in the tails (\cref{S-fig:s-noiseless-orbit} in \cref{S-sec:s-step}). On a standard Gaussian target $\Normal(0, I)$, every coordinate oscillates with angular frequency close to one, and we call the travel time $\cpi/2$ a quarter turn.
+
+Two complementary viewpoints explain why \eqref{eq:motion} preserves the product distribution $\rho = \pi \otimes \mathrm{Unif}(\sqrt{D}\,\mathbb{S}^{D-1})$ and why the geometric prefactor $D/(D-1)$ is forced. First, contrast Hamiltonian energy conservation with \emph{spherical Liouville focusing}. In HMC, phase-space flow is incompressible ($\nabla \cdot F = 0$) and speed varies to conserve $L(x) + \frac{1}{2}\abs{p}^2$, so variations in $\pi(x)$ are balanced by the Gaussian momentum shell factor $e^{-\abs{p}^2/2}$. Because \eqref{eq:motion} pins $\abs{v} = \sqrt{D}$, the flow is non-Hamiltonian and compressible on $\sqrt{D}\,\mathbb{S}^{D-1}$, balancing spatial density gradients pointwise through angular divergence. Evaluating the spherical divergence $\nabla_v^{\mathbb{S}} \cdot \bigl((I - vv^\top/D)s(x)\bigr) = -\frac{D-1}{D}\,(v \cdot s(x))$ on the sphere of radius $\sqrt{D}$ gives the Liouville stationary condition
+\begin{equation}\label{eq:liouville}
+\nabla_x \cdot (\pi v) + \nabla_v^{\mathbb{S}} \cdot (\pi \dot v) = \pi\,(v \cdot s) + \pi\,\frac{D}{D-1}\Bigl(-\frac{D-1}{D}\,v \cdot s\Bigr) = 0.
+\end{equation}
+Because $\nabla_x \cdot (\pi v) = \pi(v \cdot s)$ must cancel $\pi(\nabla_v^{\mathbb{S}} \cdot \dot v)$ everywhere, $D/(D-1)$ is the unique constant prefactor preserving $\rho$ (\cref{S-sec:s-step}), and any discrete approximation must track angular volume compression rather than a kinetic-energy difference.
+
+Second, \eqref{eq:motion} admits an equivalent \emph{eikonal geometric-optics} formulation. Parameterizing the trajectory by arc length $\dd\tau = \sqrt{D}\,\dd t$ with unit tangent $\hat v = v/\sqrt{D}$ and defining the optical refractive index $n(x) = \pi(x)^{1/(D-1)}$ converts the velocity equation in \eqref{eq:motion} into the classical ray equation
+\begin{equation}\label{eq:eikonal}
+\frac{\dd}{\dd\tau}\bigl(n(x)\,\hat v\bigr) = \nabla n(x),
+\end{equation}
+because $\nabla\log n(x) = \frac{1}{D-1}s(x)$ and $\frac{\dd}{\dd\tau}\hat v = (I - \hat v\hat v^\top)\nabla\log n(x)$. Trajectories therefore behave as light rays propagating at fixed speed through an inhomogeneous medium whose refractive index grows with $\pi(x)$, refracting toward high-density regions \citep{behroozi_2026}. Just as an optical lens concentrates parallel rays entering a higher-index medium, refracting trajectories compress their solid angle on $\mathbb{S}^{D-1}$, directly explaining both the ray-tracer name and the spherical volume Jacobian below.
+
+To simulate \eqref{eq:motion} numerically with one score evaluation per step, we adopt the symmetric drift-kick-drift splitting of step size $h > 0$ \citep{zhang_1997,minary_2003a,fang_2014},
+\begin{equation}\label{eq:step}
+y = x + \tfrac{h}{2}v, \qquad v' = \mathcal{K}_h\bigl(v;\, \hat s(y)\bigr), \qquad x' = y + \tfrac{h}{2}v'.
+\end{equation}
+Here $y \in \R^D$ is the midpoint and $\hat s(y) \in \R^D$ is either the exact score or a stochastic estimate of it. The map $\mathcal{K}_h(v; g)$ is the exact solution of the velocity equation in \eqref{eq:motion} over time $h$ under a constant vector $g \in \R^D$. Setting $u = v/\sqrt{D}$ and $e = g/\abs{g}$, the alignment $u \cdot e$ satisfies the autonomous logistic equation $\frac{\dd}{\dd t}(u \cdot e) \propto 1 - (u \cdot e)^2$. Integrating this equation yields the closed-form hyperbolic turn \citep{minary_2003a,fang_2014}
+\begin{equation}\label{eq:turn}
+\mathcal{K}_h(v; g) = \sqrt{D}\;\frac{u + \bigl[\sinh\delta + (\cosh\delta - 1)(u\cdot e)\bigr]e}{\zh}, \qquad \zh = \cosh\delta + (u\cdot e)\sinh\delta.
+\end{equation}
+In \eqref{eq:turn}, $\delta = \sqrt{D}\,h\,\abs{g}/(D-1)$ is the dimensionless turn angle and $\zh > 0$ is the scalar normalizer restoring $\abs{v'} = \sqrt{D}$. Checking both asymptotic limits clarifies the discrete geometry (\cref{fig:ray-geometry}). As $h \to 0$, expanding \eqref{eq:turn} matches an HMC kick $v + \frac{D}{D-1}hg$ renormalized to radius $\sqrt{D}$ through second order in $h$. In the opposite extreme $\abs{g} \to \infty$, $\mathcal{K}_h(v; g)$ saturates smoothly toward $\sqrt{D}\,e$ with $\abs{v'} = \sqrt{D}$ intact. An extreme gradient can rotate a trajectory abruptly, yet the velocity can never diverge.
+
+\begin{figure}[t]
+\centering
+\paperfig{ray_geometry.pdf}
+\caption{Geometric mechanics of the constant-speed turn \eqref{eq:turn}. Panel~(a) contrasts how HMC and the ray tracer respond to one push $hg$ (gray arrow) from velocity $v$ (black arrow) on the sphere $\abs{v} = \sqrt{D}$: HMC forms $v + hg$ (orange arrow, lengthening past the sphere), whereas the ray tracer removes the radial component via $I - vv^\top/D$ (dotted gray arrow) and rotates $v$ along the sphere by angle $\delta$ to $v' = \mathcal{K}_h(v; g)$ (blue arrow). Panel~(b) illustrates angular focusing for $D = 3$ ($\delta = 0.65$), mapping $24$ uniform pre-kick directions (outer gray ticks) onto compressed post-kick directions (inner blue ticks) bunched toward $e = g/\abs{g}$ and scaling phase-space volume by $\zh^{-(D-1)}$ (shaded blue ribbon) in exact agreement with \eqref{eq:liouville} and \eqref{eq:eikonal}.}
+\label{fig:ray-geometry}
+\end{figure}
+
+\begin{proposition}[One-step reversibility and volume Jacobian]\label{prop:step}
+Let $\log\pi$ be twice continuously differentiable, and let $\hat s$ be the score or any measurable function of position.
+\begin{enumerate}[label=(\roman*)]
+\item The continuous flow \eqref{eq:motion} exists for all times and leaves invariant the joint distribution $\rho$ on $\PhaseM$ under which $x \sim \pi$ and $v/\sqrt{D}$ is uniform on $\mathbb{S}^{D-1}$ and independent of $x$.
+\item The discrete step \eqref{eq:step} is time-reversible under momentum flip: if it maps $(x, v)$ to $(x', v')$, then it maps $(x', -v')$ to $(x, -v)$.
+\item The step \eqref{eq:step} scales phase-space volume near $(x, v)$ by the Jacobian determinant $\zh^{-(D-1)}$, where $\zh$ is given by \eqref{eq:turn} with $g = \hat s(y)$.
+\end{enumerate}
+\end{proposition}
+
+\Cref{prop:step} cleanly separates exact structural invariants from sampling error. Time-reversibility~(ii) and the exact spherical volume Jacobian~(iii) hold at every finite step size $h$ and for any score map $\hat s$, providing the exact ingredients needed for Metropolis-Hastings adjustment (\cref{sec:metropolis}). By contrast, invariance of $\rho$ in~(i) holds only for exact scores in continuous time, so unadjusted finite-step chains accumulate discretization and noise bias.
+
+Deterministic flow alone is non-ergodic. On $\Normal(0, I)$, \eqref{eq:motion} remains confined forever to the two-dimensional plane spanned by the initial position and velocity. Two velocity-refreshment mechanisms restore ergodicity while leaving $\mathrm{Unif}(\sqrt{D}\,\mathbb{S}^{D-1})$ invariant \citep{horowitz_1991,neal_2011,riouDurandVogrinc_2022,robnikSeljak_2024}. Full refreshment draws a fresh uniform direction after every trajectory of $K$ steps (duration $\vartheta = Kh$). Partial refreshment with friction rate $\gamma_r \ge 0$ perturbs $v$ after every step via
+\begin{equation}\label{eq:refresh}
+v \leftarrow \sqrt{D}\,\frac{v + \sqrt{2\gamma_r h}\,\xi}{\abs{v + \sqrt{2\gamma_r h}\,\xi}}, \qquad \xi \sim \Normal(0, I).
+\end{equation}
+In high dimensions, \eqref{eq:refresh} shrinks the velocity component along its previous direction by $1 - \gamma_r h$ to leading order, so $\gamma_r$ acts as the velocity decorrelation rate per unit integration time (\cref{S-sec:f-strong}). \Cref{alg:raytracer} summarizes one trajectory.
+
+\begin{algorithm}[t]
+\caption{A trajectory of the ray tracer}\label{alg:raytracer}
+\DontPrintSemicolon
+\KwIn{position $x$, velocity $v$ with $\abs{v} = \sqrt{D}$, step size $h$, step count $K$, refresh friction $\gamma_r \ge 0$, score or stochastic estimator $\hat s$}
+\lIf{full refreshment}{draw $\xi \sim \Normal(0, I)$ and set $v \leftarrow \sqrt{D}\,\xi/\abs{\xi}$}
+\For{$k = 1, \dots, K$}{
+  $y \leftarrow x + \tfrac{h}{2}v$\;
+  $v \leftarrow \mathcal{K}_h(v;\, \hat s(y))$ via \eqref{eq:turn}, drawing a fresh mini-batch if $\hat s$ is stochastic\;
+  $x \leftarrow y + \tfrac{h}{2}v$\;
+  \lIf{$\gamma_r > 0$}{apply partial refreshment \eqref{eq:refresh} to $v$}
+}
+\KwOut{updated state $(x, v)$}
+\end{algorithm}
+
+\subsection{How Gradient Noise Generates Implicit Friction}\label{sec:mechanism}
+
+To isolate how constant speed transforms stochastic gradients, we begin with isotropic, state-independent gradient errors of the form
+\begin{equation}\label{eq:noise}
+\hat s(y) = s(y) + \sigma\zeta, \qquad \E\zeta = 0, \quad \Cov(\zeta) = I.
+\end{equation}
+Here $\sigma \ge 0$ is the per-coordinate error standard deviation and $\zeta \in \R^D$ is drawn independently at each step. When $\hat s(y)$ averages a mini-batch of $B$ observations sampled with replacement, the noise variance $\sigma^2$ scales as $1/B$ and approaches a Gaussian distribution by the central limit theorem \citep{wellingTeh_2011,chen_2014,bardenet_2017}. Real mini-batch errors are typically anisotropic and position-dependent, structural complications we confront directly in \cref{sec:directions}.
+
+Consider first a free particle ($s \equiv 0$) subjected to repeated kicks $h\sigma\zeta$. In HMC, because $\zeta$ is independent of $v$, a single kick increases the expected squared momentum norm from $\abs{v}^2$ to $\abs{v}^2 + Dh^2\sigma^2$. Kinetic energy per coordinate therefore rises by $h^2\sigma^2/2$ per step, or $\sigma^2 h / 2$ per unit integration time, heating the chain linearly until the next momentum refresh. Because the velocity norm grows as $(1 + 2\gamma_n t)^{1/2}$ while the projection onto $v_0$ stays fixed in expectation, the direction cosine $\cos\angle(v_0, v_t)$ decays only algebraically as $(1 + 2\gamma_n t)^{-1/2}$.
+
+At constant speed, radial energy growth is blocked. The tangential component of $h\sigma\zeta$ orthogonal to $v$ has expected squared length $(D-1)h^2\sigma^2 \approx Dh^2\sigma^2$ in high dimensions. Restoring $\abs{v'} = \sqrt{D}$ after each orthogonal kick contracts the component along the old direction by the cosine factor $\cos\theta = (1 + \tan^2\theta)^{-1/2} \approx (1 + h^2\sigma^2)^{-1/2} \approx 1 - h^2\sigma^2/2$ per step. Over one unit of time ($1/h$ steps), the velocity direction decorrelates exponentially at the rate
+\begin{equation}\label{eq:noise-friction}
+\gamma_n = \frac{\sigma^2 h}{2},
+\end{equation}
+which we term the \emph{noise friction} (\cref{S-sec:s-step}).
+
+This single trigonometric identity establishes a \emph{geometric fluctuation-dissipation relation}. Explicit thermostats such as SGHMC and SGNHT must bolt a linear damping term $-\gamma v$ onto stochastic forcing $\sqrt{2\gamma}\dd W_t$ and tune or adapt $\gamma$ to match $\sigma^2$. Under constant speed, the exact same quantity $\gamma_n = \sigma^2 h / 2$ simultaneously measures the heating rate of unconstrained momentum and the angular contraction rate of spherical renormalization. Because every noisy kick supplies its own restoring cosine drag within the same step, isotropic gradient noise satisfies fluctuation-dissipation geometrically at zero lag for any unknown $\sigma$.
+
+\begin{figure}[t]
+\centering
+\paperfig{mechanism.pdf}
+\caption{Free-particle response ($s \equiv 0$) of unconstrained momentum (HMC, orange squares) versus constant-speed velocity (ray tracer, blue circles) to isotropic Gaussian gradient kicks. Panel~(a) plots 2D velocity tips after $1$, $10$, and $100$ kicks ($h\sigma = 0.30$, $200$ replicates, initial velocity $v_0$ in black and reference rings at radii $1$, $1.5$, and $2$): HMC tips expand outward while ray-tracer tips stay strictly on the unit sphere. Panel~(b) tracks normalized kinetic energy $\abs{v}^2/D$ against noise time $\gamma_n t$ ($D = 400$, $400$ replicates), contrasting linear heating $1 + 2\gamma_n t$ for HMC with constant unity for the ray tracer. Panel~(c) plots directional memory $\cos\angle(v_0, v_t)$ on a logarithmic scale, contrasting algebraic decay $(1 + 2\gamma_n t)^{-1/2}$ for HMC with exponential decorrelation $e^{-\gamma_n t}$ at constant speed alongside all four exact laws (black dashed).}
+\label{fig:mechanism}
+\end{figure}
+
+\Cref{fig:mechanism} isolates this duality directly in the free-particle limit ($s \equiv 0$, $D = 400$). By noise time $\gamma_n t = 3$, unconstrained HMC kinetic energy has climbed to \MechanismFreeHmcEnergyLast{} times its initial value (exact law $1 + 2\gamma_n t = 7$) while retaining directional correlation \MechanismFreeHmcCosLast{} (exact law $7^{-1/2} \approx 0.378$). Over the identical sequence of noisy kicks, the ray tracer keeps kinetic energy strictly at unity while its directional correlation drops exponentially to \MechanismFreeRayCosLast{} (exact law $e^{-3} \approx 0.050$).
+
+With spherical normalization pairing random kicks and restoring drag at rate $\gamma_n$, two quantitative regimes govern isotropic sampling. We analyze the residual stationary bias that survives at weak friction ($\gamma_n \ll 1$) in \cref{sec:weak}, and then determine the limiting dynamics and gradient complexity that emerge once noise drives mixing on its own at strong friction ($\gamma_n = O(1)$) in \cref{sec:strong,sec:price}.

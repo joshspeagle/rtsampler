@@ -1,0 +1,10 @@
+d1_rt_R_0p12 mode=code mcmc=RT int=RDKD dphi=0.12 sigmas=0,0.075,0.25,0.75,2.5,7.5 burn=200 ntraj=10000 seed=1031 pool=0
+d1_hmc_R_0p12 mode=code mcmc=HMC int=RDKD dphi=0.12 sigmas=0,0.015,0.03,0.05,0.1,0.2,0.5 burn=200 ntraj=10000 seed=1032 pool=0
+d1_rt_R_0p0075 mode=code mcmc=RT int=RDKD dphi=0.0075 sigmas=0,1.2,4,12,40,120 burn=200 ntraj=10000 seed=1033 pool=0
+d1_hmc_R_0p0075 mode=code mcmc=HMC int=RDKD dphi=0.0075 sigmas=0,0.06,0.12,0.2,0.4,0.8,2 burn=200 ntraj=10000 seed=1034 pool=0
+d1_rt_R_0p06 mode=code mcmc=RT int=RDKD dphi=0.06 sigmas=0,0.15,0.5,1.5,5,15 burn=200 ntraj=10000 seed=1003 pool=0
+d1_rt_R_0p03 mode=code mcmc=RT int=RDKD dphi=0.03 sigmas=0,0.3,1,3,10,30 burn=200 ntraj=10000 seed=1001 pool=0
+d1_hmc_R_0p03 mode=code mcmc=HMC int=RDKD dphi=0.03 sigmas=0,0.03,0.06,0.1,0.2,0.4,1 burn=200 ntraj=10000 seed=1002 pool=0
+d1_hmc_R_0p06 mode=code mcmc=HMC int=RDKD dphi=0.06 sigmas=0,0.0212132,0.0424264,0.0707107,0.141421,0.282843,0.707107 burn=200 ntraj=10000 seed=1004 pool=0
+d1_rt_R_0p015 mode=code mcmc=RT int=RDKD dphi=0.015 sigmas=0,0.6,2,6,20,60 burn=200 ntraj=10000 seed=1005 pool=0
+d1_hmc_R_0p015 mode=code mcmc=HMC int=RDKD dphi=0.015 sigmas=0,0.0424264,0.0848528,0.141421,0.282843,0.565685,1.41421 burn=200 ntraj=10000 seed=1006 pool=0

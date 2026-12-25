@@ -1,0 +1,86 @@
+# Python bytecode, packaging, and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Test, lint, and type-check caches
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache/
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and notebooks
+.venv/
+venv/
+env/
+ENV/
+.ipynb_checkpoints/
+
+# LaTeX auxiliary and build artifacts
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.blg
+*.bbl
+*.out
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+*.bcf
+*.run.xml
+*.synctex.gz
+*.synctex(busy)
+
+# Lean 4 build outputs
+.lake/
+*.olean
+*.ilean
+*.c.hash
+
+# Compiled C benchmark drivers
+experiments/raytracer/scripts/published_driver/ubdriver
+
+# Generated experiment outputs and logs
+experiments/*/data/*.npz
+experiments/*/data/*.bin
+experiments/*/data/chains/
+experiments/*/data/published_code/raw/
+experiments/*/logs/
+
+# Secrets, environment files, and local editor/agent config
+.env
+.env.*
+*.pem
+*.key
+.DS_Store
+Thumbs.db
+CLAUDE.local.md

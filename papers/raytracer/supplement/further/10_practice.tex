@@ -1,0 +1,314 @@
+\section{The Mini-Batch Ray Tracer in Practice}\label{sec:f-practice}
+
+\RoleHead This section derives the pre-whitening geometry, the three step-size limits, the unequal-curvature discretization bound, and the partial-refresh selection underlying \Cref{M-alg:batches} and \Cref{M-sec:practice}, together with the extra-friction SGHMC trade-off and unbounded-noise boundaries referenced in \Cref{M-sec:robust}.
+
+\IntuitionHead Turning the constant-speed theory into a practical mini-batch sampler for $N > D$ posteriors requires balancing three separate constraints because whitening coordinates by the empirical score scatter equalizes gradient noise across directions while leaving posterior curvatures unequal. First, the step size must respect the noise-friction cap, the noise-tempering budget, and the sharpest-curvature discretization limit; whichever constraint binds first separates the batch-size curve into a flat small-batch plateau and two rising large-batch regimes. Second, periodic full velocity refreshes cannot simultaneously match wide and narrow posterior scales and suffer severe resonance spikes whenever a narrow coordinate completes a half-orbit between refreshes, which is why \Cref{M-alg:batches} relies exclusively on partial refreshes.
+
+\MirrorHead Pre-whitening by $J$ transforms anisotropic noise into isotropic noise with unequal posterior curvatures, acting as the static coordinate-change mirror of Paper~2 \citep{speagle_2026thermostat}, which instead keeps raw coordinates and cancels anisotropic noise dynamically through a matrix-free directional friction operator. Within this section, partial and full refreshes form a second mirror: full refreshes gain at most $22\%$ on an isotropic target at weak noise but break down under unequal curvatures (\cref{fig:s-refresh-resonance}), whereas partial refreshes stay smooth and resonance-free across every scale.
+
+\ArchitectureHead Five subsections build the practical toolkit: (1)~pre-whitened coordinates, away-from-mode noise variation, and wide-direction cost; (2)~the three step-size regimes of \eqref{M-eq:step-choice}; (3)~\Cref{sec:f-unequal} proves the hardest result, \Cref{prop:f-unequal-steps}, using a multi-group Lyapunov contraction on the deterministic moment map to bound unequal-curvature discretization bias by $\frac14\omega^2 h^2$; (4)~\Cref{sec:f-full} compares partial and full refreshes across scales (\Cref{prop:f-full-exact}); and (5)~the closing subsection proves the extra-friction SGHMC cost--skewness trade-off (\Cref{prop:f-more-friction}) and unbounded-noise breakdown (\Cref{prop:f-unbounded}).
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/StepBias.lean}, \leanfile{RTS/Bias/ReferenceSamplers/ExponentialNoiseOneDirection.lean}}{\lean{RayStepBias.unequal\_steps}, \lean{VariancesWithFullRefreshes.variances}, \lean{ConstFriction.const\_friction}, \lean{TextDirHalf.loglinear}, \lean{TextDirHalf.mean\_gain}}{The resonance factors ($3.0\times$, $8.0\times$), wide-direction crossover $\lambda = 1.85$, and $D=1{,}000$ confirmation of \eqref{eq:f-unequal} are verified numerically in \texttt{checks/practice.py}, \texttt{unequal.py}, \texttt{full\_or\_partial.py}, and \texttt{resonance.py} (\texttt{proofs/README.md})}
+
+For a misjudged noise level, the statement about the ray tracer in \cref{M-sec:robust} follows from \cref{prop:f-unequal-steps}, because the term $\sigma^2h^2/12 = \gn h/6$ in \eqref{eq:f-unequal} depends only on the true noise and $h$ and not on the refresh friction; on the standard Gaussian target this is \cref{M-prop:times}(i), and for SGHMC it is \eqref{eq:s-sghmc-level}.
+
+\subsection{Pre-Whitened Coordinates and Cost per Effective Sample}
+
+For an $N$-observation negative log posterior $L(\theta) = \sum_{j=1}^N L_j(\theta)$ (absorbing any prior equally across observations so that $\sum_{j=1}^N \nabla L_j(\xstar) = 0$ at the mode $\xstar$), let $\Sigma_1(x) = N\sum_{j=1}^N \nabla L_j(x)\nabla L_j(x)^\top - \nabla L(x)\nabla L(x)^\top$ denote the covariance of the single-observation gradient estimator $N\nabla L_j(x)$ when $j$ is sampled uniformly from $\{1, \dots, N\}$, and let $J = \sum_{j=1}^N \nabla L_j(\xstar)\nabla L_j(\xstar)^\top = \Sigma_1(\xstar)/N$ denote the empirical score scatter at $\xstar$. Let $a_j(x)\in\R^D$ be the gradient of $L_j$ in the pre-whitened coordinates $x = J^{1/2}(\theta - \xstar)$, that is $a_j(x) = J^{-1/2}\nabla L_j(\xstar + J^{-1/2}x)$. If $j$ is sampled uniformly from the $N$ observations, then $Na_j(x)$ is an estimate of the gradient of $L$. The $a_j(0)$ sum to zero because $x = 0$ is the mode. The covariance of the single-observation estimator at the mode is therefore
+\[
+N^2\cdot\frac1N\sum_{j=1}^Na_j(0)a_j(0)^\top = NJ^{-1/2}JJ^{-1/2} = NI .
+\]
+All directions thus have single-observation noise variance $\sigma_1^2 = N$, and the mean over a mini-batch of $B$ observations drawn with replacement has covariance $(N/B)I$. For a well-specified model the expectation of $\nabla L_j\nabla L_j^\top$ over the data distribution at the true parameters equals the expected Hessian of $L_j$ (ignoring the prior), which is why $J$ is close to the Hessian of $L$ when the model is well-specified and $N$ is large.
+
+Away from the mode the noise changes, and we can bound this change. Let $\sigma_1(x)^2$ be the variance of $Na_j(x)$ per coordinate, and suppose that $\sum_j\abs{a_j(x) - a_j(0)}^2\le\ell^2\abs x^2$ for a number $\ell$. The square root $\sigma_1(x) = (N/D)^{1/2}\bigl(\sum_j\abs{a_j(x) - \bar a(x)}^2\bigr)^{1/2}$ with mean $\bar a$ of the $a_j$ is a seminorm of $a_1(x), \dots, a_N(x)$. The triangle inequality gives
+\[
+\bigl\lvert\sigma_1(x) - N^{1/2}\bigr\rvert\le(N/D)^{1/2}\,\ell\,\abs x
+\]
+(\lean{OneDatum.mode}, \lean{OneDatum.near\_mode}). In regressions whose observations have comparable weights, $\ell^2$ is of order $D/N$. Typical points of the posterior have $\abs x$ of order $D^{1/2}$, so the relative change of the noise level is at most of order $(D/N)^{1/2}$ there. If a single observation determines a direction of the posterior almost alone, $\ell$ is at least of order one, and the bound does not exclude an $O(1)$ relative change in noise. This occurs in the cubic regression of \cref{M-sec:batches}, where the noise varies strongly across the posterior (\cref{M-fig:spectral-guard} and \cref{sec:s-diagnostics}).
+
+Let a direction of the posterior have variance $\lambda$ in these coordinates. In the limit of many dimensions and small steps we model the coordinate $x_\lambda$ along it by $\dd x_\lambda = v\,\dd t$, $\dd v = -(\lambda^{-1}x_\lambda + \gamma v)\dd t + (2\gamma)^{1/2}\dd W$, which is \eqref{M-eq:langevin} for a Gaussian target with this variance. The stationary correlation $c(t)$ of $x_\lambda$ solves $\ddot c + \gamma\dot c + \lambda^{-1}c = 0$ with $c(0) = 1$ and $\dot c(0) = 0$. Integrating over $t>0$ gives $\int_0^\infty c\,\dd t = \gamma\lambda$, so an effective sample takes time $2\gamma\lambda$. (For unequal variances we do not prove that the autocorrelation times of the discrete chain converge to those of the limit.) At $\gamma = \gn = 1$ a unit of time costs $B/h = \sigma_1^2/2 = N/2$ gradients, and an effective sample of $x_\lambda$ costs $\lambda N$ gradients or $\lambda$ passes.
+
+For low dimension we use the same formulas with friction $\cD\gn$ in place of $\gn$, because noise turns the velocity at this rate in $D$ dimensions (\cref{sec:s-step}). At $\gn = 1$ an effective sample of $x_\lambda$ then costs $\cD\lambda$ passes. This rule is an approximation because coordinates in low dimension do not decouple, and \cref{M-fig:batches}a compares it with simulations.
+
+\subsection{The Three Limits of the Step}
+
+The first limit in \eqref{M-eq:step-choice} is $\gn = Nh/(2B)\le1$, the second is $\gn h/6 = Nh^2/(12B)\le\epsilon$, and the third is $\omega^2h^2/4\le\epsilon_0$. The first limit is smaller than the second if and only if $B<3\epsilon N$, and the second is smaller than the third if and only if $B<\epsilon_0N/(3\epsilon\omega^2)$. If $3\epsilon\omega\le\epsilon_0^{1/2}$, these two batch sizes separate three regimes. For budgets of one percent this means that $\omega\le\frac{10}3$. The noise friction is
+\[
+\gn = 1,\qquad\gn = \Bigl(\frac{3\epsilon N}B\Bigr)^{1/2}\qquad\text{and}\qquad\gn = \frac{\epsilon_0^{1/2}N}{\omega B}
+\]
+in the three regimes from small to large batches. With partial-refresh friction $\gr = 1 - \gn$, an effective sample costs $1/\gn$ passes by \cref{M-prop:refreshes} if all standard deviations are one, and along a direction with variance $\lambda$ it costs $\lambda/\gn$ passes. This is one pass or $\lambda$ passes in the first regime, and grows like $B^{1/2}$ and like $B$ in the second and third regimes. If $3\epsilon\omega>\epsilon_0^{1/2}$, there is no second regime, and the step is constant from $B = \epsilon_0^{1/2}N/\omega$ on.
+
+\subsection{The Bias of the Steps for Unequal Curvatures}\label{sec:f-unequal}
+
+The third limit requires the discretization bias on a Gaussian posterior whose curvatures differ. We start the chain in equilibrium and let the dimension grow for a fixed number of steps, then let the number of steps grow.
+
+\begin{proposition}[Bias of the steps for unequal curvatures]\label{prop:f-unequal-steps}
+Let the target be Gaussian with mean zero and independent coordinates, which belong to finitely many groups. The coordinates of group $j$ have variance $1/\omega_j^2$, and their fraction tends to $p_j>0$ as $D\to\infty$, where $\sum_jp_j = 1$. The ray tracer starts in equilibrium. It makes the steps \eqref{M-eq:step} with scores $s(y) + \sigma\zeta$, $\zeta\sim\Normal(0, I)$, and every step ends with the partial refresh \eqref{M-eq:refresh}. The frictions $\gn = \sigma^2h/2\ge0$ and $\gr\ge0$ are fixed, and $\gamma = \gn + \gr$ is positive. Let $w = \gn/\gamma$, let $G = \sum_jp_j\omega_j^2$, and let $\omega^2$ be the largest of the $\omega_j^2$. There are positive numbers $h_0$, $C$ and $c$, which depend only on the $\omega_j$, the $p_j$ and the two frictions, such that the following holds for all $h\le h_0$.
+\begin{enumerate}[label=(\roman*)]
+\item For every $n\ge0$ the variance of a coordinate of group $j$ after $n$ steps has a limit $A_j(n, h)$ as $D\to\infty$.
+\item There are numbers $A_j(h)$ with $\abs{A_j(n, h) - A_j(h)}\le Ch\,e^{-cnh}$ for all $n\ge0$.
+\item These numbers satisfy
+\begin{equation}\label{eq:f-unequal}
+\omega_j^2A_j(h) = 1 + \frac{\sigma^2h^2}{12} - \frac{\sigma^4h^4}{720} + h^2\Bigl(\frac G{12} - \frac{\omega_j^2}4 + \frac w4\bigl(\omega_j^2 - G\bigr)\Bigr) + r_j,\qquad\abs{r_j}\le Ch^3 .
+\end{equation}
+\item Apart from the terms with $\sigma$, the variance changes by at most the fraction $\frac14\omega^2h^2$ to leading order, that is
+\[
+\Bigl\lvert\omega_j^2A_j(h) - 1 - \frac{\sigma^2h^2}{12} + \frac{\sigma^4h^4}{720}\Bigr\rvert\le\frac{\omega^2h^2}4 + Ch^3 .
+\]
+\end{enumerate}
+\end{proposition}
+
+The terms with $\sigma$ in \eqref{eq:f-unequal} are the rise in temperature caused by noise. They equal $\frac16\gn h - \frac1{180}\gn^2h^2$ and are the same for all coordinates. The other term of order $h^2$ belongs to discretization. For a single group with $\omega_j = 1$ it is $-\frac16h^2$, as in \cref{M-sec:weak}.
+
+The share $w$ of the noise in the friction enters through the velocities. The mean of $v_i^2$ over all coordinates is one. In the limits of~(i) and~(ii) their average over group $j$ is $1 + \frac w4h^2(\omega_j^2 - G)$ up to a term of order $h^3$, as the proof shows. The speed along narrow directions is therefore slightly larger than along wide ones. The noisy steps create this difference at a rate proportional to $\gn$, and both frictions together reduce it at rate $2\gamma$, explaining the factor $w = \gn/\gamma$.
+
+The discretization part in \eqref{eq:f-unequal} is linear in $w$. It is $-\frac16Gh^2$ for $w = 1$ and $(\frac1{12}G - \frac14\omega_j^2)h^2$ for $w = 0$. Its absolute value is therefore at most $\frac14\omega^2h^2$, which is part~(iv). The requirement $\frac14\omega^2h^2\le\epsilon_0$ is the third limit $h\le2\epsilon_0^{1/2}/\omega$ in \eqref{M-eq:step-choice}.
+
+The proposition takes the limit of many dimensions first and does not cover the stationary distribution in a finite dimension. By~(ii) the difference between $A_j(n, h)$ and $A_j(h)$ is at most $Ch^3$ as soon as the time $nh$ exceeds $\frac2c\log\frac1h$. We also checked \eqref{eq:f-unequal} by simulating the chain at $D = 1{,}000$ and $h = 0.2$ with curvatures $\frac12$, $1$, $2$, and $4$ assigned to a quarter of the coordinates each. For $w = 0$, $\frac12$, and $1$ all twelve variances agree with the formula within $2.2$ standard errors (about $0.001$).
+
+The formal statement is \lean{RTS.Paper.RayTracer.unequal\_steps}, whose proof is \lean{BiasOfTheSteps.bias\_of\_steps}, and \lean{BiasOfTheSteps.two\_groups} applies it to two equal-sized groups ($\omega_j = 1, 2$ and $\gn = \gr = 1$).
+
+\begin{proof}
+The proof proceeds in five steps: (1)~rewrite the hyperbolic turn in scalar group-moment variables; (2)~extract the deterministic high-dimensional moment map $\Phi_h$; (3)~prove Lyapunov contraction of $\Phi_h$ to a unique fixed point $\mathsf m_\infty$ (the hard step); (4)~lift convergence in probability to coordinate variances for parts~(i) and~(ii); and (5)~expand the fixed point through $O(h^2)$ for parts~(iii) and~(iv).
+
+\paragraph{Step 1 (group averages and scalar turn coefficients).}
+We follow averages over the groups. For $a, b\in\R^D$ let $[a, b]_j$ be the sum of $a_ib_i$ over the coordinates $i$ of group $j$, divided by $D$. Then $(a\cdot b)/D = \sum_j[a, b]_j$, and the score satisfies $[s(y), b]_j = -\omega_j^2[y, b]_j$. The averages of a state $(x, v)$ are
+\[
+\mathsf a_j = [x, x]_j,\qquad\mathsf b_j = [x, v]_j,\qquad\mathsf c_j = [v, v]_j ,
+\]
+and $\mathsf m = (\mathsf a, \mathsf b, \mathsf c)$ stands for all of them. Since $\abs v = \sqrt D$, we have $\sum_j\mathsf c_j = 1$.
+
+We first write the turn in terms of two numbers. Let $\delta^2 = \cD^2h^2\abs g^2/D$ and $\tau = \cD h\,(v\cdot g)/D$. The turn \eqref{M-eq:turn} is
+\begin{equation}\label{eq:f-turn-numbers}
+\begin{gathered}
+\mathcal K_h(v; g) = \alpha v + \cD h\beta g,\qquad\alpha = \frac1{\zh},\qquad\beta = \frac f{\zh},\\
+\zh = \cosh\delta + \tau\,\frac{\sinh\delta}\delta,\qquad f = \frac{\sinh\delta}\delta + \tau\,\frac{\cosh\delta - 1}{\delta^2} ,
+\end{gathered}
+\end{equation}
+because $\delta\,(u\cdot e) = \tau$ in the notation used there (\lean{SamplerStep.turn\_eq}). The functions $\cosh\delta$, $\sinh\delta/\delta$ and $(\cosh\delta - 1)/\delta^2$ are entire functions of $\delta^2$. So $\alpha$ and $\beta$ are smooth functions of $\delta^2$ and $\tau$ wherever $\zh\ne0$. From $\cosh^2\delta - \sinh^2\delta = 1$ we get
+\begin{equation}\label{eq:f-turn-length}
+\alpha^2 + 2\alpha\beta\tau + \beta^2\delta^2 = 1 .
+\end{equation}
+
+\paragraph{Step 2 (the high-dimensional deterministic moment map $\Phi_h$).}
+Next we compute how a step and a refresh change the averages. Let $y = x + \frac h2v$ be the midpoint and $g = s(y) + \sigma\zeta$. The averages of $y$ and $v$ are
+\[
+\bar{\mathsf a}_j = [y, y]_j = \mathsf a_j + h\,\mathsf b_j + \tfrac14h^2\mathsf c_j,\qquad\bar{\mathsf b}_j = [y, v]_j = \mathsf b_j + \tfrac12h\,\mathsf c_j .
+\]
+The number $\abs g^2/D$ is the sum of $\omega_j^4\bar{\mathsf a}_j - 2\sigma\omega_j^2[y, \zeta]_j + \sigma^2[\zeta, \zeta]_j$ over $j$, and $(v\cdot g)/D$ is the sum of $-\omega_j^2\bar{\mathsf b}_j + \sigma[v, \zeta]_j$. We insert \eqref{eq:f-turn-numbers} into $[y, v']_j$, $[v', v']_j$ and $[x', x']_j$. The result is a function of $\cD$, of $\mathsf m$ and of the averages $[y, \zeta]_j$, $[v, \zeta]_j$ and $[\zeta, \zeta]_j$. The refresh brings the vector $v' + (2\gr h)^{1/2}\xi$ to length $\sqrt D$. The averages of the state after the refresh are therefore functions of the same numbers and of $[x', \xi]_j$, $[v', \xi]_j$ and $[\xi, \xi]_j$ (\lean{SamplerStep.mo\_pass}). These functions are continuous at all points at which neither $\zh$ nor the length of $v' + (2\gr h)^{1/2}\xi$ vanishes.
+
+Now we replace $\cD$ by one, the averages of the products with $\zeta$ or $\xi$ by zero, and $[\zeta, \zeta]_j$ and $[\xi, \xi]_j$ by $p_j$. This turns $\mathsf m$ into $\Phi_h(\mathsf m) = (\mathsf a^+, \mathsf b^+, \mathsf c^+)$ with
+\begin{equation}\label{eq:f-moment-map}
+\begin{gathered}
+\mathsf b_j' = \alpha\bar{\mathsf b}_j - \beta h\,\omega_j^2\bar{\mathsf a}_j,\qquad\mathsf c_j' = \alpha^2\mathsf c_j - 2\alpha\beta h\,\omega_j^2\bar{\mathsf b}_j + \beta^2h^2\omega_j^4\bar{\mathsf a}_j + 2\gn h\beta^2p_j,\\
+\mathsf a_j^+ = \bar{\mathsf a}_j + h\,\mathsf b_j' + \tfrac14h^2\mathsf c_j',\qquad\mathsf b_j^+ = \varrho\bigl(\mathsf b_j' + \tfrac12h\,\mathsf c_j'\bigr),\qquad\mathsf c_j^+ = \varrho^2\bigl(\mathsf c_j' + 2\gr hp_j\bigr) .
+\end{gathered}
+\end{equation}
+Here $\varrho = (1 + 2\gr h)^{-1/2}$, and $\alpha$ and $\beta$ belong to the numbers
+\begin{equation}\label{eq:f-moment-kick}
+\delta^2 = h^2\sum_j\omega_j^4\bar{\mathsf a}_j + 2\gn h,\qquad\tau = -h\sum_j\omega_j^2\bar{\mathsf b}_j ,
+\end{equation}
+since $\sigma^2h^2 = 2\gn h$. By \eqref{eq:f-turn-length} the $\mathsf c_j'$ add up to one if the $\mathsf c_j$ do, and then the same is true for the $\mathsf c_j^+$.
+
+For small $h$ this map moves the averages by a small step. The numbers $\delta^2$, $\tau$, $1 - \alpha$ and $1 - \varrho$ are products of $h$ with smooth functions of $h$ and $\mathsf m$. Hence $\Phi_h(\mathsf m) = \mathsf m + hF(h, \mathsf m)$, where $F$ is continuously differentiable for $h\ge0$ and $\zh>0$. At $h = 0$ we have $\alpha = \beta = \zh = 1$, and the components of $F(0, \mathsf m)$ are
+\begin{equation}\label{eq:f-moment-flow}
+2\mathsf b_j,\qquad\mathsf c_j - \omega_j^2\mathsf a_j - \mu\mathsf b_j,\qquad-2\omega_j^2\mathsf b_j - 2\mu\mathsf c_j + 2\gamma p_j\qquad\text{with}\quad\mu = \gamma - \sum_k\omega_k^2\mathsf b_k .
+\end{equation}
+Let $\mathsf m_0$ be the averages with $\mathsf a_j = p_j/\omega_j^2$, $\mathsf b_j = 0$ and $\mathsf c_j = p_j$, which belong to equilibrium. Then $F(0, \mathsf m_0) = 0$. The derivative $\mathsf L$ of $F(0, \cdot)$ at $\mathsf m_0$ maps $(\mathsf a, \mathsf b, \mathsf c)$ to the vector with components
+\[
+2\mathsf b_j,\qquad\mathsf c_j - \omega_j^2\mathsf a_j - \gamma\mathsf b_j,\qquad-2\omega_j^2\mathsf b_j - 2\gamma\mathsf c_j + 2p_j\sum_k\omega_k^2\mathsf b_k .
+\]
+
+\paragraph{Step 3 (Lyapunov contraction to the fixed point $\mathsf m_\infty$).}
+We now construct a quadratic form that decreases along the linear map $\mathsf L$. Let $q = (1 + \sum_j\omega_j^{-2})^{-1}$. This number is at most one and at most $\omega_j^2$ for every $j$. Let $\nu$ be the smaller one of $\frac14\gamma$ and $q/(2\gamma)$, and let $\mathsf Q$ be the symmetric bilinear form with
+\begin{equation}\label{eq:f-moment-form}
+\mathsf Q(\mathsf m, \mathsf m) = \sum_j\frac1{2p_j}\bigl(\omega_j^4\mathsf a_j^2 + 2\omega_j^2\mathsf b_j^2 + \mathsf c_j^2 + 2\nu\omega_j^2\mathsf a_j\mathsf b_j\bigr) .
+\end{equation}
+The mixed term is at least $-\frac12\omega_j^4\mathsf a_j^2 - 2\nu^2\mathsf b_j^2$, and $2\nu^2\le\frac14q\le\frac14\omega_j^2$. Therefore $\mathsf Q$ is positive definite. For all $\mathsf m$ with $\sum_j\mathsf c_j = 0$ we have
+\[
+\mathsf Q(\mathsf m, \mathsf L\mathsf m) = -\sum_j\frac1{2p_j}\Bigl(2\gamma\omega_j^2\mathsf b_j^2 + 2\gamma\mathsf c_j^2 + \nu\bigl(\omega_j^4\mathsf a_j^2 - \omega_j^2\mathsf a_j\mathsf c_j + \gamma\omega_j^2\mathsf a_j\mathsf b_j - 2\omega_j^2\mathsf b_j^2\bigr)\Bigr) .
+\]
+The last term of $\mathsf L$, which couples the groups, contributes $\sum_k\omega_k^2\mathsf b_k\cdot\sum_j\mathsf c_j = 0$. The squares of $\frac12\omega_j^2\mathsf a_j - \mathsf c_j$ and $\frac12\omega_j^2\mathsf a_j + \gamma\mathsf b_j$ are nonnegative. So the term in the inner parentheses is at least $\frac12\omega_j^4\mathsf a_j^2 - \mathsf c_j^2 - \gamma^2\mathsf b_j^2 - 2\omega_j^2\mathsf b_j^2$. Since $\nu\le\frac14\gamma$ and $\nu\gamma\le\frac12q\le\frac12\omega_j^2$, the term in the outer parentheses is at least
+\[
+\tfrac12\nu\omega_j^4\mathsf a_j^2 + \gamma\omega_j^2\mathsf b_j^2 + \tfrac74\gamma\mathsf c_j^2 .
+\]
+Hence there is a number $\kappa_0>0$ such that $\mathsf Q(\mathsf m, \mathsf L\mathsf m)\le-\kappa_0\abs{\mathsf m}^2$ whenever the $\mathsf c_j$ add up to zero (\lean{LyapunovForm.lyap\_diss}).
+
+With this form we find a fixed point of $\Phi_h$. We consider averages near $\mathsf m_0$ whose $\mathsf c_j$ add up to one. Since $F$ is continuously differentiable, $F(h, \mathsf m) - F(h, \tilde{\mathsf m})$ differs from $\mathsf L(\mathsf m - \tilde{\mathsf m})$ by at most a small multiple of $\abs{\mathsf m - \tilde{\mathsf m}}$ if $h$ is small and $\mathsf m$ and $\tilde{\mathsf m}$ are close to $\mathsf m_0$. We write $\mathsf Q[\mathsf m] = \mathsf Q(\mathsf m, \mathsf m)$ and expand
+\[
+\mathsf Q\bigl[\Phi_h(\mathsf m) - \Phi_h(\tilde{\mathsf m})\bigr] = \mathsf Q\bigl[\mathsf m - \tilde{\mathsf m} + h\bigl(F(h, \mathsf m) - F(h, \tilde{\mathsf m})\bigr)\bigr]\le(1 - \kappa h)\,\mathsf Q[\mathsf m - \tilde{\mathsf m}]
+\]
+with a number $\kappa>0$. The term of first order in $h$ is at most $-\kappa_0h\abs{\mathsf m - \tilde{\mathsf m}}^2$, and the term of second order is at most a multiple of $h^2\abs{\mathsf m - \tilde{\mathsf m}}^2$. We also have $\abs{\Phi_h(\mathsf m_0) - \mathsf m_0} = h\abs{F(h, \mathsf m_0)}\le Ch^2$. For small $h$ the map $\Phi_h$ therefore sends averages with $\mathsf Q[\mathsf m - \mathsf m_0]\le r_0$ to such averages, where $r_0>0$ does not depend on $h$. All iterates $\mathsf m_n = \Phi_h^n(\mathsf m_0)$ satisfy this bound, and $\abs{\mathsf m_{n+1} - \mathsf m_n}\le Ch^2(1 - \kappa h)^{n/2}$. The sum of these bounds over all later steps is at most a multiple of $h\,e^{-\kappa nh/2}$. Hence $\mathsf m_n$ converges to a limit $\mathsf m_\infty = \mathsf m_\infty(h)$, and
+\begin{equation}\label{eq:f-moment-limit}
+\Phi_h(\mathsf m_\infty) = \mathsf m_\infty,\qquad\abs{\mathsf m_n - \mathsf m_\infty}\le Ch\,e^{-\kappa nh/2},\qquad\abs{\mathsf m_\infty - \mathsf m_0}\le Ch
+\end{equation}
+(\lean{SmallStepFixedPoint.small\_steps}, \lean{LyapunovForm.orbit}). The last bound is the second one for $n = 0$.
+
+\paragraph{Step 4 (high-dimensional convergence of coordinate variances).}
+In high dimensions the chain follows the map. We show by induction over $n$ that the averages of the state after $n$ steps converge to $\mathsf m_n$ in probability as $D\to\infty$. Let $\zeta$ be a standard Gaussian vector and let $U$ be a random vector that is independent of $\zeta$. Given $U$, the average $[U, \zeta]_j$ has mean zero and variance $[U, U]_j/D$. The mean of $[\zeta, \zeta]_j$ is the fraction of group $j$, and its variance is at most $2/D$. By Chebyshev's inequality $[\zeta, \zeta]_j$ converges to $p_j$ in probability. If the $[U, U]_j$ are bounded in probability, then $[U, \zeta]_j$ converges to zero in probability.
+
+In equilibrium we have $x_i = \hat x_i/\omega_j$ for the coordinates of group $j$ and $v = \sqrt D\,\xi/\abs\xi$ with independent standard Gaussian vectors $\hat x$ and $\xi$. The averages of this state are $[\hat x, \hat x]_j/\omega_j^2$, $[\hat x, \xi]_j\,\omega_j^{-1}\sqrt D/\abs\xi$ and $[\xi, \xi]_jD/\abs\xi^2$, and they converge to $\mathsf m_0$. This is the claim for $n = 0$.
+
+Suppose that the claim holds for $n$. Then $[y, y]_j$ and $[v, v]_j$ converge in probability, and they are therefore bounded in probability. Since $\zeta$ is independent of $y$ and $v$, the averages $[y, \zeta]_j$ and $[v, \zeta]_j$ converge to zero. The averages $[x', x']_j$ and $[v', v']_j$ before the refresh then converge as well. The vector $\xi$ is independent of $x'$ and $v'$, so $[x', \xi]_j$ and $[v', \xi]_j$ converge to zero. For small $h$ all $\mathsf m_n$ lie in the region in which $\zh>0$. The squared length of $v' + (2\gr h)^{1/2}\xi$, divided by $D$, tends to $\sum_j(\mathsf c_j' + 2\gr hp_j) = 1 + 2\gr h$. The averages after the refresh are therefore continuous functions of the other numbers near their limit, and they converge to $\Phi_h(\mathsf m_n) = \mathsf m_{n+1}$ (\lean{MomentsConverge.conv}).
+
+The averages determine the variances of the coordinates for the following reason. The distribution of the chain does not change if we multiply $x$, $v$, $\zeta$ and $\xi$ by $-1$ or if we exchange two coordinates of the same group in all four vectors. After $n$ steps every coordinate of $x$ therefore has mean zero, and the coordinates of group $j$ have the same variance. This variance times the fraction of the group is $\E[x, x]_j$ (\lean{Symmetry.variance\_eq}). It remains to show that the mean of $[x, x]_j$ converges to the limit of $[x, x]_j$. A step moves the position by at most $h\sqrt D$, because both velocities have length $\sqrt D$. For the position $x_n$ after $n$ steps the number $K_n = \E(\abs{x_n}^2/D)^2$ therefore satisfies $K_{n+1}\le8K_n + 8h^4$. At the start $K_0\le3\bigl(\sum_j\omega_j^{-2}\bigr)^2$, because $\E\abs{\hat x}^4 = D(D + 2)$. So for fixed $n$ the second moment of $[x, x]_j$ is bounded in $D$, and convergence in probability implies convergence of the means. This proves~(i), and $A_j(n, h)$ is the component $\mathsf a_j$ of $\mathsf m_n$ divided by $p_j$. Let $A_j(h)$ be the same component of $\mathsf m_\infty$ divided by $p_j$. Then \eqref{eq:f-moment-limit} gives~(ii).
+
+\paragraph{Step 5 (asymptotic expansion in $h$ and worst-case curvature bound).}
+For part~(iii) we expand the fixed point in $h$. From now on $\mathsf a_j$, $\mathsf b_j$ and $\mathsf c_j$ are the components of $\mathsf m_\infty$, and $\mathsf e_j = \mathsf c_j - p_j$. The equation $\mathsf c_j^+ = \mathsf c_j$ gives $\mathsf c_j' = \mathsf c_j + 2\gr h\,\mathsf e_j$, and $\mathsf a_j^+ = \mathsf a_j$ gives $\mathsf b_j' = -\mathsf b_j - \frac h4(\mathsf c_j + \mathsf c_j')$. We insert both into $\mathsf b_j^+ = \mathsf b_j$ and into the formula for $\mathsf b_j'$ in \eqref{eq:f-moment-map} and get
+\begin{equation}\label{eq:f-rest}
+(1 + \varrho)\,\mathsf b_j = \tfrac12\varrho\gr h^2\mathsf e_j,\qquad\beta h\,\omega_j^2\bar{\mathsf a}_j = (1 + \alpha)\bar{\mathsf b}_j + \tfrac12\gr h^2\mathsf e_j .
+\end{equation}
+Let $\alpha = 1 - h\alpha_1$. We insert the second equation into the formula for $\mathsf c_j'$ and divide by $h$. The result is
+\[
+2\gr\mathsf e_j + \alpha_1(1 + \alpha)\mathsf c_j = \alpha_1\beta h\,\omega_j^2\bar{\mathsf b}_j + \tfrac12\gr\beta h^2\omega_j^2\mathsf e_j + 2\gn\beta^2p_j .
+\]
+We subtract $p_j$ times the sum of these equations over all groups. Since the $\mathsf c_j$ and the $p_j$ add up to one, this gives
+\begin{equation}\label{eq:f-rest-speed}
+\bigl(2\gr + \alpha_1(1 + \alpha)\bigr)\mathsf e_j = \alpha_1\beta h\Bigl(\omega_j^2\bar{\mathsf b}_j - p_j\sum_k\omega_k^2\bar{\mathsf b}_k\Bigr) + \tfrac12\gr\beta h^2\Bigl(\omega_j^2\mathsf e_j - p_j\sum_k\omega_k^2\mathsf e_k\Bigr) .
+\end{equation}
+
+We begin with the velocities. By \eqref{eq:f-moment-limit} we have $\mathsf a_j = p_j/\omega_j^2 + O(h)$, $\mathsf b_j = O(h)$ and $\mathsf e_j = O(h)$. With \eqref{eq:f-moment-kick} this implies $\delta^2 = O(h)$ and $\tau = O(h^2)$. The numbers $\zh$, $f$, $\alpha$ and $\beta$ are $1 + O(h)$, and $\alpha_1 = \gn + O(h)$. The first equation in \eqref{eq:f-rest} gives $\mathsf b_j = O(h^3)$, and therefore $\bar{\mathsf b}_j = \frac12hp_j + O(h^2)$ and $\sum_k\omega_k^2\bar{\mathsf b}_k = \frac12hG + O(h^2)$. The right side of \eqref{eq:f-rest-speed} is of order $h^2$ and the factor on its left side is $2\gamma + O(h)$. So $\mathsf e_j$ is of order $h^2$. We use this in \eqref{eq:f-rest-speed} once more and get
+\begin{equation}\label{eq:f-rest-velocity}
+\mathsf e_j = \frac{\gn}{4\gamma}\,h^2p_j\bigl(\omega_j^2 - G\bigr) + O(h^3) = \frac w4\,h^2p_j\bigl(\omega_j^2 - G\bigr) + O(h^3)
+\end{equation}
+(\lean{FixedPointExpansion.ord\_dev}). The average of $v_i^2$ over group $j$ has limit $\mathsf c_j/p_j = 1 + \frac w4h^2(\omega_j^2 - G) + O(h^3)$.
+
+For the positions we multiply the second equation in \eqref{eq:f-rest} by $\zh/h$. Because of $\alpha\zh = 1$ and $\beta\zh = f$ the result is
+\[
+f\omega_j^2\bar{\mathsf a}_j = (1 + \zh)\Bigl(\frac{\mathsf b_j}h + \frac{\mathsf c_j}2\Bigr) + \tfrac12\gr h\zh\,\mathsf e_j = \tfrac12(1 + \zh)\,\mathsf c_j + O(h^3) ,
+\]
+where the last step uses $\mathsf e_j = O(h^2)$ and $\mathsf b_j/h = O(h)\,\mathsf e_j$. The quotient of the two factors is
+\begin{equation}\label{eq:f-rest-turn}
+\frac{1 + \zh}{2f} = 1 + \frac{\delta^2}{12} - \frac{\delta^4}{720} + O(h^3) .
+\end{equation}
+For $\tau = 0$ this is the series of $\frac\delta2\coth\frac\delta2$. The factors of $\tau$ in $1 + \zh$ and $2f$ are both $1 + O(\delta^2)$, so $\tau$ changes the quotient by $O(\delta^2)\,\tau = O(h^3)$ (\lean{OrdersInStep.turn\_expansion}). From \eqref{eq:f-moment-kick} we get $\delta^2 = 2\gn h + Gh^2 + O(h^3)$ and hence
+\[
+\omega_j^2\bar{\mathsf a}_j = \mathsf c_j\Bigl(1 + \frac{\gn h}6 + \frac{Gh^2}{12} - \frac{\gn^2h^2}{180}\Bigr) + O(h^3) .
+\]
+By definition $\mathsf a_j = \bar{\mathsf a}_j - h\,\mathsf b_j - \frac14h^2\mathsf c_j$, and $h\,\mathsf b_j = O(h^3)$. We insert $\mathsf c_j = p_j + \mathsf e_j$ with \eqref{eq:f-rest-velocity}, divide by $p_j$ and obtain
+\[
+\omega_j^2A_j(h) = \frac{\omega_j^2\mathsf a_j}{p_j} = 1 + \frac{\gn h}6 - \frac{\gn^2h^2}{180} + h^2\Bigl(\frac G{12} - \frac{\omega_j^2}4 + \frac w4\bigl(\omega_j^2 - G\bigr)\Bigr) + O(h^3)
+\]
+(\lean{FixedPointExpansion.expansion}). This is \eqref{eq:f-unequal}, because $\sigma^2h^2 = 2\gn h$.
+
+It remains to prove part~(iv). The factor of $h^2$ in the last formula is linear in $w$. It is $\frac1{12}G - \frac14\omega_j^2$ for $w = 0$ and $-\frac16G$ for $w = 1$. Both numbers lie between $-\frac14\omega^2$ and $\frac14\omega^2$, because $\omega_j^2$ and $G$ lie between zero and $\omega^2$. So the absolute value of the factor is at most $\frac14\omega^2$ for all $w$ between zero and one, and (iv) follows from~(iii).
+\end{proof}
+
+\subsection{Full Refreshes at Equal and Unequal Scales}\label{sec:f-full}
+
+\Cref{prop:s-full-refreshes} compares the refresh rules on a target with equal scales. There full refreshes after time $\vartheta_0(\gn)$ are cheaper than partial ones for $\gn<0.638$, and they save less than the fraction $1 - \frac\cpi4$ or $22$ percent of the cost. No refresh time saves more than this fraction, which we now show. By \cref{thm:s-refreshes}(ii) the autocorrelations of $x_1$ and $x_1^2$ at successive refreshes are the powers of $\mathcal C = \mathcal C(\vartheta)$ and of $\mathcal C^2$ in the limit, so that effective samples of $x_1$ and $x_1^2$ cost
+\[
+\frac{\sigma_1^2}{2\gn}\,\vartheta\,\frac{1 + \mathcal C}{1 - \mathcal C}\qquad\text{and}\qquad\frac{\sigma_1^2}{2\gn}\,\vartheta\,\frac{1 + \mathcal C^2}{1 - \mathcal C^2}
+\]
+gradients. The best partial refresh costs $\sigma_1^2/\min\{1, \gn\}$ by \cref{M-prop:refreshes}.
+
+We begin with $\gn\ge1$. By \eqref{eq:s-oscillator} the derivative of $1 - \mathcal C(t)^2 - \dot{\mathcal C}(t)^2$ is $2\gn\dot{\mathcal C}(t)^2$, and the Cauchy--Schwarz inequality gives
+\[
+\bigl(1 - \mathcal C(\vartheta)\bigr)^2 = \Bigl(\int_0^\vartheta\dot{\mathcal C}(t)\dd t\Bigr)^2\le\vartheta\int_0^\vartheta\dot{\mathcal C}(t)^2\dd t\le\frac\vartheta{2\gn}\,\bigl(1 - \mathcal C(\vartheta)^2\bigr) .
+\]
+The last integral is positive, because $\dot{\mathcal C}$ does not vanish on the whole interval. So $\abs{\mathcal C(\vartheta)}<1$, and both costs are finite. The first cost is therefore at least $\sigma_1^2$ for every $\gn$, and for $\gn\ge1$ full refreshes save nothing.
+
+Now let $\gn<1$. For $\vartheta\ge\frac\cpi2$ the second cost is at least $\frac\cpi4\sigma_1^2/\gn$, because its last factor is at least one. For $\vartheta<\frac\cpi2$ we compare $\mathcal C$ with the cosine. Let $0<t\le\frac\cpi2$, and suppose that $\mathcal C\ge0$ between $0$ and $t$. The derivative of $e^{\gn r}\dot{\mathcal C}(r)$ is $-e^{\gn r}\mathcal C(r)$, and hence $\dot{\mathcal C}\le0$ between $0$ and $t$. The function
+\[
+\bigl(\mathcal C(r) - \cos r\bigr)\cos(t - r) + \bigl(\dot{\mathcal C}(r) + \sin r\bigr)\sin(t - r),\qquad0\le r\le t,
+\]
+has derivative $-\gn\dot{\mathcal C}(r)\sin(t - r)\ge0$. It is zero at $r = 0$ and equal to $\mathcal C(t) - \cos t$ at $r = t$, so $\mathcal C(t)\ge\cos t$. At a first zero of $\mathcal C$ before $\frac\cpi2$ this would give $0\ge\cos t>0$. Therefore $\mathcal C$ has no zero before $\frac\cpi2$, and $\mathcal C(\vartheta)\ge\cos\vartheta$. The cosine is concave on $[0, \frac\cpi2]$, so $\cos\vartheta\ge1 - 2\vartheta/\cpi$. This gives $1 - \mathcal C(\vartheta)\le2\vartheta/\cpi$, and with $\mathcal C(\vartheta)\ge0$ the first cost is at least $\frac\cpi4\sigma_1^2/\gn$. For every refresh time the larger cost is thus at least $\frac\cpi4$ times the cost with the best partial refresh (\lean{CostAtEveryRefreshTime.every\_refresh\_time}).
+
+These costs refer to the positions at the refreshes. For weak noise an average over all positions of the trajectories has no advantage over partial refreshes. In the limit $\gn\to0$ the path after a refresh is $x_1(t) = x_1(0)\cos t + v_1(0)\sin t$, and summation over the trajectories gives autocorrelation times $4/\vartheta$ for $x_1$ and $\vartheta + (1 + \vartheta\cot\vartheta)^2/(2\vartheta)$ for $x_1^2$. The larger one is at least two for every $\vartheta$, and two is the time with the best partial refresh.
+
+With unequal scales full refreshes have three disadvantages, which we calculate for Gaussian posteriors in the limit of many dimensions and small steps. The result on exact scores has a formal proof and is stated in \cref{prop:f-full-exact}. The autocorrelation times in the preceding paragraph have no formal proof. The same holds for the costs of wide and narrow directions, for the change of variances by noisy steps, and for the numbers on random refresh times below.
+
+The reason for all three is that the suitable refresh time depends on the scale of a direction. Between two refreshes the coordinate $x_\lambda$ with variance $\lambda$ follows a damped oscillator with friction $\gn$ and frequency $\lambda^{-1/2}$. After a change of the unit of time by the factor $\sqrt\lambda$ this is the oscillator \eqref{eq:s-oscillator} with friction $\sqrt\lambda\,\gn$, so that its correlation has its first zero at time $\sqrt\lambda\,\vartheta_0(\sqrt\lambda\,\gn)$ for $\sqrt\lambda\,\gn<2$. One refresh time cannot suit directions with different scales, and we consider the time $\vartheta_0 = \vartheta_0(\gn)$ for variance one.
+
+The first disadvantage concerns wide directions. The correlation $c$ of $x_\lambda$ after time $\vartheta_0$ determines the cost $\vartheta_0(1 + c)/\bigl(2\gn(1 - c)\bigr)$ of an effective sample. For large $\lambda$ and weak noise this is close to $4\lambda/\cpi$ times $1/\gn$, compared with $\lambda/\gn$ for partial refreshes. The two costs are equal at $\lambda = 1.85$ for $\gn\to0$ and at a smaller $\lambda$ for stronger noise. The second disadvantage concerns narrow directions. If $\vartheta_0/\sqrt\lambda$ is close to a multiple of $\cpi$, the oscillator returns to its start, up to sign and a small decay. An effective sample of $x_\lambda^2$ then costs up to about $1/\gn^2$ passes, whereas it costs $(1 + \lambda)/(2\gn)$ passes with partial refreshes.
+
+\begin{figure}[htbp]
+\centering
+\suppfig[0.96\textwidth]{supp_refresh_resonance.pdf}
+\caption{Full-refresh resonance compared with partial refreshes on a unit-scale oscillator (\Cref{sec:f-full}). \emph{(a)}~Exact autocorrelation time $\tau$ versus trajectory duration $\vartheta = Kh$ in the noiseless limit: full refreshes for $x_1$ (solid blue) exhibit an antithetic dip below $\tau = 1$ (dotted gray) between $\cpi/2$ and $3\cpi/2$ before diverging at $\vartheta = 2\cpi$, whereas full refreshes for $x_1^2$ (dashed dark gray) diverge already at $\vartheta = \cpi$ and again at $\vartheta = 2\cpi$; partial refreshes at optimal friction ($\gr = 1$, black dashed) hold a uniform $\tau = 2$ without resonance. \emph{(b)}~Damping of the $x_1^2$ resonance peaks across noise frictions $\gn \in \{0.02, 0.10, 0.40, 1.00\}$ (light-blue dashed to dark-navy solid) against the partial-refresh reference $\tau = 2$ (black dashed): weak noise leaves tall $O(1/\gn^2)$ spikes at $\vartheta = \cpi, 2\cpi$ (reaching $\tau \approx 100$ at $\gn = 0.02$), which flatten only as $\gn$ approaches $1$.}
+\label{fig:s-refresh-resonance}
+\end{figure}
+
+The third disadvantage is discretization bias, and it appears only with noise. With exact scores there are variances that the sampler preserves for all lengths of its trajectories, and these satisfy \eqref{eq:f-unequal} with $w = 0$.
+
+\begin{proposition}[Full refreshes with exact scores]\label{prop:f-full-exact}
+Let the target be as in \cref{prop:f-unequal-steps}, and let $h>0$ with $\omega_j^2h^2<4$ for all $j$. Every trajectory begins with a full refresh and makes any number of steps \eqref{M-eq:step} with exact scores.
+\begin{enumerate}[label=(\roman*)]
+\item There is exactly one $\delta>0$ with $2\delta\tanh\frac\delta2 = Gh^2$, and the numbers
+\begin{equation}\label{eq:f-full-exact}
+A_j = \frac1{\omega_j^2}\cdot\frac\delta2\coth\frac\delta2 - \frac{h^2}4
+\end{equation}
+are positive.
+\item Let the coordinates of the position at the start be independent and Gaussian with mean zero, and let those of group $j$ have variance $A_j$. After any number of trajectories the variance of a coordinate of group $j$ converges to $A_j$ as $D\to\infty$.
+\item For $Gh^2\le1$ we have
+\[
+\Bigl\lvert\omega_j^2A_j - 1 - h^2\Bigl(\frac G{12} - \frac{\omega_j^2}4\Bigr)\Bigr\rvert\le\frac{(Gh^2)^2}{100} .
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Let $T = \frac\delta2\coth\frac\delta2$. For $\delta>0$ we have $T\ge1$ and $1 + \frac1{12}\delta^2 - \frac1{720}\delta^4\le T\le1 + \frac1{12}\delta^2$. We see this by multiplying with $\sinh\frac\delta2$ and comparing the derivatives.
+
+(i) The function $2\delta\tanh\frac\delta2$ increases from zero to infinity and takes the value $Gh^2$ exactly once. Since $T\ge1$ and $\omega_j^2h^2<4$, the $A_j$ are positive.
+
+(ii) We use the averages and the formulas from the proof of \cref{prop:f-unequal-steps} with $\gn = \gr = 0$. We first show that the map \eqref{eq:f-moment-map} does not change the averages $\mathsf a_j = p_jA_j$, $\mathsf b_j = 0$ and $\mathsf c_j = p_j$. At the midpoint they become $\bar{\mathsf a}_j = p_jT/\omega_j^2$ and $\bar{\mathsf b}_j = \frac12hp_j$. The definition of $\delta$ gives $Gh^2T = \delta^2$, so the first number in \eqref{eq:f-moment-kick} is $\delta^2$, and the second one is $\tau = -\frac12Gh^2 = -\delta\tanh\frac\delta2$. We insert these numbers into \eqref{eq:f-turn-numbers} and get
+\[
+\zh = \cosh\delta - \tanh\tfrac\delta2\,\sinh\delta = 1,\qquad\alpha = 1,\qquad\beta = \tfrac2\delta\tanh\tfrac\delta2 = \tfrac1T .
+\]
+Therefore $\mathsf b_j' = \frac12hp_j - hp_j = -\frac12hp_j$ and $\mathsf c_j' = p_j - \frac1Th^2\omega_j^2p_j + \frac1Th^2\omega_j^2p_j = p_j$. The second drift then leads back to $\mathsf a_j^+ = \bar{\mathsf a}_j - \frac14h^2p_j = \mathsf a_j$, $\mathsf b_j^+ = 0$ and $\mathsf c_j^+ = p_j$.
+
+In high dimensions the averages of the chain stay at these numbers. The average $[x, x]_j$ of the position at the start converges to $p_jA_j$ in probability. A full refresh does not change $[x, x]_j$. It replaces the velocity by $\sqrt D\,\xi/\abs\xi$ with an independent Gaussian vector $\xi$, so $[x, v]_j$ and $[v, v]_j$ converge to $0$ and $p_j$. The averages after a step are functions of $\cD$ and of the averages before the step. These functions are continuous at the limit, because $\zh = 1$ there. By induction over the steps and the refreshes the averages converge to the same numbers after any number of trajectories. As in the proof of \cref{prop:f-unequal-steps} the symmetry of the chain and the bounds for its moments turn this into convergence of the variance of a coordinate to $\mathsf a_j/p_j = A_j$.
+
+(iii) We have $\omega_j^2A_j = T - \frac14\omega_j^2h^2$, so we need a bound for $T - 1 - \frac1{12}Gh^2$. With $\delta^2 = Gh^2T$ the upper bound for $T$ gives $T\le\frac{12}{11}$ if $Gh^2\le1$. We insert this into both bounds, and the difference is at most $\frac1{100}(Gh^2)^2$.
+
+The machine-checked version is \lean{VariancesWithFullRefreshes.variances}, and two groups of equal size are the example in \lean{VariancesWithFullRefreshes.two\_scales}.
+\end{proof}
+
+With full refreshes and noise \eqref{eq:f-unequal} does not hold for any $w$. The velocities then change their distribution after each refresh, $s\cdot v/D$ varies along the trajectory, and the deviations of the second moments from equilibrium solve a system of linear differential equations. For curvatures $25$, $15.12$, and $0.0025$ of fractions $0.756$, $3\cdot10^{-5}$, and $0.244$ of the coordinates and $\gn = 0.02$, the steps change the second variance by $3.0$ times $\frac14\omega^2h^2$. For curvatures $100$, $62.63$, and $0.01$ of fractions $0.736$, $3\cdot10^{-5}$, and $0.264$ and $\gn = 0.01$ this factor is $8.0$. In both cases the second direction returns nearly to its start between two refreshes, and the third limit of the step would not control its variance.
+
+A random number of steps between the refreshes removes the third disadvantage and reduces the second one. If the time is uniform between $\frac12\vartheta_0$ and $\frac32\vartheta_0$, for example, the factors $3.0$ and $8.0$ become $0.7$, and an effective sample of $x_\lambda^2$ with $\lambda\le1$ costs at most about $3.2/\gn$ passes. On the target with equal scales, an effective sample of $x_1^2$ then costs at least $1.13/\gn$ passes, which is more than with partial refreshes. A narrower range costs less at equal scales and leaves more of the second disadvantage. For times between $\frac9{10}\vartheta_0$ and $\frac{11}{10}\vartheta_0$ and $\gn = 0.1$ an effective sample of $x_\lambda^2$ still costs up to $8.4/\gn$ passes. \Cref{M-alg:batches} therefore uses partial refreshes only.
+
+\subsection{Noise That Depends on the Position}
+
+\Cref{M-prop:position} shows that the samples of SGHMC become skewed if its friction is correct only on average. A larger friction with additional pushes reduces this effect, and it requires more gradients.
+
+\begin{proposition}[SGHMC with more friction]\label{prop:f-more-friction}
+In the setting of \cref{M-prop:position}(ii) let SGHMC run with friction $\gamma = \frac12k\bar\sigma^2h$ for a number $k\ge1$, and let it add independent pushes of variance $Q_0 = 2\gamma h(1 - \frac1k)$. For a fixed $\gamma$ and all small $h$ it has stationary distributions, and each of them satisfies
+\[
+\E\bigl(x_1^3 - 3x_1\bigr) = \frac1k\,\frac{4\gamma^2}{2\gamma^2 + 1}\,\beta + O\Bigl(\frac{\beta^3}k + h\Bigr) .
+\]
+If $\bar\sigma^2 = \sigma_1^2/B$ for batches of $B$ observations, then a unit of time costs $B/h = k\sigma_1^2/(2\gamma)$ gradients.
+\end{proposition}
+
+\begin{proof}
+We follow the proof of \cref{prop:s-profile}. A push now has variance $h^2\sigma(y)^2 + Q_0 = 2\gamma h\bigl(1 + \frac1k(T_\beta(y_1) - 1)\bigr)\le2\gamma Ah$. The bounds for the moments remain the same, and $T_\beta - 1$ is replaced by $\frac1k(T_\beta - 1)$ in all equations. So \eqref{eq:s-third-moment} becomes $(1 + 2\gamma^2)\mathsf e_{30} = \frac1k(4\gamma^2\mathsf t_{10} + 4\gamma\mathsf t_{01}) + O(h)$, and the values of $\mathsf t_{10}$ and $\mathsf t_{01}$ do not change. The cost follows from the definition of $\gamma$ (\lean{ConstFriction.const\_friction}, \lean{ConstFriction.cost}).
+\end{proof}
+
+A skewness that is $k$ times smaller thus costs $k$ times as many gradients. Both parts of \cref{M-prop:position} assume a bounded noise level, and for this reason the function $T_\beta$ in part~(ii) cuts off the logarithm of the noise variance. The next proposition shows what can happen without this assumption.
+
+\begin{proposition}[Unbounded noise levels]\label{prop:f-unbounded}
+Let the error of the score at position $y$ be $\sigma(y)\zeta$ with a fresh $\zeta\sim\Normal(0, I)$ in every step.
+\begin{enumerate}[label=(\roman*)]
+\item Let $\pi = \Normal(0, I)$, and let $\sigma(x)^2 = \bar\sigma^2e^{\beta x_1 - \beta^2/2}$ with $\bar\sigma>0$ and $\beta>0$. Every stationary distribution of SGHMC has $\E x_1^2 = \infty$. This holds for every step, every friction and every variance $Q_0\ge0$ of the additional pushes.
+\item Let $D\ge2$, let $\abs{s(y)}\le A(1 + \abs y)$, and let $\sigma(y)\ge A^{-1}e^{\beta y\cdot e}$ for all $y$ with a unit vector $e$ and numbers $A, \beta>0$. The ray tracer without refreshes has no stationary distribution.
+\end{enumerate}
+\end{proposition}
+
+The proposition does not say how long it takes until a chain that starts near the mode reaches the regions in which the noise dominates.
+
+\begin{proof}
+For~(i) let $\mathcal T$ be the operator of one step on nonnegative functions of $(x_1, v_1)$, let $y = x_1 + hv_1$, $m = (1 - \gamma h)v_1 - hy$ and $\mathsf r(y)^2 = h^2\sigma(y)^2 + Q_0$. The step leads to $(y, m + \mathsf r(y)\zeta_1)$. For $f = x_1^2$ we have $\mathcal T^2f\ge h^2\mathsf r(y)^2\ge c_0e^{\beta y}$ with a constant $c_0>0$, and hence $\mathcal T^3f\ge c_0\exp\bigl(\beta(y + hm) + \frac12\beta^2h^2\mathsf r(y)^2\bigr)$. The exponent contains a positive multiple of $e^{\beta y}$. One more step replaces $y$ by $y + h(m + \mathsf r(y)\zeta_1)$, and the mean over the Gaussian variable $\zeta_1$ is infinite. So $\mathcal T^4f = \infty$ at every state, and $\E x_1^2 = \E\mathcal T^4f$ under a stationary distribution (\lean{ConstFriction.unclipped}).
+
+For~(ii) let $y$ be the midpoint of a step, $a_h = h\sqrt D$ the step length, and $u'$ the direction after the turn, so that the next midpoint is $y' = y + a_h u'$. First, where $\sigma(y) \gg \abs{s(y)}$, the turn vector $w = \cD h D^{-1/2}(s(y) + \sigma(y)\zeta)$ aligns with the noise direction $\theta = \zeta/\abs\zeta \sim \Unif(\Sph)$, so $\E\abs{u' - \theta} \le \eta$ with $\eta = O\bigl(((1 + \abs y)/\sigma(y))^{1/4}\bigr)$ uniformly in the incoming direction. Second, let $\mu$ be a stationary distribution, let $\ell$ be a function whose change in one step is at most $\delta$, and let $F\ge0$ be a nondecreasing function vanishing below $\mathsf R$ with $F(M) - F(M - 2\delta)\le CM$ for large $M$. If $\E[F(\ell(y')) - F(\ell(y)) \mid y] \ge \epsilon > 0$ whenever $\ell(y) \ge \mathsf R$, then stationarity of $\min\{F(\ell), F(M)\}$ gives
+\[
+\epsilon\,\mu\bigl(\mathsf R\le\ell<M - \delta\bigr)\le CM\,\mu\bigl(M - \delta\le\ell<M + \delta\bigr) .
+\]
+Because the events on the right are disjoint for $M = M_0 + 2\delta j$ ($j = 0, 1, \dots$) and $\sum_j 1/(M_0 + 2\delta j) = \infty$, we obtain $\mu(\ell\ge\mathsf R) = 0$.
+
+Third, set $\ell(y) = y\cdot e - \frac2\beta\log(1 + \abs y^2)$ and $F(r) = \max\{r - \mathsf R, 0\}^2$. On $\{\ell(y) \ge \mathsf R\}$ we have $\abs y \ge \mathsf R$ and $\sigma(y) \ge A^{-1} e^{\beta\mathsf R}(1 + \abs y^2)^2$, so taking $\mathsf R$ large makes $\abs y\,\eta \le \tau$ arbitrarily small. Using $\log(1 + \abs{y'}^2) - \log(1 + \abs y^2) \le (2a_h\, y\cdot u' + a_h^2)/(1 + \abs y^2)$, the level increment satisfies
+\[
+\Delta\ell = \ell(y') - \ell(y) \ge a_h(e\cdot u') - \frac{2}{\beta}\,\frac{2a_h\, y\cdot u' + a_h^2}{1 + \abs y^2} \eqqcolon \Lambda,
+\]
+where $\abs{\Lambda - a_h(\theta\cdot e)} \le a_h\abs{u' - \theta} + \frac{2}{\beta}(2a_h + a_h^2)/\mathsf R$. Applying the pointwise inequality $(a + \Delta\ell)_+^2 \ge a^2 + 2a\Lambda + a_h^2(\theta\cdot e)_+^2 - 2a_h\abs{\Lambda - a_h(\theta\cdot e)}$ to $a = \ell(y) - \mathsf R \in [0, \abs y]$ and taking expectations over $\zeta$, symmetry of $\theta$ gives $\E[(\theta\cdot e)_+^2] = \frac12\E[(\theta\cdot e)^2] = \frac{1}{2D}$, so $a_h^2\,\E[(\theta\cdot e)_+^2] = \frac12 h^2$. Since $\abs{\E[e\cdot u']} \le \eta$ and $\abs{\E[y\cdot u']} \le \abs y\,\eta \le \tau$, choosing $\mathsf R$ large enough forces the linear and remainder terms to sum to at most $\frac14 h^2$, leaving $\E[F(\ell(y')) - F(\ell(y)) \mid y] \ge \frac14 h^2$ (\lean{TextDirHalf.mean\_gain}). Thus $\mu(\ell \ge \mathsf R) = 0$. Finally, from every state the turn satisfies $u'\cdot e>\frac12$ with positive probability, so the chain can reach $\{\ell\ge\mathsf R\}$ in finitely many steps from every state, contradicting $\mu(\ell\ge\mathsf R) = 0$ (\lean{TextDirHalf.loglinear}).
+\end{proof}

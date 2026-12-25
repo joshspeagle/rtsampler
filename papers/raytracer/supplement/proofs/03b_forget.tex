@@ -1,0 +1,148 @@
+\subsection{The Chain Forgets Its Start}\label{sec:s-forget}
+
+We prove \cref{thm:s-weak}(i). For $n\ge0$ let $\mathcal Q^n(x, \cdot)$ be the distribution of the position after $n$ trajectories from $x$. By Harris's theorem in the form of \citet{hairerMattingly_2011} it is enough to find $n_0\ge1$, $\lambda_{\rm d}<1$, $A_{\rm d}$ and $\alpha>0$ that do not depend on $K$, $\theta$ and $\chi$, such that
+\begin{equation}\label{eq:s-harris}
+\mathcal QV\le\lambda_{\rm d}V + A_{\rm d}\qquad\text{and}\qquad\mathcal Q^{n_0}(x, \cdot)\ge\nu\quad\text{if }V(x)\le1 + \frac{4A_{\rm d}}{(1 - \lambda_{\rm d})^2}
+\end{equation}
+with a measure $\nu$ of mass at least $\alpha$. The theorem then yields the only stationary distribution $\mu$, the bound $\E_\mu V\le A_{\rm d}/(1 - \lambda_{\rm d})$ and \eqref{eq:s-decay}, with $C$ and $\varrho$ that depend on these four numbers only.
+
+The first property holds because the score is strong far from the center and turns almost every direction inward. For the second one we study the motion first. Some trajectory of the motion leaves every ball, and two successive trajectories from a distant point cover an open set when their directions vary. Every point is therefore connected to every open set by finitely many trajectories. For small $h$ a noisy trajectory is close to the motion and has bounded first and second differences, so these properties carry over to the chain.
+
+In this subsection we use the direction $u$ and measure time by the length of the path. The motion then reads
+\begin{equation}\label{eq:s-arc}
+\dot x = u,\qquad\dot u = P_uF(x),\qquad F = \frac s{D-1} .
+\end{equation}
+A trajectory has the length $S = \sqrt D\,\vartheta$, and a step has the length $\ell = \sqrt Dh$. We write $\mathsf X_t(x, u)$ for the position after the length $t$ and use $\flow_t$ for the map of the states $(x, u)$. Since $D\ge2$, $F$ has the Lipschitz constant $M$, and $\abs{F(x)}\to\infty$ as $\abs x\to\infty$ by \eqref{eq:s-regular}.
+
+\begin{lemma}[Drift]\label{lem:s-drift}
+Let $\pi$ be regular. There are $K_0$, $\lambda_{\rm d}<1$ and $A_{\rm d}$, which do not depend on $\theta$ and $\chi$, with $\mathcal QV\le\lambda_{\rm d}V + A_{\rm d}$ for all $K\ge K_0$ and $\mathcal P_\vartheta V\le\lambda_{\rm d}V + A_{\rm d}$.
+\end{lemma}
+
+\begin{proof}
+Let $\Lambda = \abs{s(x)}$, $e = s(x)/\Lambda$ and $\iota = \min\{1, m/(4M)\}$. By \eqref{eq:s-regular}, $\Lambda\ge\frac34m\abs x$ and $x\cdot e\le-\iota\abs x$ when $\abs x$ is large. Let $\bar\sigma$ be a bound for $\abs{\theta\sigma_0}$ and $\tilde c = (1 + \chi h^2)/(D-1)$. Within the distance $S$ of $x$ the field of step $k$ is $\tilde c(\Lambda e + d)$ with $\abs d\le G_k = MS + \bar\sigma\abs{\zeta_k}$.
+
+First we follow the direction through $\nu = 1 - u\cdot e\in[0, 2]$. A drift does not change $\nu$. Since $\abs{P_ue}^2 = \nu(2 - \nu)$, a turn satisfies, per unit of length,
+\[
+\dot\nu = -\tilde c\,\bigl(\Lambda\nu(2 - \nu) + d\cdot P_ue\bigr)\le-\tfrac12\tilde c\Lambda\,\nu(2 - \nu) + \frac{\tilde cG_k^2}{2\Lambda} .
+\]
+Let $\nu_k$ be the value after $k$ steps and $\varepsilon_k = \ell\tilde cG_k^2/(2\Lambda)$, let $0<\kappa\le1$, and suppose that $\nu_0 + \sum_k\varepsilon_k\le2 - \kappa$. By induction $\nu\le\nu_{k-1} + \varepsilon_k\le2 - \kappa$ during step $k$. Hence $\nu_k\le\beta\nu_{k-1} + \varepsilon_k$ with $\beta = e^{-\ell\tilde c\Lambda\kappa/2}$, and step $k$ moves the position by at least $\ell(1 - \nu_{k-1} - \varepsilon_k)$ along $e$. The sum over the steps is
+\begin{equation}\label{eq:s-path}
+S - (x_K - x)\cdot e\le\tau\nu_0 + (\tau + \ell)\sum_{k=1}^K\varepsilon_k,\qquad\tau = \frac\ell{1 - \beta}\le\ell + \frac2{\tilde c\Lambda\kappa} .
+\end{equation}
+
+Next we compare the lengths of $x$ and $x_K$. Let $\Delta = x_K - x$, $\abs x\ge S/\iota$ and $S - \Delta\cdot e\le S\iota^2/32$. Then $\abs{\Delta - Se}^2\le2S(S - \Delta\cdot e)\le(S\iota/4)^2$ and $\abs{x + Se}\le\abs x - S\iota/2$, so $\abs{x_K}\le\abs x - S\iota/4$.
+
+Finally we take the mean. Let $\theta_0 = e^{-\lambda S\iota/4}$ and $\epsilon = \frac14(1 - \theta_0)e^{-\lambda S}$. Choose $\kappa$ with $\Prob(\nu_0>2 - 2\kappa)\le\epsilon$, and choose $Q$ with $\Prob(\ell\sum_kG_k^2>Q)\le\epsilon$ for every $K$. This is possible because $\E\,\ell\sum_kG_k^2 = S\,\E G_1^2$. Outside these two events $\sum_k\varepsilon_k\le Q/\Lambda\le\kappa$ for large $\abs x$, and \eqref{eq:s-path} bounds $S - \Delta\cdot e$ by $3\tau + \ell$, which is at most $S\iota^2/32$ for small $\ell$ and large $\abs x$. So $V(x_K)\le\theta_0V(x)$ outside an event of probability $2\epsilon$, and always $V(x_K)\le e^{\lambda S}V(x)$. Hence $\mathcal QV\le\frac12(1 + \theta_0)V$ for large $\abs x$, and $\mathcal QV$ is bounded on bounded sets. With exact scores $x_K$ tends to the end point of the motion (\cref{lem:s-follow}), and Fatou's lemma gives the bound for $\mathcal P_\vartheta$.
+\end{proof}
+
+\begin{lemma}[Two facts on the motion]\label{lem:s-two-facts}
+Let $\pi$ be regular and $T>0$, and let $\mathsf N(a) = a/\abs a$ for $a\in\R^D$ with $a\ne0$.
+\begin{enumerate}[label=(\roman*)]
+\item For all $x\in\R^D$ and $R>0$ there are $u\in\Sph$ and an even integer $n\ge0$ with $\abs{\mathsf X_{nT}(x, u)}\ge R$.
+\item There is $R_0$ such that for every $\abs{x_0}\ge R_0$ there are $u_1, u_2\in\Sph$, linear maps $P_1$, $P_2$ and $A_0$ of $\R^D$, where $A_0$ is invertible, and numbers $r_0>0$ and $0\le\kappa_0<\norm{A_0^{-1}}^{-1}$ with the following property. The map
+\begin{equation}\label{eq:s-two-map}
+\mathsf Y(a) = \mathsf X_T\bigl(\mathsf X_T(x_0, \mathsf N(u_1 + P_1a)),\ \mathsf N(u_2 + P_2a)\bigr)
+\end{equation}
+satisfies $\abs{\mathsf Y(a) - \mathsf Y(a') - A_0(a - a')}\le\kappa_0\abs{a - a'}$ for $\abs a, \abs{a'}\le r_0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) The function $\mathfrak a = e^{-2L/(D-1)}$ satisfies $\nabla\mathfrak a = 2\mathfrak aF$, and the solutions of \eqref{eq:s-arc} are the geodesics of the metric $\mathfrak a\abs{\dd x}^2$. We approximate a geodesic from $x$ to a distant sphere by polygons. Let $R_1 = \max\{R + 2T, \abs x\} + 1$ and $\mathcal B = \{\abs y\le R_1\}$. For $N\ge1$ let $p_0 = x, p_1, \dots, p_N$ be a polygon in $\mathcal B$ with $\abs{p_N} = R_1$ that has the least energy $\sum_{k<N}\mathfrak a(p_k)\abs{p_{k+1} - p_k}^2$ among all such polygons. It exists by compactness. Let $d_k = p_{k+1} - p_k$ and $\ell_k = \abs{d_k}$, and let $j_0 + 1$ be the first index with $\abs{p_{j_0+1}} = R_1$. A straight polygon with $N$ equal edges has an energy of at most $C/N$, so $\sum_{k\le j_0}\ell_k^2\le C/N$ with a constant that does not depend on $N$. For $j<j_0$ the vertex $p_{j+1}$ is an interior point of $\mathcal B$, and the derivative of the energy in $p_{j+1}$ vanishes. This means
+\begin{equation}\label{eq:s-euler}
+\mathfrak a(p_j)\,d_j = \mathfrak a(p_{j+1})\bigl(d_{j+1} - \ell_{j+1}^2F(p_{j+1})\bigr) .
+\end{equation}
+Let $v_{j_0+1} = \mathsf N(d_{j_0})$, and let $v_k = \mathsf N(v_{k+1} - \ell_kF(p_k))$ for $k = j_0, \dots, 0$. For large $N$ we have $\ell_k\abs{F(p_k)}<1$ for all $k\le j_0$, because $\ell_k\le(C/N)^{1/2}$. By \eqref{eq:s-euler} and induction from $k = j_0$ downward, $\ell_k>0$ and $d_k = \ell_kv_{k+1}$. For $q\in\mathcal B$, a unit vector $v$ and small $t$, the motion leads from $(q, \mathsf N(v - tF(q)))$ in the length $t$ to a state within $Ct^2$ of $(q + tv, v)$, because it turns the direction by $tP_vF(q)$ up to $Ct^2$. So it leads from $(p_k, v_k)$ in the length $\ell_k$ to a state within $C\ell_k^2$ of $(p_{k+1}, v_{k+1})$. The sum $t = \sum_{k\le j_0}\ell_k$ is bounded uniformly in $N$ by the Cauchy--Schwarz inequality, and the motion has a common Lipschitz constant for all bounded lengths on bounded sets. Hence the state $\flow_t(x, v_0)$ lies within $C/N$ of $(p_{j_0+1}, v_{j_0+1})$. For large $N$ its position has a length of at least $R_1 - 1\ge R + 2T$. Let $n$ be the largest even integer with $nT\le t$. The motion has unit speed and $t - nT<2T$, so $\abs{\mathsf X_{nT}(x, v_0)}\ge R$.
+
+(ii) Let $\Lambda = \abs{F(x_0)}$, $e = F(x_0)/\Lambda$ and $G = 2MT$. Within the distance $2T$ of $x_0$ we have $F = \Lambda e + E$ with $\abs E\le G$. Let $r = \frac1{100}$, and let $R_0$ be so large that $\abs{x_0}\ge R_0$ implies $\Lambda\ge4G/r^2 + 1$ and $\Lambda\ge10^5C_1$ with the number $C_1$ in \eqref{eq:s-variation}, which does not depend on $x_0$. We consider solutions of \eqref{eq:s-arc} during the length $T$ that start within the distance $T$ of $x_0$ in a direction with $\abs{u - e}\le r$. This bound persists. Where $\abs{u - e} = r$, the number $p = u\cdot e$ satisfies $1 - p^2\ge\frac34r^2$ and $\dot p\ge\Lambda(1 - p^2) - 2G>0$. Let $(x, u)$ and $(\hat x, \hat u)$ be two such solutions, and let $\xi = \hat x - x$ and $\omega = \hat u - u$ be their differences at the same length. Since $\omega\cdot\hat u = \frac12\abs\omega^2 = -\omega\cdot u$,
+\[
+\omega\cdot\dot\omega = \omega\cdot\bigl(F(\hat x) - F(x)\bigr) - \tfrac12\bigl(u\cdot F(x) + \hat u\cdot F(\hat x)\bigr)\abs\omega^2 .
+\]
+Both products in the last bracket are at least $\Lambda(1 - \frac12r^2) - G\ge\frac12\Lambda$, so the length of $\omega$ decays at least at the rate $\frac12\Lambda$ up to a term of at most $M\abs\xi$. With $\bar\xi = \max_{[0, T]}\abs\xi$ this gives
+\begin{equation}\label{eq:s-decay-omega}
+\abs{\omega(t)}\le e^{-\Lambda t/2}\abs{\omega(0)} + \frac{2M\bar\xi}\Lambda,\qquad\int_0^T\abs\omega\dd t\le\frac2\Lambda\bigl(\abs{\omega(0)} + MT\bar\xi\bigr),\qquad\bar\xi\le2\abs{\xi(0)} + \frac4\Lambda\abs{\omega(0)} .
+\end{equation}
+Let $\mathsf Ba = a - \frac12(e\cdot a)e$. A short calculation shows $u + \mathsf BP_ue = e + (1 - p)\,\mathsf B(u - e)$. With $\hat p = \hat u\cdot e$ the right side differs between the two solutions by $(1 - \hat p)\,\mathsf B\omega - (e\cdot\omega)\,\mathsf B(u - e)$. Here $1 - \hat p = \frac12\abs{\hat u - e}^2\le\frac12r^2$ and $\abs{e\cdot\omega} = \frac12\bigl\lvert\abs{u - e}^2 - \abs{\hat u - e}^2\bigr\rvert\le r\abs\omega$, so the length of this difference is at most $\frac32r^2\abs\omega$. The difference of $P_uE$ is at most $M\bar\xi + 2G\abs\omega$. Together,
+\[
+\Bigl\lvert\frac{\dd}{\dd t}(\Lambda\xi + \mathsf B\omega)\Bigr\rvert\le\bigl(\tfrac32\Lambda r^2 + 2G\bigr)\abs\omega + M\bar\xi .
+\]
+We integrate over $[0, T]$ and insert \eqref{eq:s-decay-omega}. With $e^{-\Lambda T/2}\le2/(\Lambda T)$ the result is
+\begin{equation}\label{eq:s-variation}
+\bigl\lvert\Lambda(\xi(T) - \xi(0)) - \mathsf B\omega(0)\bigr\rvert\le\Bigl(3r^2 + \frac{C_1}\Lambda\Bigr)\abs{\omega(0)} + C_1\abs{\xi(0)},\qquad C_1 = 4G + \frac2T + 8M(T + 1) .
+\end{equation}
+Now let $\epsilon = \frac1{200}$ and $c_0 = (1 - \epsilon^2)^{1/2}$, let $f$ be a unit vector with $f\perp e$, and for $a\in\R^D$ let
+\[
+u_1 = c_0e + \epsilon f,\qquad P_1a = (e\cdot a)(c_0f - \epsilon e),\qquad u_2 = e,\qquad P_2a = a - (e\cdot a)e .
+\]
+Then $P_1a\perp u_1$ and $P_2a\perp u_2$, so $P_i$ is the derivative of $a\mapsto\mathsf N(u_i + P_ia)$ at the origin. Hence there is $r_0>0$ such that for $\abs a, \abs{a'}\le r_0$ these directions are within $r$ of $e$, and their differences are $P_i(a - a')$ up to an error of at most $10^{-5}\abs{a - a'}$. Let $\xi_1$ be the difference between the ends of the first trajectories in \eqref{eq:s-two-map} for $a$ and $a'$, and let $\xi_2 = \mathsf Y(a) - \mathsf Y(a')$. Since $\Lambda\ge10^5C_1$, we have $3r^2 + C_1/\Lambda\le31\cdot10^{-5}$. The first trajectories start at the same point, so \eqref{eq:s-variation} gives $\abs{\Lambda\xi_1 - \mathsf BP_1(a - a')}\le33\cdot10^{-5}\abs{a - a'}$ and hence $\abs{\xi_1}\le2\abs{a - a'}/\Lambda$. The second ones start within the distance $T$ of $x_0$, and a second application of \eqref{eq:s-variation} gives
+\[
+\abs{\Lambda\xi_2 - A(a - a')}\le70\cdot10^{-5}\,\abs{a - a'},\quad Aa = \mathsf B(P_1a + P_2a) = a + (e\cdot a)\,\mathsf w,\quad\mathsf w = c_0f - \bigl(1 + \tfrac12\epsilon\bigr)e .
+\]
+Since $1 + e\cdot\mathsf w = -\frac12\epsilon$, the inverse of $A$ is $A^{-1}a = a + \frac2\epsilon(e\cdot a)\mathsf w$, and $\norm{A^{-1}}\le1 + \frac2\epsilon(2 + \frac12\epsilon) = 802$. The claim holds with $A_0 = \frac1\Lambda A$ and $\kappa_0 = 70\cdot10^{-5}/\Lambda$, because $802\cdot70\cdot10^{-5}<1$ (\lean{OntoMain.onto}).
+\end{proof}
+
+\begin{lemma}[A common part]\label{lem:s-minor}
+Let $\pi$ be regular and $r>0$. There are $n_0\ge1$, $K_0$ and a measure $\nu\ne0$ such that $\mathcal Q^{n_0}(x, \cdot)\ge\nu$ for all $\abs x\le r$, all $K\ge K_0$ and all $\theta$ and $\chi$. The same holds for $\mathcal P_\vartheta$.
+\end{lemma}
+
+\begin{proof}
+The proof proceeds in four steps: (1)~establish uniform second-difference smoothness and closeness of a noisy trajectory to the deterministic flow; (2)~show that every compact set connects to every open set under finitely many deterministic trajectories; (3)~construct a local two-trajectory minorization ball near a far reference point $x_0$ (the hard step); and (4)~chain finite-step reachability into that ball.
+
+\paragraph{Step 1 (uniform smoothness and closeness to the flow).}
+We use first and second differences in place of derivatives. For $c\ge0$ and points $y$, $y'$ and $y''$ of a Euclidean space let $\mathsf d_c(y, y', y'') = y'' - y - c(y' - y)$. For states $z = (x, u)$, $z' = (x', u')$ and $z'' = (x'', u'')$ let $\abs{z' - z} = \abs{x' - x} + \abs{u' - u}$ and
+\[
+\mathsf D_c(z, z', z'') = \abs{\mathsf d_c(x, x', x'')} + \abs{\mathsf d_c(u, u', u'')} + \abs{z'' - z}^2 + c\,\abs{z' - z}^2 .
+\]
+We say that a map $\Psi$ of the states is $C$-smooth on $\{\abs x\le R\}$ if for all $c\ge0$ and all states $z$, $z'$ and $z''$ with positions in this ball
+\begin{equation}\label{eq:s-smooth}
+\abs{\Psi(z') - \Psi(z)}\le C\abs{z' - z}\qquad\text{and}\qquad\mathsf D_c(\Psi(z), \Psi(z'), \Psi(z''))\le C\,\mathsf D_c(z, z', z'') .
+\end{equation}
+
+Let $\Psi$ be the random map of the states $(x, u)$ under the $K$ steps of one trajectory, without the refresh. We show that for every $R$ there is a constant $\bar C_R$ with the following property. The map $\flow_S$ is $\bar C_R$-smooth on $\{\abs x\le R\}$, and for every $\delta>0$ and all large $K$, with probability at least $\frac14$,
+\begin{equation}\label{eq:s-near}
+\abs{\Psi - \flow_S}\le\delta\ \text{ on }\{\abs x\le R\},\quad\text{and $\Psi$ is $\bar C_R$-smooth on this set.}
+\end{equation}
+On bounded sets the field $\mathsf g$ of step $k$, its derivative and the Lipschitz constant of its derivative are at most $C(1 + \abs{\zeta_k})$. By Taylor's formula
+\[
+\abs{\mathsf d_c(\mathsf g(y), \mathsf g(y'), \mathsf g(y''))}\le C(1 + \abs{\zeta_k})\bigl(\abs{\mathsf d_c(y, y', y'')} + \abs{y'' - y}^2 + c\,\abs{y' - y}^2\bigr) .
+\]
+We apply Gr\"onwall's inequality to the equation of the turn. Step $k$ increases $\abs{z' - z}$ and $\mathsf D_c(z, z', z'')$ at most by the factor $\exp(C\ell(1 + \abs{\zeta_k}))$. The product of these factors is $\exp(CS + C\ell\sum_k\abs{\zeta_k})$, and by Markov's inequality $\ell\sum_k\abs{\zeta_k}\le2S\,\E\abs{\zeta_1}$ with probability at least $\frac12$. On this event $\Psi$ is $\bar C_R$-smooth. The same holds for the map $\Psi_0$ of the $K$ steps without noise and for its limit $\flow_S$.
+
+The first step in the proof of \cref{lem:s-weights}(ii) shows $\E\abs{\Psi(z) - \Psi_0(z)}^2\le C_Rh$ for every fixed $z$. We take finitely many states such that every state with $\abs x\le R$ is within $\delta/(8\bar C_R)$ of one of them. For large $K$ the distance between $\Psi$ and $\Psi_0$ is at most $\frac14\delta$ at all of these states with probability at least $\frac34$. The two events occur together with probability at least $\frac14$, and then the first bound in \eqref{eq:s-smooth} for both maps gives $\abs{\Psi - \Psi_0}\le\frac12\delta$ on $\{\abs x\le R\}$. The factor $1 + \chi h^2$ changes $\Psi_0$ by at most $C_Rh^2$, so \cref{lem:s-follow} gives $\abs{\Psi_0 - \flow_S}\le\frac12\delta$ on this set for large $K$. This proves \eqref{eq:s-near}.
+
+\paragraph{Step 2 (global reachability along the noiseless flow).}
+Next we ask which points are connected by trajectories of the motion. We write $x\to y$ if $\mathsf X_S(\mathsf X_S(x, u), u') = y$ for some $u, u'\in\Sph$. A trajectory of the motion can be followed backward, because $\flow_S\Rflip\flow_S = \Rflip$. So $x\to x$ for every $x$, and $x\to y$ implies $y\to x$. For a nonempty open set $\mathcal V$ let $\mathcal V_k$ be the set of all points from which $\mathcal V$ can be reached by at most $k$ such links. These sets are open, because $\mathsf X_S$ is continuous, and they increase with $k$. Let $\mathcal V_\infty$ be their union. We show that $\mathcal V_\infty = \R^D$. Two successive pieces of the length $S$ of one trajectory are a link. By \cref{lem:s-two-facts}(i) with $T = S$, every $x$ is therefore connected to a point $x'$ with $\abs{x'}\ge R_0$. By \cref{lem:s-two-facts}(ii) and the contraction principle the image of the map \eqref{eq:s-two-map} for $x_0 = x'$ contains a ball around $\mathsf Y(0)$. So there is a nonempty open set $\mathcal W$ with $x'\to y$ for all $y\in\mathcal W$. Suppose that $x\notin\mathcal V_\infty$. The open set $\mathcal W_\infty$ contains $x'$ and $x$. It is disjoint from $\mathcal V_\infty$, because a common point would be connected to a point of $\mathcal W$ and hence to $x'$ and $x$. So the complement of $\mathcal V_\infty$ is open as well. This contradicts that $\R^D$ is connected. Every compact set is therefore contained in one of the sets $\mathcal V_k$.
+
+\paragraph{Step 3 (local two-trajectory minorization near $x_0$).}
+Now we consider two trajectories near one point. Fix $x_0$ with $\abs{x_0} = R_0$, and take $u_1$, $u_2$, $P_1$, $P_2$, $A_0$, $r_0$ and $\kappa_0$ from \cref{lem:s-two-facts}(ii) with $T = S$. Let $\Psi$ and $\Psi'$ be maps of the states that satisfy \eqref{eq:s-near} with $R = R_0 + S + 2$ and with a number $\delta'$ in place of $\delta$. For $b_1, b_2\in\R^D$ let $\mathcal F(a)$ be the position after two trajectories from $x$ with the maps $\Psi$ and $\Psi'$ and the directions $\mathsf N(u_1 + b_1 + P_1a)$ and $\mathsf N(u_2 + b_2 + P_2a)$. Let $\kappa = \norm{A_0^{-1}}^{-1}$ and $\bar\kappa = \frac12(\kappa_0 + \kappa)$. We claim that there are $\epsilon, \delta'>0$ such that
+\begin{equation}\label{eq:s-perturbed}
+\begin{gathered}
+\abs{\mathcal F(a) - \mathcal F(a') - A_0(a - a')}\le\bar\kappa\abs{a - a'}\qquad\text{for }\abs a, \abs{a'}\le\epsilon,\\
+\abs{\mathcal F(0) - \mathsf Y(0)}\le\tfrac12(\kappa - \bar\kappa)\epsilon
+\end{gathered}
+\end{equation}
+if $\abs{x - x_0}$, $\abs{b_1}$ and $\abs{b_2}$ are at most $\delta'$. To prove this, we choose $\epsilon\le\frac12r_0$ with $\abs{P_ia}\le\frac14$ for $\abs a\le2\epsilon$, and we take $\delta'\le\frac14$. For $\abs a\le2\epsilon$ the vectors $u_i + b_i + P_ia$ then have a length of at least $\frac12$, where $\mathsf N$ has bounded derivatives of the orders one and two. The maps $\Psi$, $\Psi'$ and $\flow_S$ satisfy \eqref{eq:s-smooth}. For $c\ge0$ and for vectors of length at most $2\epsilon$ the difference $\mathsf q = \mathcal F - \mathsf Y$ therefore satisfies
+\[
+\abs{\mathsf q(a)}\le C'\delta',\qquad\abs{\mathsf d_c(\mathsf q(a), \mathsf q(a'), \mathsf q(a''))}\le C'\bigl(\abs{\mathsf d_c(a, a', a'')} + \abs{a'' - a}^2 + c\,\abs{a' - a}^2\bigr)
+\]
+with a constant $C'$ that does not depend on $\delta'$. Let $\tau = (C'\delta')^{1/2}\le\epsilon$ and $\abs a, \abs{a'}\le\epsilon$. If $\abs{a' - a}\ge\tau$, then $\abs{\mathsf q(a') - \mathsf q(a)}\le2\tau^2\le2\tau\,\abs{a' - a}$. If $0<\abs{a' - a}<\tau$, let $c = \tau/\abs{a' - a}$ and $a'' = a + c(a' - a)$. Then $\abs{a'' - a} = \tau$, $\mathsf d_c(a, a', a'') = 0$ and $c\,\abs{a' - a}^2\le\tau^2$, so
+\[
+c\,\abs{\mathsf q(a') - \mathsf q(a)}\le\abs{\mathsf q(a'') - \mathsf q(a)} + \abs{\mathsf d_c(\mathsf q(a), \mathsf q(a'), \mathsf q(a''))}\le(2 + 2C')\,\tau^2 .
+\]
+In both cases $\abs{\mathsf q(a') - \mathsf q(a)}\le(2 + 2C')\,\tau\,\abs{a' - a}$. With \cref{lem:s-two-facts}(ii) this proves \eqref{eq:s-perturbed} for small $\delta'$.
+
+By \eqref{eq:s-perturbed} and the contraction principle the image of $\{\abs a\le\epsilon\}$ under $\mathcal F$ contains the closed ball $\mathcal B_*$ of radius $\frac12(\kappa - \bar\kappa)\epsilon$ around $\mathsf Y(0)$. On $\{\abs a\le\epsilon\}$ the map $\mathcal F$ has the Lipschitz constant $\norm{A_0} + \bar\kappa$. With bars for the volume, every Borel set $\mathcal A$ therefore satisfies
+\[
+\abs{\mathcal A\cap\mathcal B_*}\le(\norm{A_0} + \bar\kappa)^D\,\bigl\lvert\{\abs a\le\epsilon:\mathcal F(a)\in\mathcal A\}\bigr\rvert .
+\]
+Now let $b_1$ and $b_2$ be independent and uniform on $\{\abs b<\frac12\}$. The distribution of the direction $\mathsf N(u_i + b_i)$ is at most $3^D$ times the uniform distribution. For $\abs a\le\epsilon$ the shift $b_i\mapsto b_i + P_ia$ maps $\{\abs{b_i}<\delta'\}$ into $\{\abs{b_i}<\frac12\}$. We restrict the mean over $b_1$ and $b_2$ to the images of these shifts and take the mean over $\abs a\le\epsilon$. For large $K$ the maps of two successive trajectories satisfy \eqref{eq:s-near} with probability at least $\frac1{16}$ and independently of the directions. Together this gives a number $\alpha_1>0$ such that $\mathcal Q^2(x, \cdot)$ is at least $\alpha_1$ times the volume on $\mathcal B_*$ for all $\abs{x - x_0}<\delta'$.
+
+\paragraph{Step 4 (reaching the neighborhood of $x_0$ from any compact set).}
+It remains to show that the chain visits the neighborhood of this point. Let $\mathcal V = \{\abs{x - x_0}<\delta'\}$, and let $k$ be so large that $\{\abs x\le r\}\subset\mathcal V_k$. Let $\mathcal G_0 = \mathcal V$, and let $\mathcal G_{j+1}$ be the set of all $x$ with $\mathsf X_S(x, u)\in\mathcal G_j$ for some $u$, so that $\mathcal V_k = \mathcal G_{2k}$. For a compact set $\mathcal B_{j+1}\subset\mathcal G_{j+1}$ every $x\in\mathcal B_{j+1}$ has a neighborhood $\mathcal N$ and a nonempty open set $\mathcal U\subset\Sph$ such that the points $\mathsf X_S(x', u)$ with $x'\in\mathcal N$ and $u\in\mathcal U$ lie in a closed ball in $\mathcal G_j$ and have a positive distance from its boundary. Finitely many of these neighborhoods cover $\mathcal B_{j+1}$, and we let $\mathcal B_j$ be the union of the corresponding balls. If $\delta$ is smaller than all of these distances, \eqref{eq:s-near} shows that one trajectory leads from any point of $\mathcal B_{j+1}$ into $\mathcal B_j$ with a probability that is bounded below. We start from $\mathcal B_{2k} = \{\abs x\le r\}$ and obtain $\mathcal Q^{2k}(x, \mathcal V)\ge\alpha_2>0$ for all $\abs x\le r$. The claim holds with $n_0 = 2k + 2$ and $\alpha_1\alpha_2$ times the volume on $\mathcal B_*$ for $\nu$. For $\mathcal P_\vartheta$ we use the same proof with $\Psi = \flow_S$ (\lean{CommonPartOfChain.common\_part}).
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:s-weak}(i)]
+The set of all $x$ with $V(x)\le1 + 4A_{\rm d}/(1 - \lambda_{\rm d})^2$ is a ball, so \cref{lem:s-drift,lem:s-minor} verify \eqref{eq:s-harris} with constants that do not depend on $K$, $\theta$ and $\chi$. The stationary distribution of $\mathcal P_\vartheta$ is $\pi$ by \cref{lem:s-exchange}.
+\end{proof}
+
+The machine-checked version \lean{ClasPaper.fixed} assumes only that the gradient of the noise level is Lipschitz. Together, parts~(i) through~(iv) establish the universal $\eta\Cov_\pi(f, L)$ tempering law confirmed across the four non-Gaussian and real-data targets of \cref{M-fig:weak}a.

@@ -1,0 +1,57 @@
+% macros_supp.tex: supplement-specific macros for the unified Online Supplement.
+% Shared symbols (\N, \gr, \gn, \Lang, \xstar, \postmean, \lean, \leanfile,
+% \IntuitionHead, \ArchitectureHead, \LeanHead, \leancorr) come from
+% ../../common/macros_common.tex.
+%
+% Numbers of sections, statements, equations, tables and figures carry the prefix S.
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetheorem}{S\arabic{theorem}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\makeatletter\@for\@env:={definition,example,remark}\do{\expandafter\let\csname c@\@env\endcsname\relax\expandafter\let\csname the\@env\endcsname\relax}\makeatother% they had counters of their own
+\aliascntresetthe{proposition}\aliascntresetthe{lemma}\aliascntresetthe{corollary}% the prefix S for these too
+\sharedthm{definition}{Definition}
+\sharedthm{example}{Example}
+\sharedthm{remark}{Remark}
+\newcommand{\Smooth}{\mathcal S}% space of test functions in the Poisson equation
+\newcommand{\onlineauthor}{\author{\name Joshua S.\ Speagle \email j.speagle@utoronto.ca \\
+       \addr David A.\ Dunlap Department of Astronomy \& Astrophysics\\
+       Department of Statistical Sciences\\
+       Dunlap Institute for Astronomy \& Astrophysics\\
+       Data Sciences Institute\\
+       University of Toronto, Toronto, ON, Canada}
+\editor{}}
+\AddToHook{env/proof/before}{\par\addvspace{\medskipamount}}% a proof after running text
+
+% Give S10..S22 and S12.1 enough room in the table of contents so numbers never touch titles.
+\makeatletter
+\renewcommand*\l@section[2]{%
+  \ifnum \c@tocdepth >\z@
+    \addpenalty\@secpenalty
+    \addvspace{0.45em \@plus\p@}%
+    \setlength\@tempdima{2.8em}%
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries
+      \advance\leftskip\@tempdima
+      \hskip -\leftskip
+      #1\nobreak\hfil \nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+    \endgroup
+  \fi}
+\renewcommand*\l@subsection[2]{%
+  \ifnum \c@tocdepth >\@ne
+    \addvspace{0.15em \@plus\p@}%
+    \@dottedtocline{2}{2.8em}{3.6em}{#1}{#2}%
+  \fi}
+\makeatother
+
+% Clean unnumbered part divider for the 4-part unified supplement without
+% altering S1..S22 section numbering.
+\newcommand{\supppart}[2]{%
+  \clearpage
+  \phantomsection\addcontentsline{toc}{part}{#1: #2}%
+  \noindent\rule{\linewidth}{0.6pt}\par\nobreak\vspace{4pt}%
+  \noindent{\large\bfseries #1: #2}\par\nobreak\vspace{2pt}%
+  \noindent\rule{\linewidth}{0.4pt}\par\addvspace{\medskipamount}}

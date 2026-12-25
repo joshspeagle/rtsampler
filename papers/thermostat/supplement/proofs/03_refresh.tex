@@ -1,0 +1,45 @@
+\section{The Noise as a Refresh}\label{sec:s-refresh}
+
+\RoleHead This section proves \cref{M-prop:refresh} together with its exact Gaussian invariance consequence for position-dependent noise (\cref{thm:s-refresh}), establishing the ideal directional fluctuation-dissipation relation that \cref{M-sec:thermostat} approximates matrix-free.
+
+\IntuitionHead Matched directional damping turns a noisy gradient kick into an exact partial velocity refresh sandwiched between two exact half-kicks, because the implicit midpoint resolvent attenuates the incoming velocity by the exact fraction needed to make the Gaussian batch noise restore unit momentum variance along every direction independently. Even when the noise covariance varies across space, this conditional balance leaves the Gaussian posterior invariant at every stable step size.
+
+\MirrorHead \emph{Cross-paper mirror (M1, \cref{tab:s-cross-paper}).} In Paper~1 \citep{speagle_2026raytracer}, projection onto the constant-speed sphere turns isotropic gradient noise into a scalar Ornstein-Uhlenbeck velocity refresh automatically; here, implicit midpoint damping engineers the same refresh deliberately and direction by direction. Moreover, part~(ii) reveals why directional damping naturally lives in free-velocity space: its finite-step invariant velocity covariance $(I - \frac{h^2}{4}H)^{-1}$ is non-spherical whenever $H$ is anisotropic.
+
+\ArchitectureHead The proof has two steps: (1)~factor the implicit midpoint kick \eqref{M-eq:midpoint} through the commuting identity $PZP = I - K^2$ \eqref{eq:s-pzp} to show equivalence with the three-move refresh \eqref{eq:s-three-moves}; and (2)~check by direct covariance calculation that the pre-refresh momentum $w = v - \frac{h}{2}Hy$ is standard Gaussian and independent of the midpoint $y$ (the key invariance step), so any position-dependent partial refresh preserves $(y, w)$ and time-reversibility completes the step.
+
+\leancorr{\leanfile{RTS/Paper/Thermostat/Refresh.lean}}{\lean{ThermoRefresh.refresh}, \lean{ThermoRefresh.balancedKick\_iff}, \lean{MidpointLaw.invariant}}{}
+
+\begin{theorem}[Noise as a refresh]\label{thm:s-refresh}
+Let the error $\zbar$ of $\bar g(y)$ be Gaussian given $y$ with the covariance matrix $Z(y)/h^2$, and let $K = (I - \frac14Z)(I + \frac14Z)^{-1}$.
+\begin{enumerate}[label=(\roman*)]
+\item Given $(y, v)$, the velocity after the kick \eqref{M-eq:midpoint} has the same distribution as $v^+$ in
+\begin{equation}\label{eq:s-three-moves}
+w = v + \tfrac h2s(y),\qquad w' = Kw + (I - K^2)^{1/2}\xi,\qquad v^+ = w' + \tfrac h2s(y),
+\end{equation}
+where $\xi\sim\Normal(0, I_D)$ is independent of $(y, v)$.
+\item Let $\pi = \Normal(m, H^{-1})$, let $h^2\lambda_{\max}(H)<4$, and let $\gamma = 0$. Then the distribution $\Normal(m, H^{-1})\otimes\Normal\bigl(0, (I - \frac{h^2}4H)^{-1}\bigr)$ of $(x, v)$ is stationary for the chain with the kick \eqref{M-eq:midpoint}, for every function $y\mapsto Z(y)$.
+\end{enumerate}
+\end{theorem}
+
+Part~(i) gives \cref{M-prop:refresh}, because the drifts and the last refresh of a step are the same for both kicks. The transition from $(x, v)$ to $(x', v')$ then has the same distribution, and so has the whole chain. Part~(ii) does not state that the chain converges to this distribution. If $\gamma = 0$, then nothing refreshes the velocity in a direction without noise, and this is one reason for the additional refresh in \cref{M-alg:thermostat}.
+
+\begin{proof}
+Let $P = (I + \frac14Z)^{-1}$. All matrices are functions of $Z$ and commute. From $\frac14Z = P^{-1} - I$ we get $K = (2I - P^{-1})P = 2P - I$ and
+\begin{equation}\label{eq:s-pzp}
+PZP = 4P - 4P^2 = I - (2P - I)^2 = I - K^2 .
+\end{equation}
+
+(i) Solving \eqref{M-eq:midpoint} for the new velocity gives $v^+ = Kv + hPs(y) + hP\zbar$. Since $hP = \frac h2(K + I)$, this is
+\[
+v^+ = K\bigl(v + \tfrac h2s(y)\bigr) + \tfrac h2s(y) + hP\zbar .
+\]
+Given $(y, v)$ the vector $hP\zbar$ is Gaussian with mean zero and the covariance matrix $PZP = I - K^2$, which is the distribution of $(I - K^2)^{1/2}\xi$.
+
+(ii) We may take $m = 0$. Let $x\sim\Normal(0, H^{-1})$ and $v\sim\Normal(0, V)$ be independent with $V = (I - \frac{h^2}4H)^{-1}$. The score is $s(y) = -Hy$. For $y = x + \frac h2v$ and $w = v - \frac h2Hy$ we find
+\begin{gather*}
+\Cov(y) = H^{-1} + \tfrac{h^2}4V = H^{-1}V,\qquad\Cov(w, y) = \tfrac h2V - \tfrac h2HH^{-1}V = 0,\\
+\Cov(w) = V - \tfrac{h^2}4HV = I .
+\end{gather*}
+Hence $w\sim\Normal(0, I_D)$ is independent of $y$. The refresh in \eqref{eq:s-three-moves} preserves this distribution given $y$, whatever $Z(y)$ is, so $(y, w')$ has the distribution of $(y, w)$. Both are symmetric in the second vector, and therefore $(y, v^+) = (y, w' - \frac h2Hy)$ has the distribution of $(y, -w - \frac h2Hy)$. Since $w = v - \frac h2Hy$, this is the distribution of $(y, -v)$. The second half drift takes $(y, -v)$ to $(y - \frac h2v, -v) = (x, -v)$, which has the distribution of $(x, v)$.
+\end{proof}

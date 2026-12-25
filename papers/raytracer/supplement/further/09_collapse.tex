@@ -1,0 +1,227 @@
+\section{Collapse for Gaussian Factors and for Few Noisy Directions}\label{sec:f-collapse}
+
+\RoleHead This section extends the subspace-collapse theorem (\cref{M-thm:collapse}, \cref{sec:s-collapse}) to $k = 2$ and $k = 3$ noisy directions and to unbounded strongly log-concave (including Gaussian) noisy factors, and displays the single-chain coordinate freeze trace complementing the ensemble decay plot in \cref{M-sec:collapse}.
+
+\IntuitionHead When the noisy subspace has only two or three directions, or when the noisy factor is Gaussian with an unbounded score, monitoring velocity alignment alone no longer detects collapse because the drift of alignment vanishes at the boundary or can be overwhelmed far in the tails. Combining velocity alignment with the orthogonal position displacement (and, for two noisy directions, the squared angular momentum in the quiet subspace) restores a strictly positive drift everywhere outside the collapsed slice because any residual motion in the quiet subspace eventually couples back into spherical renormalization and drains away.
+
+\MirrorHead Comparing this section with \cref{sec:s-collapse} shows how collapse changes character at low noisy rank: for $k \ge 4$ with bounded score, velocity alignment forces collapse directly; for $k = 3$ and unbounded Gaussians, position and velocity must be coupled together; and at $k = 2$ on a Gaussian target, numerical linear-stability checks reveal a sharp transition between collapse at strong noise ($\gn \ge 1$) and survival at weak noise ($\gn \le 1/2$).
+
+\ArchitectureHead \Cref{thm:f-collapse} proves collapse in three progressively harder regimes after a common cutoff lemma (\Cref{lem:f-test-functions}): (i)~$k \ge 3$ with small bounded score via a square-root position--velocity function; (ii)~$k \ge 3$ with unbounded strongly log-concave factors at strong noise (the hardest case, coupling a collapse distance $\mathsf Z$ with a growth weight $\Psi$); and (iii)~$k = 2$ on an isotropic Gaussian $\pi_\perp$ via a logarithmic angular-momentum test function.
+
+\leancorr{\leanfile{RTS/Collapse/}}{\lean{RankCollapse.collapse\_limit}, \lean{RankStrongCollapse.collapse\_limit}, \lean{RankTwoCollapse.collapse\_limit}, \lean{RankFamily.null\_of\_family}}{The numerical collapse checks for $k=2,3,4,6$ on $\Normal(0, I)$ are recorded in \texttt{checks/collapse.py}, \texttt{collapse\_growth.py}, and \texttt{collapse\_full.py} (\texttt{proofs/README.md})}
+
+\begin{theorem}[Collapse, further cases]\label{thm:f-collapse}
+In the setting of \cref{M-thm:collapse} let $\log\pi_\perp$ have three continuous derivatives, let $s_{\NoisySub} = \nabla\log\pi_{\NoisySub}$ and $s_\perp = \nabla\log\pi_\perp$, and suppose that there are $x_0\in\NoisySub^\perp$ and $0<m\le M$ with
+\begin{equation}\label{eq:f-one-mode}
+m\abs y^2\le-y\cdot s_\perp(x_0 + y)\le M\abs y^2\qquad\text{for all }y\in\NoisySub^\perp .
+\end{equation}
+Let $\Lambda = M/m$, and let one of the following conditions hold.
+\begin{enumerate}[label=(\roman*)]
+\item $k\ge3$, and $\sup\abs{s_{\NoisySub}}\le(D-1)\kappa_0$ with the positive number $\kappa_0$ in \eqref{eq:f-small-score}, which depends only on $D$, $k$, $m$, $M$ and $\gn$.
+\item $k\ge3$ and $\gn\ge10^5k^3\Lambda^4\sqrt M\,(\frac{D-1}D)^{3/2}$. The functions $\log\pi_{\NoisySub}$, $s_{\NoisySub}$ and $s_\perp$ have three continuous derivatives, the derivatives of $s_{\NoisySub}$ and $s_\perp$ have an operator norm of at most $M$, and there is $x_1\in\NoisySub$ with $m\abs y^2\le-y\cdot s_{\NoisySub}(x_1 + y)$ for all $y\in\NoisySub$.
+\item $k = 2$, $\pi_\perp = \Normal(x_0, m^{-1}I)$, $\gn\le\frac15\sqrt m\,(\frac{D-1}D)^{3/2}$ and $\sup\abs{s_{\NoisySub}}\le\frac1{50}\cD\sqrt D\,\gn$.
+\end{enumerate}
+Then every weak limit of stationary distributions of the chain for $h\to0$ at fixed $D$ and $\gn$ is concentrated on the set $\{x_\perp = x_0,\ v_\perp = 0\}$.
+\end{theorem}
+
+Condition~(ii) covers every Gaussian target that is a product of a factor on $\NoisySub$ and a factor on $\NoisySub^\perp$. Here $m$ and $M$ are the smallest and largest eigenvalues of its precision matrix. The constant $10^5$ comes from the estimates in the proof, and simulations show collapse at much weaker noise. We followed the growth of a small displacement from $\mathcal C$ in one direction without noise on $\Normal(0, I)$ in ten and twenty dimensions. For $k = 4$ and $k = 6$ the displacement decays exponentially at every noise friction tested between $0.05$ and $2$, and for $k = 3$ from $0.1$ on. The full chain confirms this for $k = 4$ and $k = 6$: from starts in equilibrium with $D = 10$ and $D = 20$ and noise frictions $0.05$, $0.2$, $1$, and $2$, the median of $(\abs{v_\perp}^2 + \abs{x_\perp}^2)/D$ over $200$ chains fell below $10^{-20}$ in all sixteen cases. For $k = 2$ the small displacement decays for $\gn\ge1$ and grows for $\gn\le\frac12$. Thus with two noisy directions the noise level decides whether the chain collapses. This does not contradict condition~(iii), because the score of a Gaussian factor $\pi_{\NoisySub}$ is unbounded. \Cref{fig:s-directions-trace} illustrates one representative trajectory of this Gaussian-factor collapse at $D = 10$, $k = 5$, complementing the 32-chain ensemble decay in \cref{M-fig:collapse} (\cref{M-sec:collapse}).
+
+\begin{figure}[htbp]
+\centering
+\suppfig[0.94\textwidth]{supp_directions_trace.pdf}
+\caption{Single-chain coordinate trace under rank-deficient Gaussian noise without velocity refreshes ($D = 10$, $k = 5$, $\gn = 1$, $h = 0.02$; \texttt{rtsampler}~0.2.0). A noisy coordinate in $\NoisySub$ (blue) continues exploring broadly beyond the target $\pm 1\text{ SD}$ band (light-gray shading) at elevated temperature, whereas a noiseless coordinate in $\NoisySub^\perp$ (bold dark gray) loses all velocity and freezes near zero, realizing the collapsed manifold of \Cref{M-thm:collapse,thm:f-collapse}.}
+\label{fig:s-directions-trace}
+\end{figure}
+
+\subsection{Preparations}
+
+Let $c = 1/(D-1)$. We measure time by distance traveled and divide the generator \eqref{eq:s-limit-generator} by $\sqrt D$. With an orthonormal basis $e_1, \dots, e_k$ of $\NoisySub$ it is
+\begin{equation}\label{eq:f-generator}
+\bar{\mathcal A}f = u\cdot\nabla_xf + c\,\mathsf D_{s(x)}f + \bar\gamma\sum_{j=1}^k\mathsf D_{e_j}\mathsf D_{e_j}f,\qquad\bar\gamma = \frac{\cD^2\gn}{k\sqrt D} .
+\end{equation}
+By \cref{lem:s-small-steps}(ii) a weak limit $\mu$ of stationary distributions satisfies $\int\bar{\mathcal A}f\dd\mu = 0$ for every $f$ with compact support and three continuous derivatives. We write $y = x_\perp - x_0$, $b = \abs{u_\perp}^2$ and $a = 1 - b = \abs{u_{\NoisySub}}^2$. It is enough to show that $u_\perp = 0$ holds almost surely under $\mu$. The end of the proof of \cref{M-thm:collapse}(iii) then gives $s_\perp(x_\perp) = 0$ almost surely, and by \eqref{eq:f-one-mode} $x_0$ is the only possible zero of $s_\perp$.
+
+\begin{lemma}[Bounded test functions]\label{lem:f-test-functions}
+Let $G\ge0$ and $r_n\ge0$ be continuous functions of the state. Let the $r_n$ be bounded by one constant and tend to zero at every point, and let there be bounded functions $F_n$ with three continuous derivatives and $\bar{\mathcal A}F_n\ge G - r_n$. Then $G = 0$ holds almost surely under $\mu$.
+\end{lemma}
+
+\begin{proof}
+Let $\theta$ be the cutoff function from the proof of \cref{M-thm:collapse}. For $\epsilon>0$ the function $\theta(\epsilon x)F_n$ has compact support, and $\bar{\mathcal A}(\theta(\epsilon x)F_n) = \theta(\epsilon x)\bar{\mathcal A}F_n + \epsilon\,u\cdot\nabla\theta(\epsilon x)\,F_n$ has integral zero. So $\int\theta(\epsilon x)G\dd\mu\le\int r_n\dd\mu + \epsilon\sup\abs{\nabla\theta}\sup\abs{F_n}$. We let first $\epsilon\to0$ and then $n\to\infty$.
+\end{proof}
+
+Let $\Gamma(f, g) = 2\bar\gamma\sum_j(\mathsf D_{e_j}f)(\mathsf D_{e_j}g)$. The product rule and chain rule for $\bar{\mathcal A}$ are
+\begin{equation}\label{eq:f-product}
+\bar{\mathcal A}(fg) = f\bar{\mathcal A}g + g\bar{\mathcal A}f + \Gamma(f, g),\qquad\bar{\mathcal A}\phi(f) = \phi'(f)\bar{\mathcal A}f + \tfrac12\phi''(f)\Gamma(f, f) .
+\end{equation}
+For a vector $r\in\R^D$ we have $\mathsf D_{e_j}(u\cdot r) = e_j\cdot r - (u\cdot e_j)(u\cdot r)$, and hence
+\begin{equation}\label{eq:f-linear}
+\sum_j\mathsf D_{e_j}\mathsf D_{e_j}(u\cdot r) = -(k - 2a)\,u\cdot r - u_{\NoisySub}\cdot r,\qquad \mathsf D_{e_j}b = -2b\,u\cdot e_j,\qquad\sum_j(u\cdot e_j)^2 = a .
+\end{equation}
+
+\subsection{Small Scores and at Least Three Noisy Directions}
+
+\begin{proof}[Proof of \cref{thm:f-collapse} under condition~(i)]
+Let $\omega = \sqrt{cm}$. The condition is $c\,\sup\abs{s_{\NoisySub}}\le\kappa_0$ with
+\begin{equation}\label{eq:f-small-score}
+\kappa_0 = \frac{\bar\gamma\,e^{-2\Lambda B}}{4A(\Lambda B + 2)},\qquad A = 1 + \frac{(k+1)^2\bar\gamma^2}{2\omega^2} + \frac{(k+4)\bar\gamma}\omega,\qquad B = 4A + 8 .
+\end{equation}
+Let $\chi = \omega^2\abs y^2$ and $w = (\pi_\perp(x_\perp)/\pi_\perp(x_0))^c$. Integration of \eqref{eq:f-one-mode} along the segment from $x_0$ to $x_\perp$ gives
+\begin{equation}\label{eq:f-weight}
+e^{-\Lambda\chi}\le w^2\le e^{-\chi},\qquad w^2\chi\le1 - w^2 ,
+\end{equation}
+where the last bound is $(1 + \chi)e^{-\chi}\le1$. For $0<\delta\le1$ let
+\[
+R = 1 + \delta - w^2a,\qquad F = -\sqrt R - \kappa_0\,\frac{w\,u\cdot y}{\sqrt R} .
+\]
+Let $q = c\,u\cdot s_{\NoisySub}$ and $Y = -c\,y\cdot s_\perp$. The terms with $u\cdot s_\perp$ cancel as in \eqref{eq:s-collapse-function}, and
+\begin{align*}
+\bar{\mathcal A}R &= -2w^2b\bigl(q + \bar\gamma(k - 3a)\bigr), & \mathsf D_{e_j}R &= -2w^2b\,u\cdot e_j,\\
+\bar{\mathcal A}(w\,u\cdot y) &= w\bigl(b - Y - (q + \bar\gamma(k - 2a))\,u\cdot y\bigr), & \mathsf D_{e_j}(w\,u\cdot y) &= -w(u\cdot y)\,u\cdot e_j .
+\end{align*}
+With $T = w^2ab/R$, \eqref{eq:f-product} yields
+\begin{equation}\label{eq:f-three-generator}
+\begin{aligned}
+\sqrt R\,\bar{\mathcal A}F ={}& w^2b\bigl(q + \bar\gamma(k - 3a) + \bar\gamma T\bigr) + \kappa_0w\bigl(Y - b + (q + \bar\gamma(k - 2a))\,u\cdot y\bigr)\\
+&- \kappa_0w^2b\,\frac{w\,u\cdot y}R\,\bigl(q + \bar\gamma(k - 5a) + 3\bar\gamma T\bigr) .
+\end{aligned}
+\end{equation}
+We have $R\ge b$ and $R\ge1 - w^2$. So $0\le T\le1$, and $(\omega w\,u\cdot y)^2\le b\,w^2\chi\le R^2$ by \eqref{eq:f-weight}. We also have $\abs q\le\kappa_0\le\bar\gamma$ and $\chi\le Y$. Therefore
+\[
+\abs{(q + \bar\gamma(k - 2a))\,u\cdot y}\le(k + 1)\bar\gamma\sqrt b\,\abs y\le\tfrac12Y + \frac{(k+1)^2\bar\gamma^2}{2\omega^2}\,b ,
+\]
+and the last line of \eqref{eq:f-three-generator} is at least $-\kappa_0w(k + 4)\bar\gamma b/\omega$. We claim that
+\begin{equation}\label{eq:f-three-lower}
+\sqrt R\,\bar{\mathcal A}F\ge w^2b\bigl(q + \bar\gamma(k - 3a) + \bar\gamma T\bigr) + \kappa_0w\bigl(\tfrac12Y - Ab\bigr)\ge\kappa_0w^2b - \kappa_0(2 + A)\delta .
+\end{equation}
+The first inequality collects the bounds above. For the second one let $\Sigma$ be the middle expression, whose first bracket is at least $-\kappa_0$. If $Y\ge Bb$, then $\frac12Y - Ab\ge3b$ and $\Sigma\ge3\kappa_0wb - \kappa_0w^2b\ge\kappa_0w^2b$. If $Y<Bb$ and $b<\delta$, then $\Sigma\ge-\kappa_0w^2b - \kappa_0Awb\ge\kappa_0w^2b - \kappa_0(2 + A)\delta$. In the remaining case $Y<Bb$ and $b\ge\delta$. Then $\chi\le Bb$, so \eqref{eq:f-weight} gives $w^2\ge e^{-\Lambda B}$ and $1 - w^2\le\Lambda Bb$. Hence $R\le(\Lambda B + 2)b$ and $T\ge t_0a$ with $t_0 = e^{-\Lambda B}/(\Lambda B + 2)$. Since $k\ge3$, the first bracket is at least $\bar\gamma t_0 - \kappa_0$. By \eqref{eq:f-small-score} $\kappa_0A\le\frac14\bar\gamma t_0w^2$ and $\kappa_0\le\frac14\bar\gamma t_0$, so $\Sigma\ge\frac34\bar\gamma t_0w^2b - \frac14\bar\gamma t_0w^2b\ge\kappa_0w^2b$.
+
+Since $\delta\le R\le2$, \eqref{eq:f-three-lower} gives $\bar{\mathcal A}F\ge\frac12\kappa_0w^2b - \kappa_0(2 + A)\sqrt\delta$. The function $F$ is bounded because $\omega w\abs{u\cdot y}\le R$. We use \cref{lem:f-test-functions} with $\delta = 1/n$ and $G = \frac12\kappa_0w^2b$ and get $b = 0$ almost surely. The machine-checked version is \lean{RankCollapse.collapse\_limit}.
+\end{proof}
+
+\subsection{Strong Noise}
+
+\begin{proof}[Proof of \cref{thm:f-collapse} under condition~(ii)]
+We prove strong-noise collapse for unbounded scores in three steps: (1)~normalize scores and potentials by $\bar\gamma$ and define the collapse distance $\mathsf Z$ and growth weight $\Psi$; (2)~establish four generator and carr\'e-du-champ inequalities (a)--(d) separating small-score and large-score regimes; and (3)~combine them into the bounded test function $F = (1 + (\mathsf Z + \delta)^\beta(1 + g))^{-1}$ to apply \Cref{lem:f-test-functions}.
+
+\paragraph{Step 1 (scaled observables and auxiliary functions).}
+We give all functions and all intermediate claims with their constants. The calculations behind the claims are long but elementary, and we name the machine-checked theorems that contain them. Let $\varepsilon = \sqrt{cM}/\bar\gamma$, so that the condition on $\gn$ reads $10^5k^2\Lambda^4\varepsilon\le1$. Write $s_1 = s_{\NoisySub}$ and $s_2 = s_\perp$, and for $j = 1, 2$ let
+\begin{gather*}
+S_j = \frac c{\bar\gamma}\abs{s_j},\qquad q_j = \frac c{\bar\gamma}\,u\cdot s_j,\qquad d_j = \frac c{\bar\gamma^2}\,u\cdot(\nabla s_j)u,\\
+p_1 = c\log\frac{\pi_{\NoisySub}(x_1)}{\pi_{\NoisySub}(x_{\NoisySub})},\qquad p_2 = c\log\frac{\pi_\perp(x_0)}{\pi_\perp(x_\perp)} .
+\end{gather*}
+Let $q = q_1 + q_2$, $p = p_1 + p_2$ and $S = (S_1^2 + S_2^2)^{1/2}$. The assumptions give
+\begin{equation}\label{eq:f-scaled-bounds}
+q_1^2\le aS_1^2,\quad q_2^2\le bS_2^2,\quad\abs{d_1}\le a\varepsilon^2,\quad\abs{d_2}\le b\varepsilon^2,\quad\frac{S_j^2}{2\Lambda\varepsilon^2}\le p_j\le\frac{\Lambda^2S_j^2}{2\varepsilon^2} .
+\end{equation}
+For the last bounds we integrate the assumptions along segments and use $m\abs{y_j}\le\abs{s_j}\le M\abs{y_j}$ for the displacement $y_j$ from the zero of $s_j$. By \eqref{eq:f-generator} and \eqref{eq:f-linear},
+\begin{equation}\label{eq:f-scaled-generator}
+\begin{gathered}
+\bar{\mathcal A}p_j = -\bar\gamma q_j,\qquad\bar{\mathcal A}b = 2\bar\gamma\bigl(q_2 - (q + k - 3 + 3b)b\bigr),\\
+\bar{\mathcal A}q_2 = \bar\gamma\bigl(d_2 + S_2^2 - (q + k - 2 + 2b)q_2\bigr),\\
+\bar{\mathcal A}q = \bar\gamma\bigl(d_1 + d_2 + S^2 - (q + k - 2 + 2b)q - q_1\bigr) .
+\end{gathered}
+\end{equation}
+Let $\lambda = (1 + 4S_1^2)^{-1/2}$, $\ell = 2/(3k - 7)$ and $\phi = \frac23(1 + \sqrt{1 + S^2})^{-1}$, and define
+\begin{equation}\label{eq:f-two-functions}
+\mathsf Z = kp_2 - q_2 + b(1 - \ell\lambda q_1),\qquad\Psi = p - \frac{q - \frac12\phi q^2}{k-1} + \frac b{2(k-1)} .
+\end{equation}
+The function $\mathsf Z$ measures the distance from the set $\{x_\perp = x_0,\ u_\perp = 0\}$, and
+\begin{equation}\label{eq:f-size}
+\tfrac14(kp_2 + b)\le\mathsf Z\le2(kp_2 + b),\qquad\Gamma(\mathsf Z, \mathsf Z)\le1800\,\bar\gamma\mathsf Z^2 .
+\end{equation}
+\paragraph{Step 2 (generator inequalities in the small-score and large-score regimes).}
+The function $\Psi$ grows with the distance from $(x_1, x_0)$ and falls on average when the score is large. Let $\varsigma = \varepsilon/(32k\Lambda)$, $\varrho = \varepsilon^2/(8k\Lambda^2)$ and $\mathsf Q = S^2/(S + 2)$. The proof rests on four claims.
+\begin{enumerate}[label=(\alph*)]
+\item If $S^2\le\varsigma$, then $\mathsf L = \bar{\mathcal A}\mathsf Z/\bar\gamma + \varrho\mathsf Z$ satisfies $\mathsf L\le4\mathsf Z$ and $\mathsf L\mathsf Z\le\Gamma(\mathsf Z, \mathsf Z)/(4\bar\gamma)$.
+\item If $S^2\ge480\,\varepsilon^2$, then $\bar{\mathcal A}\mathsf Z\le120\,\bar\gamma\mathsf Q\mathsf Z$.
+\item Everywhere $\bar{\mathcal A}\Psi + \frac1{96}\Gamma(\Psi, \Psi)\le\frac{\bar\gamma}{k-1}\bigl(2\varepsilon^2 - \frac1{20}\mathsf Q\bigr)$.
+\item Everywhere $\abs{\Gamma(\mathsf Z, \Psi)}\le\frac{180\,\bar\gamma}{k-1}(S + 1)\mathsf Z$.
+\end{enumerate}
+The first two follow from the identity for $\bar{\mathcal A}\mathsf Z$ that \eqref{eq:f-product} and \eqref{eq:f-scaled-generator} give. The number $\ell$ is chosen such that the terms $bq_1$ with constant coefficients combine to $-2(1 - \lambda)bq_1$, and one gets
+\begin{equation}\label{eq:f-z-bound}
+\tfrac1{\bar\gamma}\bar{\mathcal A}\mathsf Z\le-S_2^2 + q_2^2 + \abs{q_1q_2} + 3\varepsilon^2b + 2(1 - \lambda)S_1b - 6b^2 + 12\lambda S_1b^2 + 3\lambda b\abs{qq_1} .
+\end{equation}
+For $S^2\le\varsigma$ this is at most $-\frac34S_2^2 - 5b^2 + 8\varsigma b$, and with \eqref{eq:f-scaled-bounds} $\mathsf L\le-\frac58S_2^2 - 5b^2 + 9\varsigma b$. So $\mathsf L\le b$, and $\mathsf L>0$ is only possible for $S_2^2\le16\varsigma b$ and $b\le2\varsigma$. There $\Gamma(\mathsf Z, \mathsf Z)\ge4\bar\gamma b^2$ and $\mathsf L\mathsf Z\le b^2$, which proves~(a). Claims~(a) and~(b) are \lean{RankStrongNull.regI} and \lean{RankStrongNull.regII}. For~(c) and~(d) one writes $\bar{\mathcal A}\Psi$ and $\Gamma(\Psi, \Psi)$ as polynomials in $q$, $q_1$, $q_2$, $b$ and $\Delta = S^2 - q^2\ge0$ and uses $\phi(S + 1)\le\frac23\le\phi(S + 2)$. They are \lean{RankStrongWeight.psi\_le} and \lean{RankStrongWeight.cross}.
+
+\paragraph{Step 3 (bounded composite test function $F$ and application of \Cref{lem:f-test-functions}).}
+Now let $\beta = \varepsilon^2/360$, let $0<\delta\le1$, and define
+\begin{equation}\label{eq:f-strong-test}
+g = \frac{\beta(k-1)}{k\Lambda^2}\exp\Bigl(\frac{\Psi - 90\Lambda^2 - 1}{48}\Bigr),\qquad f = (\mathsf Z + \delta)^\beta(1 + g),\qquad F = \frac1{1 + f} .
+\end{equation}
+By \eqref{eq:f-product} $\bar{\mathcal A}f = (\mathsf Z + \delta)^{\beta-1}\mathsf K$ with
+\begin{align*}
+\mathsf K ={}& \beta(1 + g)\Bigl(\bar{\mathcal A}\mathsf Z - \frac{(1 - \beta)\Gamma(\mathsf Z, \mathsf Z)}{2(\mathsf Z + \delta)}\Bigr) + \frac g{48}(\mathsf Z + \delta)\Bigl(\bar{\mathcal A}\Psi + \tfrac1{96}\Gamma(\Psi, \Psi)\Bigr) + \frac{\beta g}{48}\Gamma(\mathsf Z, \Psi) .
+\end{align*}
+We show that
+\begin{equation}\label{eq:f-strong-key}
+\mathsf K\le\bar\gamma(1 + g)\bigl(\delta - \tfrac12\beta\varrho\mathsf Z\bigr) .
+\end{equation}
+
+First let $S^2\le\varsigma$. By~(a) $(\mathsf L - 4\delta)(\mathsf Z + \delta)\le\mathsf L\mathsf Z\le\frac1{2\bar\gamma}(1 - \beta)\Gamma(\mathsf Z, \mathsf Z)$, so the first bracket in $\mathsf K$ is at most $\bar\gamma(4\delta - \varrho\mathsf Z)$. By~(c), (d) and $180\beta(S + 1)\le\varepsilon^2$ the other terms are at most
+\[
+\frac{\bar\gamma g}{48(k-1)}\Bigl(\bigl(3\varepsilon^2 - \tfrac1{20}\mathsf Q\bigr)\mathsf Z + 2\varepsilon^2\delta\Bigr) .
+\]
+For $\mathsf Q\ge60\varepsilon^2$ the term with $\mathsf Z$ is not positive. For $\mathsf Q<60\varepsilon^2$ we have $S^2\le180\varepsilon^2$, so $p\le90\Lambda^2$ by \eqref{eq:f-scaled-bounds} and $\Psi\le90\Lambda^2 + 1$. Then $g\le8\beta(k-1)\varrho/\varepsilon^2$, and the term with $\mathsf Z$ is at most $\frac12\bar\gamma\beta\varrho\mathsf Z$. Both cases give \eqref{eq:f-strong-key}.
+
+Now let $S^2\ge\varsigma$, which is at least $480\varepsilon^2$. By \eqref{eq:f-scaled-bounds} and the condition on $\varepsilon$ we have $p\ge1562\,k\Lambda^2$, and since $\abs{\phi q}\le\frac23$, the difference between $\Psi$ and $p$ is at most $\frac23S + \frac14\le\frac14p + 1$. So $g$ is large, $g\ge420864(k-1)\beta$, and $2g\ge420864(k-1)\beta(1 + g)$. With~(b), (c), (d), $160\varepsilon^2\le\mathsf Q$ and $\varepsilon^2(S + 1)\le\frac1{80}\mathsf Q$,
+\[
+\mathsf K\le\bar\gamma\mathsf Q\mathsf Z\Bigl(120\beta(1 + g) - \frac g{1536(k-1)}\Bigr)\le-17\beta(1 + g)\bar\gamma\mathsf Q\mathsf Z\le-\tfrac12\beta\varrho(1 + g)\bar\gamma\mathsf Z .
+\]
+This proves \eqref{eq:f-strong-key}. Therefore
+\[
+\bar{\mathcal A}F = -\frac{\bar{\mathcal A}f}{(1 + f)^2} + \frac{\Gamma(f, f)}{(1 + f)^3}\ge\bar\gamma\,\frac{(\mathsf Z + \delta)^{\beta-1}(1 + g)}{(1 + f)^2}\bigl(\tfrac12\beta\varrho\mathsf Z - \delta\bigr) .
+\]
+The fraction decreases in $\delta$. Let $\delta = 1/n$, let $G$ be $\frac12\bar\gamma\beta\varrho\mathsf Z$ times the value of the fraction at $\delta = 1$, and let $r_n$ be $\bar\gamma\delta$ times the fraction. Since $\delta(\mathsf Z + \delta)^{\beta-1}\le\min\{(\mathsf Z + \delta)^\beta, \delta^\beta\}$, we have $r_n\le\bar\gamma$ and $r_n\le\bar\gamma(1 + g)n^{-\beta}\to0$. \Cref{lem:f-test-functions} shows that $\mathsf Z = 0$ almost surely, and then $b = 0$ by \eqref{eq:f-size}. The machine-checked version is \lean{RankStrongCollapse.collapse\_limit}.
+\end{proof}
+
+\subsection{Two Noisy Directions}
+
+\begin{proof}[Proof of \cref{thm:f-collapse} under condition~(iii)]
+Let $\omega = \sqrt{cm}$ and $\varepsilon = \bar\gamma/\omega$. In these units the conditions are $\varepsilon\le\frac1{10}$ and $\abs{q_1}\le\frac1{25}$ for $q_1 = \frac c{\bar\gamma}u\cdot s_{\NoisySub}$. For $0<\delta\le1$ let $\chi = \omega^2\abs y^2$, $\xi = \omega\,u\cdot y$, $w = e^{-\chi/2}$ and
+\[
+R = 1 + \delta - w^2a,\qquad H = w^2b - (1 - w^2),\qquad J = w^2(b\chi - \xi^2) .
+\]
+By the Cauchy--Schwarz inequality $J\ge0$. Up to a factor $J$ is the squared angular momentum of $(y, u_\perp)$. The functions of condition~(i) do not work for $k = 2$, and we use logarithms and a term of higher order,
+\begin{equation}\label{eq:f-two-test}
+F = -\log R - \varepsilon\,\frac{w\xi}R - \frac\varepsilon2\,\frac{w\xi H}{R^2} - \frac12\log(\delta + J) .
+\end{equation}
+The terms with $u\cdot s_\perp$ cancel again, and \eqref{eq:f-linear} gives $\mathsf D_{e_j}H = \mathsf D_{e_j}R = -2w^2b\,u\cdot e_j$, $\mathsf D_{e_j}(w\xi) = -w\xi\,u\cdot e_j$, $\mathsf D_{e_j}J = -2J\,u\cdot e_j$ and
+\begin{align*}
+\bar{\mathcal A}R &= -2\bar\gamma(q_1 + 2 - 3a)w^2b, & \bar{\mathcal A}H &= -4\omega w^2\xi - 2\bar\gamma(q_1 + 2 - 3a)w^2b,\\
+\bar{\mathcal A}(w\xi) &= \omega w(b - \chi) - \bar\gamma(q_1 + 2 - 2a)w\xi, & \bar{\mathcal A}J &= -2\bar\gamma(q_1 + 2 - 3a)J .
+\end{align*}
+Let
+\[
+\alpha = \frac{w^2b}R,\quad T = \frac{w(b - \chi)}R,\quad\zeta = \frac HR,\quad g = \frac{w\xi}R,\quad\nu = \frac J{\delta + J} ,
+\]
+$X_2 = 2\alpha(q_1 + 2 - 3a) + 8a\alpha^2$ and $X_1 = X_2 - (q_1 + 2 - 2a) - 4a\alpha$. Then $\bar{\mathcal A}F = \bar\gamma E$ with
+\begin{equation}\label{eq:f-two-generator}
+\begin{aligned}
+E ={}& 2\alpha(q_1 + 2 - 3a + 2a\alpha) + \nu(q_1 + 2 - 3a + 2a\nu) - (T + \varepsilon gX_1)\\
+&- \tfrac12\bigl(T\zeta - 4wg^2 + \varepsilon g\,(\zeta X_1 + X_2(\zeta - 1) + 4a\alpha(2\alpha - 1)(\zeta - 1))\bigr) .
+\end{aligned}
+\end{equation}
+The quantities $\alpha$, $T$, $\zeta$, $g$, $w$ and $\nu$ lie in $[-1, 1]$, so $E$ is bounded by a constant that does not depend on $\delta$, and $F$ is bounded for every $\delta$.
+
+Consider a point with $1 - w^2 + w^2b>0$, and let $E_0$ be the value of \eqref{eq:f-two-generator} at $\delta = 0$, with $\nu = 1$ for $J>0$ and $\nu = 0$ for $J = 0$. We show that $E_0\ge\frac1{100}w(b + \chi)$. At $\delta = 0$ we have $R\le1$ and $\zeta = 2\alpha - 1$. Let $\mathsf z = w(b + \chi)/R$.
+\begin{enumerate}[label=(\alph*)]
+\item $2\alpha(-1 + 3b + 2a\alpha) - T(\frac12 + \alpha) + 2w^3b\chi/R^2\ge\frac14\mathsf z$. After multiplication by $R^2/w$ the difference of the two sides increases in $\chi$ for fixed $w$ and $b$. With $z = 1 - w$ we have $\chi\ge2z + z^2$, and at this value of $\chi$ the difference is
+\begin{multline*}
+2(1 - z)^3b^3 + \bigl(\tfrac14 + \tfrac{19}2z - \tfrac{55}4z^2 + 4z^3\bigr)b^2\\
++ \bigl(z - 3z^2 - 2z^3 + \tfrac{13}4z^4\bigr)b + z^2 - \tfrac14z^4 .
+\end{multline*}
+It is a combination of the products $z^i(1 - z)^{4-i}b^j(1 - b)^{3-j}$ with nonnegative coefficients.
+\item $2wg^2 + \nu(q_1 + 2 - 3a + 2a\nu)\ge2w^3b\chi/R^2$. The first term is $2w^3b\chi/R^2 - 2wJ/R^2$. For $J>0$ the second term is $q_1 + 1 + b\ge\frac12$, and $2wJ/R^2\le2w^2b(1 - w^2)/R^2\le\frac12$.
+\item $2\alpha q_1\ge-\frac2{25}\mathsf z$, because $0\le\alpha\le\mathsf z$.
+\item The terms with the factor $\varepsilon g$ add up to at least $-\frac{153}{1000}\mathsf z$. Their sum is $-\varepsilon g$ times
+\[
+a(24\alpha^3 - 24\alpha^2 + 3\alpha) + (1 - a)(8\alpha^2 - 4\alpha - 1) + q_1(4\alpha^2 - 2\alpha - \tfrac12) ,
+\]
+which is at most $3 + \frac3{50}$ in absolute value for $0\le\alpha\le1$, and $\abs g\le\frac12\mathsf z$.
+\end{enumerate}
+The sum of the four bounds is $E_0\ge(\frac14 - \frac2{25} - \frac{153}{1000})\mathsf z = \frac{17}{1000}\mathsf z$, and $R\le1$.
+
+Let $F_n$ be the function \eqref{eq:f-two-test} with $\delta = 1/n$, let $G = \frac{\bar\gamma}{100}w(b + \chi)$ and $r_n = \max\{0, G - \bar{\mathcal A}F_n\}$. The $r_n$ are bounded by one constant. At a point with $1 - w^2 + w^2b>0$ we have $\bar{\mathcal A}F_n\to\bar\gamma E_0\ge G$, and at all other points $b = \chi = 0$ and $G = \bar{\mathcal A}F_n = 0$. So $r_n\to0$ everywhere, and \cref{lem:f-test-functions} gives $b = 0$ and $\chi = 0$ almost surely. The machine-checked version is \lean{RankTwoCollapse.collapse\_limit}.
+\end{proof}
+
+Conditions~(i) and~(iii) hold, for example, if $\pi_\perp$ is an isotropic Gaussian distribution and $\pi_{\NoisySub}$ is proportional to $(1 + \abs{x_{\NoisySub}}^2/r^2)^{-A'}$ with a large scale $r$, because then $\abs{s_{\NoisySub}}\le A'/r$. In case~(iii) the noise also has to be weak relative to the scale of $\pi_\perp$. For $2(k - 1)A'>k(D - 1)$ the limit process has the stationary distribution of \cref{M-thm:collapse}(ii) on $\mathcal C$. The theorem does not claim that the chain has stationary distributions or that these have weak limits. For $\pi = \Normal(0, I)$ both are true. On $\mathcal C$ the chain is after a change of scale the ray tracer in dimension $k$ for the standard Gaussian target at fixed noise friction. By \cref{prop:f-finite} it has a stationary distribution for every small $h$. The variances of these distributions are bounded, so every sequence $h\to0$ contains a subsequence along which they have a weak limit.

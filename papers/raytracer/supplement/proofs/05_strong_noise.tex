@@ -1,0 +1,341 @@
+\section{Strong Noise}\label{sec:s-strong}
+
+\RoleHead This section proves \cref{M-thm:strong}, establishing that the high-dimensional noisy ray tracer converges to kinetic Langevin dynamics over both finite intervals and polynomially long runs, and grounding the strong-noise empirical validation in \cref{M-fig:strong}.
+
+\IntuitionHead When gradient noise is strong, the ray tracer behaves like kinetic Langevin dynamics whose friction is the sum of the noise friction and any explicit refresh friction, because the sphere constraint discards only the tiny radial part of each noise kick while the remaining tangential part turns the velocity direction randomly at every step. Many small random turns add up to an Ornstein--Uhlenbeck velocity refresh at rate $\gn$, and in high dimensions a random point on the sphere of radius $\sqrt D$ has nearly independent standard Gaussian coordinates, so the microcanonical constant-speed chain stays within $O(1/D + h^2)$ per coordinate of the canonical Langevin diffusion driven by the same noise.
+
+\MirrorHead Within the paper, \cref{sec:s-weak} reads isotropic gradient noise as a small temperature shift in the weak-noise regime, whereas here the exact same tangential projection becomes strong enough to govern velocity friction and mixing itself (equivalence of the microcanonical sphere and canonical Gaussian bath as $D\to\infty$). Across the two papers (\cref{tab:s-cross-paper}, M2), this convergence theorem explains why Paper~2 \citep{speagle_2026thermostat} works directly in free-velocity kinetic Langevin space $\pi\otimes\Normal(0, I_D)$ once directional friction is needed for anisotropic noise.
+
+\ArchitectureHead Three stages assemble \cref{thm:s-strong} by inserting an exact-invariant Hamiltonian--Ornstein--Uhlenbeck comparison chain between the ray tracer and the SDE: (1)~\Cref{sec:s-one-of-both} (\Cref{lem:s-expansions,lem:s-score-size,lem:s-both}) expands one synchronous step of both chains to isolate a mean-zero discrepancy of variance $O(h/D)$; (2)~\Cref{sec:s-finite-times} integrates that local discrepancy over finite times $nh \le T$; and (3)~\Cref{sec:s-long-runs} (\Cref{lem:s-drift-strong,lem:s-contraction,lem:s-long-distance,lem:s-two-copies}) handles the hardest step, augmenting the standard Langevin Lyapunov form with a radial-projection term $\frac12\kappa_2(u\cdot X)^2$ so that the constant-speed constraint force contracts over polynomially long runs.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/StrongNoise.lean}, \leanfile{RTS/Paper/RayTracer/LongRuns.lean}}{\lean{RayStrongNoise.strong\_noise}, \lean{GelPrLang.langevin}, \lean{LngTop.long\_langevin}, \lean{RTS.Paper.RayTracer.long\_runs}}{For the finite-time one-step inequality \eqref{eq:s-one-step-growth}, Lean performs a direct dedicated calculation (\lean{GelPrStep.one\_step}) rather than invoking \Cref{lem:s-both} (\texttt{proofs/README.md})}
+
+\subsection{The Full Statement}
+
+Let $D\ge2$ and $0<h\le1$, and let $s$ be continuously differentiable with Lipschitz constant $M>0$. Each step of the chain consists of the step \eqref{M-eq:step} with noisy score $s + \sigma\zeta_k$ and of the partial refresh \eqref{M-eq:refresh} with vector $\xi_k$. The frictions $\gn, \gr\ge0$ are fixed, $\sigma^2 = 2\gn/h$, and $\gamma = \gn + \gr>0$. We read the random vectors from two independent Brownian motions $W^{(1)}$ and $W^{(2)}$ in $\R^D$,
+\begin{equation}\label{eq:s-increments}
+\zeta_k = h^{-1/2}\bigl(W^{(1)}_{(k+1)h} - W^{(1)}_{kh}\bigr),\qquad\xi_k = h^{-1/2}\bigl(W^{(2)}_{(k+1)h} - W^{(2)}_{kh}\bigr) .
+\end{equation}
+Let $\theta_n = (\gn/\gamma)^{1/2}$ and $\theta_r = (\gr/\gamma)^{1/2}$. Then $W = \theta_nW^{(1)} + \theta_rW^{(2)}$ is a Brownian motion, and its scaled increments are the standard Gaussian vectors $\bar\zeta_k = \theta_n\zeta_k + \theta_r\xi_k$. The chain starts at $x_0$ with direction $u_0$, and $(X, V)$ is the solution of \eqref{M-eq:langevin} with this $W$ and the start
+\begin{equation}\label{eq:s-langevin-start}
+X_0 = x_0,\qquad V_0 = \abs{\zeta_*}\,u_0,\qquad\zeta_*\sim\Normal(0, I)\ \text{independent of everything else}.
+\end{equation}
+Since $X$ and $V - \sqrt{2\gamma}\,W$ solve an ordinary differential equation with a Lipschitz right side along every path of $W$, there is exactly one solution. We write $\varepsilon = 1/D + h^2$.
+
+\begin{theorem}[Strong noise, full version]\label{thm:s-strong}
+Let $x_0\sim\pi$ and let $u_0$ be uniform and independent of $x_0$.
+\begin{enumerate}[label=(\roman*)]
+\item For every $t\ge0$, $X_t\sim\pi$ and $V_t\sim\Normal(0, I)$ are independent. For every $T$ there is a constant $C$ that depends only on $M$, $\gamma$ and $T$ such that
+\[
+\frac1D\,\E\bigl[\abs{x_n - X_{nh}}^2 + \abs{v_n - V_{nh}}^2\bigr]\le C\varepsilon\qquad\text{for }nh\le T .
+\]
+\item Let $m\abs a^2\le a^\top H(x)a\le M\abs a^2$ for all $x, a\in\R^D$ with $m>0$, let $\kappa = M/m$, and let
+\begin{equation}\label{eq:s-friction}
+\gamma\ge3\sqrt M\,\max\{(\kappa - 1)^{1/3}, \kappa - 1\} .
+\end{equation}
+There are a constant $C$ that depends only on $m$, $M$ and $\gamma$, and for every integer $r\ge1$ a constant $C_r$ that also depends on $r$, such that with $\Xi_r(t) = C\varepsilon + C_rt\varepsilon^r$ for all $n\ge1$
+\begin{equation}\label{eq:s-long-path}
+\E\min\Bigl\{1,\ \frac1D\bigl(\abs{x_n - X_{nh}}^2 + \abs{v_n - V_{nh}}^2\bigr)\Bigr\}\le\Xi_r(nh) .
+\end{equation}
+\item In the setting of~(ii) let $f:\R^D\to\R^q$ satisfy $\abs{f(x) - f(y)}\le\min\{1, D^{-1/2}\abs{x - y}\}$ for all $x$ and $y$. Then, with constants that do not depend on $f$ or on $q\ge1$,
+\[
+\bigl\lvert\E f(x_n) - \E_\pi f\bigr\rvert^2\le\Xi_r(nh)\quad\text{and}\quad\E\Bigl\lvert\frac1n\sum_{k=1}^nf(x_k) - \E_\pi f\Bigr\rvert^2\le\Xi_r(nh) + \frac C{nh} .
+\]
+\end{enumerate}
+\end{theorem}
+
+\Cref{M-thm:strong} follows. Its part~(i) is part~(i). For its part~(ii) we use~(iii) with the function $f(x) = \frac1{2\sqrt D}(g_1(x_1), \dots, g_D(x_D))$, which satisfies the condition because
+\[
+\abs{f(x) - f(y)}^2 = \frac1{4D}\sum_{i=1}^D\bigl(g_i(x_i) - g_i(y_i)\bigr)^2\le\frac1{4D}\sum_{i=1}^D\min\bigl\{4, (x_i - y_i)^2\bigr\}\le\min\Bigl\{1, \frac1D\abs{x - y}^2\Bigr\} .
+\]
+The left side of \eqref{M-eq:long-average} is four times the mean square in~(iii). In place of $r$ we take the smallest integer $r'\ge r + 1$. If $nh\le\varepsilon^{-r}$, then $nh\,\varepsilon^{r'}\le\varepsilon^{r' - r}\le\frac32\varepsilon$, because $\varepsilon\le\frac32$, and therefore $\Xi_{r'}(nh)\le(C + \frac32C_{r'})\varepsilon$.
+
+The condition \eqref{eq:s-friction} holds for every $\gamma>0$ if $\kappa = 1$. For $\gamma = 1$ and $m = 1$, where the widest direction of a Gaussian target has variance one, it reads $(\kappa - 1)\kappa^{3/2}\le\frac1{27}$ and is satisfied for $\kappa\le1.035$ only.
+
+For a single function $f$ with values in $\R$ the bound says less than it seems to. Under $\pi$ such a function differs from its mean only by an amount of the order $D^{-1/2}$, since the variance of $f$ is at most $1/(mD)$ by the Poincar\'e inequality, and one position of the chain is already an estimate with an error of the order $D^{-1/2} + h$. For functions of single coordinates the average over the run is necessary. Two extensions need no further proof. The left sides of the bounds in~(i) and~(ii) and of the bound for the average in~(iii) are means of nonnegative functions of the start and of independent random vectors. If the distribution of $(x_0, u_0)$ has a density of at most $C_0$ with respect to the equilibrium distribution, these bounds therefore hold with the additional factor $C_0$. If $\pi$ is a product of $D$ equal densities, a permutation of the coordinates maps the chain and the solution of \eqref{M-eq:langevin} to copies with the same joint distribution. So all coordinates have the same mean-square error in~(i), and the bound $C\varepsilon$ holds for each of them.
+
+In this section $C$ depends only on $M$, $\gamma$ and, where they occur, on $m$, $T$ and the exponent of a power. It does not depend on $D$, $h$, $n$ or on the way in which $\gamma$ is split into $\gn$ and $\gr$. The machine-checked version of part~(i) is \lean{GelPrLang.langevin}, with an explicit constant. That of part~(ii) is \lean{LngTop.long\_langevin}, which states that the constants exist, and \lean{RTS.Paper.RayTracer.long\_runs} is part~(iii) for functions with several values.
+
+\subsection{One Step of Both Chains}\label{sec:s-one-of-both}
+
+One step of the comparison chain from $(\tilde x, \tilde v)$ with the vector $\bar\zeta$ follows the Hamiltonian motion $\dot x = v$, $\dot v = s(x)$ for the time $\frac h2$, replaces the velocity $v$ by $e^{-\gamma h}v + \alpha\bar\zeta$ with $\alpha = (1 - e^{-2\gamma h})^{1/2}$, and follows the Hamiltonian motion for the time $\frac h2$ again. The motion preserves the volume and the energy $L(x) + \frac12\abs v^2$, and the replacement preserves $\Normal(0, I)$. So $\Pi = \pi\otimes\Normal(0, I)$ is stationary. The chain $(\tilde x_n, \tilde v_n)$ starts at \eqref{eq:s-langevin-start} and uses the vectors $\bar\zeta_k$. The vector $V_0$ is standard Gaussian, and therefore $(\tilde x_n, \tilde v_n)\sim\Pi$ for every $n$.
+
+\begin{lemma}[Three expansions]\label{lem:s-expansions}\mbox{}
+\begin{enumerate}[label=(\roman*)]
+\item A step of the comparison chain from $(\tilde x, \tilde v)$ to $(\tilde x', \tilde v')$ satisfies, with $\omega = \abs{\tilde v} + \abs{s(\tilde x)} + \abs{\bar\zeta}$,
+\[
+\bigl\lvert\tilde v' - (\tilde v + hs(\tilde x) - \gamma h\tilde v + \alpha\bar\zeta)\bigr\rvert\le Ch^2\omega,\qquad\bigl\lvert\tilde x' - (\tilde x + \tfrac h2(\tilde v + \tilde v'))\bigr\rvert\le Ch^2\omega .
+\]
+\item For $u\in\Sph$ and $w\in\R^D$ let $q = u\cdot w$, $w_\perp = P_uw$ and $p = \abs{w_\perp}^2$, and let
+\begin{align*}
+A_u(w) &= -\tfrac12pu - \tfrac12qw_\perp, & B_u(w) &= \tfrac12qpu + \bigl(\tfrac16q^2 - \tfrac13p\bigr)w_\perp,\\
+\hat A_u(w) &= -\tfrac12pu - qw_\perp, & \hat B_u(w) &= qpu + \bigl(q^2 - \tfrac12p\bigr)w_\perp .
+\end{align*}
+Then
+\begin{align*}
+\bigl\lvert\Turn_w(u) - \bigl(u + w_\perp + A_u(w) + B_u(w)\bigr)\bigr\rvert&\le24\abs w^4,\\
+\Bigl\lvert\frac{u + w}{\abs{u + w}} - \bigl(u + w_\perp + \hat A_u(w) + \hat B_u(w)\bigr)\Bigr\rvert&\le800\abs w^4 .
+\end{align*}
+\item If $\zeta\sim\Normal(0, I)$, then $A_u(\zeta)$ and $\hat A_u(\zeta)$ have the mean $-\frac12(D - 1)u$, and the mean-square distance from it is at most $2D$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) By Gr\"onwall's inequality the Hamiltonian motion satisfies $\abs{x_t - x - tv} + \abs{v_t - v - ts(x)}\le Ct^2(\abs v + \abs{s(x)})$ for $t\le\frac12$. We use this for both halves together with $\abs{e^{-\gamma h} - 1 + \gamma h}\le\gamma^2h^2$. (ii) Along $U(\tau) = \Turn_{\tau w}(u)$ we have $\dot U = P_Uw$. Differentiating three more times gives the terms up to the third order and $\abs{U^{(4)}}\le24\abs w^4$ (\lean{GelKick.kick\_four}). For the second expansion we multiply $u + w$ by the Taylor polynomial of $(1 + t)^{-1/2}$ in $t = 2q + \abs w^2$ if $\abs w\le\frac14$, and for longer $w$ the bound is trivial (\lean{GelPrKick.pr\_four}). (iii) For $w = \zeta$ the number $q$ and the vector $w_\perp$ are independent, $\E p = D - 1$, $\E(p - (D - 1))^2 = 2(D-1)$ and $\E q^2p = D - 1$. The vectors $u$ and $w_\perp$ are orthogonal, so the squared distances of $A_u(\zeta)$ and $\hat A_u(\zeta)$ from $-\frac12(D - 1)u$ are $\frac14(p - (D - 1))^2 + \frac14q^2p$ and $\frac14(p - (D - 1))^2 + q^2p$. Their means are $\frac34(D-1)$ and $\frac32(D-1)$ (\lean{QuadraticPartMoments.quadratic\_parts}).
+\end{proof}
+
+\begin{lemma}[The size of the score]\label{lem:s-score-size}
+Let $x\sim\pi$ and $\varrho = \abs{s(x)}^2/D$. For $0\le\lambda<1/(2M)$ we have $\E e^{\lambda\abs{s(x)}^2}\le(1 - 2\lambda M)^{-D/2}$. Moreover, for every integer $k\ge1$,
+\[
+\E\varrho^k\le2\,k!\,(2M)^k,\qquad\E\bigl[\varrho\,\mathbf 1\{\varrho>4M\}\bigr]\le\frac{8M}D,\qquad\E(\varrho - 2M)_+^k\le\frac{2\,k!\,(4M)^k}{D^k} .
+\]
+The same holds for $\abs\zeta^2/D$ with $\zeta\sim\Normal(0, I)$ and $M = 1$.
+\end{lemma}
+
+\begin{proof}
+From $L(x + w)\le L(x) - s(x)\cdot w + \frac M2\abs w^2$ we get $\E e^{s(x)\cdot w}\le e^{M\abs w^2/2}$ for every $w$. The mean over $w\sim\Normal(0, 2\lambda I)$ is the first claim. With $\lambda = 1/(2MD)$ its right side is at most $2$ for $D\ge2$, and $t^k\le k!\,e^t$ for $t = \varrho/(2M)$ gives the moments. With $\lambda = 1/(4M)$ it is $2^{D/2}$. Let $t = D\varrho/(8M)$. If $\varrho>4M$, then $t\ge\frac D2\log2$ and $t\le e^t\le2^{-D/2}e^{2t}$, which gives the second bound. For the third one let $t = \frac D{4M}(\varrho - 2M)_+$. Then $\E e^t\le1 + e^{-D/2}2^{D/2}\le2$. The score of $\Normal(0, I)$ is $-x$ with $M = 1$.
+\end{proof}
+
+For the comparison of one step we divide all vectors by $\sqrt D$. Let the ray tracer be at $(x, v)$ with the direction $u$ and the midpoint $y$, and let the comparison chain be at $(\tilde x, \tilde v)$. We define
+\begin{equation}\label{eq:s-scaled}
+X = \frac{x - \tilde x}{\sqrt D},\qquad p = \frac{\tilde v}{\sqrt D},\qquad Z = u - p,\qquad S = \frac{s(y)}{\sqrt D},\qquad\tilde S = \frac{s(\tilde x)}{\sqrt D},
+\end{equation}
+and $\mathcal A = 1 + \abs S^2 + \abs{\tilde S}^2 + \abs p^2$. Within this section $X$, $Z$, $S$ and $p$ denote these scaled vectors (here $Z = u - p$ is local to \cref{sec:s-strong}), and the solution of \eqref{M-eq:langevin} always has a time as its index. Since $\abs{y - x} = \frac h2\sqrt D$, we have $\abs{S - \tilde S}\le M(\abs X + \frac h2)$. Primes denote the values after the step.
+
+\begin{lemma}[One step of both chains]\label{lem:s-both}
+Let both chains make a step with the independent vectors $\zeta, \xi\sim\Normal(0, I)$, and let
+\[
+\mathsf W = S - (u\cdot S)u - \gamma u,\qquad\mathsf V = S - \tilde S - (u\cdot S)u - \gamma Z .
+\]
+Then
+\begin{equation}\label{eq:s-changes}
+\begin{gathered}
+u' - u = h\mathsf W + \mu_u + r_u,\qquad Z' - Z = h\mathsf V + \mu_Z + r_Z,\\
+X' - X = \tfrac h2(Z + Z') + \mu_X + r_X,
+\end{gathered}
+\end{equation}
+where $\mu_u$, $\mu_Z$ and $\mu_X$ have mean zero, and there is a random number $G\ge1$ with $\E G^q\le C_q\mathcal A^{5q}$ for every $q\ge1$ and
+\begin{gather*}
+\abs{\mu_u}^2\le hG^2,\qquad(\mu_u\cdot X)^2\le h\varepsilon\abs X^2G^2,\qquad\abs{\mu_Z}^2\le h\varepsilon G^2,\qquad\abs{\mu_X}^2\le h^3G^2,\\
+\abs{r_u} + \abs{r_Z}\le h\varepsilon^{1/2}G,\qquad\abs{r_X}\le h^2G .
+\end{gather*}
+\end{lemma}
+
+\begin{proof}
+Let $\beta_1 = \cD(2\gamma_nh/D)^{1/2}$, $\nu = (2\gamma_rh/D)^{1/2}$, $\alpha_0 = \alpha/\sqrt D$ and $\tau = \frac12\nu^2(D-1)$. The turn uses $w = \cD hS + \beta_1\zeta$, and $\frac12\beta_1^2(D-1) = \cD\gamma_nh$. Let $u_1 = \Turn_w(u)$. By \cref{lem:s-expansions},
+\begin{align*}
+u_1 &= u + \cD h\bigl(S - (u\cdot S)u\bigr) - \cD\gamma_nh\,u + \theta_n\alpha_0\zeta + \mu_1 + R_1,\\
+u' &= (1 - \tau)u_1 + \theta_r\alpha_0\xi + \mu_2 + R_2,
+\end{align*}
+with
+\begin{align*}
+\mu_1 &= (\beta_1 - \theta_n\alpha_0)\zeta - \beta_1(u\cdot\zeta)u + \mathsf B + \beta_1^2\bigl(A_u(\zeta) + \tfrac12(D-1)u\bigr) + \beta_1^3B_u(\zeta),\\
+\mu_2 &= (\nu - \theta_r\alpha_0)\xi - \nu(u_1\cdot\xi)u_1 + \nu^2\bigl(\hat A_{u_1}(\xi) + \tfrac12(D-1)u_1\bigr) + \nu^3\hat B_{u_1}(\xi) .
+\end{align*}
+The vector $\mathsf B$ is the part of $A_u(w)$ that is linear in $S$ and in $\zeta$, and $\abs{\mathsf B}\le Ch\beta_1\abs S\abs\zeta$. The other terms with $S$ and the remainders of \cref{lem:s-expansions}(ii) are in $R_1$ and $R_2$, whose lengths are at most $Ch^2(1 + \abs S^2 + \abs\zeta^2/D + \abs\xi^2/D)^2$. The friction $\cD\gamma_nh$ in the first formula is the mean of the quadratic part $\beta_1^2A_u(\zeta)$. For the comparison chain \cref{lem:s-expansions}(i) gives
+\[
+p' = p + h(\tilde S - \gamma p) + \alpha_0(\theta_n\zeta + \theta_r\xi) + R_3,\qquad\frac{\tilde x' - \tilde x}{\sqrt D} = \tfrac h2(p + p') + R_4 .
+\]
+We combine these formulas. The refresh does not change the position, so $X' - X = \frac h2(u + u_1 - p - p') - R_4$. This gives \eqref{eq:s-changes} with
+\begin{gather*}
+\mu_u = (1 - \tau)(\theta_n\alpha_0\zeta + \mu_1) + \theta_r\alpha_0\xi + \mu_2,\qquad\mu_Z = (1 - \tau)\mu_1 - \tau\theta_n\alpha_0\zeta + \mu_2,\\
+\mu_X = -\tfrac h2(\theta_r\alpha_0\xi + \mu_2) .
+\end{gather*}
+The terms $r_u$ and $r_Z$ consist of $R_1$, $R_2$, $R_3$ and of multiples of $u$ and $S - (u\cdot S)u$ with factors of at most $Ch(h + \frac1D)$, because $\cD - 1\le\frac2D$ and $\tau = \gamma_rh(1 - \frac1D)$. The term $r_X$ is $\frac h2(\tau u_1 - R_2) - R_4$.
+
+The means of $\mu_1$ and, for fixed $\zeta$, of $\mu_2$ are zero by \cref{lem:s-expansions}(iii), because all other terms are odd in $\zeta$ or in $\xi$, and $u_1$ does not depend on $\xi$. For the sizes let $t = 2\gamma h$. Since $0\le\sqrt t - (1 - e^{-t})^{1/2}\le\frac12t^{3/2}$,
+\[
+(\beta_1 - \theta_n\alpha_0)^2D + (\nu - \theta_r\alpha_0)^2D\le C\Bigl(\frac h{D^2} + h^3\Bigr),\qquad\beta_1^2D + \nu^2D + \alpha_0^2D\le Ch .
+\]
+The components of $\zeta$ and $\xi$ along $u$, $u_1$ and $X$ have the size one, and by \cref{lem:s-expansions}(iii) the vectors $A_u(\zeta) + \frac12(D-1)u$ and $\hat A_{u_1}(\xi) + \frac12(D-1)u_1$ have the size $\sqrt D$. So the squared lengths of all terms of $\mu_1$ and $\mu_2$ are at most $Ch\varepsilon\mathcal A$ times a power of
+\[
+N = 1 + \sum_{\omega\in\{\zeta, \xi\}}\Bigl[\frac{\abs\omega^2}D + D\Bigl(1 - \frac{\abs\omega^2}D\Bigr)^2 + (e_X\cdot\omega)^2\Bigr] + (u\cdot\zeta)^2 + (u_1\cdot\xi)^2,
+\]
+where $e_X = X/\abs X$ for $X\ne0$ and $e_X = 0$ for $X = 0$. Every moment of $N$ is bounded by a number that does not depend on $D$, and $G$ is a multiple of $(\mathcal AN)^5$ (\lean{OneStepAllStarts.both\_chains}).
+\end{proof}
+
+\subsection{Finite Times}\label{sec:s-finite-times}
+
+We prove \cref{thm:s-strong}(i) in two steps: first bounding the mean-square discrepancy between the ray tracer and the invariant comparison chain over $nh \le T$, and then bounding the splitting error between the comparison chain and the kinetic Langevin SDE.
+
+\paragraph{Step 1 (ray tracer versus comparison chain).}
+Let $\Delta = \abs X^2 + \abs Z^2$. We insert \eqref{eq:s-changes} into the inequality
+\[
+\abs{a + b + r}^2\le(1 + h)\abs a^2 + 2a\cdot b + 2\abs b^2 + \frac3h\abs r^2,
+\]
+which holds for all vectors because $h\le1$. For $Z'$ we use $a = Z$, $b = \mu_Z$ and $r = h\mathsf V + r_Z$, and for $X'$ we use $a = X$, $b = \mu_X$ and $r = \frac h2(Z + Z') + r_X$. In the mean the products $a\cdot b$ vanish, and
+\[
+\E\Delta'\le(1 + Ch)\Delta + Ch\abs{\mathsf V}^2 + Ch\varepsilon\,\E G^2 .
+\]
+It remains to bound $\mathsf V$, and the only critical term is $u\cdot S = u\cdot(S - \tilde S) + Z\cdot\tilde S + p\cdot\tilde S$. If $\abs{\tilde S}^2\le4M$, then $\abs{Z\cdot\tilde S}^2\le4M\abs Z^2$. Otherwise we use $\abs Z^2\le2 + 2\abs p^2$. Hence
+\begin{equation}\label{eq:s-one-step-growth}
+\E\Delta'\le(1 + Ch)\Delta + Ch\Bigl[(p\cdot\tilde S)^2 + (1 + \abs p^2)\abs{\tilde S}^2\mathbf 1\{\abs{\tilde S}^2>4M\} + \varepsilon\mathcal A^{10}\Bigr] .
+\end{equation}
+
+Now let $nh\le T$ and take the mean of the bracket after $n$ steps. Since $(\tilde x_n, \tilde v_n)\sim\Pi$, the vector $\sqrt D\,p$ is standard Gaussian and independent of $\tilde S$. So $\E(p\cdot\tilde S)^2 = \E\abs{\tilde S}^2/D\le4M/D$, and the second term has a mean of at most $16M/D$ by \cref{lem:s-score-size}. The ray tracer has constant speed, and therefore $\abs S\le\abs{s(x_0)}/\sqrt D + M(T + 1)$ in all of these steps. All moments of $\mathcal A$ are thus bounded, and the mean of the bracket is at most $C\varepsilon$. At the start $X = 0$ and $\abs Z^2 = (1 - \abs{\zeta_*}/\sqrt D)^2\le(1 - \abs{\zeta_*}^2/D)^2$, which has the mean $2/D$. By induction over the steps
+\begin{equation}\label{eq:s-close-to-comparison}
+\frac1D\,\E\bigl[\abs{x_n - \tilde x_n}^2 + \abs{v_n - \tilde v_n}^2\bigr]\le C\varepsilon\qquad\text{for }nh\le T .
+\end{equation}
+
+\paragraph{Step 2 (comparison chain versus kinetic Langevin SDE).}
+The second comparison is a standard argument for a splitting method. Let $t_k = kh$, $b_r = W_{t_k + r} - W_{t_k}$, $I_k = \int_0^hb_r\dd r$ and $J_k = \int_0^h\abs{b_r}\dd r$. Let $(\tilde x, \tilde v)$ be a state at the distance $\delta$ from $(X_{t_k}, V_{t_k})$. Gr\"onwall's inequality for the integral form of \eqref{M-eq:langevin} gives
+\begin{equation}\label{eq:s-langevin-step}
+\begin{aligned}
+X_{t_{k+1}} &= X_{t_k} + h\tilde v + \sqrt{2\gamma}\,I_k + O(h\delta_*),\\
+V_{t_{k+1}} &= V_{t_k} + h(s(\tilde x) - \gamma\tilde v) + \sqrt{2\gamma h}\,\bar\zeta_k - \gamma\sqrt{2\gamma}\,I_k + O(h\delta_*)
+\end{aligned}
+\end{equation}
+with $\delta_* = \delta + h(\abs{\tilde v} + \abs{s(\tilde x)}) + J_k$ (\lean{GelPath.lang\_step}). We subtract the expansion of \cref{lem:s-expansions}(i). The difference $E_k = (X_{t_k}, V_{t_k}) - (\tilde x_k, \tilde v_k)$ satisfies $E_0 = 0$ and
+\begin{equation}\label{eq:s-sde-recursion}
+\begin{gathered}
+\abs{E_{k+1} - E_k - m_k}\le Ch\bigl(\abs{E_k} + h\omega_k + J_k\bigr),\\
+m_k = \Bigl(\sqrt{2\gamma}\,I_k - \tfrac h2\alpha\bar\zeta_k,\ (\sqrt{2\gamma h} - \alpha)\bar\zeta_k - \gamma\sqrt{2\gamma}\,I_k\Bigr) .
+\end{gathered}
+\end{equation}
+The vectors $m_k$ are linear in the increments of $W$ during step $k$. They are independent with mean zero and $\E\abs{m_k}^2\le Ch^3D$, so $N_n = \sum_{k<n}m_k$ has a mean square of at most $Ch^2D$ for $nh\le T$. Moreover $\E\omega_k^2\le CD$ and $\E J_k^2\le h^3D$. By \eqref{eq:s-sde-recursion} $\abs{E_n - N_n}$ is at most $Ch$ times the sum of $\abs{N_k} + h\omega_k + J_k$ over $k<n$, and the Cauchy--Schwarz inequality yields
+\begin{equation}\label{eq:s-comparison-langevin}
+\E\abs{E_n}^2\le Ch^2D\qquad\text{for }nh\le T .
+\end{equation}
+
+\begin{proof}[Proof of \cref{thm:s-strong}(i)]
+The bound follows from \eqref{eq:s-close-to-comparison} and \eqref{eq:s-comparison-langevin}. For the distribution of $(X_t, V_t)$ we apply \eqref{eq:s-comparison-langevin} with the step $t/n$ in place of $h$. After $n$ steps the comparison chain has the distribution $\Pi$, and its state converges to $(X_t, V_t)$ in mean square as $n\to\infty$. Hence $(X_t, V_t)\sim\Pi$.
+\end{proof}
+
+\subsection{Long Runs}\label{sec:s-long-runs}
+
+To extend the coupling beyond bounded times, the proof proceeds in four steps: (1)~construct an augmented Lyapunov form $\phi$ whose deterministic drift contracts all discrepancy components simultaneously (\Cref{lem:s-drift-strong}, the hard step); (2)~lift that drift to higher moments of one noisy step while inside the local contraction basin (\Cref{lem:s-contraction}); (3)~truncate at the basin boundary to control rare large excursions over arbitrary run lengths (\Cref{lem:s-long-distance}); and (4)~pair synchronous contraction of the comparison chain (\Cref{lem:s-two-copies}) with discounted SDE remainders to finish \cref{thm:s-strong}(ii)--(iii).
+
+Now the Hessian is bounded below, and \eqref{eq:s-friction} holds. Let $M_\pm = \frac12(M\pm m)$. The derivative of $y\mapsto s(y) + M_+y$ is a symmetric matrix with eigenvalues in $[-M_-, M_-]$, so this map has the Lipschitz constant $M_-$. We compare the two chains with the function
+\begin{equation}\label{eq:s-lyapunov}
+\phi = \tfrac12\beta\abs X^2 + \tfrac12\abs Z^2 + \kappa_1X\cdot Z + \tfrac12\kappa_2P^2,\qquad P = u\cdot X,
+\end{equation}
+with the coefficients
+\begin{equation}\label{eq:s-coefficients}
+\kappa_1 = \min\Bigl\{\frac\gamma{10}, \frac{m\gamma^3}{75M^2}\Bigr\},\qquad\kappa_2 = \frac{\kappa_1m\gamma}{6M},\qquad\beta = M_+ + \kappa_1\gamma .
+\end{equation}
+The first three terms are the usual ones for two copies of a Langevin equation. The fourth one is needed because the ray tracer has constant speed. The force $-(u\cdot S)u$, which keeps the speed constant, changes $X\cdot Z$ at the rate $-(u\cdot S)P$, and this is as large as $\phi$ itself. The noise turns the direction $u$ and thereby reduces the component $P$ of the position error at the rate $\gamma$, and the last term uses this. The disturbance in one step is
+\begin{equation}\label{eq:s-disturbance}
+\mathcal E = \varepsilon + (p\cdot\tilde S)^2 + (1 - \abs p^2)^2 + (\abs{\tilde S}^2 - 2M)_+ .
+\end{equation}
+
+\begin{lemma}[The drift]\label{lem:s-drift-strong}
+Let $l = \frac18\min\{\beta, 1\}$. Then $\phi\ge l(\abs X^2 + \abs Z^2)$. There are $\delta\in(0, 1]$, $c_0>0$ and $C_0$, which depend only on $m$, $M$ and $\gamma$, such that $\phi\le\delta$ implies $\abs X\le1$ and $\mathcal D\le-c_0\phi + C_0\mathcal E$, where
+\[
+\mathcal D = \beta X\cdot Z + Z\cdot\mathsf V + \kappa_1(\abs Z^2 + X\cdot\mathsf V) + \kappa_2P(X\cdot\mathsf W + u\cdot Z)
+\]
+is the derivative of $\phi$ when $u$, $X$ and $Z$ change with the velocities $\mathsf W$, $Z$ and $\mathsf V$.
+\end{lemma}
+
+\begin{proof}
+Since $\kappa_1\le\frac\gamma{10}$, we have $\kappa_1^2\le\frac12\kappa_1\gamma\le\frac12\beta$. So $\abs{\kappa_1X\cdot Z}\le\frac38(\beta\abs X^2 + \abs Z^2)$, which is the first claim. Let $F = S - \tilde S + M_+X$ and $X_\perp = X - Pu$. Then $\abs F\le M_-\abs X + \frac12Mh$. We insert $S - \tilde S = F - M_+X$ and $u\cdot S = u\cdot F - M_+P + (Z + p)\cdot\tilde S$. The products $X\cdot Z$ cancel because of the choice of $\beta$, and
+\begin{align*}
+\mathcal D = {}&-(\gamma - \kappa_1)\abs Z^2 + Z\cdot F - (u\cdot S)(u\cdot Z) + \kappa_1\bigl[X_\perp\cdot F - M_+\abs{X_\perp}^2 - P(Z + p)\cdot\tilde S\bigr]\\
+&{}+ \kappa_2PX_\perp\cdot S - \kappa_2\gamma P^2 + \kappa_2P(u\cdot Z) .
+\end{align*}
+Let $a_1 = \abs Z$, $a_2 = \abs{X_\perp}$, $a_3 = \abs P$, $n = (a_1^2 + a_2^2 + a_3^2)^{1/2}$ and $e = \mathcal E^{1/2}$. We have $\abs{\tilde S}\le\sqrt{2M} + e$, and from $\abs p^2 = 1 - 2u\cdot Z + \abs Z^2$ we get $\abs{u\cdot Z}\le\frac12(a_1^2 + e)$. So $u\cdot Z$ is small of second order, and the terms of second order in $(a_1, a_2, a_3)$ without a factor $e$ or $h$ are at most
+\begin{multline*}
+-(\gamma - \kappa_1)a_1^2 - \kappa_1ma_2^2 - \kappa_2\gamma a_3^2 + M_-a_1a_2 + M_-a_1a_3\\
+{}+ \kappa_1M_-a_2a_3 + \kappa_1\sqrt{2M}\,a_1a_3 + \kappa_2\sqrt{2M}\,a_2a_3 .
+\end{multline*}
+We bound the five products by $kab\le k_1a^2 + k_2b^2$ with, in this order, the pairs
+\[
+\bigl(\tfrac15\gamma, \tfrac12\kappa_1m\bigr),\quad\bigl(\tfrac14\gamma, \tfrac15\kappa_2\gamma\bigr),\quad\bigl(\tfrac15\kappa_1m, \tfrac5{24}\kappa_2\gamma\bigr),\quad\bigl(\tfrac15\gamma, \tfrac15\kappa_2\gamma\bigr),\quad\bigl(\tfrac14\kappa_1m, \tfrac13\kappa_2\gamma\bigr)
+\]
+for $(k_1, k_2)$. The conditions $k^2\le4k_1k_2$ are the inequalities
+\begin{gather*}
+M_-^2\le\tfrac25\gamma\kappa_1m,\qquad M_-^2\le\tfrac15\kappa_2\gamma^2,\qquad\kappa_1^2M_-^2\le\tfrac16\kappa_1\kappa_2m\gamma,\\
+2M\kappa_1^2\le\tfrac4{25}\kappa_2\gamma^2,\qquad2M\kappa_2^2\le\tfrac13\kappa_1\kappa_2m\gamma .
+\end{gather*}
+They follow from \eqref{eq:s-coefficients} and from $\gamma^2\ge9M(\kappa - 1)^2$, $\gamma^4\ge81M^2(\kappa - 1)^2$ and $\gamma^6\ge729M^3(\kappa - 1)^2$, which are consequences of \eqref{eq:s-friction}, since $M_- = \frac12m(\kappa - 1)$ (\lean{PrintedCoefficients.coef}). The sum is then at most $-\frac14\gamma a_1^2 - \frac1{20}\kappa_1ma_2^2 - \frac7{120}\kappa_2\gamma a_3^2\le-\lambda n^2$ with some $\lambda>0$. All other terms are at most $C(n^3 + ne + e^2)$ for $n\le1$. Hence $\mathcal D\le-\frac12\lambda n^2 + Ce^2$ if $n\le r_0$ with a small $r_0\le1$. We take $\delta = \min\{1, lr_0^2\}$ and use $\phi\le Cn^2$ (\lean{PrintedCoefficients.drift\_and\_step}).
+\end{proof}
+
+\begin{lemma}[One step close to the comparison chain]\label{lem:s-contraction}
+There is $c>0$, and for every integer $q\ge1$ there is $C_q$, such that $\phi\le\delta$ before a step implies
+\[
+\E(\phi')^q\le(1 - ch)\phi^q + C_qh\,\mathcal E^q\tilde{\mathcal A}^{40q},\qquad\tilde{\mathcal A} = 1 + \abs{\tilde S}^2 + \abs p^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+Since $\abs X\le1$, we have $\abs S\le\abs{\tilde S} + C$ and $\mathcal A\le C\tilde{\mathcal A}$. The bounds of \cref{lem:s-both} remain true with $G + \tilde{\mathcal A}$ in place of $G$, so we may assume $G\ge\tilde{\mathcal A}$. Let $\delta_X = X' - X$, and define $\delta_Z$, $\delta_u$ and $\delta_P$ in the same way, so that $\delta_P = \delta_u\cdot X + u\cdot\delta_X + \delta_u\cdot\delta_X$. The function $\phi$ is a positive quadratic form in $(X, Z, P)$. Hence $\phi' = \phi + \mathcal L + \mathcal Q$ with
+\[
+\mathcal L = \beta X\cdot\delta_X + Z\cdot\delta_Z + \kappa_1(X\cdot\delta_Z + Z\cdot\delta_X) + \kappa_2P\delta_P,\qquad\mathcal Q = \phi(\delta_X, \delta_Z, \delta_P)\ge0,
+\]
+and $\mathcal L^2\le4\phi\mathcal Q$. We insert \eqref{eq:s-changes} and use $h^2\le\varepsilon\le\mathcal E$. In the product $\delta_u\cdot\delta_X = h\,\delta_u\cdot Z + \delta_u\cdot(\delta_X - hZ)$ the second term is at most $Ch^2G^2$, because $\abs{\delta_u}\le Ch^{1/2}G$ and $\abs{\delta_X - hZ}\le Ch^{3/2}G$. The result is
+\[
+\mathcal L = h\mathcal D + \mu + R,\qquad\E\mu = 0,\qquad\abs R\le Ch\,\phi^{1/2}\mathcal E^{1/2}G^3 ,
+\]
+where $\mu$ consists of the terms with $\mu_u$, $\mu_Z$ and $\mu_X$. The definition of $\mathsf V$ gives $\abs{\mathsf V}\le C(\phi^{1/2} + \mathcal E^{1/2})G$, and with the bounds of \cref{lem:s-both} we get $\mathcal Q\le Ch(h\phi + \mathcal E)G^4$. From $\mathcal L^2\le4\phi\mathcal Q$ and Taylor's formula for the power it follows that
+\[
+(\phi')^q\le\phi^q + q\phi^{q-1}\mathcal L + C_q\mathcal Q(\phi + \mathcal Q)^{q-1} .
+\]
+We take the mean and use \cref{lem:s-drift-strong}. The result is $\phi^q - qc_0h\phi^q$ plus $C_qh$ times the mean of the sum of
+\[
+\phi^{q-1}\mathcal E,\qquad\phi^{q - 1/2}\mathcal E^{1/2}G^3,\qquad\phi^{q-1}(h\phi + \mathcal E)G^4,\qquad(h\phi + \mathcal E)^qG^{4q} .
+\]
+By Young's inequality each of these terms is at most a small multiple of $\phi^q$ plus a multiple of $\mathcal E^qG^{8q}$. For the terms with $h\phi$ we use $h\le\mathcal E^{1/2}$ and $\phi\le1$. Since $\E G^{8q}\le C_q\tilde{\mathcal A}^{40q}$, the claim holds with $c = \min\{\frac12c_0, 1\}$ (\lean{PrintedCoefficients.drift\_and\_step}).
+\end{proof}
+
+\begin{lemma}[The distance in long runs]\label{lem:s-long-distance}
+Let $\Delta_n = \frac1D(\abs{x_n - \tilde x_n}^2 + \abs{v_n - \tilde v_n}^2)$. Then $\E\min\{1, \Delta_n\}\le C\varepsilon + C_rnh\,\varepsilon^r$ for all $n\ge0$ and $r\ge1$.
+\end{lemma}
+
+\begin{proof}
+For $(\tilde x, \tilde v)\sim\Pi$ all moments of $\tilde{\mathcal A}$ are bounded, and $\E\mathcal E^{q}\le C_q\varepsilon^{q}$ for every $q$. For the last two terms of $\mathcal E$ this is \cref{lem:s-score-size} and a bound for the chi-square distribution, and for the second one we use that $p\cdot\tilde S$ has the variance $\abs{\tilde S}^2/D$ for fixed $\tilde x$. Hence $\E\mathcal E^q\tilde{\mathcal A}^{40q}\le C_q\varepsilon^q$ at every step. At the start $\phi_0\le C(1 - \abs{\zeta_*}^2/D)^2$, so $\E\phi_0^q\le C_qD^{-q}$.
+
+Let $\phi_n$ be the value of $\phi$ after $n$ steps. For every state before a step
+\[
+\E\min\{\phi', \delta\}^q\le\min\{\phi, \delta\}^q + C_qh\,\mathcal E^q\tilde{\mathcal A}^{40q},
+\]
+by \cref{lem:s-contraction} if $\phi\le\delta$, and because the left side is at most $\delta^q$ if $\phi>\delta$. We add up these bounds and use Markov's inequality. The result is $\Prob(\phi_n>\delta)\le C_q(1 + nh)\varepsilon^q$ for every $q$. With $q = 1$ we also have
+\[
+\E\min\{\phi', \delta\}\le(1 - ch)\min\{\phi, \delta\} + Ch\,\mathcal E\tilde{\mathcal A}^{40} + ch\delta\,\mathbf 1\{\phi>\delta\} .
+\]
+The sum over the steps is a geometric one, and $\E\min\{\phi_n, \delta\}\le C\varepsilon + \delta\max_{k<n}\Prob(\phi_k>\delta)$. We bound the probability with $q = 1$ if $nh\le1$ and with $q = r$ if $nh>1$. Finally $\min\{1, \Delta_n\}\le C\min\{\phi_n, \delta\}$ by \cref{lem:s-drift-strong}.
+\end{proof}
+
+The comparison chain forgets its start, and the reason is the same quadratic form without its last term.
+
+\begin{lemma}[Two copies of the comparison chain]\label{lem:s-two-copies}
+Let $\psi(a, b) = \frac12\beta\abs a^2 + \frac12\abs b^2 + \kappa_1a\cdot b$. Let two copies of the comparison chain make a step with the same vector $\bar\zeta$, and let $(a, b)$ and $(a', b')$ be the differences of their states before and after the step. Then $\abs{(a', b') - (a, b)}\le Ch\abs{(a, b)}$. There are $h_*, c_*>0$, which depend only on $m$, $M$ and $\gamma$, with $\psi(a', b')\le(1 - c_*h)\psi(a, b)$ for $h\le h_*$.
+\end{lemma}
+
+\begin{proof}
+The first claim is Gr\"onwall's inequality, because the push cancels in the difference. For the second one let $F$ be the difference of the scores plus $M_+a$, so that $\abs F\le M_-\abs a$. Along the Hamiltonian motion
+\[
+\dot\psi = \beta a\cdot b + b\cdot(F - M_+a) + \kappa_1\bigl(\abs b^2 + a\cdot(F - M_+a)\bigr)\le\kappa_1\gamma\,a\cdot b + M_-\abs a\abs b + \kappa_1\abs b^2 - \kappa_1m\abs a^2 .
+\]
+The friction multiplies $b$ by $e^{-\gamma h}$. It changes $\psi$ by $-\gamma h\abs b^2 - \kappa_1\gamma h\,a\cdot b$ up to terms of the order $h^2(\abs a^2 + \abs b^2)$. The products $a\cdot b$ cancel in the sum. All differences change by at most $Ch(\abs a + \abs b)$ during the step, and therefore
+\[
+\psi(a', b')\le\psi(a, b) + h\bigl[M_-\abs a\abs b - (\gamma - \kappa_1)\abs b^2 - \kappa_1m\abs a^2\bigr] + Ch^2(\abs a^2 + \abs b^2) .
+\]
+By the first of the five inequalities in the proof of \cref{lem:s-drift-strong} the bracket is at most $-\frac14\min\{\gamma - \kappa_1, \kappa_1m\}(\abs a^2 + \abs b^2)$. The constants are in \lean{PrintedCoefficients.two\_copies}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:s-strong}(ii) and (iii)]
+All left sides are at most $1$, so the claims hold for $h>h_*$ if $C\ge1/h_*^2$. Let $h\le h_*$.
+
+\paragraph{Step 1 (empirical-average error for part~(iii)).}
+We begin with~(iii). Let $f_0 = f - \E_\pi f$. Since $\tilde x_n\sim\pi$ and $\abs{f(x) - f(y)}^2\le\min\{1, \abs{x - y}^2/D\}$, the first bound follows from \cref{lem:s-long-distance}. For the average we have
+\[
+\E\Bigl\lvert\frac1n\sum_{k=1}^nf_0(x_k)\Bigr\rvert^2\le2\max_{k\le n}\E\min\{1, \Delta_k\} + \frac2{n^2}\,\E\Bigl\lvert\sum_{k=1}^nf_0(\tilde x_k)\Bigr\rvert^2 .
+\]
+Let $g_j(w)$ be the mean of $f_0(\tilde x_j)$ if the comparison chain starts at the state $w$. For independent $w, w'\sim\Pi$ we run two copies with the same vectors. By \cref{lem:s-two-copies},
+\[
+2\,\E\abs{g_j(w)}^2 = \E\bigl\lvert g_j(w) - g_j(w')\bigr\rvert^2\le\frac CD(1 - c_*h)^j\,\E\abs{w - w'}^2\le C(1 - c_*h)^j .
+\]
+Here $\E\abs{w - w'}^2\le CD$, because $m\abs{x - y}\le\abs{s(x) - s(y)}$ and $\E_\pi\abs s^2\le4MD$. The mean of $f_0(\tilde x_i)\cdot f_0(\tilde x_{i+j})$ is $\E[f_0(\tilde x_0)\cdot g_j(\tilde x_0, \tilde v_0)]$ and is at most $C(1 - c_*h)^{j/2}$ by the Cauchy--Schwarz inequality. The sum over all pairs is at most $Cn/h$, and this proves~(iii).
+
+\paragraph{Step 2 (long-run SDE coupling for part~(ii)).}
+For~(ii) it remains to compare the comparison chain with the Langevin equation at all times, $\E\abs{E_n}^2\le Ch^2D$ for every $n$. Let $Y_k = (X_{t_k}, V_{t_k})$ and $w_k = (\tilde x_k, \tilde v_k)$, and let $\Psi_k$ be the map of step $k$ of the comparison chain. By \eqref{eq:s-langevin-step} at the state $Y_k$ we have $Y_{k+1} = \Psi_k(Y_k) + m_k + \rho_k$ with $\E\abs{\rho_k}^2\le Ch^4D$, because $Y_k\sim\Pi$. We discount the main errors with
+\[
+A_0 = 0,\qquad A_{k+1} = (1 - h)A_k + m_k,\qquad\E\abs{A_k}^2\le\sum_{j\ge0}(1 - h)^{2j}\,Ch^3D\le Ch^2D .
+\]
+The rest $B_k = Y_k - w_k - A_k$ satisfies $B_{k+1} = [\Psi_k(Y_k - A_k) - \Psi_k(w_k)] + \chi_k$ with
+\[
+\chi_k = \bigl[\Psi_k(Y_k) - \Psi_k(Y_k - A_k) - A_k\bigr] + hA_k + \rho_k,\qquad\abs{\chi_k}\le Ch\abs{A_k} + \abs{\rho_k} .
+\]
+By \cref{lem:s-two-copies} $\psi(B_{k+1})\le(1 - \frac12c_*h)\psi(B_k) + \frac Ch\abs{\chi_k}^2$, and the mean of the last term is at most $Ch^3D$. Hence $\E\psi(B_k)\le Ch^2D$ for all $k$, and the claim follows. The constants are in \lean{LngSde.sde\_dst}. Together with \cref{lem:s-long-distance} this proves~(ii).
+\end{proof}
+
+In summary, \cref{thm:s-strong} proves that high-dimensional constant-speed trajectories driven by strong isotropic noise match kinetic Langevin dynamics uniformly across finite and polynomial horizons, explaining why the simulated autocorrelation times and bimodal crossing rates in \cref{M-fig:strong} track the exact Langevin curves with zero fitted parameters.

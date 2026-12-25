@@ -1,0 +1,44 @@
+% Written by scripts/covertype_race.py from stored data. Do not edit.
+\newcommand{\WallClockHouseOursSec}{24.8}
+\newcommand{\WallClockHouseNutsDefSec}{23.8}
+\newcommand{\WallClockHouseSpeedup}{1.0}
+\newcommand{\WallClockHouseOursVar}{0.053}
+\newcommand{\WallClockHouseNutsDefVar}{0.034}
+\newcommand{\WallClockHouseOursMean}{0.036}
+\newcommand{\WallClockHouseNutsDefMean}{0.018}
+\newcommand{\WallClockDoctorOursSec}{15.4}
+\newcommand{\WallClockDoctorNutsDefSec}{19.8}
+\newcommand{\WallClockDoctorSpeedup}{1.3}
+\newcommand{\WallClockDoctorOursVar}{0.117}
+\newcommand{\WallClockDoctorNutsDefVar}{0.032}
+\newcommand{\WallClockDoctorOursMean}{0.099}
+\newcommand{\WallClockDoctorNutsDefMean}{0.015}
+\newcommand{\WallClockAccessOursSec}{36.6}
+\newcommand{\WallClockAccessNutsDefSec}{274.5}
+\newcommand{\WallClockAccessSpeedup}{7.5}
+\newcommand{\WallClockAccessOursVar}{0.124}
+\newcommand{\WallClockAccessNutsDefVar}{0.041}
+\newcommand{\WallClockAccessOursMean}{0.074}
+\newcommand{\WallClockAccessNutsDefMean}{0.015}
+\newcommand{\WallClockCoverOursSec}{101.0}
+\newcommand{\WallClockCoverNutsDefSec}{201.2}
+\newcommand{\WallClockCoverNutsShortSec}{3.2}
+\newcommand{\WallClockCoverSpeedup}{2.0}
+\newcommand{\WallClockCoverOursVar}{0.060}
+\newcommand{\WallClockCoverNutsDefVar}{0.113}
+\newcommand{\WallClockCoverOursMean}{0.074}
+\newcommand{\WallClockCoverNutsDefMean}{0.059}
+\newcommand{\tabwallclock}{%
+{\setlength{\tabcolsep}{4.2pt}%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{Wall-clock [s/chain]} & \multicolumn{2}{c}{Var.\ RMSE} & \multicolumn{2}{c}{Mean RMSE} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Posterior & $D$ & Ours & NUTS & Ratio & Ours & NUTS & Ours & NUTS \\
+\midrule
+California Housing & 9 & 24.8 & 23.8 & 1.0$\times$ & 0.053 & 0.034 & 0.036 & 0.018 \\
+Doctor Visits & 10 & 15.4 & 19.8 & 1.3$\times$ & 0.117 & 0.032 & 0.099 & 0.015 \\
+Forest Covertype & 11 & 101.0 & 201.2 & 2.0$\times$ & 0.060 & 0.113 & 0.074 & 0.059 \\
+Amazon Access & 1{,}170 & 36.6 & 274.5 & 7.5$\times$ & 0.124 & 0.041 & 0.074 & 0.015 \\
+\bottomrule
+\end{tabular}}}

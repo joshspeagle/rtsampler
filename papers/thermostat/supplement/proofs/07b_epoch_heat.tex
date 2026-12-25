@@ -1,0 +1,88 @@
+\subsection{Epochs of a Fixed Duration}\label{sec:s-epoch-heat}
+
+It remains to prove \cref{M-prop:epochs}(iii), where the number of steps per epoch grows as $h\to0$. For a Gaussian target and errors that do not depend on the position the chain is linear, and we can follow its second moments exactly. We first do this for epochs of any length and then let $h\to0$.
+
+\begin{proposition}[Excess variance with shuffled epochs]\label{prop:s-epoch-heat}
+Let $\pi = \Normal(0, I_D)$ and $0<h<2$, let the errors not depend on the position, and consider the undamped kick. Let $u$ be a unit vector, $c = e^{-\gamma h}$, $g_i = (M^iw)_1$ for $i\ge0$ and $r_d = \sum_ig_ig_{i+d}/\sum_ig_i^2$ with
+\[
+M = \begin{pmatrix}1 - \frac12h^2&h - \frac14h^3\\-ch&c(1 - \frac12h^2)\end{pmatrix},\qquad w = \begin{pmatrix}\frac12h^2\\ch\end{pmatrix} .
+\]
+From every start with finite second moments the variance of $u\cdot x$ converges to $1 - \frac14h^2$ for full scores, and to $1 - \frac14h^2 + \mathsf H$ with $\mathsf H = \frac1B(u\cdot\Sigma_1u)\sum_ig_i^2$ for independent batches. For shuffled epochs of $m = N/B\ge2$ steps the mean of this variance over $m$ consecutive steps converges to
+\begin{equation}\label{eq:s-epoch-fraction}
+1 - \frac{h^2}4 + \frac{N - B}{N - 1}\Bigl[1 - \frac2{m(m - 1)}\sum_{d=1}^{m - 1}(m - d)\,r_d\Bigr]\mathsf H .
+\end{equation}
+\end{proposition}
+
+The number $\mathsf H$ is the excess variance that independent batches cause, and the factor of $\mathsf H$ in \eqref{eq:s-epoch-fraction} is the fraction that shuffled epochs retain. The number $r_d$ is the autocorrelation of $u\cdot x$ at the lag of $d$ steps if independent errors alone drive the chain. Two errors of an epoch therefore cancel only to the extent that the positions at their steps are correlated.
+
+\begin{proof}
+A step with the error $\zbar$ maps $z = (u\cdot x, u\cdot v)$ to $Mz + (u\cdot\zbar)\,w + (1 - c^2)^{1/2}(u\cdot\xi)\,(0, 1)$. We have $\det M = c$ and $\tr M = (1 + c)(1 - \frac12h^2)$. The eigenvalues of a real $2\times2$ matrix with a determinant $\delta<1$ lie inside the unit circle if its trace is less than $1 + \delta$ in absolute value. For $M$ this holds because $0<h<2$, so the powers of $M$ decay geometrically, and all sums converge.
+
+For a row $\ell\in\R^2$ let $g_i(\ell) = \ell M^iw$. Then $g_i = g_i(1, 0)$ and $g_i(\ell M) = g_{i+1}(\ell)$. The matrix $S = \diag(1 - \frac14h^2, 1)$ satisfies $S = MSM^\top + (1 - c^2)\diag(0, 1)$. We iterate this identity and obtain
+\begin{equation}\label{eq:s-epoch-thermal}
+(1 - c^2)\sum_{i\ge0}\bigl((\ell M^i)_2\bigr)^2 = \ell S\ell^\top .
+\end{equation}
+
+We treat the three chains together. Let an epoch have $m\ge1$ steps, let the errors of different epochs be independent with the same distribution, and let
+\[
+\E[u\cdot \zbar_j] = 0,\qquad\E[(u\cdot \zbar_j)^2] = \alpha,\qquad\E[(u\cdot \zbar_i)(u\cdot \zbar_j)] = -\beta\quad\text{for }i\ne j .
+\]
+Let $z_k$ be the value of $z$ after $k$ steps. The mean of $\ell z_k$ is that of $\ell M^kz_0$ and tends to zero. Suppose that the step from $z_k$ to $z_{k+1}$ is step $j$ of its epoch. Its error $\zbar_j$ is uncorrelated with everything in $z_k$ except for the errors $\zbar_i$ with $i<j$ of the same epoch, which $\ell Mz_k$ contains with the factors $g_{j-i}(\ell)$. Hence
+\[
+\E[(\ell z_{k+1})^2] = \E[(\ell Mz_k)^2] + (1 - c^2)\,\ell_2^2 + \alpha\,g_0(\ell)^2 - 2\beta\sum_{i<j}g_0(\ell)\,g_{j-i}(\ell) .
+\]
+Let $\mathcal A_k(\ell)$ be the mean of $\E[(\ell z_i)^2]$ over the $m$ times $i = k, \dots, k + m - 1$. Among $m$ consecutive steps every place of an epoch occurs once, and $m - d$ pairs of places have the distance $d$. So
+\[
+\mathcal A_{k+1}(\ell) = \mathcal A_k(\ell M) + (1 - c^2)\,\ell_2^2 + \alpha\,g_0(\ell)^2 - \frac{2\beta}m\sum_{d=1}^{m-1}(m - d)\,g_0(\ell)\,g_d(\ell) .
+\]
+We iterate this recursion from $\ell = (1, 0)$. The term $\mathcal A_0(\ell M^k)$ tends to zero, and with \eqref{eq:s-epoch-thermal} and $g_d(\ell M^i) = g_{i+d}$ the other terms add up to
+\begin{equation}\label{eq:s-epoch-window}
+\mathcal A_k(1, 0)\to1 - \frac{h^2}4 + \Bigl[\alpha - \frac{2\beta}m\sum_{d=1}^{m-1}(m - d)\,r_d\Bigr]\sum_{i\ge0}g_i^2 .
+\end{equation}
+The means of $u\cdot x$ tend to zero, so the variances have the same limit. Full scores are the case $m = 1$ with $\alpha = 0$, and independent batches are the case $m = 1$ with $\alpha = u\cdot\Sigma_1u/B$.
+
+For shuffled epochs let $\mathsf v = u\cdot\Sigma_1u$. We have seen that the mean of $\zeta_i\zeta_k^\top$ over two different places of the random order is $-\frac1{N - 1}\Sigma_1$. This gives $\beta = \frac{\mathsf v}{N - 1}$ and
+\[
+\alpha = \frac1{B^2}\Bigl(B\mathsf v - B(B - 1)\frac{\mathsf v}{N - 1}\Bigr) = \frac{N - B}{N - 1}\,\frac{\mathsf v}B = (m - 1)\,\beta,
+\]
+because $N - B = (m - 1)B$. We insert $\frac{2\beta}m = \frac{2\alpha}{m(m - 1)}$ into \eqref{eq:s-epoch-window} and obtain \eqref{eq:s-epoch-fraction}.
+\end{proof}
+
+At every step size $h<2$ the chain of the states at the ends of the epochs has exactly one stationary distribution, and its second moments are finite (\lean{HeatStationary.stationary\_law}). For a run that starts from it, the mean of the variance over the steps of an epoch is the same in every epoch, so it is equal to \eqref{eq:s-epoch-fraction}.
+
+\begin{proof}[Proof of \cref{M-prop:epochs}(iii)]
+Now let $h\to0$ with $hm = \tau$, and let $J$ be the matrix with the rows $(0, 1)$ and $(-1, -\gamma)$. Then $\frac1h(M - I)\to J$. In
+\[
+M^d - e^{dhJ} = \sum_{i<d}M^i\bigl(M - e^{hJ}\bigr)e^{(d-1-i)hJ}
+\]
+all powers are bounded for $d\le m$ because $hm$ is bounded, and $m\norm{M - e^{hJ}}\to0$. So $M^d - e^{dhJ}$ tends to zero uniformly for $d\le m$. The matrix $Y = \frac1h\sum_iM^iw(M^iw)^\top$ satisfies $Y - MYM^\top = \frac1hww^\top$. With $M = I + hJ_h$ this becomes
+\[
+J_hY + YJ_h^\top + h\,J_hYJ_h^\top = -\frac1{h^2}\,ww^\top .
+\]
+These are linear equations for $Y$. Their coefficients and their right side converge to those of $JY + YJ^\top = -\diag(0, 1)$, which has only the solution $\frac1{2\gamma}I$. Hence $Y\to\frac1{2\gamma}I$, and
+\[
+r_d = \frac{(M^dY)_{11}}{Y_{11}} = (M^d)_{11} + (M^d)_{12}\,\frac{Y_{21}}{Y_{11}}
+\]
+differs from $r(dh)$ with $r(t) = (e^{tJ})_{11}$ by a number that tends to zero uniformly for $d\le m$. Since $m\to\infty$, we also have $\frac{N - B}{N - 1} = \frac{(m-1)B}{mB - 1}\to1$. In the limit a Riemann integral replaces the sum in \eqref{eq:s-epoch-fraction}, and the factor of $\mathsf H$ tends to
+\begin{equation}\label{eq:s-epoch-limit}
+1 - \frac2{\tau^2}\int_0^\tau(\tau - s)\,r(s)\dd s .
+\end{equation}
+The stationary solution of \eqref{M-eq:langevin} with $s(x) = -x$ has the covariance matrix $I$ at every time, and given its state $z$ at the time zero the mean of $(u\cdot x, u\cdot v)$ at the time $s$ is $e^{sJ}z$. So $r(s) = (e^{sJ})_{11}$ is the position autocorrelation function of a coordinate, satisfying $r'' + \gamma r' + r = 0$ with $r(0) = 1$ and flat tangent $r'(0) = 0$; explicitly, $r(s) = e^{-\gamma s/2}\bigl(\cos\omega s + \frac{\gamma}{2\omega}\sin\omega s\bigr)$ with $\omega = (1 - \gamma^2/4)^{1/2}$ for $\gamma < 2$, and $r(s) = e^{-s}(1 + s)$ at critical damping $\gamma = 2$. Thus \eqref{eq:s-epoch-limit} is the limit in \cref{M-prop:epochs}(iii).
+
+The fraction is small only for short epochs. The first row $(r, \mathsf q)$ of $e^{tJ}$ satisfies $r' = -\mathsf q$ and $\mathsf q' = r - \gamma\mathsf q$ with $r(0) = 1$ and $\mathsf q(0) = 0$. The derivative of $r^2 + \mathsf q^2$ is $-2\gamma\mathsf q^2$, so $r\le1$. Then $e^{\gamma t}(t - \mathsf q)$ has the derivative $e^{\gamma t}(\gamma t + 1 - r)\ge0$, which gives $\mathsf q\le t$ and $r\ge1 - \frac12t^2$. We insert this bound in the integral and find that the fraction is at most $\frac1{12}\tau^2$ for every $\tau>0$ and every friction $\gamma$, as the proposition states (\lean{HeatShortLong.left\_short}). For short epochs $r(t) = 1 - \frac12t^2 + O(t^3)$, and the fraction is $\frac1{12}\tau^2 + O(\tau^3)$. For long epochs we integrate the equation $r'' + \gamma r' + r = 0$ and get $\int_0^\infty r\,\dd t = \gamma$. The fraction is then $1 - \frac{2\gamma}\tau + O(\tau^{-2})$, so nearly all of the excess variance remains.
+
+On other Gaussian posteriors the standard deviation is the unit of time. Let $\pi$ be Gaussian with mean zero, and let the unit vector $u$ be an eigenvector of its covariance matrix with the eigenvalue $\sigma^2$. The map $(x, v)\mapsto(\sigma^{-1}u\cdot x, u\cdot v)$ turns a step of the chain into a step for the target $\Normal(0, 1)$ with the step size $h/\sigma$, the refresh friction $\gamma\sigma$ and the error $\sigma u\cdot\zbar$, because
+\[
+u\cdot v + h\,u\cdot(s(y) + \zbar) = u\cdot v + \frac h\sigma\bigl(-\sigma^{-1}u\cdot y + \sigma\,u\cdot\zbar\bigr)
+\]
+and $e^{-\gamma h}$ does not change. Along $u$ the formula therefore holds with $\tau/\sigma$ and $\gamma\sigma$ in place of $\tau$ and $\gamma$, and the fraction is at most $\tau^2/(12\sigma^2)$. This proves \cref{M-prop:epochs}(iii).
+\end{proof}
+
+The bound is weakest in the narrowest direction. \Cref{M-sec:epochs} applies it to this direction of a linear regression. The errors of a regression depend on the position, so that the number there is an approximation. \Cref{fig:s-epoch-kernel} absorbs the epoch-duration heating curve accompanying \cref{M-fig:order} and displays its exact triangular kernel overlap with the position autocorrelation $r(s) = (e^{sJ})_{11}$.
+
+\begin{figure}[t]
+\centering
+\paperfig{supp_epoch_kernel.pdf}
+\caption{Retained excess-variance share under shuffled epochs without directional friction (\cref{M-prop:epochs}(iii), \cref{prop:s-epoch-heat}, absorbing the duration panel accompanying \cref{M-fig:order}). Panel~(a) plots the remaining excess-variance share \eqref{eq:s-epoch-limit} against epoch duration $\tau = hN/B$ (in posterior standard deviations) for refresh frictions $\gr \in \{0, 0.7, 2.0\}$: black dashed for zero-refresh $\gr = 0$, solid blue for the default $\gr = 0.7$, and dash-dot dark navy for critical damping $\gr = 2.0$. White-filled blue circles with error bars show Monte Carlo checks at $\gr = 0.7$, and light-gray vertical lines mark typical epoch durations at $N = 10^4, 10^5, 10^6$ ($B = 16$). Panel~(b) (\textsc{analytic}) compares the exact position autocorrelation $r(s) = (e^{sJ})_{11}$ at $\gr = 0.7$ (solid blue, with flat tangent $r'(0) = 0$ at $s = 0$) against the triangular kernel $(1 - s/\tau)$ for a short epoch ($\tau = 0.8$, light-blue dashed fill, retaining little heat) and a long epoch ($\tau = 12$, pink dotted, retaining almost all independent-batch heat).}
+\label{fig:s-epoch-kernel}
+\end{figure}

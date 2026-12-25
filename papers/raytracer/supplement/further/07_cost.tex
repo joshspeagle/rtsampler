@@ -1,0 +1,89 @@
+\section{Further Efficiency Lower Bounds}\label{sec:f-cost}
+
+\RoleHead This section clarifies the scope and tightness of the minimax efficiency floor (\cref{M-thm:floor,M-sec:floor}) across calibrated SGHMC, non-Gaussian error distributions, and finite datasets.
+
+\IntuitionHead Three clean boundaries frame the $\sigma_1^2$ oracle floor. First, SGHMC with zero injected noise and friction matched exactly to $\gn$ attains the exact same $\sigma_1^2$ floor because its step recursion telescopes identically to the ray tracer's, but only when the user knows $\sigma$ in advance. Second, Gaussian gradient noise yields the highest possible lower bound among all noise distributions of fixed variance because the Gaussian minimizes Fisher information. Third, on a finite dataset of $N$ observations, an algorithm that memorizes individual gradients breaks the i.i.d.\ oracle floor after one pass because repeated queries to the same $N$ observations add no fresh noise, whereas memoryless mini-batch samplers treat every batch as fresh noise.
+
+\MirrorHead Calibrated SGHMC and the unrefreshed ray tracer form a methodological mirror: both attain the identical $\sigma_1^2$ oracle floor, with SGHMC requiring advance knowledge of $\sigma$ while constant-speed dynamics reaches the balance automatically. Likewise, \cref{prop:f-finite-data} mirrors the finite-data versus memoryless-oracle distinction explored further with control variates in Paper~2 \citep{speagle_2026thermostat}.
+
+\ArchitectureHead Three propositions cover the three boundaries: (1)~\Cref{prop:f-sghmc} telescopes SGHMC steps and bounds state moments via a quadratic Lyapunov form to prove attainment of $\sigma_1^2$; (2)~\Cref{prop:f-laws} generalizes the sequential van~Trees proof of \Cref{sec:s-floor} to arbitrary smooth error densities with Fisher information $\mathcal I$; and (3)~\Cref{prop:f-finite-data} proves the finite-dataset linear-Gaussian lower bound and one-pass exact recovery.
+
+\leancorr{\leanfile{RTS/Cost/}}{\lean{SghmcLongRun.long\_run}, \lean{FloorForErrorDistributions.floor\_for\_errors}, \lean{CostGrad.gradient\_floor}, \lean{CostGrad.one\_pass}}{None (checked numerically in \texttt{checks/cost\_further.py})}
+
+\subsection{SGHMC with a Known Noise Level}
+
+\begin{proposition}[SGHMC with a calibrated friction]\label{prop:f-sghmc}
+Let $\pi = \Normal(\xstar, I)$ and let the oracle outputs of batches of $B$ observations have errors $\sigma\zeta$ with $\sigma^2 = \sigma_1^2/B$. The vectors $\zeta$ of the steps are independent copies of a random vector with mean zero and covariance matrix $I$, which need not be Gaussian. Let SGHMC make the steps of \cref{thm:s-others}(iii) with friction $\gamma>0$ and without additional pushes, $Q_0 = 0$, and let $h^2 + 2\gamma h<4$. The run starts from any distribution with a finite second moment.
+\begin{enumerate}[label=(\roman*)]
+\item In a stationary distribution with finite second moments the variance of a coordinate at the midpoints is $\gn/\gamma$ with $\gn = \sigma^2h/2$. It is one if and only if $\gamma = \gn$.
+\item Let $\bar x_1$ be the average of $x_1$ over the positions at which the scores are evaluated, and let $n$ be the number of observations that the run has used. For every $\gamma$, $n\,\E(\bar x_1 - \xstar{}_{,1})^2\to\sigma_1^2$ as the number of steps tends to infinity.
+\end{enumerate}
+\end{proposition}
+
+For $\gamma = \gn$ SGHMC thus samples the correct variance and needs $\sigma_1^2$ gradients per effective sample of $x_1$, in every dimension. The noise then supplies all of the pushes, and the friction that the user adds balances them. The user has to know $\sigma$ for this, whereas constant speed reaches the same balance without this knowledge.
+
+\begin{proof}
+A step is linear in the state and in $\zeta$. The recursion is stable by the proof of \cref{thm:s-others}(iii), so there is exactly one stationary distribution, and its second moments are finite. The equations for these moments contain the distribution of $\zeta$ only through its mean and covariance, and their solution is \eqref{eq:s-sghmc-exact} with $Q = \sigma^2h^2$. This proves~(i) (\lean{SghmcMoments.midpoint\_variance}).
+
+For~(ii) let $\xstar = 0$, let $M$ be the number of steps, and let $x_i$ and $p_i$ be the position and velocity after $i$ steps. The steps are $x_{i+1} = x_i + hp_i$ and $p_{i+1} - p_i = -\gamma hp_i + h(-x_{i+1} + \sigma\zeta_i)$. We add them up and get
+\begin{equation}\label{eq:f-sghmc-sum}
+h\sum_{i<M}(-x_{i+1} + \sigma\zeta_i) = p_M - p_0 + \gamma(x_M - x_0) .
+\end{equation}
+The mean square of the right side is bounded in $M$. To see this, we consider the linear functions $\alpha\,e_1\cdot x_i + \beta\,e_1\cdot p_i$ of the first coordinates and the quadratic form
+\[
+q(\alpha, \beta) = \bigl(1 - \tfrac12\gamma h\bigr)\alpha^2 - h\alpha\beta + \beta^2 ,
+\]
+which is positive definite because $h^2 + 2\gamma h<4$. After one more step the function with coefficients $(\alpha, \beta)$ is the function of the old state with coefficients $\alpha' = \alpha - h\beta$ and $\beta' = h\alpha + (1 - \gamma h - h^2)\beta$ plus $h\sigma\beta\,e_1\cdot\zeta_i$. A calculation gives
+\[
+q(\alpha', \beta') = q(\alpha, \beta) - \tfrac12\gamma h\,(4 - h^2 - 2\gamma h)\,\beta^2 .
+\]
+Suppose that the mean squares of all these functions after $i$ steps are at most $C\,q(\alpha, \beta)$. After $i + 1$ steps they are at most $C\,q(\alpha', \beta') + h^2\sigma^2\beta^2$, which is at most $C\,q(\alpha, \beta)$ if $C\ge2h\sigma^2/(\gamma(4 - h^2 - 2\gamma h))$. A large enough $C$ also fits the start, so the bound holds for all $i$.
+
+We divide \eqref{eq:f-sghmc-sum} by $hM$. The average of the positions $x_{i+1}$ is $\sigma M^{-1}\sum_{i<M}\zeta_i$ up to an error with a mean square of order $1/M^2$. The first coordinate of the sum has mean zero and variance $\sigma^2/M$. By the Cauchy--Schwarz inequality the mean square of $\bar x_1$ is $\sigma^2/M + O(M^{-3/2})$, and $n = MB$ gives the claim (\lean{SghmcLongRun.long\_run}).
+\end{proof}
+
+For a stationary run with Gaussian errors the number $\sigma^2$ is the product of the variance in~(i) and the autocorrelation time $2\gamma/h$ of the midpoints (\lean{TextNoiseAR.sghmc\_time}).
+
+\subsection{Other Distributions of the Errors}
+
+\begin{proposition}[Lower bound for other error distributions]\label{prop:f-laws}
+In the setting of \cref{M-thm:floor}(i) let an oracle query at point $x$ with a batch of $b$ observations return the $b$ values $\xstar - x + z_j$ or a function of them. The errors $z_j$ are independent, with mean zero, finite variance, and a positive density $\varrho$ on $\R^D$ for which the limit
+\[
+\mathcal I = \lim_{t\to0}\frac1{t^2}\int\frac{\bigl(\varrho(z - te_1) - \varrho(z)\bigr)^2}{\varrho(z)}\dd z
+\]
+exists and is finite. If the mean squared error of a method is at most $1/k$ for every $\xstar$, then $n\ge k/\mathcal I$. We have $1/\mathcal I\le\Var(z_{j,1})$, with equality for $\Normal(0, \sigma_1^2I)$.
+\end{proposition}
+
+\begin{proof}
+We follow the proof of \cref{M-thm:floor}(i) in \cref{sec:s-floor}. The weight of an observation is now $l_t = \varrho(z - te_1)/\varrho(z)$. It has mean one, and $\E l_t^2 = e^{\kappa(t)}$ with $\kappa(t)/t^2\to\mathcal I$ as $t\to0$. A function of the oracle outputs changes its distribution by the same weights. Let $L_t$ be the product of $f_\tau(\xstar + te_1)/f_\tau(\xstar)$ and of the weights of the observations in the first $j$ queries, whose number $n_j$ is at most a constant $\mathsf b$. By induction over the queries $\E[L_t^2e^{-\kappa(t)n_j}]\le e^{t^2/\tau^2}$. Hence $\E(L_t - 1)^2\to0$ as $t\to0$, and from $e^{\kappa n_j}\le1 + \kappa n_j + O(\kappa^2)$ we get
+\[
+\limsup_{t\to0}\frac{\E L_t^2 - 1}{t^2}\le\frac1{\tau^2} + \mathcal I\,\E n_j .
+\]
+This replaces the last step before \eqref{eq:s-floor-bound}, and the rest of the proof is the same, including the limit $\tau\to\infty$. For the last claim, $t = \E[z_1(l_t - 1)]$ for the first component $z_1$ of an error. The Cauchy--Schwarz inequality gives $t^2\le\Var(z_1)(e^{\kappa(t)} - 1)$, and we let $t\to0$. This also shows $\mathcal I>0$. For the Gaussian distribution $\kappa(t) = t^2/\sigma_1^2$. The machine-checked versions are \lean{FloorForErrorDistributions.floor\_for\_errors} and, for the Gaussian distribution, \lean{FloorForErrorDistributions.normal\_errors}.
+\end{proof}
+
+The bound for Gaussian errors is therefore the most pessimistic one. A method that knows a different distribution of the errors can do better in principle. The samplers of this paper use only the sum of the gradients in a batch, which is close to Gaussian for large batches.
+
+\subsection{A Finite Dataset}
+
+The batches of a finite dataset are drawn from the same $N$ observations repeatedly. In the long run they bring no new information, and a method that remembers its oracle outputs can exploit this completely in a linear Gaussian model.
+
+\begin{proposition}[A finite dataset]\label{prop:f-finite-data}
+Let $\theta\sim\Normal(0, \lambda^{-1}I)$ and $y_j = a_j\cdot\theta + s_0\varepsilon_j$ with $\lambda, s_0>0$, known vectors $a_j\in\R^D$ and independent $\varepsilon_j\sim\Normal(0, 1)$ for $j\le N$. A method evaluates $n$ scores $s_0^{-2}(y_j - a_j\cdot x)a_j$ of single observations. It chooses each $j$ and $x$ from its random numbers and earlier oracle outputs. Let $S$ be the set of observations that it has used, let $H_S = \lambda I + s_0^{-2}\sum_{j\in S}a_ja_j^\top$, let $H$ be this matrix for all observations, and let $\postmean$ be the posterior mean. Let $w\in\R^D$.
+\begin{enumerate}[label=(\roman*)]
+\item Every estimate $T$ of $w\cdot\theta$ that the method computes satisfies $\E(T - w\cdot\theta)^2\ge\E[w^\top H_S^{-1}w]$.
+\item Let $T$ estimate the posterior mean of $w\cdot\theta$ as accurately as the average of $k$ independent posterior samples, so that $\E(T - w\cdot\postmean)^2\le\frac1kw^\top H^{-1}w$. For $D = 1$ and $a_j = 1$ this requires
+\[
+n\ge\frac{kN - \lambda s_0^2}{k + 1} .
+\]
+\item The method that evaluates the score of each observation once, at $x = 0$, determines $\postmean$ without error.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The oracle output for observation $j$ is a function of $x$ and $y_j$. For a fixed set $S_0$ the event $S = S_0$ and the value of $T$ on it are therefore determined by the random numbers of the method and by the observations in $S_0$. The difference between $w\cdot\theta$ and its regression on these observations is independent of them and has variance $w^\top H_{S_0}^{-1}w$. So the part of $\E(T - w\cdot\theta)^2$ on this event is at least $\Prob(S = S_0)\,w^\top H_{S_0}^{-1}w$, and the sum over $S_0$ is~(i).
+
+With all observations the same argument gives $\E(T - w\cdot\theta)^2 = \E(T - w\cdot\postmean)^2 + w^\top H^{-1}w\le\frac{k+1}k\,w^\top H^{-1}w$. In the case of~(ii) $H_S = \lambda + s_0^{-2}\abs S$, where $\abs S$ is the number of elements of $S$. By~(i) and Jensen's inequality $(\lambda + s_0^{-2}\E\abs S)^{-1}\le\frac{k+1}k(\lambda + s_0^{-2}N)^{-1}$. We solve for $\E\abs S\le n$. In~(iii) the sum of the oracle outputs is $s_0^{-2}\sum_jy_ja_j = H\postmean$. The machine-checked versions are \lean{CostGrad.gradient\_floor}, \lean{CostGrad.gradient\_share} (which has the bound in~(ii) for all $D$ and $a_j$), and \lean{CostGrad.one\_pass}.
+\end{proof}
+
+Part~(ii) says that one effective sample needs about half of the observations and that many effective samples need almost all of them, matching the order of magnitude in \cref{M-sec:price}. The difference appears after the first pass. The lower bound $k\sigma_1^2$ continues to grow with $k$ because \cref{M-thm:floor} gives every batch fresh noise, whereas the exact posterior mean of a linear Gaussian model is known after one pass. The bound characterizes memoryless mini-batch samplers that treat each batch error as fresh noise. Outside linear models, a single pass at one point does not determine the posterior.

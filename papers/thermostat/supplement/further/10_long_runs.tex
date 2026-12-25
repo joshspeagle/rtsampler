@@ -1,0 +1,45 @@
+\section{Runs of Any Length for Many Observations}\label{sec:f-long}
+
+\RoleHead This section proves the infinite-horizon safeguard extension of \cref{M-thm:many} (\cref{prop:f-long}) cited in \cref{M-sec:many}, showing that a wide domain-return safeguard grants unique stationarity and extends large-$N$ coupling to arbitrarily long runs.
+
+\IntuitionHead The large-sample theorem tracks the unmodified chain only up to polynomial horizons because its local regularity assumptions say nothing outside a neighborhood of the mode. Adding a wide domain-return safeguard that is still many posterior standard deviations wide returns rare extreme excursions to the warm-up center, giving a unique stationary distribution and extending the Gaussian-reference coupling to runs of any length because the safeguard almost never fires inside any finite window.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{prop:f-long} mirrors both \cref{sec:s-data}'s unmodified polynomial-horizon coupling and \cref{sec:s-bias}'s logarithmically growing tail-excursion reset ball (\cref{fig:s-reset-ball}): whereas \cref{fig:s-reset-ball} expands as $(\log(1/h))^{3/2}$ at fixed $N$, here the safeguard radius $\varrho$ shrinks in parameter coordinates (e.g.\ $\varrho = N^{-1/5}$) yet grows as $N^{3/10}$ in posterior standard deviations.
+
+\ArchitectureHead The proof has four steps using the setting of \cref{sec:s-data}: (1)~augment the eighth-moment Lyapunov energy of \cref{sec:s-data-long} with the safeguard return to prove global drift \eqref{eq:l-drift}; (2)~forget the initial state and bound the safeguard trigger probability over a $j$-step window \eqref{eq:l-exit}; (3)~couple the final $O(N\log(1/\epsilon))$ steps with the reference chain via \cref{thm:s-data}(ii); and (4)~establish unique stationarity by one-step minorization onto the point mass at $(q_0, 0)$.
+
+\leancorr{\leanfile{RTS/ManyData/BigLongEver.lean}, \leanfile{BigLongStat.lean}}{\lean{BigLongEver.always}, \lean{BigLongStat.stat}}{}
+
+We use the setting and constant conventions of \cref{sec:s-data}. A step with the \emph{safeguard} of radius $\varrho$ ends at $(q_0, 0)$ whenever its own midpoint or the next midpoint lies at distance greater than $\varrho$ from $q_0$, leaving all other steps unchanged.
+
+\begin{proposition}[Runs of any length]\label{prop:f-long}
+Let $0<\beta_0\le hN\le\beta_1$, $\abs{q_0 - m}\le C_0N^{-1/2}$ and $0<\epsilon\le\frac12$. There are numbers $T_0, \varrho_0>0$ that do not depend on $N$ and $\epsilon$, and there is a number $A_\epsilon$ that does not depend on $N$, such that the following holds if $\varrho\le\varrho_0$ and $N\varrho^4\ge A_\epsilon$. The algorithm with the safeguard of radius $\varrho$ has exactly one stationary distribution. For every start with \eqref{eq:d-start} and every $k\ge T_0\log(\frac1\epsilon)N$ the position $x_k$ can be coupled with a vector $x_*$ from the stationary distribution of the reference chain such that
+\begin{equation}\label{eq:l-couple}
+\Prob\bigl(\sqrt N\abs{x_k - x_*}\ge\epsilon\bigr)\le\epsilon .
+\end{equation}
+The position under the stationary distribution of the algorithm with the safeguard can be coupled with $x_*$ in the same way.
+\end{proposition}
+
+By \cref{thm:s-data}(iv) the covariance matrix of $x_*$ lies between $0.841\,H^{-1}$ and $1.146\,H^{-1}$ at the automatic step. For $\varrho = N^{-1/5}$ the two conditions on $\varrho$ hold if $N$ is large. This radius is $N^{3/10}$ times the width $N^{-1/2}$ of the posterior, so the safeguard rarely acts. The proof below with a higher power of the energy shows that for every $p$ a run of $k$ steps from a start with $\sqrt N\abs{y_0 - m} + \abs{v_0}\le C_0$ uses it with a probability of at most $CkN^{-p}$.
+
+\begin{proof}
+\emph{Step~1 (Global energy drift with the safeguard).} Let $V$ be the function in \cref{sec:s-data-long} for $p = 1$, let $r_1$ and $c_2$ be the numbers from there, and let $\varrho_0 = \min\{1, \frac12r_1\}$. We write $\mathcal B$ for the set of the states with $\abs{y - q_0}\le\varrho$. If $N\varrho^4$ is large, then $\abs{q_0 - m}\le\frac12\varrho$. All states in $\mathcal B$ then satisfy $\abs{y - m}\le r_1$. There the algorithm agrees with the truncated chain of \cref{sec:s-data-sets}, and \eqref{eq:d-drift} holds. Outside of $\mathcal B$ we have $\abs{y - m}\ge\frac12\varrho$, and \eqref{eq:d-size} gives
+\begin{equation}\label{eq:l-out}
+1\le\delta\,(V + 1),\qquad\delta = \frac C{N^2\varrho^4} .
+\end{equation}
+At $(q_0, 0)$ the value of $V$ is at most $C$. Let $V'$ be the value after a step of the algorithm from a state in $\mathcal B$, and $V^+$ the value after the same step with the safeguard. If the safeguard acts, then $V^+\le C\le C\delta(V' + 1)$ by \eqref{eq:l-out}, so in all cases $V^+\le V' + C\delta(V' + 1)$. From a state outside of $\mathcal B$ the algorithm goes to $(q_0, 0)$, and $V^+\le C\delta(V + 1)$. Since $N\delta = C/(N\varrho^4)$ is small for a large number $A_\epsilon$, \eqref{eq:d-drift} shows that at every state the mean of $V^+$ is at most
+\begin{equation}\label{eq:l-drift}
+\Bigl(1 - \frac{c_2}{2N}\Bigr)V + \frac CN .
+\end{equation}
+
+\emph{Step~2 (Forgetting the start and bounding safeguard exits).} By \eqref{eq:d-start} and Markov's inequality the start satisfies $\sqrt N\abs{y_0 - m}\le J$ and $\abs{v_0}\le J$ with $J = C/\epsilon$, except with a probability of at most $\frac\epsilon4$. For such a start $V\le C(1 + J)^8$. By \eqref{eq:l-drift} the mean of $V$ after $i$ steps is at most $(1 - \frac{c_2}{2N})^iC(1 + J)^8 + C$. There is $T_1$ such that this is at most $2C$ for all $i\ge T_1\log(\frac1\epsilon)N$. After such a number of steps \eqref{eq:d-size} and \eqref{eq:d-vel} bound the fourth moments of $\sqrt N\abs{y_i - m}$ and $\abs{v_i}$ by a number $C$ that does not depend on $\epsilon$. The safeguard sets the velocity to zero and therefore does not disturb \eqref{eq:d-vel}. By \eqref{eq:l-out} the safeguard acts in the next step with a probability of at most $\delta$ times the mean of $V' + 1$. So it acts at least once in the next $j$ steps with a probability of at most
+\begin{equation}\label{eq:l-exit}
+Cj\delta = \frac{Cj}{N^2\varrho^4} .
+\end{equation}
+
+\emph{Step~3 (Coupling the final steps with the reference chain).} We proceed as at the end of \cref{sec:s-data-long}. By \cref{thm:s-data}(ii) there is $\bar C$ such that a run without the safeguard from the state after $i$ steps has the coupling \eqref{eq:l-couple} with $\frac\epsilon2$ in place of $\epsilon$ after $j$ steps, where $j$ is the smallest integer with $j\ge\bar C\log(\frac2\epsilon)N$. This requires $N\ge C\epsilon^{-5}$ with a number $C$ that depends on $T = \bar C\log(\frac2\epsilon) + 1$ and hence on $\epsilon$. The condition holds for a large number $A_\epsilon$ because $\varrho\le1$. By \eqref{eq:l-exit} the safeguard acts in these $j$ steps with a probability of at most $C\log(\frac2\epsilon)/(N\varrho^4)\le\frac\epsilon4$. The probabilities of the three exceptional events add up to $\epsilon$. Every $k\ge T_0\log(\frac1\epsilon)N$ with $T_0 = T_1 + 2\bar C + 2$ has the form $i + j$, and this proves \eqref{eq:l-couple}.
+
+\emph{Step~4 (Harris minorization and unique stationarity).} By \eqref{eq:d-vel} the mean of $1 + \abs v^4$ decreases in every step up to a bounded term. Consider all states with $\abs v\le J$ for a number $J$. The next midpoint contains the term $\frac h2(1 - c^2)^{1/2}\xi$. With a probability that has a positive lower bound on this set, $\xi$ is so long that the next midpoint leaves $\mathcal B$, and then the next state is $(q_0, 0)$. If the state is already outside of $\mathcal B$, the next state is $(q_0, 0)$ in any case. The distributions after one step from all these states thus have a multiple of the point mass at $(q_0, 0)$ in common, and there is exactly one stationary distribution \citep{hairerMattingly_2011}. A run that starts from this distribution has the same distribution after every step. For some $J$ its start satisfies $\sqrt N\abs{y_0 - m}\le J$ and $\abs{v_0}\le J$, except with a probability of at most $\frac\epsilon4$. The argument above then gives \eqref{eq:l-couple} for all large $k$, and hence for the stationary distribution.
+\end{proof}
+
+The machine-checked theorem \lean{BigLongEver.always} states that numbers $T_0$, $\varrho_0$ and $A_\epsilon$ with these properties exist and depend only on the numbers in the assumptions, and \lean{BigLongStat.stat} contains the statement on the stationary distribution.

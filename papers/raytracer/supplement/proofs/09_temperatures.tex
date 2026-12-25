@@ -1,0 +1,40 @@
+\section{Temperatures of the Coordinates}\label{sec:s-temperatures}
+
+\RoleHead This section proves \cref{M-prop:temperatures}, deriving the exact directional temperature distortion under anisotropic gradient noise that is verified across eight noise shares in \cref{M-fig:directions}.
+
+\IntuitionHead Anisotropic gradient noise leaves the average coordinate variance calibrated while distorting individual coordinates because the spherical speed constraint pools squared gradient errors across all $D$ directions into a single scalar implicit friction determined solely by the trace of the noise covariance. Every eigen-direction therefore feels the same shared scalar friction while receiving its own distinct noise input, overheating noisy axes and chilling quiet ones toward the weighted average $T_i = (\gr + \gn C_i)/(\gr + \gn)$.
+
+\MirrorHead Within the paper, the same trace pooling that delivers automatic, parameter-free calibration under isotropic noise (\cref{sec:s-step}) becomes an unavoidable blind spot once noise varies across directions. Across the two papers (\cref{tab:s-cross-paper}, M3), Paper~2 \citep{speagle_2026thermostat} proves the exact free-velocity kinetic-Langevin counterpart for every scalar friction control (fixed-friction SGHMC, adaptive SGNHT, or constant-speed dynamics) and cures the distortion by replacing scalar $\gn$ with a local directional friction matrix.
+
+\ArchitectureHead \Cref{thm:s-temperatures} extends \Cref{thm:s-times} to bounded covariance matrices $C$ with $\tr C = D$ in two steps: (1)~part~(i) verifies that all macroscopic radial moments depend on $C$ only through $\tr C = D$, so radial concentration around $(R_\sigma, 0)$ carries over verbatim; and (2)~part~(ii) extracts the $D\to\infty$ linear recursion along eigenvectors $e_1, \dots, e_j$ and solves its $h\to0$ Lyapunov equation for the limiting covariance $T_i I$.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/Temperatures.lean}, \leanfile{RTS/Paper/RayTracer/CoordinateLimit.lean}}{\lean{RayTemperatures.temperatures}, \lean{StepUUniform.uniformK}, \lean{RayCoordinateLimit.temperatures}}{Lean states the theorem for general noise factor $K$ with $KK^\top = C$ rather than only $C^{1/2}$ (\texttt{proofs/README.md})}
+
+\begin{theorem}[Temperatures, full version]\label{thm:s-temperatures}
+Let $\pi = \Normal(0, I)$, $\gn>0$, $\gr\ge0$ and $\sigma^2 = 2\gn/h$. For every $D$ let $C$ be a symmetric positive semidefinite $D\times D$ matrix with $\tr C = D$ and $\norm C\le C_{\max}$, and let the errors be $\sigma C^{1/2}\zeta$ with $\zeta\sim\Normal(0, I)$. The chain has no full refreshes. There is $h_0>0$, which depends only on $\gn$, $\gr$ and $C_{\max}$, such that the following holds for $h\le h_0$.
+\begin{enumerate}[label=(\roman*)]
+\item For large $D$ the chain has stationary distributions, and all of them satisfy \eqref{eq:s-radius-bounds} with the same $R_\sigma$ as in \cref{thm:s-times} and with constants that also depend on $C_{\max}$.
+\item Let $e_1, \dots, e_j$ be orthonormal eigenvectors of $C$ whose eigenvalues converge to $C_1, \dots, C_j$ as $D\to\infty$. Under stationary distributions the pairs $(e_i\cdot x, e_i\cdot v)$ converge in distribution to independent Gaussian pairs with mean zero and covariance matrices $\Sigma_{h,i}$. As $h\to0$,
+\[
+\Sigma_{h,i}\to T_iI,\qquad T_i = \frac{\gr + \gn C_i}{\gr + \gn} .
+\]
+\end{enumerate}
+\end{theorem}
+
+For a diagonal matrix $C$ the $e_i$ are coordinate vectors, and this is \cref{M-prop:temperatures}.
+
+\begin{proof}
+(i) In the proof of \cref{thm:s-times}(i) the noise appears only in products $b\cdot\zeta$ with vectors $b$ that depend on the state, and in $\abs\zeta^2 - D$. Now they are replaced by $b\cdot C^{1/2}\zeta$ and $\zeta\cdot C\zeta - D$. These numbers have mean zero because $\tr C = D$, and their moments of the order $2k$ are at most $C_k\abs b^{2k}$ and $C_kD^k$ with numbers $C_k$ that also depend on $C_{\max}$. So \cref{lem:s-near} holds with the same map $F_h$. In the proof of \cref{lem:s-large-radius} the numbers $\lambda$, $n$ and $G$ keep their means up to $Ch/D$, and their fluctuations have the same order as before. The rest of the proof uses only these two lemmas. The chain is still continuous in the state, which gives the existence.
+
+(ii) Let $\mathsf c_i = (e_i\cdot x, e_i\cdot v)$, which is the pair $(\mathsf q_2, \mathsf p_2)$ of \eqref{eq:s-fluctuations} for $e = e_i$. Since $e_i\cdot C^{1/2}\zeta$ is $e_i\cdot\zeta$ times the square root of the eigenvalue, the first condition in the proof of \cref{lem:s-enlarged} holds in the form
+\[
+\E\norm{\mathsf c_i(s_1)}_*^4\le r\norm{\mathsf c_i(s)}_*^4 + C\bigl(1 + (\sqrt D\,\abs{z - z_*})^4\bigr),\qquad r<1 .
+\]
+Under a stationary distribution all moments are finite by (i), and the mean of the last term is bounded. So $\E\abs{\mathsf c_i}^4$ is bounded uniformly in $D$. The distributions of $(\mathsf c_1, \dots, \mathsf c_j)$ are therefore tight. The expansion \eqref{eq:s-second-pair} holds for $\mathsf c_i$ with $e_i\cdot C^{1/2}\zeta$ in place of $e\cdot\zeta$, because the radius stays near its fixed point. So every limit distribution is stationary for the recursion $\mathsf c_i' = \mathsf J_h^{(2)}\mathsf c_i + \omega_i$ with $\omega_i = \mathsf L_h(e_i\cdot C^{1/2}\zeta, e_i\cdot\xi)^\top$. The vectors $\omega_i$ are linear functions of $e_i\cdot\zeta$ and $e_i\cdot\xi$, so they are independent for different $i$ and Gaussian with mean zero. For $h\le h_0$ the eigenvalues of $\mathsf J_h^{(2)}$ lie inside the unit circle. Hence the recursion has exactly one stationary distribution, under which the pairs are independent and Gaussian with covariances $\Sigma_{h,i}$.
+
+The calculation at the end of the proof of \cref{lem:s-linear} shows that the covariance of $\omega_i$ divided by $h$ tends to $\diag(0, 2(\gn C_i + \gr))$, because only the part of the variance that comes from $\zeta$ is multiplied by the eigenvalue. The equation for $\Sigma_{h,i}$, divided by $h$, tends to
+\[
+A_2\Sigma + \Sigma A_2^\top + \begin{pmatrix}0 & 0\\ 0 & 2(\gn C_i + \gr)\end{pmatrix} = 0,\qquad A_2 = \begin{pmatrix}0 & 1\\ -1 & -\gamma\end{pmatrix} .
+\]
+Its only solution is $T_iI$. The theorem \lean{RTS.Paper.RayTracer.temperatures} is the machine-checked version.
+\end{proof}

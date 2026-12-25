@@ -1,0 +1,80 @@
+% macros_supp.tex: theorem environments, S-prefixed numbering, and supplement-local macros (Paper 1).
+% Common symbols come from ../../common/macros_common.tex; shared theorem counters
+% come from ../paper/macros.tex (loaded in preamble.tex).
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetheorem}{S\arabic{theorem}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\makeatletter\@for\@env:={definition,example,remark}\do{\expandafter\let\csname c@\@env\endcsname\relax\expandafter\let\csname the\@env\endcsname\relax}\makeatother
+\aliascntresetthe{proposition}\aliascntresetthe{lemma}\aliascntresetthe{corollary}
+\sharedthm{definition}{Definition}
+\sharedthm{example}{Example}
+\sharedthm{remark}{Remark}
+
+\newcommand{\onlineauthor}{\author{\name Joshua S.\ Speagle \email j.speagle@utoronto.ca \\
+       \addr David A.\ Dunlap Department of Astronomy \& Astrophysics\\
+       Department of Statistical Sciences\\
+       Dunlap Institute for Astronomy \& Astrophysics\\
+       Data Sciences Institute\\
+       University of Toronto, Toronto, ON, Canada}
+\editor{}}
+
+% Supplement-local dynamical symbols
+\newcommand{\Turn}{\mathsf T}% hyperbolic velocity turn of a unit direction
+\newcommand{\Rflip}{\mathsf R}% velocity reversal (x, v) -> (x, -v)
+\newcommand{\flow}{\Phi}% flow of the constant-speed motion
+\renewcommand{\figdir}{../figures}
+\newcommand{\suppfig}[2][\textwidth]{%
+  \includegraphics[width=#1]{\figdir/#2}}
+
+% Wide TOC indentation so S10..S24 and S10.1 never touch titles.
+\makeatletter
+\renewcommand*\l@section[2]{%
+  \ifnum \c@tocdepth >\z@
+    \addpenalty\@secpenalty
+    \addvspace{0.45em \@plus\p@}%
+    \setlength\@tempdima{2.8em}%
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries
+      \advance\leftskip\@tempdima
+      \hskip -\leftskip
+      #1\nobreak\hfil \nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+    \endgroup
+  \fi}
+\renewcommand*\l@subsection[2]{%
+  \ifnum \c@tocdepth >\@ne
+    \addvspace{0.15em \@plus\p@}%
+    \@dottedtocline{2}{2.8em}{3.6em}{#1}{#2}%
+  \fi}
+\makeatother
+
+% Clean part divider banner with clickable TOC entry and PDF bookmark.
+\newcounter{supppartnum}
+\newcommand{\supppart}[2]{%
+  \refstepcounter{supppartnum}%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{part}{#1: #2}%
+  \begingroup
+    \noindent\rule{\textwidth}{0.8pt}\par\vspace{0.45em}%
+    \noindent{\small\scshape\color{blue!55!black}#1}\par\vspace{0.15em}%
+    \noindent{\Large\bfseries\raggedright #2\par}\vspace{0.35em}%
+    \noindent\rule{\textwidth}{0.4pt}\par\vspace{0.8em}%
+  \endgroup
+}
+
+% Subtle subsection group banner inside Part III (A: Main-text derivations; B: Extensions).
+\newcommand{\partgroup}[1]{%
+  \par\vspace{0.9em}%
+  \noindent\colorbox{dagsecfill}{\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+    \small\bfseries\color{blue!55!black}#1}}\par\vspace{0.6em}%
+}
+
+% Layout helpers
+\setlist{nosep}
+\allowdisplaybreaks[1]
+\AddToHook{env/proof/before}{\par\addvspace{\medskipamount}}

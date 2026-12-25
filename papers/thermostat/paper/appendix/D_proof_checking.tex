@@ -1,0 +1,12 @@
+\section{Machine-Checked Proofs in Lean~4}\label{app:lean}
+
+Every numbered statement in this paper and its Online Supplement (52 statements: the 13 main-paper statements and algorithms in \cref{tab:lean} plus 39 Online Supplement statements, including Gaussian proofs of the $\kappa^{2/3}$, $\kappa^{3/5}$, and skewness formulas in \cref{S-sec:s-skewed,S-sec:f-epochs}) is verified in Lean~4 \citep{deMouraUllrich_2021} using Mathlib \citep{mathlib_2020}, joining recent statistical learning and Monte Carlo papers that accompany their theorems with Lean~4 formalizations \citep{zhangLeeLiu_2026,furman_2026,corenflos_2026}. Dedicated front files in \texttt{RTS/Paper/Thermostat} quote each printed statement alongside its Lean signature so referees can audit correspondence directly via \texttt{proofs/README.md} without reading internal proofs.
+
+\begin{table}[htb]
+\centering\footnotesize
+\caption{Formal counterparts of main-paper statements in \texttt{RTS/Paper/Thermostat}, with supporting custom definition counts and any non-notational differences.}
+\label{tab:lean}
+\tablean
+\end{table}
+
+This paper shares the public \texttt{RTS} Lean~4 archive (\LeanModules{} proof modules and \LeanTheorems{} explicit \texttt{theorem} declarations) with its companion constant-speed paper \citep{speagle_2026raytracer}. Every module builds with zero \texttt{sorry} and only Lean's three standard axioms (\texttt{proofs/check.sh}) and is re-verified independently by three external type checkers (\texttt{nanoda}, \texttt{con-ron}, \texttt{con-leche}; \citealp{nanoda_2026,conron_2026,conleche_2026}) via \texttt{proofs/recheck.sh}. Empirical benchmarks lie outside Lean's scope, while software outputs were checked against exact Gaussian formulas.

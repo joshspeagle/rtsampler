@@ -1,0 +1,138 @@
+% macros_common.tex: notation shared by both papers and both online supplements.
+%
+% This file defines the shared notation macros used by both main papers and both
+% unified online supplements:
+%     \input{../../common/macros_common}        % from paper/ or supplement/
+%
+% Loading order. Every macro below is defined with \providecommand (operators
+% with \rtsDeclareOperator), so a definition that already exists wins and
+% nothing breaks. Load this file AFTER the paper's own macros.tex, or delete the
+% duplicated basics from macros.tex. The contract macros (\GenRay, \zh, \DeltaE,
+% \xstar, \PhaseSpace, \NoisySub, ...) exist nowhere else.
+%
+% Retired macros (dead or conflicting in the drafts of 2026-12-23; do not use):
+%   thermostat/paper/macros.tex   \pass, \dtTop
+%   raytracer/paper/macros.tex    \nhat, \That, \cost, \pass, \dtTop
+%   raytracer/supplement          \N, \arcosh, \PS (phase space is \PhaseSpace)
+%   both supplements              \gen (two meanings: use \Lang or \GenRay)
+%
+% Contract summary (symbol: meaning; where).
+%   RT = Paper 1 (raytracer);  TH = Paper 2 (thermostat).
+%   \gr = gamma_r       refresh friction                          both papers
+%   \gn = gamma_n       noise friction, sigma^2 h / 2             both papers
+%   \gamma              total friction gamma_r + gamma_n          both papers
+%   \Gamma(y)           total friction matrix gamma_r I + (h/2B) Sigma_1(y)   TH
+%   Z(y)                kick-noise matrix (h^2/B) Sigma_1(y)      TH only
+%   \zh = z_h           normalizer of the hyperbolic velocity turn   RT only
+%   \PhaseSpace = M     phase space R^D x sqrt(D) S^{D-1}         RT
+%   \NoisySub = S       noisy subspace, \PNoisy its projection    RT
+%   W_t                 Brownian motion (B is the batch size)     both papers
+%   \DeltaE             energy error of a trajectory              RT
+%   \xstar = x_star     mode or center of the target              both papers
+%   \mu                 posterior mean                            both papers
+%   n                   steps in a run                            TH
+%   K, \vartheta = Kh   steps and duration of a trajectory        RT
+%   r(t)                autocorrelation function                  TH
+%   J = Sigma_1(x_star)/N   scatter of single-observation scores  RT
+%   \Lang = L           generator of the kinetic Langevin equation   both papers
+%   \GenRay = G         derivative along the constant-speed motion   RT
+%   External references: supplement -> main uses prefix M-;
+%                        main -> supplement uses prefix S-.
+%
+% Terminology (prose, no macro): Gaussian (not normal) for targets, errors and
+% noise; observation (not datum); sample and effective sample size (not draw or
+% effective draw); Metropolis-adjusted and unadjusted (not tested or "a test");
+% oracle query (not answer); negative log posterior L (not loss); stationary
+% distribution (not law).
+
+\RequirePackage{upgreek}
+
+\makeatletter
+
+% \rtsDeclareOperator{\cs}{name}: \DeclareMathOperator unless \cs exists.
+\providecommand{\rtsDeclareOperator}[2]{%
+  \@ifundefined{\expandafter\@gobble\string#1}{\DeclareMathOperator{#1}{#2}}{}}
+
+% ---------------------------------------------------------------- basics
+\providecommand{\E}{\mathbb{E}}
+\providecommand{\R}{\mathbb{R}}
+\providecommand{\N}{\mathbb{N}}
+\providecommand{\Prob}{\mathbb{P}}
+\providecommand{\Normal}{\mathcal{N}}
+\providecommand{\Unif}{\mathrm{Unif}}
+\providecommand{\dd}{\mathop{}\!\mathrm{d}}
+\providecommand{\cpi}{\uppi}% the number; the target density is \pi
+\providecommand{\norm}[1]{\lVert #1\rVert}
+\providecommand{\abs}[1]{\lvert #1\rvert}
+\providecommand{\inner}[2]{\langle #1, #2\rangle}
+\rtsDeclareOperator{\Var}{Var}
+\rtsDeclareOperator{\Cov}{Cov}
+\rtsDeclareOperator{\tr}{tr}
+\rtsDeclareOperator{\diag}{diag}
+\rtsDeclareOperator{\artanh}{artanh}
+
+% ---------------------------------------------------------------- frictions
+\providecommand{\gr}{\gamma_r}% refresh friction
+\providecommand{\gn}{\gamma_n}% noise friction
+% The total friction is the plain letter \gamma = \gr + \gn (matrix \Gamma in TH).
+
+% ---------------------------------------------------------------- generators
+\providecommand{\Lang}{\mathcal{L}}% kinetic Langevin generator
+\providecommand{\GenRay}{\mathcal{G}}% derivative along the constant-speed motion
+
+% ---------------------------------------------------------------- RT (Paper 1) geometry
+\providecommand{\zh}{z_h}% normalizer of the hyperbolic velocity turn
+\providecommand{\PhaseSpace}{\mathcal{M}}% states (x, v) with |v| = sqrt(D)
+\providecommand{\NoisySub}{\mathcal{S}}% subspace that receives the noise
+\providecommand{\PNoisy}{P_{\mathcal{S}}}% orthogonal projection onto it
+\providecommand{\DeltaE}{\Delta E}% energy error of a trajectory
+\providecommand{\cD}{c_D}% D/(D-1)
+\providecommand{\Sph}{\mathbb{S}^{D-1}}% unit sphere
+
+% ---------------------------------------------------------------- targets
+\providecommand{\xstar}{x_\star}% mode or center
+\providecommand{\postmean}{\mu}% posterior mean
+
+% ---------------------------------------------------------------- Lean links
+% \lean{Module.theorem}: name of a machine-checked theorem. Robust for captions/TOC.
+\@ifundefined{lean}{\DeclareRobustCommand{\lean}[1]{{\let\rts@us\_\def\_{\rts@us\allowbreak}\rts@lean#1\@nil}}}{}
+\def\rts@lean#1.#2\@nil{\texttt{#1.\allowbreak#2}}
+% \leanfile{RTS/Paper/...}: a file of the Lean archive. Robust for captions/TOC.
+\@ifundefined{leanfile}{\DeclareRobustCommand{\leanfile}[1]{{\def\rts@sl{/\allowbreak}\texttt{\rts@path#1/\@nil}}}}{}
+\def\rts@path#1/#2\@nil{#1\ifx\relax#2\relax\else\rts@sl\rts@path#2\@nil\fi}
+
+% Run-in heads that open each section of an online supplement, so that both
+% supplements share one 5-part structure: role, intuition, mirror, proof
+% architecture, Lean correspondence.
+\providecommand{\RoleHead}{\par\smallskip\noindent\textbf{Role in the paper.}\ }
+\providecommand{\IntuitionHead}{\par\smallskip\noindent\textbf{Intuition.}\ }
+\providecommand{\MirrorHead}{\par\smallskip\noindent\textbf{Mirror viewpoint.}\ }
+\providecommand{\ArchitectureHead}{\par\smallskip\noindent\textbf{Proof architecture.}\ }
+\providecommand{\LeanHead}{\par\smallskip\noindent\textbf{Lean correspondence.}\ }
+% \leancorr{files}{theorems}{differences}: a framed Lean correspondence box.
+\providecommand{\leancorr}[3]{\par\smallskip\noindent
+  \fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small
+    \textbf{Lean correspondence.} File: #1. Theorems: #2.%
+    \if\relax\detokenize{#3}\relax\else\ Differences from the text: #3.\fi}}\par\smallskip}
+
+% Shared xr-hyper + cleveref compatibility for external M- / S- labels.
+% Internal labels have an empty hyperlink URL and remain live clickable links;
+% external labels render cleanly without dead relative-path PDF links.
+\providecommand{\rtsEnableExternalCref}{%
+  \@ifpackageloaded{xr-hyper}{%
+    \def\rts@first##1##2\@nil{##1}%
+    \def\cref@getref##1##2{%
+      \expandafter\let\expandafter##2\csname r@##1@cref\endcsname
+      \expandafter\expandafter\expandafter\def\expandafter\expandafter\expandafter##2%
+        \expandafter\expandafter\expandafter{\expandafter\rts@first##2\@nil}}%
+    \def\rts@ref##1{\@ifundefined{r@##1}{\ref{##1}}{\edef\rts@url{\cref@hyperlinkurl{##1}}%
+      \ifx\rts@url\@empty\ref{##1}\else\ref*{##1}\fi}}%
+    \AtBeginDocument{%
+      \DeclareRobustCommand{\eqref}[1]{\textup{\tagform@{\rts@ref{##1}}}}%
+      \let\rts@setcref\@@@setcref
+      \def\@@@setcref##1##2{\edef\rts@url{\cref@hyperlinkurl{##2}}%
+        \ifx\rts@url\@empty\rts@setcref{##1}{##2}\else\cref@getlabel{##2}{\@templabel}##1{\@templabel}{}{}\fi}}%
+  }{}%
+}
+
+\makeatother

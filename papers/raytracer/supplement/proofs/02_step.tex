@@ -1,0 +1,166 @@
+\section{One Step}\label{sec:s-step}
+
+\RoleHead This section proves \cref{M-prop:step} and derives the noisy velocity decorrelation rate $\cD\gn$, laying the geometric foundation for every later section in this supplement and directly underpinning the one-step schematic (\cref{M-fig:ray-geometry}) and free-particle experiments (\cref{M-fig:mechanism}) in \cref{M-sec:sampler}.
+
+\IntuitionHead Because the constant-speed constraint confines the velocity to a sphere of fixed radius $\sqrt D$, a constant-score update cannot lengthen the velocity and instead rotates it along the great circle toward the score direction. That rotation is the spatial part of a Lorentz boost, so its spherical volume distortion reduces to a single scalar factor $\zh^{-(D-1)}$, and projecting isotropic gradient errors onto the tangent plane pulls the velocity direction toward zero in expectation at rate $\cD\gn$ while preserving total speed automatically.
+
+\MirrorHead Within the paper, the velocity turn admits two equivalent readings: a geometric Lorentz-boost / spherical-projection reading (used below for the volume factor) and a continuous-time Liouville / eikonal-optics reading (\cref{M-sec:motion}), where rays bend in a medium of refractive index proportional to $\pi(x)^{1/(D-1)}$. Across the two papers (\cref{tab:s-cross-paper}, M1), this automatic scalar conversion of gradient noise into velocity drag is the geometric mirror of the engineered directional damping in Paper~2 \citep{speagle_2026thermostat}, where an implicit-midpoint friction matrix converts mini-batch noise into an exact Ornstein--Uhlenbeck refresh direction by direction.
+
+\ArchitectureHead Four steps build the discrete and continuous dynamics from scratch: (1)~\Cref{lem:s-turn} establishes the closed-form hyperbolic turn $\Turn_w$, its involution symmetry, its spherical Jacobian via Lorentz-boost polar coordinates, and Taylor bounds; (2)~\Cref{prop:s-trajectory} composes drifts and turns into reversible trajectories with exact energy error $\DeltaE$; (3)~\Cref{thm:s-motion} and \Cref{lem:s-follow} pass to the continuous-time flow $\flow_t$ and show that $\cD = D/(D-1)$ is the unique coupling preserving $\rho$; and (4)~\Cref{prop:s-turning} expands one noisy turn to second order to isolate the implicit friction rate $\cD\gn$.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/Step.lean}, \leanfile{RTS/Paper/RayTracer/Algorithm.lean}}{\lean{RayStep.one\_step}, \lean{RayAlgorithm.trajectory}, \lean{NoisyTurnMeans.noisy\_turn}}{Lean uses unit speed ($\abs v = 1$, arc step $\sqrt D\,h$) and denotes the scalar turn normalizer by $Z$; \leanfile{Algorithm.lean} proves exact equivalence with the $\abs v = \sqrt D$ formulation here}
+
+\subsection{The Turn}
+
+For $w\in\R^D$ and $u\in\Sph$ let $\delta = \abs w$, let $e = w/\abs w$, and define the hyperbolic turn and its scalar normalizer by
+\begin{equation}\label{eq:s-turn}
+\Turn_w(u) = \frac{u + \bigl[\sinh\delta + (\cosh\delta - 1)(u\cdot e)\bigr]e}{z_w(u)},\qquad z_w(u) = \cosh\delta + (u\cdot e)\sinh\delta ,
+\end{equation}
+with $\Turn_0(u) = u$ and $z_0(u) = 1$. For a step of size $h$ with field $g$, the turn of the main paper is
+\begin{equation}\label{eq:s-kick}
+\mathcal K_h(v; g) = \sqrt D\;\Turn_w(v/\sqrt D),\qquad \zh(u; g) = z_w(u),\qquad w = \frac{\cD h}{\sqrt D}\,g ,
+\end{equation}
+because $\cD/\sqrt D = \sqrt D/(D-1)$. If $v$ solves $\dot v = \cD P_ug$ for a time $h$, then $u = v/\sqrt D$ solves $\dot u = P_uw$ for a unit of time after a change of the clock. By part~(i) of the next lemma the turn \eqref{M-eq:turn} is therefore the only solution of the second equation in \eqref{M-eq:motion} for a constant score (\lean{RTS.Paper.RayTracer.turn\_solves}).
+
+\begin{lemma}[The turn]\label{lem:s-turn}
+Let $w\in\R^D$ and $u\in\Sph$.
+\begin{enumerate}[label=(\roman*)]
+\item The equation $\dot U = P_Uw = w - (U\cdot w)U$ on $\Sph$ has exactly one solution with $U(0) = u$, and $U(1) = \Turn_w(u)$. Moreover $z_w(u)>0$ and $\log z_w(u) = \int_0^1w\cdot U(\tau)\dd\tau$.
+\item The map $\Turn_{-w}$ is the inverse of $\Turn_w$, and $\Turn_{-w}(u) = -\Turn_w(-u)$.
+\item For every measurable $f\ge0$ on $\Sph$ and $u\sim\Unif$, $\E\bigl[f(\Turn_w(u))\,z_w(u)^{-(D-1)}\bigr] = \E f(u)$.
+\item Let $q = u\cdot w$ and $b_w(u) = (2q^2 - \abs w^2)u - qw$. Then
+\begin{gather*}
+\abs{\Turn_w(u) - u}\le\abs w,\qquad\abs{\Turn_w(u) - u - P_uw}\le\tfrac12\abs w^2,\\
+\abs{\Turn_w(u) - u - P_uw - \tfrac12b_w(u)}\le\tfrac13\abs w^3,\\
+\abs{\log z_w(u)}\le\abs w,\qquad\abs{\log z_w(u) - q}\le\tfrac12\abs w^2 .
+\end{gather*}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Let $w\ne0$ and $\varsigma = u\cdot e$, and for $\tau\in[0, 1]$ let $\delta_\tau = \tau\delta$, $z_\tau = \cosh\delta_\tau + \varsigma\sinh\delta_\tau$ and $U(\tau) = \Turn_{\tau w}(u)$. Since $\abs\varsigma\le1$, $2z_\tau = (1 + \varsigma)e^{\delta_\tau} + (1 - \varsigma)e^{-\delta_\tau}>0$. Expanding the square in \eqref{eq:s-turn} and using $\cosh^2 - \sinh^2 = 1$ gives $\abs{U(\tau)} = 1$, and the inner product with $e$ gives $U(\tau)\cdot e = (\varsigma\cosh\delta_\tau + \sinh\delta_\tau)/z_\tau$. We differentiate \eqref{eq:s-turn} in $\tau$ and insert this value. The result is $\dot U = w - (U\cdot w)U$, so $U$ is a solution, and $\frac{\dd}{\dd\tau}\log z_\tau = \delta\,U(\tau)\cdot e = w\cdot U(\tau)$. The field $U\mapsto w - (U\cdot w)U$ is Lipschitz on the unit ball, so there is no other solution.
+
+(ii) The formula for $U(\tau)\cdot e$ and the hyperbolic addition identities yield
+\[
+z_{(\tau + \tau')w}(u) = z_{\tau'w}\bigl(\Turn_{\tau w}(u)\bigr)\,z_{\tau w}(u)
+\]
+for all real $\tau$ and $\tau'$, and with \eqref{eq:s-turn} also $\Turn_{\tau'w}\Turn_{\tau w} = \Turn_{(\tau + \tau')w}$. For $\tau' = -\tau = -1$ this is the first claim. The second one follows from \eqref{eq:s-turn}, where $w\to-w$ replaces $e$ by $-e$.
+
+(iii) We extend the turn to $\R^D\setminus\{0\}$ by
+\[
+\mathsf B_w(a) = a + \bigl[\abs a\sinh\delta + (\cosh\delta - 1)(a\cdot e)\bigr]e ,
+\]
+so that $\mathsf B_w(ru) = r\,z_w(u)\,\Turn_w(u)$ for $r>0$. This is the space part of a Lorentz boost of the vector $(\abs a, a)$. By (ii) the inverse of $\mathsf B_w$ is $\mathsf B_{-w}$. The derivative of $\mathsf B_w$ at $a = ru$ is $I + e\,(\sinh\delta\,u + (\cosh\delta - 1)e)^\top$, and its determinant is $1 + \sinh\delta\,(u\cdot e) + \cosh\delta - 1 = z_w(u)$. We substitute $a' = \mathsf B_w(a)$ in the integral of $f(a'/\abs{a'})$ over the ball $\abs{a'}<1$ and use polar coordinates on both sides. Up to the area of the sphere,
+\[
+\frac1D\,\E f(u) = \E\Bigl[f(\Turn_w(u))\,z_w(u)\int_0^{1/z_w(u)}r^{D-1}\dd r\Bigr] = \frac1D\,\E\bigl[f(\Turn_w(u))\,z_w(u)^{-(D-1)}\bigr] .
+\]
+
+(iv) Let $q(\tau) = U\cdot w$, $\mathsf P(\tau) = P_Uw$ and $p(\tau) = \abs{\mathsf P}^2 = \abs w^2 - q^2$ along the solution in (i). Then $\dot U = \mathsf P$, $\dot q = p$ and
+\[
+\dot{\mathsf P} = -pU - q\mathsf P = b_w(U),\qquad\frac{\dd}{\dd\tau}b_w(U) = 3qp\,U + (q^2 - 2p)\mathsf P .
+\]
+The squared lengths of these two vectors are $p\abs w^2\le\abs w^4$ and $p(q^2 + p)(q^2 + 4p)\le4\abs w^6$. Taylor's formula with the remainder as an integral gives the three bounds for $\Turn_w(u) = U(1)$. The bounds for $\log z_w(u) = \int_0^1q\dd\tau$ follow from $\abs q\le\abs w$ and $0\le\dot q\le\abs w^2$ (\lean{TurnTaylorBounds.turn\_bounds}).
+\end{proof}
+
+By part~(i) the component $\mathsf c = U\cdot e$ along $w$ solves an equation of its own, $\dot{\mathsf c} = \delta(1 - \mathsf c^2)$. For $\abs{u\cdot e}<1$ its solution is $\mathsf c(\tau) = \tanh\bigl(\delta\tau + \artanh(u\cdot e)\bigr)$, and this is the origin of the closed form \eqref{eq:s-turn}. The component increases along the turn, so the direction approaches that of $w$. In part~(iii) the sphere is stretched where $z_w(u)<1$ and compressed where $z_w(u)>1$.
+
+\subsection{The Step and the Volume}
+
+\begin{proposition}[Steps and trajectories]\label{prop:s-trajectory}
+For a measurable function $g\colon\R^D\to\R^D$ let $\Psi_g$ be the step \eqref{M-eq:step} with $g$ in place of $\hat s$, so that $\Psi_g(x, v) = (x', v')$ with
+\[
+y = x + \tfrac h2v,\qquad w = \frac{\cD h}{\sqrt D}\,g(y),\qquad v' = \sqrt D\,\Turn_w(u),\qquad x' = y + \tfrac h2v' .
+\]
+\begin{enumerate}[label=(\roman*)]
+\item The step is a bijection of $\PhaseSpace$ with $\Psi_g^{-1} = \Rflip\Psi_g\Rflip$, and $\int f(\Psi_gz)\,z_w(u)^{-(D-1)}\dd z = \int f(z)\dd z$ for every measurable $f\ge0$.
+\item Let $g_1, \dots, g_K$ be such functions and $\Psi = \Psi_{g_K}\cdots\Psi_{g_1}$. Then $\Psi^{-1} = \Rflip\,\Psi_{g_1}\cdots\Psi_{g_K}\Rflip$.
+\item Let $x_0, \dots, x_K$ be the positions along the trajectory, let $z_{h,1}, \dots, z_{h,K}$ be the normalizers of its turns, and let
+\begin{equation}\label{eq:s-energy}
+\DeltaE(z) = L(x_K) - L(x_0) + (D-1)\sum_{k=1}^K\log z_{h,k} .
+\end{equation}
+Then $\int f(\Psi z)\,e^{-\DeltaE(z)}\dd\rho = \int f\dd\rho$ for every measurable $f\ge0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) A shift $(x, v)\mapsto(x + \frac h2v, v)$ preserves $\dd z$, and its inverse is the same shift between two reversals of the velocity. The turn acts at the fixed position $y$. By \cref{lem:s-turn}(ii) its inverse is again the same turn between two reversals, and by \cref{lem:s-turn}(iii) and Fubini's theorem it changes $\dd z$ by the factor $z_w(u)^{-(D-1)}$. No regularity of $g$ is needed, because the turn acts for each $y$ separately. The step is the composition shift, turn, shift, which reads the same in both orders. This proves both claims.
+
+(ii) By (i), $\Psi^{-1} = \Psi_{g_1}^{-1}\cdots\Psi_{g_K}^{-1} = \Rflip\Psi_{g_1}\Rflip\cdots\Rflip\Psi_{g_K}\Rflip$, and $\Rflip\Rflip$ is the identity.
+
+(iii) The factors in (i) multiply along the trajectory. Applied to $f\pi$, part~(i) gives
+\[
+\int f(\Psi z)\,\pi(x_K)\prod_{k=1}^K z_{h,k}^{-(D-1)}\dd z = \int f\pi\dd z,
+\]
+and $\pi(x_K)\prod_{k=1}^K z_{h,k}^{-(D-1)} = \pi(x_0)\,e^{-\DeltaE(z)}$.
+\end{proof}
+
+Parts~(ii) and~(iii) of \cref{M-prop:step} are contained in \cref{prop:s-trajectory}(i). If $(x', v') = \Psi_g(x, v)$, then $\Psi_g(x', -v') = \Rflip\Psi_g^{-1}(x', v') = (x, -v)$.
+
+\subsection{The Motion}
+
+\begin{theorem}[The motion]\label{thm:s-motion}
+Let $\log\pi$ have two continuous derivatives, and let $b\in\R$.
+\begin{enumerate}[label=(\roman*)]
+\item Through every state there is exactly one solution of $\dot x = v$, $\dot v = b\,P_us(x)$ with $u = v/\sqrt D$. It exists for all times and satisfies $\abs{v(t)} = \sqrt D$ and $\abs{x(t) - x(0)}\le\sqrt D\abs t$.
+\item The flow of this equation leaves the measure $e^{-(b/\cD)L(x)}\dd z$ invariant.
+\item It leaves $\rho$ invariant for all times only if $b = \cD$.
+\end{enumerate}
+\end{theorem}
+
+For $b = \cD$ the parts (i) and (ii) are \cref{M-prop:step}(i). Part~(ii) follows from a comparison of the motion with steps, for which the change of the volume is known.
+
+\begin{lemma}[Steps follow the motion]\label{lem:s-follow}
+Let $g$ be a locally Lipschitz field, let $\flow_t$ be the flow of $\dot x = v$, $\dot v = \cD P_ug(x)$, and let $\Psi_g$ be the step with the field $g$. For all $R, \vartheta\ge0$ there is a constant $C$ with the following property. If $K\ge1$ is an integer and $h = \vartheta/K$ satisfies $\sqrt D\,h\le1$, then $\abs{\Psi_g^kz - \flow_{kh}z}\le Ch$ for all $k\le K$ and all states $z$ with $\abs x\le R$. If $g = -\nabla U$ for a function $U$, then also $\abs{U(x_K) - U(x_0) + (D-1)\sum_{k\le K}\log z_{h,k}}\le Ch$.
+\end{lemma}
+
+\begin{proof}
+The positions stay in the ball of radius $R + \sqrt D\,\vartheta$, on which $g$ is bounded and Lipschitz. By \cref{lem:s-turn}(iv) one step satisfies $\abs{x' - x - hv}\le Ch^2$, $\abs{v' - v - h\cD P_ug(x)}\le Ch^2$ and $\abs{(D-1)\log\zh - h\,g(x)\cdot v}\le Ch^2$. The flow satisfies the first two bounds as well, so a step and the flow differ by at most $Ch^2$ after the time $h$. The flow has a Lipschitz constant $e^{Ch}$ for the time $h$ on bounded sets, and induction over the steps gives a difference of at most $kCh^2e^{Ckh}\le C\vartheta e^{C\vartheta}h$. If $g = -\nabla U$, then $U(x') - U(x) = -h\,g(x)\cdot v + O(h^2)$, so the terms of first order cancel in the last claim, and the sum over the steps is at most $KCh^2$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:s-motion}]
+(i) The field $(x, v)\mapsto\bigl(v,\ b\,(s(x) - D^{-1}(v\cdot s(x))v)\bigr)$ on $\R^D\times\R^D$ is locally Lipschitz because $s$ has a continuous derivative. Fix a start $(x_0, v_0)$ and $T>0$, and multiply the field by a smooth function with compact support that equals one where $\abs{x - x_0}\le\sqrt DT + 1$ and $\abs v\le\sqrt D + 1$. The new equation has a solution on $[-T, T]$. Along it $\abs v^2 - D$ solves a homogeneous linear equation with a bounded coefficient and starts at zero, so $\abs v = \sqrt D$. Then $\abs{x(t) - x_0}\le\sqrt D\abs t$, the cut-off never acts, and the solution solves the original equation. Two solutions agree by Gr\"onwall's inequality, so the solutions for all $T$ fit together.
+
+(ii) Let $U = (b/\cD)L$ and $g = -\nabla U$, so that $\cD g = bs$, and let $\nu$ be the measure $e^{-U(x)}\dd z$, which is finite on bounded sets. Let $\Psi_K$ be the trajectory of $K$ steps of size $\vartheta/K$ with the field $g$, and let $\DeltaE_K(z) = U(x_K) - U(x_0) + (D-1)\sum\log z_{h,k}$. As in \cref{prop:s-trajectory}(iii), $\int f(\Psi_Kz)\,e^{-\DeltaE_K(z)}\dd\nu = \int f\dd\nu$. Let $A\subset\PhaseSpace$ be open. If $\flow_\vartheta z\in A$, then \cref{lem:s-follow} gives $\Psi_Kz\in A$ for all large $K$ and $\DeltaE_K(z)\to0$. Fatou's lemma yields
+\[
+\nu(\flow_\vartheta^{-1}A)\le\liminf_{K\to\infty}\int\mathbf 1_A(\Psi_Kz)\,e^{-\DeltaE_K(z)}\dd\nu = \nu(A) .
+\]
+Reversal of the velocity preserves $\nu$, and $\flow_{-\vartheta} = \Rflip\flow_\vartheta\Rflip$ by uniqueness. The inequality therefore holds for negative times as well. We apply it to the open set $\flow_\vartheta^{-1}A$ and the time $-\vartheta$ and get $\nu(A)\le\nu(\flow_\vartheta^{-1}A)$. So $\nu$ and its image under the flow agree on open sets, and since both are finite on bounded sets, they agree on all measurable sets.
+
+(iii) By (ii), the flow changes $\dd z$ by the factor $e^{(b/\cD)(L(x_t) - L(x_0))}$. If it also preserves $\rho$, this factor equals $e^{L(x_t) - L(x_0)}$ for almost every start. For $b\ne\cD$ this means $L(x_t) = L(x_0)$ for almost every start and all $t$. The derivative at $t = 0$ gives $v\cdot s(x) = 0$ for almost all $(x, v)$, so $s = 0$ and $L$ is constant. This is impossible for a probability density on $\R^D$.
+\end{proof}
+
+\Cref{fig:s-noiseless-orbit} contrasts the resulting noiseless constant-speed flow against Hamiltonian motion on a two-dimensional standard Gaussian target, illustrating how the ray tracer maintains constant speed while HMC decelerates in the tail.
+
+\begin{figure}[htbp]
+\centering
+\suppfig[0.96\textwidth]{supp_noiseless_orbit.pdf}
+\caption{Noiseless constant-speed versus Hamiltonian orbits on $\Normal(0, I_2)$ (\Cref{thm:s-motion}, \texttt{rtsampler}~0.2.0). \emph{(a)}~Planar trajectories started from the same state (black dot) inside the $r = 1$ and $r = 2$ contours (light gray), marked at equal integration-time intervals for the ray tracer (blue circles) and HMC (orange squares). \emph{(b)}~Normalized speed $\abs{v(t)}/\sqrt{D}$ along the orbit over $t \in [0, \cpi]$: the ray tracer holds constant speed $\abs{v(t)}/\sqrt{D} = 1$ (blue circles) throughout, whereas HMC (orange squares) trades kinetic energy for potential energy and slows sharply in the tail before accelerating back inward.}
+\label{fig:s-noiseless-orbit}
+\end{figure}
+
+\subsection{The Rate at Which Noise Turns the Velocity}
+
+Now let the score at the midpoint be $s(y) + \sigma\zeta$. We keep the noise friction $\gn = \sigma^2h/2$ fixed while $h$ tends to zero.
+
+\begin{proposition}[Noise as a friction]\label{prop:s-turning}
+Let $\log\pi$ have three continuous derivatives, let $\zeta\sim\Normal(0, I)$, and let $\gn>0$ be fixed. Let $(x', v')$ be the state after one step \eqref{M-eq:step} from $(x, v)$ with the score $\hat s(y) = s(y) + \sigma\zeta$ and $\sigma^2 = 2\gn/h$, and let $\mathsf f = P_us(x)$. As $h\to0$, for every coordinate $i$,
+\begin{align}
+\E[v_i'\mid x, v] &= v_i + \cD h\,(\mathsf f_i - \gn v_i) + O(h^2),\label{eq:s-mean-turn}\\
+\E[v_i'^2\mid x, v] &= v_i^2 + 2\cD h\,\bigl(\mathsf f_iv_i + \cD\gn(1 - v_i^2)\bigr) + O(h^2),\label{eq:s-square-turn}
+\end{align}
+uniformly for $x$ in bounded sets. The constants in the remainders depend on the target, on the bounded set, on $D$ and on $\gn$.
+\end{proposition}
+
+By \eqref{eq:s-mean-turn} the velocity forgets its direction at the rate $\cD\gn$ per unit of time, which is $\gn$ up to the factor $D/(D-1)$. By \eqref{eq:s-square-turn} the noise supplies the square of a component at the rate $2\cD^2\gn$ and removes it at the rate $2\cD^2\gn v_i^2$. The two rates are in balance where $v_i^2$ has its mean value one, for every size of the noise.
+
+\begin{proof}
+Let $w = \alpha + \beta\zeta$ with $\alpha = \cD hs(y)/\sqrt D$ and $\beta = \cD h\sigma/\sqrt D$. Then $\abs\alpha = O(h)$ and $\beta^2 = 2\cD^2\gn h/D$. Let $f(U) = U_i$ or $f(U) = U_i^2$, and let $\mathsf g(w) = f(\Turn_w(u))$. This function is smooth and bounded. By the symmetry of $\zeta$, the noise changes the mean of $\mathsf g$ by half of the mean of $\mathsf g(\alpha + \beta\zeta) + \mathsf g(\alpha - \beta\zeta) - 2\mathsf g(\alpha)$. For $\beta\abs\zeta\le1$ we use Taylor's formula, and for $\beta\abs\zeta>1$ the bound for $\mathsf g$ suffices. The result is
+\[
+\E\mathsf g(\alpha + \beta\zeta) = \mathsf g(\alpha) + \tfrac12\beta^2\Delta\mathsf g(\alpha) + O(\beta^4) = \mathsf g(0) + \nabla\mathsf g(0)\cdot\alpha + \tfrac12\beta^2\Delta\mathsf g(0) + O(h^2) .
+\]
+By \cref{lem:s-turn}(iv) the Taylor polynomial of degree two of $\Turn_w(u)$ at $w = 0$ is $u + P_uw + \frac12b_w(u)$. The Laplacian of $b_w(u) = (2(u\cdot w)^2 - \abs w^2)u - (u\cdot w)w$ with respect to $w$ is $(4 - 2D)u - 2u = -2(D-1)u$. For $f(U) = U_i$ we therefore have $\nabla\mathsf g(0)\cdot\alpha = (P_u\alpha)_i$ and $\Delta\mathsf g(0) = -(D-1)u_i$. For $f(U) = U_i^2$ the part of degree two of $\mathsf g$ is $u_ib_w(u)_i + (P_uw)_i^2$, so $\nabla\mathsf g(0)\cdot\alpha = 2u_i(P_u\alpha)_i$ and
+\[
+\Delta\mathsf g(0) = -2(D-1)u_i^2 + 2(1 - u_i^2) = 2 - 2Du_i^2 .
+\]
+We replace $s(y)$ by $s(x) + O(h)$ and insert $\frac12(D-1)\beta^2 = \cD\gn h$ and $D\beta^2 = 2\cD^2\gn h$. Since $v = \sqrt D\,u$, we multiply the first mean by $\sqrt D$ and the second one by $D$ and obtain \eqref{eq:s-mean-turn} and \eqref{eq:s-square-turn} (\lean{NoisyTurnMeans.noisy\_turn}).
+\end{proof}

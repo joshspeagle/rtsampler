@@ -1,0 +1,45 @@
+\section{Second-Order Expansion for Smooth Negative Log Posteriors}\label{app:bias}
+
+Suppose $L$ is smooth with bounded derivatives of order two and higher, satisfies $x \cdot s(x) \le -\alpha\abs{x}^2 + \beta$ ($\alpha > 0, \beta \in \R$), and has bounded per-observation score errors with bounded derivatives. Write $\hat\Sigma(x) = \frac{1}{2h^2}(X_1 + X_2)$ for the empirical estimate of $\Sigma(x) = \frac{1}{B}\Sigma_1(x)$. Let $\mathcal{S}$ be the smooth functions on $\R^{2D}$ whose derivatives are $O(e^{\theta(\abs{x}^2 + \abs{v}^2)})$ for all $\theta > 0$. The generator of \eqref{eq:langevin},
+\begin{equation}\label{eq:b-generator}
+\Lang = v \cdot \nabla_x + s \cdot \nabla_v + \gamma_r(\Delta_v - v \cdot \nabla_v),
+\end{equation}
+leaves $\rho = \pi \otimes \Normal(0, I_D)$ invariant.
+
+\begin{theorem}[Explicit second-order bias coefficient]\label{thm:coefficient}
+Fix $\gamma_r > 0$ and an even batch size $B \ge 4$. Under the bounded-derivative assumptions above, for all sufficiently small $h$ the chain of \cref{alg:thermostat} has a unique stationary distribution $\mu_h$. For every observable $f \in \mathcal{S}$ depending on $x$ alone,
+\begin{equation}\label{eq:coefficient}
+\begin{aligned}
+\E_{\mu_h}[f] &= \E_\pi[f] + h^2 b_f + O(h^3),\\
+b_f &= b_f^0 - \E\Bigl[\tfrac{1}{4}(\Sigma s)\cdot\nabla_v\phi + \tfrac{1}{6}(\zbar\cdot\nabla_v)^3\phi - \tfrac{1}{2}(\hat\Sigma v \cdot \nabla_v)(\zbar \cdot \nabla_v)\phi\Bigr],
+\end{aligned}
+\end{equation}
+where $b_f^0$ is the exact-gradient coefficient, $\phi \in \mathcal{S}$ solves $\Lang\phi = f - \E_\pi[f]$, and the expectation is over $(x, v) \sim \rho$ and an independent mini-batch at $x$.
+\end{theorem}
+
+\begin{proof}
+Following standard Poisson-equation weak-error expansions and hypocoercive ergodicity for kinetic Langevin dynamics \citep{talayTubaro_1990,hairerMattingly_2011,dolbeault_2015,bernard_2022,yeWangZhang_2026}, Online Supplement, \cref{S-sec:s-bias} solves $\Lang\phi = g - \E_\rho[g]$ in $\mathcal{S}$ for every $g \in \mathcal{S}$ and establishes a unique stationary distribution $\mu_h$ with uniform exponential moment $\E_{\mu_h}[e^{\theta(\abs{x}^2 + \abs{v}^2)}] < \infty$ for small $h$. Moving half the OU refresh to the start of the step preserves the position chain and defines $Q_h$ with expansion
+\begin{equation}\label{eq:b-step}
+Q_h \phi = \phi + h\Lang\phi + h^2\bigl(\tfrac{1}{2}\Lang^2 + \mathcal{N}\bigr)\phi + h^3 T\phi + O(h^4), \qquad \mathcal{N} = \tfrac{1}{2}\bigl(\Sigma \colon \nabla_v^2 - \Sigma v \cdot \nabla_v\bigr).
+\end{equation}
+Here $T\phi \in \mathcal{S}$, the remainder is $O(h^4 e^{\theta(\abs{x}^2 + \abs{v}^2)})$, the cap never acts at small $h$, and $(X_1 - X_2)^2$ enters at $O(h^4)$. Both $\Lang$ and $\mathcal{N}$ integrate to zero under $\rho$ via Gaussian integration by parts in $v$,
+\begin{equation}\label{eq:b-parts}
+\E_v\bigl[\Sigma \colon \nabla_v^2 \phi\bigr] = \E_v\bigl[\Sigma v \cdot \nabla_v \phi\bigr], \qquad v \sim \Normal(0, I_D).
+\end{equation}
+Comparing our pre-kick step against placing $I + h^2\mathcal{N}$ between exact half-kicks isolates the third-order difference
+\begin{equation}\label{eq:b-third}
+T_1\phi = \tfrac{1}{4}(\Sigma s)\cdot\nabla_v\phi + \tfrac{1}{6}\E[(\zbar\cdot\nabla_v)^3\phi] - \tfrac{1}{2}\E[(\hat\Sigma v \cdot \nabla_v)(\zbar \cdot \nabla_v)\phi],
+\end{equation}
+while the symmetric part integrates to $\int T_0\phi\,\dd\rho$. Solving $\Lang\phi_1 = -(\frac{1}{2}\Lang^2 + \mathcal{N})\phi$ and $\Lang\phi_2 = -T\phi - (\frac{1}{2}\Lang^2 + \mathcal{N})\phi_1 + \int T\phi\,\dd\rho$ gives
+\begin{equation}\label{eq:b-telescope}
+\tfrac{1}{h}(Q_h - I)(\phi + h\phi_1 + h^2\phi_2) = f - \E_\pi[f] + h^2\int T\phi\,\dd\rho + O(h^3).
+\end{equation}
+Integrating under $\mu_h$ annihilates the left-hand side and proves \eqref{eq:coefficient} with $b_f^0 = -\int T_0\phi\,\dd\rho$.
+\end{proof}
+
+\paragraph{Extension to \cref{tab:models}.}\label{app:models}
+Write $L(x) = \sum_{i=1}^N \psi_i(\eta_i(x)) + R(x)$, where $\eta_i \colon \R^D \to \R^q$ is the linear, hierarchical, or neural-network predictor map, $\psi_i \ge 0$ is observation $i$'s smooth negative log-likelihood, and $R(x)$ is the negative log Gaussian prior. Suppose derivatives of $\psi_i$ are bounded by polynomials in $\abs{t}$ and $\psi_i(t)$ and satisfy
+\begin{equation}\label{eq:loss-class}
+\sum_{j=1}^q \abs{\partial_j \psi_i(t)} \le t \cdot \nabla\psi_i(t) + C \qquad \text{for all } t \in \R^q.
+\end{equation}
+Condition~\eqref{eq:loss-class} holds whenever $\psi_i$ is nonnegative and convex (covering Gaussian, logistic, softmax, and Poisson likelihoods) and also holds for Student-$t$ likelihoods whose derivatives decay in the tails. Online Supplement, \cref{S-sec:s-bias} solves $\Lang\phi = g$ in weights built from $L(x) + \abs{v}^2$, proving \cref{thm:bias}(i)--(ii).

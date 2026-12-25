@@ -1,0 +1,215 @@
+\section{The Bias at a Given Step}\label{sec:f-explicit}
+
+\RoleHead This section proves explicit non-asymptotic mixing and stationary-bias bounds for strongly log-concave posteriors (\cref{thm:f-speed,thm:f-bias,lem:f-onestep}), giving completely computable constants at finite step size to complement the asymptotic $O(h^2)$ expansion of \cref{M-thm:coefficient} (\cref{sec:s-bias}).
+
+\IntuitionHead Synchronous coupling of two copies of the directional friction chain on a strongly log-concave target contracts their separation at every step, because the restoring score pulls midpoints together while velocity damping dissipates momentum differences. Because contraction turns one-step weak accuracy directly into stationary accuracy, every constant in the resulting second-order bias bound is completely computable from the curvature and noise bounds without hidden asymptotic terms.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{sec:s-bias,sec:s-many} derive sharp asymptotic $O(h^2)$ coefficients at arbitrary refresh friction via the Poisson equation, whereas here synchronous coupling trades a larger refresh friction (or the twisted quadratic form in \lean{NearLow.low\_gen}) for completely explicit finite-step constants at every $h$ satisfying \eqref{eq:e-step}.
+
+\ArchitectureHead The proof proceeds in three steps: (1)~construct a twisted quadratic coupling distance $\mathcal D$ that contracts geometrically in $L^2$ for constant noise and in exponentially weighted $L^1$ for position-dependent noise (\cref{thm:f-speed}, the main coupling step); (2)~bound the one-step weak error from the target $\rho$ at order $h^3$ using only local Lipschitz constants (\cref{lem:f-onestep}); and (3)~telescope the one-step error along the contracting semigroup to obtain the explicit $O(h^2)$ stationary bias and total accuracy bounds (\cref{thm:f-bias}).
+
+\leancorr{\leanfile{RTS/Accuracy/ExplicitBias/BiasAtGivenStep.lean}, \leanfile{NearStep.lean}, \leanfile{ExplicitBiasLowFriction.lean}}{\lean{BiasAtGivenStep.speed}, \lean{BiasAtGivenStep.bias}, \lean{NearStep.one\_step}, \lean{NearLow.low\_gen}}{}
+
+\subsection{Statements}
+
+In this section $L$ is twice continuously differentiable with $\lambda I_D\preceq H(x)\preceq\Lambda I_D$ for all $x$, where $0<\lambda\le\Lambda$. Let $m$ be its minimizer, let the errors $\zeta_i$ be continuous, and let
+\begin{equation}\label{eq:e-step}
+5h\sqrt\Lambda\le1 - c .
+\end{equation}
+This requires $\gamma>5\sqrt\Lambda$, and then it holds for every $h\le\frac1{5\sqrt\Lambda} - \frac1\gamma$. Such a friction is much larger than the default of \cref{M-alg:thermostat}, and the bounds of this section therefore do not apply to the friction that the paper recommends. Using a twisted quadratic coupling form, the machine-checked theorem \lean{NearLow.low\_gen} in \leanfile{RTS/Accuracy/ExplicitBias/ExplicitBiasLowFriction.lean} establishes the analogous explicit bound with modified constants for every $\gamma>\sqrt\Lambda - \sqrt\lambda$.
+
+\begin{theorem}[Speed of convergence]\label{thm:f-speed}
+Let \eqref{eq:e-step} hold.
+\begin{enumerate}[label=(\roman*)]
+\item Let the errors not depend on the position. Put $z = \min\{\frac{h^2}B\lambda_{\max}(\Sigma_1), \frac32\}$, $\delta = \gamma h + \frac{19}{32}z$, $\varrho = \frac{h^2\lambda}{5\delta}$ and $\bar D = 11D + \frac{72h^2\tr\Sigma_1}{B(1 - c)}$. The chain has exactly one stationary distribution $\mu_h$. For every start $(x, v)$ with the midpoint $y$ and every $k$, the position $x_k$ after $k$ steps can be coupled with a position $x_*$ from $\mu_h$ such that
+\[
+\E\abs{x_k - x_*}^2\le(1 - \varrho)^k\,\frac{20}{3(1 - c)}\Bigl[\frac{5\delta}\lambda\bar D + \frac98\,\delta\,\abs{y - m}^2 + \frac{12h^2}{1 - c}\abs v^2\Bigr] .
+\]
+\item Let $\abs{\zeta_i(x)}\le\mathsf e$, $\frac1N\sum_i\abs{\zeta_i(x) - \zeta_i(x')}^2\le\ell^2\abs{x - x'}^2$ and $\Sigma_1(x)\preceq\beta I_D$ for all $i$, $x$ and $x'$, and let
+\begin{equation}\label{eq:e-noise}
+\begin{gathered}
+46h^2\beta^2\le B^2\lambda,\qquad72h\ell^2\le B\lambda\sqrt\Lambda,\\
+4h^2\mathsf e^2\ell^2\Bigl(\frac{1452\,\mathsf e^2}\Lambda + 10890D\Bigr)\le(B - 2)^2\lambda^2 .
+\end{gathered}
+\end{equation}
+The chain has exactly one stationary distribution $\mu_h$. For every start there is $C$ such that for every $k$ the positions can be coupled with $\E\abs{x_k - x_*}\le C\exp(-\frac{3h\lambda}{40\gamma}k)$.
+\end{enumerate}
+\end{theorem}
+
+The conditions \eqref{eq:e-noise} hold for all small $h$. They limit the mean friction of a batch, the change of its error between two positions, and the change of its friction. The last effect acts on the whole velocity, whose length is about $\sqrt D$, and therefore the third condition contains the dimension.
+
+\begin{theorem}[Bias at a given step]\label{thm:f-bias}
+Assume the conditions of \cref{thm:f-speed}(i) and $h\lambda_{\max}(\Sigma_1)\le\gamma B$, or those of \cref{thm:f-speed}(ii). Let $\abs{(H(x) - H(x'))u}\le\Lambda_3\abs{x - x'}\abs u$ for all $x$, $x'$ and $u$. Let $\sigma\ge0$ with $h\sigma\le1$ and $\frac1N\sum_i\abs{\zeta_i(x)}^4\le(B - 2)^2\sigma^4$ for all $x$, and put
+\begin{equation}\label{eq:e-const}
+C_* = 10\,\gamma\Lambda\sqrt D + 36\,\Lambda_3D + \Bigl(54\,\sigma^2 + \frac{15\,\ell}{\sqrt B}\Bigr)\sqrt{\Lambda D} + 1260\,\sigma^3,
+\end{equation}
+where $\ell = 0$ in the first case. Let $\abs{f(x) - f(x')}\le\abs{x - x'}$ for all $x$ and $x'$.
+\begin{enumerate}[label=(\roman*)]
+\item The bias satisfies $\abs{\E_{\mu_h}f - \E_\pi f}\le h^2C_*/\lambda$.
+\item Let $\epsilon>0$ and $h^2C_*\le\frac12\epsilon\lambda$. For every start there is $C_1$ such that $\abs{\E f(x_k) - \E_\pi f}\le\epsilon$ for all $k\ge\frac{16\gamma}{h\lambda}\log\frac{2C_1}\epsilon$.
+\item Let $L(x) = \frac\lambda2\abs x^2$, and let the gradients be exact. Under $\mu_h$ the position has the distribution $\Normal(0, (\frac1\lambda - \frac{h^2}4)I_D)$, and for $f(x) = \abs x$ the bias is at least $\frac1{14}h^2\sqrt{\lambda D}$ in absolute value.
+\end{enumerate}
+\end{theorem}
+
+The first two terms of $C_*$ bound the error of the sampler with full gradients. The others bound the effect of the batches and vanish with the noise. Part~(iii) shows that the order $h^2\sqrt D$ is correct for functions of all parameters, whereas \cref{prop:many} gives a bound without $D$ for functions of a single one. The constants are far from sharp. In the example of part~(iii) the bound is about $80\,\gamma/\sqrt\lambda$ times the bias if $D$ is large. So the theorem is a guarantee, and the size of the bias is better predicted by the coefficient $b_f$.
+
+Logistic regression with a Gaussian prior is an example. Let $\lambda$ be the prior precision, let $a_i$ be the rows of the design matrix with $\abs{a_i}\le r$, and let $A = \sum_ia_ia_i^\top$. Then we can take $\Lambda = \lambda + \frac14\lambda_{\max}(A)$, $\Lambda_3 = \frac r{10}\lambda_{\max}(A)$, $\mathsf e = 2Nr$, $\beta = \mathsf e^2$, $\ell = \frac12Nr^2$ and $\sigma^2 = 4N^2r^2/(B - 2)$, because the first two derivatives of the logistic function are at most $\frac14$ and $\frac1{10}$. For $\gamma>5\sqrt\Lambda$ all conditions hold if $h$ is small (\lean{LogisticAtGivenStep.logistic}).
+
+\subsection{Contraction of Two Copies}
+
+If two copies make a step with the same batch and the same refresh vector, the refresh vector cancels in their difference. The force pulls the midpoints together, and the refresh damps the difference of the velocities. A suitable quadratic form of both differences decreases in every step. For errors that depend on the position the friction of the two copies differs, and this effect is proportional to the velocity. We compensate it by a weight with an exponential moment of the energy.
+
+\begin{proof}[Proof of \cref{thm:f-speed}]
+Let $\eta = 1 - c$ and $\bar h = \frac h2(1 + c)$, so that $\frac h2\le\bar h\le h$. By \eqref{eq:s-step} the midpoint and the velocity of the next step are
+\begin{equation}\label{eq:e-next}
+y' = y + \bar hv^+ + \tfrac h2(1 - c^2)^{1/2}\xi,\qquad v' = cv^+ + (1 - c^2)^{1/2}\xi .
+\end{equation}
+By \eqref{eq:s-friction-range} we have $0\preceq\hat K\preceq I$, and therefore $\abs{\hat Ku}^2\le u\cdot\hat Ku$ for every $u\in\R^D$.
+
+\emph{Step~1 (Twisted coupling distance and one-step contraction).} Let $K$ be a symmetric matrix with eigenvalues $\alpha_i\in[\alpha_0, 1]$, where $\alpha_0\ge0$. For $d, u\in\R^D$ with the coordinates $d_i$ and $u_i$ in an eigenbasis of $K$ let
+\begin{equation}\label{eq:e-norm}
+\mathcal D(d, u) = \sum_i\Bigl[(1 - c\alpha_i)\Bigl(d_i + \frac{\bar h\alpha_i}{1 - c\alpha_i}u_i\Bigr)^2 + \frac{3\bar h^2}\eta u_i^2\Bigr] .
+\end{equation}
+Young's inequality gives
+\begin{equation}\label{eq:e-sizes}
+\tfrac34\eta\abs d^2\le\mathcal D(d, u),\qquad\frac{3\bar h^2}\eta\abs u^2\le\mathcal D(d, u)\le\tfrac98(1 - c\alpha_0)\abs d^2 + \frac{12\bar h^2}\eta\abs u^2 .
+\end{equation}
+If $d$ and $u$ are the differences of the midpoints and of the velocities of two states, then the difference of the positions is $d - \frac h2u$, and its square is at most $\frac{10}{3\eta}\mathcal D(d, u)$.
+
+\emph{One step.} Let $a$ be a vector with $\lambda\abs d^2\le-d\cdot a$ and $\abs a^2\le-\Lambda\,d\cdot a$. Let $\psi, \ell_*, G, V\ge0$ with $128\psi^2\le h^2\lambda$ and $360h^2\ell_*^2\le\eta\lambda$, and let $p$ and $b$ be random vectors with
+\begin{equation}\label{eq:e-hyp}
+\begin{gathered}
+\E\abs p^2\le u\cdot\E p,\qquad\abs{\E p - Ku}\le\psi\abs u,\\
+\abs{\E b}\le G\abs d,\qquad\E\abs b^2\le2(G^2 + h^2\ell_*^2)\abs d^2 + V .
+\end{gathered}
+\end{equation}
+Then $w = p + b + ha$ satisfies
+\begin{equation}\label{eq:e-core}
+\E\,\mathcal D(d + \bar hw, cw)\le(1 - \varrho_*)\,\mathcal D(d, u) + \frac{18\bar hG^2}{h\lambda}\abs d^2 + \frac{36\bar h^2}\eta V,\qquad\varrho_* = \frac{2\bar hh\lambda}{5(1 - c\alpha_0)}\le\frac\eta{60} .
+\end{equation}
+The form $\mathcal D$ is chosen such that its first square does not change for $w = Ku$. With $q = w - Ku$ and $(1 - c\alpha_i)^{-1}\le\eta^{-1}$ we therefore get
+\[
+\E\,\mathcal D(d + \bar hw, cw)\le\mathcal D(d, u) + 2\bar h\,d\cdot\E q + \frac{\bar h^2}\eta\Bigl[8\abs{Ku}\abs{\E q} + (1 + 3c^2)\,\E\abs q^2 + 3\bigl(c^2\abs{Ku}^2 - \abs u^2\bigr)\Bigr] .
+\]
+The force contributes $2\bar hh\,d\cdot a$ to the second term. For the velocity we use that the variance of $p$ is at most $u\cdot Ku - \abs{Ku}^2 + \psi\abs u^2$, and that
+\[
+\tfrac98(1 + 3c^2)\bigl(u\cdot Ku - \abs{Ku}^2\bigr) + 3\bigl(c^2\abs{Ku}^2 - \abs u^2\bigr)\le-\tfrac32\eta\abs u^2 .
+\]
+By \eqref{eq:e-step} the terms with $\abs a^2$ are small compared with $\bar hh\abs{d\cdot a}$. Young's inequality distributes the mixed terms, and a decrease by $\frac9{20}\bar hh\lambda\abs d^2 + \frac15\bar h^2\abs u^2$ remains. By \eqref{eq:e-sizes} this is at least $\varrho_*\mathcal D(d, u)$. The arithmetic is \lean{RatePair.core}.
+
+\emph{Step~2 (Two coupled copies and unique stationarity).} Let two states with midpoints $y$ and $\tilde y$ and velocities $v$ and $\tilde v$ make a step with the same batch and the same $\xi$. With $d = y - \tilde y$ and $u = v - \tilde v$ the new differences are $d + \bar hw$ and $cw$ with
+\[
+w = \hat K(y)u + \bigl(\hat K(y) - \hat K(\tilde y)\bigr)\tilde v + h\bigl(\zbar(y) - \zbar(\tilde y)\bigr) + h\bigl(s(y) - s(\tilde y)\bigr) .
+\]
+The vector $a = s(y) - s(\tilde y)$ is $-\bar Hd$ with a mean $\bar H$ of Hessians, so it has the two properties above. Suppose that for all $u$, $y$ and $\tilde y$
+\begin{equation}\label{eq:e-lip}
+\begin{gathered}
+\abs{\E\hat K(y)u - Ku}\le\psi\abs u,\qquad\E\abs{(\hat K(y) - \hat K(\tilde y))u}^2\le L_K^2\abs u^2\abs d^2,\\
+\E\abs{\zbar(y) - \zbar(\tilde y)}^2\le\ell_*^2\abs d^2 .
+\end{gathered}
+\end{equation}
+We apply \eqref{eq:e-core} with $p = \hat K(y)u$, $G = L_K\abs{\tilde v}$ and $V = 0$. Let $\mathcal D$ and $\mathcal D'$ be the distances before and after the step. Then \eqref{eq:e-sizes} gives
+\begin{equation}\label{eq:e-two}
+\E\,\mathcal D'\le\Bigl(1 - \varrho_* + \frac{24}{\eta\lambda}L_K^2\abs{\tilde v}^2\Bigr)\mathcal D .
+\end{equation}
+In the same way we compare one copy with the mode. For $\mathcal D_m(x, v) = \mathcal D(y - m, v)$ we use \eqref{eq:e-core} with $d = y - m$, $u = v$, $b = h\zbar(y)$, $G = 0$ and $V = 2h^2\,\E\abs{\zbar(m)}^2$, and we add the refresh. The result is
+\begin{equation}\label{eq:e-drift}
+\E\,\mathcal D_m'\le(1 - \varrho_*)\,\mathcal D_m + C_m,\qquad C_m = \frac{72\bar h^2h^2}\eta\,\E\abs{\zbar(m)}^2 + (1 - c^2)D\Bigl(\frac{h^2}2 + \frac{5\bar h^2}\eta\Bigr) .
+\end{equation}
+
+\emph{The stationary distribution.} Let $\mathcal G\ge0$ be a function of two states with $\E\,\mathcal G'\le q\,\mathcal G$ for coupled steps and some $q<1$. For every $\epsilon>0$ let $\abs{z - \tilde z}\le\epsilon + C_\epsilon\,\mathcal G(z, \tilde z)$ with a number $C_\epsilon$, and let $\mathcal G(z, \tilde z)\le(1 + \mathcal D_m(z))\,C(\tilde z)$. Then the chain has exactly one stationary distribution. By \eqref{eq:e-drift} the distributions after $k$ steps from a fixed start are tight. We couple the chain with a second one that starts one step later. Their distance tends to zero, so the distributions after $k$ and after $k + 1$ steps have the same limit points, and these are stationary because a step is continuous in the state. If we couple a chain from any start with a stationary one, we see that its distribution converges to this stationary distribution, which is therefore unique. We also get $\E_{\mu_h}\mathcal D_m\le C_m/\varrho_*$, and the mean of $\mathcal G$ after $k$ steps is at most $q^k$ times its mean at the start.
+
+\emph{Step~3 (Constant-noise $L^2$ contraction, part~(i)).} The kick depends on the position only through $s$, so $L_K = \ell_* = 0$. We take $K = \E\hat K$ and $\psi = 0$. Since $\hat X_a\preceq X_a$ and $\hat X_a\preceq\frac32I$, the mean of $\hat X_a$ is at most $zI$. The two halves are independent, so $\E(\hat X_1 - \hat X_2)^2\preceq2\,\E\hat X_1^2\preceq3zI$, and $\alpha_0 = 1 - \frac{19}{32}z$ is allowed. Then $1 - c\alpha_0\le\delta$ and $\varrho_*\ge\varrho$. We use $\mathcal G = \mathcal D$ with $q = 1 - \varrho_*$. The mean of $\mathcal D$ at the start is at most $2C_m/\varrho_* + 2\mathcal D_m(x, v)$, and with $C_m/\varrho_*\le\frac{5\delta}\lambda\bar D$ and \eqref{eq:e-sizes} the claim follows.
+
+\emph{Step~4 (Position-dependent weighted $L^1$ contraction, part~(ii)).} Now $K = I$ and $\alpha_0 = 1$, so $\varrho_*\ge\frac{h\lambda}{5\gamma}$. As in part~(i) $\psi = \frac{19h^2\beta}{32B}$ is allowed, and $\ell_*^2 = \ell^2/B$ because the observations are independent. The first two conditions in \eqref{eq:e-noise} imply those that \eqref{eq:e-core} needs. By the Cauchy-Schwarz inequality $\E\abs{X_a(y) - X_a(\tilde y)}^2\le\bigl(\frac{2h^2\mathsf e\ell}{B - 2}\bigr)^2\abs d^2$. The cap does not increase this distance (\lean{RateCut.hs\_cut}), and $(\hat X_1 - \hat X_2)^2$ changes by at most three times the sum of the changes of $\hat X_1$ and $\hat X_2$. So $L_K = \frac{11}{16}\cdot\frac{2h^2\mathsf e\ell}{B - 2}$ is allowed.
+
+\emph{Part (ii), the energy.} Let $k_c = \frac{1 + c}4(1 + \frac{1 - c^2}4)\le\frac58$, let $\mathcal E(x, v) = L(y) - L(m) + k_c\abs v^2$, and let $C_{\mathcal E} = (1 + \frac4{1 - c^2})h^2\mathsf e^2 + \frac32(1 - c^2)D$. If $0\le\vartheta\le\frac1{32}$ and $64\vartheta h^2\mathsf e^2\le1 - c^2$, then one step satisfies
+\begin{equation}\label{eq:e-energy}
+\E e^{\vartheta\mathcal E'}\le\exp\Bigl(\vartheta\Bigl[\mathcal E - \frac{1 - c^2}{32}\abs v^2 + C_{\mathcal E}\Bigr]\Bigr) .
+\end{equation}
+For the proof put $p = \hat Kv + h\zbar$ and expand $L(y')$ at $y$. The term $-\bar hs\cdot v^+$ is equal to $\frac{1 + c}4(\abs p^2 - \abs{v^+}^2 - h^2\abs s^2)$, and the two negative parts absorb all other terms with $v^+$ and $s$ after the integral over the Gaussian vector $\xi$. Besides the term with $D$ only $\frac{1 + c}4\abs p^2$ remains, and $\abs p^2\le\abs v^2 + 2h\zbar\cdot\hat Kv + h^2\mathsf e^2$. Since $\E\zbar = 0$, only the fluctuation of $\hat Kv$ enters the mean of the middle term, and its mean square is at most $\frac14\abs v^2$. The calculation is \lean{RateEnergy.energy\_drift}.
+
+\emph{Part (ii), the weighted distance.} Let $\vartheta = \varrho_*/(4C_{\mathcal E})$ and $\mathcal G(z, \tilde z) = (\mathcal D\,e^{\vartheta\mathcal E(\tilde z)})^{1/2}$. From $\varrho_*\le\frac\eta{60}$ we get $\vartheta\le\frac1{360D}$ and the conditions of \eqref{eq:e-energy}. The third condition in \eqref{eq:e-noise} implies $\frac{24}{\eta\lambda}L_K^2\le\vartheta\,\frac{1 - c^2}{32}$. By the Cauchy-Schwarz inequality, \eqref{eq:e-two} and \eqref{eq:e-energy}
+\[
+(\E\,\mathcal G')^2\le\Bigl(1 - \varrho_* + \vartheta\,\frac{1 - c^2}{32}\abs{\tilde v}^2\Bigr)\mathcal D\,\exp\Bigl(\vartheta\Bigl[\mathcal E(\tilde z) - \frac{1 - c^2}{32}\abs{\tilde v}^2 + C_{\mathcal E}\Bigr]\Bigr)\le e^{-\frac34\varrho_*}\,\mathcal G^2 .
+\]
+So $\E\,\mathcal G'\le e^{-\frac38\varrho_*}\mathcal G$ with $\frac38\varrho_*\ge\frac{3h\lambda}{40\gamma}$, and $\mathcal D^{1/2}\le\mathcal G$.
+\end{proof}
+
+\subsection{The Error of One Step}
+
+Let $P_hg(z)$ be the mean of $g$ after one step from $z$. If the mean of $f$ after $k$ steps is $f_k = P_h^kf$, then the bias is the sum of the numbers $\E_\rho[P_hf_k - f_k]$ over $k\ge0$. The functions $f_k$ are not smooth, but by the coupling they have a local Lipschitz constant that decreases geometrically in $k$. We therefore need a bound of the order $h^3$ for the error of one step from the target that uses nothing but such a constant. Let $L_x, L_v\ge0$ and $0\le\vartheta\le\frac1{32}$, let $L(m) = 0$, and let $\mathcal E$ be the energy from above. Our test functions are the bounded functions $g$ on $\R^{2D}$ with
+\begin{equation}\label{eq:e-test}
+\abs{g(z) - g(\tilde z)}\le\bigl(L_x\abs{y - \tilde y} + L_v\abs{v - \tilde v}\bigr)\,e^{\vartheta\mathcal E(\tilde z)/2}\qquad\text{for all }z\text{ and }\tilde z .
+\end{equation}
+
+\begin{lemma}[One step from the target]\label{lem:f-onestep}
+Let $\Lambda h^2\le\frac12$, let $\Lambda_3$ and $\sigma$ be as in \cref{thm:f-bias}, let $L_K$ and $\ell_*$ satisfy \eqref{eq:e-lip}, and let $\nu\ge0$ with $\vartheta h^2\abs{\zbar(x)}^2\le\nu$ for every batch and every $x$. Then every test function satisfies
+\begin{gather*}
+\bigl\lvert\E_\rho[P_hg - g]\bigr\rvert\le e^{12\vartheta D + 2\nu}\,h^3\Bigl[(hL_x + L_v)\,Q + \tfrac16L_x\Lambda\sqrt D\Bigr],\\
+Q = \tfrac13\Lambda\sqrt{\Lambda D} + \tfrac25\Lambda_3D + \bigl(\tfrac35\sigma^2 + \tfrac15\ell_*\bigr)\sqrt{\Lambda D} + 14\,\sigma^3 + \frac2{9h}L_K\sqrt\Lambda\,D .
+\end{gather*}
+\end{lemma}
+
+\begin{proof}
+Let $\Phi_t$ be the motion $\dot x = v$, $\dot v = s(x)$ for the time $t$, and let $\mathcal Rg$ be the mean of $g$ after a refresh. The vector field $(v, s(x))$ has the divergence zero, so $\Phi_t$ preserves the volume. The energy $L(x) + \frac12\abs v^2$ is constant along the motion. Hence $\Phi_t$ leaves $\rho$ invariant, and so does the refresh. Let $Y(x, v) = (x', v^+)$ be the state after a step without its refresh. For $(X, V)\sim\rho$, $\tau = \frac h2$ and $V_b = \hat K(X)V + h\zbar(X)$ it follows that $\E_\rho[P_hg - g] = \E I_1 + \E I_2$ with
+\[
+I_1 = \mathcal Rg\bigl(Y(\Phi_{-\tau}(X, V))\bigr) - \mathcal Rg\bigl(\Phi_\tau(X, V_b)\bigr),\qquad I_2 = \mathcal Rg\bigl(\Phi_\tau(X, V_b)\bigr) - \mathcal Rg\bigl(\Phi_\tau(X, V)\bigr) .
+\]
+
+\emph{The local error.} In $I_1$ the same noise acts on two almost equal states. For $u\in\R^D$ let $\mathsf S(u) = \frac{16}{15}(\abs{s(X)} + \Lambda\tau\abs u)$ and $\mathsf U(u) = \abs u + \frac\tau2\mathsf S(u)$. The motion $(q_r, p_r)$ from $(X, u)$ satisfies for $0\le r\le\tau$
+\begin{equation}\label{eq:e-path}
+\begin{gathered}
+\abs{s(q_r)}\le\mathsf S(u),\qquad\abs{q_r - X}\le r\,\mathsf U(u),\qquad\abs{q_r - X - ru}\le\tfrac{r^2}2\mathsf S(u),\\
+\bigl\lvert p_r - u - rs(X) + \tfrac{r^2}2H(X)u\bigr\rvert\le\tfrac{r^3}6\bigl(\Lambda_3\mathsf U(u)^2 + \Lambda\mathsf S(u)\bigr) .
+\end{gathered}
+\end{equation}
+Let $y$ be the midpoint of the step from $\Phi_{-\tau}(X, V)$. By \eqref{eq:e-path} for the motion backward in time $\abs{y - X}\le\frac{\tau^2}2\mathsf S_1$. We write $\mathsf S_1$, $\mathsf U_1$ for the numbers with $u = V$ and $\mathsf S_2$, $\mathsf U_2$ for those with $u = V_b$. The velocities of the two states in $I_1$ then differ by at most
+\begin{align*}
+\mathsf W ={}&\bigl\lvert(\hat K(X) - \hat K(y))V\bigr\rvert + h\abs{\zbar(X) - \zbar(y)} + \tau\,\tr(I - \hat K(y))\,\mathsf S_1 + \Lambda\tau^3\mathsf S_1\\
+&{} + \tfrac{\tau^2}2\Lambda\abs{V_b - V} + \tfrac{\tau^3}6\bigl(\Lambda_3(\mathsf U_1^2 + \mathsf U_2^2) + \Lambda(\mathsf S_1 + \mathsf S_2)\bigr),
+\end{align*}
+and the positions by at most $\tau\mathsf W + \frac{\tau^3}3\Lambda(\mathsf U_1 + \mathsf U_2)$. We insert this in \eqref{eq:e-test} and take means. For the batch at a fixed position the assumption on $\sigma$ gives
+\begin{equation}\label{eq:e-batch}
+\E\abs\zbar^2\le\sigma^2,\quad\E\abs\zbar^4\le3\sigma^4,\quad\E(\tr X_a)^2\le h^4\sigma^4,\quad\E\bigl(\tr(I - \hat K)\bigr)^2\le\bigl(\tfrac35h^2\sigma^2\bigr)^2 .
+\end{equation}
+For the target we use $\abs s^2\le2\Lambda L$, $\E_\pi\abs s^2\le\Lambda D$ and $\E_\pi e^{tL}\le e^{2tD}$ for $0\le t\le\frac12$. The result is
+\[
+\E\abs{I_1}\le e^{5\vartheta D + \nu}\,h^3\bigl[(hL_x + L_v)(Q - 14\,\sigma^3) + \tfrac16L_x\Lambda\sqrt D\bigr] .
+\]
+The means of all terms are in \lean{NearErr.mean\_err}.
+
+\emph{Friction and noise of one batch.} In $I_2$ we fix $X = x$. The function $\varphi(u) = \mathcal Rg(\Phi_\tau(x, u))$ satisfies
+\begin{equation}\label{eq:e-local}
+\abs{\varphi(u) - \varphi(u')}\le\Lambda_0\,e^{\vartheta\abs{u'}^2/2}\,\abs{u - u'},\qquad\Lambda_0 = \bigl(\tfrac{11}{10}hL_x + \tfrac{17}{15}L_v\bigr)e^{\vartheta D + \vartheta L(x)} .
+\end{equation}
+We claim that for every bounded function with this property and $\xi\sim\Normal(0, I_D)$
+\begin{equation}\label{eq:e-mixture}
+\bigl\lvert\E\varphi(\hat K\xi + h\zbar) - \E\varphi(\xi)\bigr\rvert\le12\,\Lambda_0\,e^{\vartheta + 8\vartheta D + 2\nu}\,h^3\sigma^3 .
+\end{equation}
+Heat and friction are of the order $h^2$ one by one, so \eqref{eq:e-mixture} contains the balance of the two. After a convolution with a smooth density we can assume that $\varphi$ is smooth. Fix a batch, and let $e = h\zbar$ and $R = (I - \hat K^2)^{1/2}$. If $\xi'$ is an independent copy of $\xi$, then $\hat K\xi + R\xi'$ has the distribution of $\xi$. We expand $\E\varphi(\hat K\xi + x)$ at $x = 0$ to the second order and integrate by parts in $\xi$, so that every term contains only one derivative of $\varphi$. This gives
+\[
+\E\varphi(\hat K\xi + e) - \E\varphi(\xi) = \E[\nabla\varphi(\xi)\cdot e] + \tfrac12\,\E\bigl[\nabla\varphi(\xi)\cdot(ee^\top - R^2)\xi\bigr] + \varrho_b,
+\]
+where $\abs{\varrho_b}$ is at most $\Lambda_0e^{\vartheta + 8\vartheta D + 2\nu}(\frac94\abs e^3 + \frac{45}8\abs R^3)$ (\lean{NearWgt.one\_w}). In the mean over the batches the first term vanishes, and the second one contains the matrix $M = \E[h^2\zbar\zbar^\top - R^2]$. By \eqref{eq:s-moments-batch} $\E[h^2\zbar\zbar^\top] = \frac12\E[X_1 + X_2]$, and $R^2$ is equal to $\frac12(\hat X_1 + \hat X_2)$ up to terms of second order in $\hat X_1$ and $\hat X_2$. With \eqref{eq:e-batch} we find that $\abs M$ is at most $0.645\,h^4\sigma^4$ and at most $\frac{35}{16}h^2\sigma^2$, and therefore at most $1.19\,h^3\sigma^3$. Moreover $\E\abs{h\zbar}^3\le\sqrt3\,h^3\sigma^3$ and $\E\abs R^3\le1.295\,h^3\sigma^3$. The sum $\frac12\cdot1.19 + \frac94\sqrt3 + \frac{45}8\cdot1.295$ is less than $12$, and this proves \eqref{eq:e-mixture}. The mean over $X$ gives $\abs{\E I_2}\le14(hL_x + L_v)h^3\sigma^3e^{12\vartheta D + 2\nu}$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:f-bias}]
+(i) Let $\mathcal G$ be a function of two states with $\E\,\mathcal G'\le q\,\mathcal G$ for coupled steps, where $q<1$, and with $\abs{x - \tilde x}\le\mathcal G(z, \tilde z)\le(L_x\abs{y - \tilde y} + L_v\abs{v - \tilde v})\,e^{\vartheta\mathcal E(\tilde z)/2}$. First let $f$ be bounded. For two coupled chains from $z$ and $\tilde z$
+\[
+\abs{f_k(z) - f_k(\tilde z)}\le\E\abs{x_k - \tilde x_k}\le q^k\,\mathcal G(z, \tilde z),
+\]
+so $q^{-k}f_k$ is a test function. By \cref{thm:f-speed} $f_k(z)\to\E_{\mu_h}f$ for every $z$, and by dominated convergence $\E_{\mu_h}f - \E_\pi f$ is the sum of $\E_\rho[f_{k + 1} - f_k]$ over $k\ge0$. \Cref{lem:f-onestep} bounds the terms and gives
+\begin{equation}\label{eq:e-total}
+\abs{\E_{\mu_h}f - \E_\pi f}\le\frac{e^{12\vartheta D + 2\nu}}{1 - q}\,h^3\Bigl[(hL_x + L_v)\,Q + \tfrac16L_x\Lambda\sqrt D\Bigr] .
+\end{equation}
+If $f$ is not bounded, we apply this to $\max\{-n, \min\{n, f\}\}$ and let $n\to\infty$.
+
+In the first case we take $L_K = \ell_* = \vartheta = \nu = 0$ and $\mathcal G = (\frac{10}{3\eta}\mathcal D)^{1/2}$ with $q = 1 - \frac12\varrho_*$. From $z\le\gamma h$ and $c(1 + \gamma h)\le1$ we get $1 - c\alpha_0\le\frac{51}{32}\eta$. By \eqref{eq:e-sizes} the numbers $L_x = 2.445$ and $L_v = \frac{253}{40}\cdot\frac{\bar h}\eta$ are allowed, and the right side of \eqref{eq:e-total} is at most $\frac{h^2}\lambda[89.4\,Q + 3.25\,\gamma\Lambda\sqrt D]$. In the second case we take $\mathcal G = (\frac{10}{3\eta}\mathcal D)^{1/2}e^{\vartheta\mathcal E(\tilde z)/2}$ with the $\vartheta$ from the proof of \cref{thm:f-speed}, $q = e^{-\frac38\varrho_*}$ and $L_x = \frac{31}{16}$. Since $\vartheta D\le\frac1{360}$ and $C_{\mathcal E}\ge h^2\mathsf e^2$, we can take $\nu = \frac1{240}$, and the right side is at most $\frac{h^2}\lambda[71.4\,Q + 2.27\,\gamma\Lambda\sqrt D]$. The third condition in \eqref{eq:e-noise} shows that the last term of $Q$ is at most $\frac1{680}\Lambda\sqrt{\Lambda D}$. Finally $5\sqrt\Lambda\le\gamma$ by \eqref{eq:e-step}, so $\Lambda\sqrt{\Lambda D}\le\frac15\gamma\Lambda\sqrt D$. We insert $Q$ and obtain \eqref{eq:e-const} in both cases.
+
+(ii) We couple $x_k$ with a position from $\mu_h$ as in \cref{thm:f-speed}. In the first case $\delta\le\frac{51}{32}\gamma h$ and $\varrho\ge\frac{h\lambda}{8\gamma}$, so the mean distance is at most $C_1\exp(-\frac{h\lambda}{16\gamma}k)$. In the second case the same bound holds because $\frac3{40}\ge\frac1{16}$. For the stated $k$ this distance is at most $\frac\epsilon2$, and so is the bias by~(i).
+
+(iii) Let $a = \lambda/(1 - \frac14\lambda h^2)$. Without the refresh a step is a composition of three shears, so it preserves the volume, and a short calculation gives $a\abs{x'}^2 + \abs{v^+}^2 = a\abs x^2 + \abs v^2$. Therefore $\Normal(0, \frac1aI_D)\otimes\Normal(0, I_D)$ is stationary, and by \cref{thm:f-speed}(i) it is the only stationary distribution. For $f(x) = \abs x$ the bias is $(a^{-1/2} - \lambda^{-1/2})\,\E\abs\xi$, and $\lambda^{-1/2} - a^{-1/2}\ge\frac18h^2\sqrt\lambda$. From $r\ge\frac78r^2 - \frac{343}{3456}r^4$ for $r = \abs\xi/\sqrt D$, $\E\abs\xi^2 = D$ and $\E\abs\xi^4\le3D^2$ we get $\E\abs\xi\ge\frac{665}{1152}\sqrt D$, and $\frac18\cdot\frac{665}{1152}\ge\frac1{14}$.
+\end{proof}
+
+The machine-checked versions of the two parts of \cref{thm:f-speed} are \lean{BiasAtGivenStep.speed\_constant} and \lean{BiasAtGivenStep.speed}. \Cref{lem:f-onestep} is \lean{NearStep.one\_step}. The first two parts of \cref{thm:f-bias} have one theorem for errors that do not depend on the position and one for the other case. For part~(i) these are \lean{BiasAtGivenStep.bias\_constant} and \lean{BiasAtGivenStep.bias}, and for part~(ii) \lean{BiasAtGivenStep.accuracy\_constant} and \lean{BiasAtGivenStep.accuracy}. Part~(iii) is \lean{BiasAtGivenStep.order}.

@@ -1,0 +1,111 @@
+\section{The Cost of Metropolis Adjustment on a Standard Gaussian Target}\label{sec:f-acceptance}
+
+\RoleHead This section derives the exact high-dimensional Gaussian rejection curve, the optimal Metropolis-adjusted cost $1.71\,D^{1/4}$, the unadjusted $1\%$-bias cost $7.35$, and their exact crossover dimension $D = 341$ plotted in \cref{M-fig:metropolis}.
+
+\IntuitionHead At the $D^{-1/4}$ Metropolis step scaling on a standard Gaussian target, the energy error of an entire exact-gradient trajectory depends in the high-dimensional limit solely on the standardized radial fluctuation because all angular coordinates average out around the sphere. This collapses the $D$-dimensional Metropolis-adjusted chain onto an explicit two-dimensional Gaussian Markov chain whose acceptance rate and autocorrelation times can be evaluated exactly, pinning down both the optimal $84\%$ acceptance operating point and the exact dimension where unadjusted sampling becomes cheaper.
+
+\MirrorHead Comparing the two closing subsections sharpens the exact-gradient efficiency mirror of \cref{M-sec:with-without}: Metropolis adjustment eliminates discretization bias completely at a cost growing slowly as $1.71\,D^{1/4}$ passes, whereas accepting a controlled $1\%$ variance bias holds the unadjusted cost flat at $7.35$ passes in every dimension, with the two curves intersecting at $D = 341$.
+
+\ArchitectureHead \Cref{thm:f-tested} derives the limiting 2D Metropolis-adjusted chain \eqref{eq:f-radial-chain} and exact rejection limit \eqref{eq:f-rejection} in three steps: comparing each step to a planar rotation of angle $\sqrt2\,h$ to sum the trapezoidal energy error (the hard step in \eqref{eq:f-energy-sum}), passing to the joint Gaussian refresh limit, and evaluating the Gaussian acceptance integral. The two closing subsections then evaluate the adjusted ($1.71\,D^{1/4}$) and unadjusted ($7.35$) costs.
+
+\leancorr{\leanfile{RTS/Adjusted/StandardNormal/LimitOfTheTestedChain.lean}}{\lean{LimitOfTheTestedChain.tested\_chain}, \lean{LimitOfTheTestedChain.rejection\_rate}, \lean{RadiusRange.limit\_chain}}{The numerical minimization giving $\ell = 1.39$, $1.71\,D^{1/4}$, $c = 0.101$, $7.35$, and $D = 341$ is verified in \texttt{checks/acceptance.py} (\texttt{proofs/README.md})}
+
+\begin{theorem}[Limit of the Metropolis-adjusted chain]\label{thm:f-tested}
+Let $\pi = \Normal(0, I)$ and $h = \ell D^{-1/4}$ with a fixed $\ell>0$, and let $Kh\to\vartheta>0$ as $D\to\infty$. Trajectories with exact scores begin with a full refresh and end with Metropolis adjustment, and the chain is in equilibrium. Let $\tilde r = (\abs x^2 - D)/\sqrt{2D}$ and $\varkappa = \frac{\sqrt2}{12}\ell^2$.
+\begin{enumerate}[label=(\roman*)]
+\item The pairs $(\tilde r, x_1)$ at the starts of successive trajectories converge in finite-dimensional distributions to a stationary Markov chain with distribution $\Normal(0, I)$ on $\R^2$. From $(r, y)$ it proposes
+\begin{equation}\label{eq:f-radial-chain}
+r' = -\varkappa + (r + \varkappa)\cos(\sqrt2\,\vartheta) + \abs{\sin(\sqrt2\,\vartheta)}\,\xi,\qquad y' = y\cos\vartheta + \xi'\sin\vartheta
+\end{equation}
+with independent $\xi, \xi'\sim\Normal(0, 1)$, and it accepts with probability $\min\{1, e^{-\varkappa(r - r')}\}$. The energy error $\DeltaE$ converges jointly with the proposal to $\varkappa(r - r')$.
+\item The distribution of $\DeltaE$ converges to $\Normal(\frac12\sigma_{\Delta E}^2, \sigma_{\Delta E}^2)$ with $\sigma_{\Delta E}^2 = \frac1{18}\ell^4\sin^2(\vartheta/\sqrt2)$. The rejection rate converges to
+\begin{equation}\label{eq:f-rejection}
+2\Phi\bigl(\tfrac12\sigma_{\Delta E}\bigr) - 1 = \frac{\abs{\sin(\vartheta/\sqrt2)}}{6\sqrt\cpi}\,\ell^2 + O(\ell^6),
+\end{equation}
+where $\Phi$ is the distribution function of $\Normal(0, 1)$.
+\end{enumerate}
+\end{theorem}
+
+For $\vartheta = 1.5$ and $\ell = \frac12$ the limit of the rejection rate is $0.0821\,\ell^2$, and this is the dashed line in \cref{M-fig:metropolis}a. The bound \eqref{M-eq:rejection} is much larger here because it covers every dimension and every target with the same constants.
+
+\begin{proof}
+\paragraph{Step 1 (planar radial rotation and summed energy error).}
+(i) We compare a step with a rotation of the plane, add up the energy errors along the trajectory, and then let the start and the direction be random. The numbers $C$ in this proof depend only on $\ell$ and $\vartheta$, and $D$ is large.
+
+For a state $(x, v)$ with direction $u = v/\sqrt D$ let $q = x\cdot u$ and $m = \abs x^2 - q^2$, and let
+\[
+\tilde m = \frac{m - (D - 1)}{\sqrt{2(D - 1)}},\qquad V = (\tilde m + \varkappa,\,q),\qquad\mathsf O_\alpha(a, b) = (a\cos\alpha + b\sin\alpha,\;b\cos\alpha - a\sin\alpha) .
+\]
+The map $\mathsf O_\alpha$ is a rotation. In a step let $P$ be the squared length of the midpoint, and let $\tau = \cD h\sqrt{P/D}$ be the length of the vector of the turn. A drift does not change $m$, so $P = m + (q + \frac12h\sqrt D)^2$. As in the proof of \cref{thm:s-mode}(ii) there is a number $\beta$ such that the values $q'$ and $m'$ after the step satisfy
+\[
+q + \tfrac12h\sqrt D = \sqrt P\tanh(\beta + \tfrac\tau2),\qquad q' - \tfrac12h\sqrt D = \sqrt P\tanh(\beta - \tfrac\tau2),\qquad m' = P - P\tanh^2(\beta - \tfrac\tau2) .
+\]
+The value $V'$ after the step is therefore a function of $V$ that depends only on $D$ and $\ell$, and
+\[
+q' - q = h\sqrt D - \sqrt P\,\frac{\sinh\tau}{\cosh^2\frac\tau2 + \sinh^2\beta},\qquad m' - m = P\,\frac{\sinh\tau\,\sinh2\beta}{(\cosh^2\frac\tau2 + \sinh^2\beta)^2} .
+\]
+We expand these formulas for small $\tau$ and $\beta$. For $1\le M\le D^{1/8}$ and $\abs V\le M$ we get
+\[
+\Bigl\lvert\frac P{D - 1} - 1\Bigr\rvert + \abs\beta + \bigl\lvert V' - \mathsf O_{\sqrt2h}V\bigr\rvert\le CMD^{-1/2}\qquad\text{and}\qquad0<\tau\le2\ell D^{-1/4} .
+\]
+The shift $\varkappa$ in $V$ comes from the terms of order $h^2$, which are $\frac14h^2$ in $P/(D - 1)$ and $-\frac1{12}h^2$ in $\sinh\tau/(\tau\cosh^2\frac\tau2)$.
+
+Rotations preserve distances, so these errors add up along a trajectory. Let $V_k$ be the value of $V$ after $k$ steps, and let $\abs{V_0}\le\frac12D^{1/8}$ and $M = \max\{1, \abs{V_0}\}$. By induction we get for all $k$ with $kh\le2\vartheta$
+\begin{equation}\label{eq:f-plane-rotation}
+\bigl\lvert V_k - \mathsf O_{\sqrt2kh}V_0\bigr\rvert\le CMkD^{-1/2}\le CMD^{-1/4}\qquad\text{and}\qquad\abs{V_k}\le2M .
+\end{equation}
+
+The energy error of a step is $D - 1$ times the left side $\Gamma$ of \eqref{eq:s-shell-energy}. This number $\Gamma$ is the error of the trapezoidal rule for the integral of $\tanh$ from $\beta - \frac\tau2$ to $\beta + \frac\tau2$. With the first correction of the rule the remainder is
+\[
+\Bigl\lvert\Gamma + \frac{\tau^2}{12}\cdot\frac{m' - m}P\Bigr\rvert\le\frac{\tau^5\abs\beta}{45} .
+\]
+Since $(D - 1)\tau^2/P = \cD h^2$, the energy error of the step is $-\varkappa\,\cD^{1/2}(\tilde m' - \tilde m)$ up to $CMD^{-3/4}$. We add up the steps, whose number is at most $CD^{1/4}$, and use $\cD^{1/2} = 1 + O(\frac1D)$ and \eqref{eq:f-plane-rotation} for the end of the trajectory. For $Kh\le2\vartheta$ this gives
+\begin{equation}\label{eq:f-energy-sum}
+\Bigl\lvert\DeltaE - \varkappa\bigl[(\tilde m_0 + \varkappa)\bigl(1 - \cos(\sqrt2Kh)\bigr) - q_0\sin(\sqrt2Kh)\bigr]\Bigr\rvert\le C(1 + \abs{V_0})D^{-1/4} ,
+\end{equation}
+where $\tilde m_0$ and $q_0$ belong to the start.
+
+\paragraph{Step 2 (coordinate rotation and joint Gaussian refresh limit).}
+For the first coordinate $\bar x_1$ of the midpoint \eqref{M-eq:turn} gives $v_1' = (v_1 - \lambda\bar x_1)/\zh$ with normalizer $\zh = 1 + O(h^2)$ and $\lambda = h + O(h^2)$. A step therefore rotates the pair $(x_1, v_1)$ by the angle $h$ up to an error of at most $CD^{-1/2}\abs{(x_1, v_1)}$. A trajectory with $Kh\le2\vartheta$ rotates it by the angle $Kh$ up to an error of at most $CD^{-1/4}$ times the length of the pair at the start.
+
+Now let $Kh\to\vartheta$, and consider starts $x$ and directions $u$ that depend on $D$ such that $\tilde r\to r$, $x_1\to y$, $x\cdot u\to a$ and $\sqrt D\,u_1\to b$. Then $\tilde m_0 - \tilde r\to0$, because $q_0$ is bounded, and the same holds at the end of the trajectory. By the two estimates and the rotation of $(x_1, v_1)$ the pair $(\tilde r, x_1)$ at the end converges to $(r', y')$ with
+\[
+r' = -\varkappa + (r + \varkappa)\cos(\sqrt2\,\vartheta) + a\sin(\sqrt2\,\vartheta),\qquad y' = y\cos\vartheta + b\sin\vartheta ,
+\]
+and $\DeltaE$ converges to $\varkappa(r - r')$.
+
+After the full refresh $u = g/\abs g$ with $g\sim\Normal(0, I)$. Let the starts satisfy $\tilde r\to r$ and $x_1\to y$, so that $\abs x^2/D\to1$ and $x_1/\sqrt D\to0$. The three numbers $x\cdot g/\sqrt D$, $g_1$ and $(\abs g^2 - D)/\sqrt{2D}$ converge jointly in distribution to independent $\Normal(0, 1)$ variables. This follows from the central limit theorem for $\abs g^2$ and from
+\[
+\E e^{\mathrm i(w\cdot g + c\abs g^2)} = \E e^{\mathrm ic\abs g^2}\,\exp\Bigl(-\frac{\abs w^2}{2(1 - 2\mathrm ic)}\Bigr),\qquad w\in\R^D,\ c\in\R .
+\]
+Therefore $x\cdot u$ and $\sqrt D\,u_1$ converge jointly to independent $\Normal(0, 1)$ variables $a$ and $b$. Since $a\sin(\sqrt2\vartheta)$ has the distribution of $\abs{\sin(\sqrt2\vartheta)}\,\xi$, the limit $(r', y')$ has the distribution of the proposal \eqref{eq:f-radial-chain}.
+
+In equilibrium the pair $(\tilde r, x_1)$ of the start converges in distribution to $\Normal(0, I)$ on $\R^2$ by the same argument. For a bounded continuous function of this pair, of $\DeltaE$ and of the pair of the proposal, the mean over the direction converges along all convergent starts. The three therefore converge jointly in distribution, which is the claim for $\DeltaE$. The acceptance probability $\min\{1, e^{-\DeltaE}\}$ is a bounded and continuous function of $\DeltaE$. Hence the distribution of the pair after one Metropolis-adjusted trajectory converges along convergent starts, and the finite-dimensional distributions converge by induction over the trajectories.
+
+The proposals for $r$ and $y$ are independent autoregressions, which are reversible for $\Normal(-\varkappa, 1)$ and for $\Normal(0, 1)$. The density of $\Normal(0, 1)$ divided by that of $\Normal(-\varkappa, 1)$ is proportional to $e^{\varkappa r}$. The acceptance step is therefore the Metropolis rule for the target $\Normal(0, I)$, and the limit chain is reversible and stationary for this distribution.
+
+\paragraph{Step 3 (limiting rejection rate).}
+(ii) For $(r, y)\sim\Normal(0, I)$ the limit $\varkappa(r - r') = \varkappa(r + \varkappa)(1 - \cos(\sqrt2\vartheta)) - \varkappa\abs{\sin(\sqrt2\vartheta)}\,\xi$ of $\DeltaE$ is Gaussian. Its mean is $\varkappa^2(1 - \cos(\sqrt2\vartheta)) = 2\varkappa^2\sin^2(\vartheta/\sqrt2)$, and its variance is twice this number, which is $\sigma_{\Delta E}^2$. For such a distribution the mean of $\min\{1, e^{-\DeltaE}\}$ is $2\Phi(-\frac12\sigma_{\Delta E}) = 2 - 2\Phi(\frac12\sigma_{\Delta E})$. This function of $\DeltaE$ is bounded and continuous, so the rejection rate converges to $2\Phi(\frac12\sigma_{\Delta E}) - 1$. For the expansion we integrate $1 - \frac12x^2\le e^{-x^2/2}\le1$ from $0$ to a number $c\ge0$ and get
+\[
+\Bigl\lvert\Phi(c) - \frac12 - \frac c{\sqrt{2\cpi}}\Bigr\rvert\le\frac{c^3}{6\sqrt{2\cpi}} .
+\]
+With $c = \frac12\sigma_{\Delta E}$ and $\sigma_{\Delta E} = \ell^2\abs{\sin(\vartheta/\sqrt2)}/(3\sqrt2)$ this is \eqref{eq:f-rejection}, where the last term is at most $\ell^6/1000$. The machine-checked versions are \lean{LimitOfTheTestedChain.tested\_chain} for (i) and \lean{LimitOfTheTestedChain.rejection\_rate} for (ii).
+\end{proof}
+
+\subsection{The Cost with Metropolis Adjustment}
+
+A trajectory costs $K = (\vartheta/\ell)\,D^{1/4}$ full gradients. The number of trajectories that an effective sample takes is the integrated autocorrelation time of the limit chain, counted in trajectories. For quarter turns the proposal for the coordinate is $y' = \xi'$. An accepted trajectory therefore makes $x_1$ independent of the past, and as long as the trajectories are rejected, the radius stays the same as well. Let $\mathsf a(r)$ be the acceptance rate from $r$. The autocorrelations of $x_1$ and of $x_1^2$ at lag $n$ are both equal to $\E(1 - \mathsf a(r))^n$ with $r\sim\Normal(0, 1)$, and the time of both functions is
+\[
+1 + 2\sum_{n\ge1}\E\bigl(1 - \mathsf a(r)\bigr)^n = \E\,\frac{2 - \mathsf a(r)}{\mathsf a(r)} .
+\]
+The time of $\abs x^2$ is a property of the chain of the radius alone, and we computed it from a discretization of its transition density. The larger of the two times, multiplied by $\cpi/(2\ell)$, is smallest at $\ell = 1.39$. There $84$ percent of the trajectories are accepted, the two times are $1.5$ and $1.1$ trajectories, and an effective sample costs $1.71\,D^{1/4}$ passes through the data. The minimum is flat in $\ell$. Other durations are more expensive for the slowest of the three functions $x_1$, $x_1^2$ and $\abs x^2$, for example $1.79\,D^{1/4}$ at $\vartheta = 1.5$ and $1.85\,D^{1/4}$ at $\vartheta = 1.65$.
+
+\subsection{The Cost without Metropolis Adjustment}
+
+Without Metropolis adjustment the variances are too small by $\frac16h^2$ (\cref{thm:f-normal}). For a bias of one percent the step is $h = \sqrt{0.06} = 0.245$, and a quarter turn takes $\cpi/(2h) = 6.4$ steps. We take $K = 6$.
+
+At the fixed point of the planar map the cosine between the velocity and the position at the midpoint changes its sign in the turn, and by \eqref{eq:s-turn} the normalizer is one. The turn then adds $-hy/(R_* + \frac14h^2)$ to the velocity. So a step acts on the pair $(x_1/\sqrt{R_*}, v_1)$ like a leapfrog step for an oscillator with stiffness $1/(R_* + \frac14h^2)$. With $\delta$ from \cref{sec:f-normal} this is a rotation by the angle
+\begin{equation}\label{eq:f-rotation}
+2\arcsin\tanh\tfrac\delta2,\qquad2\delta\tanh\tfrac\delta2 = h^2 .
+\end{equation}
+In high dimensions and for small $h$ the values of $x_1$ at successive trajectory ends therefore form an autoregression with coefficient $c = \cos(2K\arcsin\tanh\frac\delta2)$ (\lean{RadiusRange.limit\_chain}). We evaluate this formula at $h = 0.245$ and $K = 6$ and get $c = 0.101$. An effective sample of $x_1$ costs $K(1 + c)/(1 - c) = 7.35$ passes, and effective samples of $x_1^2$ and $\abs x^2$ cost less. This number does not depend on the dimension, and it is equal to $1.71\,D^{1/4}$ at $D = 341$. For another bias $\epsilon$ the step is $(6\epsilon)^{1/2}$. A quarter turn with a small step takes about $\frac\cpi2(6\epsilon)^{-1/2}$ steps, whose ends are nearly independent. The cost is then $6.41\,(1\%/\epsilon)^{1/2}$ passes, and the two costs agree at about $D = 198\,(1\%/\epsilon)^2$. At a bias of one percent the number of steps is rounded to $K = 6$, which leaves a correlation and explains the larger number $341$.

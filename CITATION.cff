@@ -1,0 +1,54 @@
+cff-version: 1.2.0
+message: >-
+  If you use rtsampler, the formal proof archive, or the companion experiment
+  scripts, please cite this software and the relevant companion paper(s) below.
+  Please also cite Behroozi (2026) for the Ray Tracing Sampler.
+title: "rtsampler: samplers for Bayesian models with exact and mini-batch gradients"
+type: software
+authors:
+  - family-names: Speagle
+    given-names: Joshua S.
+    affiliation: >-
+      David A. Dunlap Department of Astronomy & Astrophysics and Department of
+      Statistical Sciences, University of Toronto
+version: 0.2.1
+license: MIT
+repository-code: "https://github.com/joshspeagle/rtsampler"
+keywords:
+  - Markov chain Monte Carlo
+  - stochastic gradient MCMC
+  - ray tracing sampler
+  - directional thermostat
+  - Bayesian inference
+  - Lean 4
+  - astrostatistics
+references:
+  - type: article
+    authors:
+      - family-names: Speagle
+        given-names: Joshua S.
+    title: >-
+      Constant-Speed Ray Tracing MCMC: Implicit Friction, Scaling Limits, and
+      Boundaries Under Exact and Noisy Gradients
+    year: 2026
+    notes: "Companion manuscript (Paper 1, Journal of Machine Learning Research preprint)."
+  - type: article
+    authors:
+      - family-names: Speagle
+        given-names: Joshua S.
+    title: >-
+      Self-Tuning Matrix-Free Directional Friction for Stochastic Gradient MCMC
+    year: 2026
+    notes: "Companion manuscript (Paper 2, Journal of Machine Learning Research preprint)."
+  - type: article
+    authors:
+      - family-names: Behroozi
+        given-names: Peter
+    title: "The Ray Tracing Sampler: Bayesian Sampling of Neural Networks for Everyone"
+    journal: The Open Journal of Astrophysics
+    volume: 9
+    year: 2026
+    doi: 10.33232/001c.165932
+    identifiers:
+      - type: other
+        value: "arXiv:2510.25824"

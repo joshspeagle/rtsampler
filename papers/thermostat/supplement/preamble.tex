@@ -1,0 +1,29 @@
+% preamble.tex: shared preamble for the unified Online Supplement.
+\usepackage{xr-hyper}
+\usepackage[preprint]{jmlr2e}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[inline]{enumitem}
+\usepackage[ruled,vlined]{algorithm2e}
+\usepackage{xurl}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!40!black,
+  urlcolor=blue!55!black
+}
+\usepackage[capitalise,noabbrev]{cleveref}
+\input{../paper/macros}
+\input{../../common/macros_common}
+\input{macros_supp}
+\externaldocument[M-]{../paper/main}
+\raggedbottom
+\emergencystretch=2em % used only for paragraphs that would otherwise have an overfull line

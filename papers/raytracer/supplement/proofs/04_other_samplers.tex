@@ -1,0 +1,78 @@
+\section{Other Samplers}\label{sec:s-others}
+
+\RoleHead This section proves \cref{M-prop:others}, supplying the exact Gaussian variance shifts behind the step-size scaling comparison in \cref{M-fig:weak}b and the misjudged-noise SGHMC curve in \cref{M-fig:robust}a.
+
+\IntuitionHead On the standard Gaussian target, unadjusted Langevin (ULA), Hamiltonian Monte Carlo (HMC), and stochastic gradient HMC (SGHMC) reduce to linear Gaussian recursions on each coordinate separately. In HMC and SGHMC, gradient noise inflates stationary variance at first order in the step size rather than second order because unconstrained momentum stores noisy kicks across an entire trajectory or friction relaxation time before refreshment or damping removes them, whereas ULA pays only second-order noise bias because its own Gaussian diffusion step dominates the gradient noise at the cost of diffusive $O(h^{-2})$ mixing.
+
+\MirrorHead Comparing this section with \cref{sec:s-weak} highlights the core geometric mirror of constant-speed sampling: clipping velocity length at every step removes radial heating immediately without sacrificing ballistic $O(h^{-1})$ exploration, whereas variable-norm samplers must choose between diffusive $O(h^{-2})$ step counts (ULA) or $O(\sigma^2 h)$ momentum heating (HMC and uncalibrated SGHMC).
+
+\ArchitectureHead \Cref{thm:s-others} solves the discrete Lyapunov covariance equation $\Sigma = A\Sigma A^\top + \Sigma_\xi$ in closed form for ULA, leapfrog HMC, and SGHMC at arbitrary step size $h$, isolating both the leading noise shifts of \cref{M-prop:others} and the exact stability thresholds ($\sin\Theta \ne 0$ for HMC and $h^2 + 2\gamma h < 4$ for SGHMC) via characteristic-function arguments.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/OtherSamplers.lean}}{\lean{RayOtherSamplers.other\_samplers}, \lean{UlaNoise.stationary\_iff}, \lean{HmcSmallStep.small\_step}, \lean{Sghmc.stationary\_iff}}{None}
+
+Because velocity length is unconstrained in HMC and SGHMC, we denote the momentum vector by $p$ throughout this section.
+
+\begin{theorem}[Other samplers, full version]\label{thm:s-others}
+Let $\hat s(y) = -y + \sigma\zeta$ with a fresh $\zeta\sim\Normal(0, I)$ in every step. In each of the following cases there is exactly one stationary distribution, and it is a centered Gaussian distribution in which the coordinates are independent.
+\begin{enumerate}[label=(\roman*)]
+\item For the Langevin step $x' = x + \frac12h^2\hat s(x) + h\xi$ with $\xi\sim\Normal(0, I)$ and $0<h<2$, the variance of a coordinate is $(4 + \sigma^2h^2)/(4 - h^2)$.
+\item Let HMC make $K$ leapfrog steps $y = x + \frac h2p$, $p' = p + h\hat s(y)$, $x' = y + \frac h2p'$ with $0<h<2$ after each refresh $p\sim\Normal(0, I)$. Let $\Theta = 2K\arcsin(h/2)$ and $\chi_h = (1 - h^2/4)^{1/2}$. If $\sin\Theta\ne0$, the variance of a coordinate at the trajectory ends is
+\begin{equation}\label{eq:s-hmc-exact}
+1 - \frac{h^2}4 + \sigma^2\,\frac{Kh^2 - (h/\chi_h)\sin\Theta\cos\Theta}{2\sin^2\Theta} .
+\end{equation}
+For a fixed duration $\vartheta = Kh$ with $\sin\vartheta\ne0$ the part with $\sigma^2$ is
+\begin{equation}\label{eq:s-hmc-factor}
+c_{\rm H}(\vartheta)\,\sigma^2h\,\bigl(1 + O(h^2)\bigr),\qquad c_{\rm H}(\vartheta) = \frac{2\vartheta - \sin2\vartheta}{4\sin^2\vartheta} .
+\end{equation}
+If $\sin\Theta = 0$ and $\sigma>0$, there is no stationary distribution.
+\item Let SGHMC make the steps $x' = x + hp$, $p' = (1 - \gamma h)p + h\hat s(x') + Q_0^{1/2}\xi$ with $\gamma>0$ and $Q_0\ge0$, and let $Q = Q_0 + \sigma^2h^2>0$. There is a stationary distribution if and only if $h^2 + 2\gamma h<4$. The variance of a coordinate is then
+\begin{equation}\label{eq:s-sghmc-exact}
+\frac Q{2\gamma h}\ \text{ at the midpoint }x + \tfrac h2p,\qquad\frac Q{2\gamma h}\Bigl(1 + \frac{h^2}{4 - h^2 - 2\gamma h}\Bigr)\ \text{ at }x .
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\Cref{M-prop:others} is the difference relative to $\sigma = 0$. In~(i) this difference is $\sigma^2h^2/(4 - h^2)$. In~(ii) a quarter turn is $\vartheta = \cpi/2$, and $c_{\rm H}(\cpi/2) = \cpi/4$. In~(iii) SGHMC with a fixed friction adds pushes of variance $Q_0 = 2\gamma h$, as if the scores were exact. Then $Q/(2\gamma h) = 1 + \sigma^2h/(2\gamma)$, and at both positions the shift is $\sigma^2h/(2\gamma)$ to leading order. SGHMC with a calibrated friction assumes a noise level $\hat\sigma$ and reduces its own pushes to $Q_0 = 2\gamma h - \hat\sigma^2h^2\ge0$. The variance at the midpoint is then
+\begin{equation}\label{eq:s-sghmc-level}
+1 + \frac{\gn - \hat\gamma_n}\gamma,\qquad\hat\gamma_n = \frac{\hat\sigma^2h}2 .
+\end{equation}
+If the assumed noise supplies all of the friction, then $\gamma = \hat\gamma_n$ and $Q_0 = 0$. The variance is then $\gn/\hat\gamma_n$ for every step size, as \cref{M-sec:robust} states.
+
+The main text also compares step counts. In the unadjusted Langevin algorithm the correlation of $x_1$ falls by the factor $1 - \frac12h^2$ in every step, so an effective sample takes $4/h^2 - 1$ steps. A quarter turn takes $\cpi/(2h)$ steps, which is smaller by a factor of order $h$.
+
+\begin{proof}
+We consider one coordinate. Let $w' = Aw + \xi$ be a recursion in $\R$ or $\R^2$ with independent centered Gaussian $\xi$ of covariance $\Sigma_\xi$. If all eigenvalues of $A$ have a modulus below one, the Gaussian distribution with covariance $\Sigma = \sum_{j\ge0}A^j\Sigma_\xi(A^j)^\top$ is stationary, and $\Sigma$ is the only solution of $\Sigma = A\Sigma A^\top + \Sigma_\xi$. There is no other stationary distribution, because two versions of the recursion with the same noise approach each other like $A^n$.
+
+(i) Here $A = 1 - \frac12h^2$ lies in $(-1, 1)$, and $\xi$ has variance $h^2 + \frac14\sigma^2h^4$. Since $1 - A^2 = h^2(1 - \frac14h^2)$, the quotient of the last two numbers is the claim.
+
+(ii) Let $\phi = 2\arcsin(h/2)$, so that $\sin\frac\phi2 = \frac h2$, $\cos\frac\phi2 = \chi_h$, $\cos\phi = 1 - \frac12h^2$ and $\sin\phi = h\chi_h$. In these terms one leapfrog step is a rotation of the pair $(x, \chi_hp)$ with an additional push,
+\begin{align*}
+x' &= \cos\phi\;x + \sin\phi\;\chi_hp + \sigma h\sin\tfrac\phi2\;\zeta,\\
+\chi_hp' &= -\sin\phi\;x + \cos\phi\;\chi_hp + \sigma h\cos\tfrac\phi2\;\zeta .
+\end{align*}
+The rotations of the later steps act on the push as well. After $K$ steps
+\[
+x_K = \cos\Theta\;x_0 + \chi_h\sin\Theta\;p_0 + \sigma h\sum_{j=0}^{K-1}\sin\bigl((j + \tfrac12)\phi\bigr)\,\zeta_{K-j} .
+\]
+The last two terms are independent of $x_0$, and their variance is
+\[
+\chi_h^2\sin^2\Theta + \sigma^2h^2\sum_{j=0}^{K-1}\sin^2\bigl((j + \tfrac12)\phi\bigr) = \chi_h^2\sin^2\Theta + \sigma^2h^2\Bigl(\frac K2 - \frac{\sin\Theta\cos\Theta}{2h\chi_h}\Bigr) .
+\]
+The sum follows from $2\sin\phi\,\cos((2j + 1)\phi) = \sin((2j + 2)\phi) - \sin(2j\phi)$. If $\sin\Theta\ne0$, we divide by $1 - \cos^2\Theta$ and obtain \eqref{eq:s-hmc-exact}. For fixed $\vartheta = Kh$ we have $\Theta = \vartheta + O(h^2)$ and $\chi_h = 1 + O(h^2)$, which proves \eqref{eq:s-hmc-factor}. If $\sin\Theta = 0$ and $\sigma>0$, then $x_K = \pm x_0$ plus an independent Gaussian term of positive variance $\mathsf c^2$. The characteristic function $\phi_\mu$ of a stationary distribution would satisfy $\abs{\phi_\mu(t)} = \abs{\phi_\mu(t)}\,e^{-\mathsf c^2t^2/2}$, so it would vanish for all $t\ne0$. This contradicts its continuity at $\phi_\mu(0) = 1$.
+
+(iii) Let $\lambda = 1 - \gamma h$. A step is $x' = x + hp$ and $p' = -hx + (\lambda - h^2)p + Q^{1/2}\xi'$ with a standard Gaussian $\xi'$. The matrix $A$ of this recursion for $(x, p)$ has determinant $\lambda$ and trace $1 + \lambda - h^2$, so its eigenvalues are the zeros of $\mathfrak p(z) = z^2 - (1 + \lambda - h^2)z + \lambda$. The zeros of such a polynomial lie inside the unit circle if and only if $\mathfrak p(1)>0$, $\mathfrak p(-1)>0$ and $\abs\lambda<1$. Here $\mathfrak p(1) = h^2$ and $\mathfrak p(-1) = 4 - 2\gamma h - h^2$. If the second number is positive, then $0<\gamma h<2$ and the third condition holds as well.
+
+In the stable case let
+\[
+\Sigma = V_p\begin{pmatrix}1 - \frac12\gamma h & -\frac h2\\[3pt] -\frac h2 & 1\end{pmatrix},\qquad V_p = \frac{2Q}{\gamma h\,(4 - 2\gamma h - h^2)} .
+\]
+The matrices $A\Sigma A^\top$ and $\Sigma$ differ only in the variance of $p$, which is smaller by $\frac12\gamma h(4 - 2\gamma h - h^2)V_p = Q$ in the first one. So $\Sigma = A\Sigma A^\top + \Sigma_\xi$, and the only stationary distribution is Gaussian with covariance matrix $\Sigma$. The variance of $x$ is $(1 - \frac12\gamma h)V_p$, and that of the midpoint $x + \frac h2p$ is $(1 - \frac12\gamma h - \frac14h^2)V_p = Q/(2\gamma h)$. These are the numbers in \eqref{eq:s-sghmc-exact}.
+
+Finally let $h^2 + 2\gamma h\ge4$. Then $\mathfrak p(-1)\le0$, so $\mathfrak p$ has a real zero $z_0\le-1$. The number $y = hx + (1 - z_0)p$ satisfies the recursion
+\[
+y' = z_0y + (1 - z_0)\,Q^{1/2}\xi' ,
+\]
+because in $y' - z_0y$ the terms with $x$ cancel and the coefficient of $p$ is $\mathfrak p(z_0) = 0$. Suppose that there is a stationary distribution. Then $y$ and $y'$ have the same characteristic function $\phi_\mu$, and $\xi'$ is independent of $y$. This means $\abs{\phi_\mu(t)} = \abs{\phi_\mu(z_0t)}\,e^{-(1 - z_0)^2Qt^2/2}$ for all $t$. Since $\abs{z_0}\ge1$, induction gives $\abs{\phi_\mu(t)}\le e^{-n(1 - z_0)^2Qt^2/2}$ for every $n$. So $\phi_\mu$ vanishes for all $t\ne0$. This contradicts its continuity (\lean{SghmcNoStationaryLaw.no\_stationary}).
+\end{proof}
+
+The three formulas show where the size of the shift comes from. In~(ii) the pushes of a whole trajectory add up in the sum over $j$, and in~(iii) those of about $1/(\gamma h)$ steps add up before the friction removes them. In~(i) the noise enters together with a much larger Gaussian push.

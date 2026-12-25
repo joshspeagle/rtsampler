@@ -1,0 +1,37 @@
+% numbers.tex: loads the number macros that the experiment scripts write.
+\makeatletter
+\newcommand{\loadnumbers}[1]{\IfFileExists{../../../experiments/thermostat/numbers/#1.tex}{\input{../../../experiments/thermostat/numbers/#1.tex}}{\typeout{numbers missing: #1}}}
+\makeatother
+\loadnumbers{access}
+\loadnumbers{order}
+\loadnumbers{bands}
+\loadnumbers{multiples}
+\loadnumbers{one}
+\loadnumbers{price}
+\loadnumbers{scaling}
+\loadnumbers{race}
+\loadnumbers{race_table}
+\loadnumbers{means}
+\loadnumbers{reference_points}
+\loadnumbers{facts}
+\loadnumbers{network}
+\loadnumbers{network_gpu}
+\loadnumbers{covertype_race}
+\loadnumbers{race_sensitivity}
+\loadnumbers{posteriors}
+\loadnumbers{compute}
+\loadnumbers{second_batch}
+\loadnumbers{batch_size}
+\loadnumbers{two_halves_bars}
+\loadnumbers{wallclock_summary}
+\loadnumbers{network_overhead_table}
+\loadnumbers{lean}
+\loadnumbers{lean_table}
+\newcommand{\placeholder}[1]{\ifdefined#1\else\newcommand#1{??}\fi}
+\placeholder{\SafeMost}\placeholder{\SafeWarmUps}\placeholder{\SafeShareLeast}\placeholder{\SafeShareMost}\placeholder{\ComputeHours}\placeholder{\ComputeReference}\placeholder{\ReferenceRhat}
+\placeholder{\ReferenceEffectiveLeast}\placeholder{\ReferenceEffectiveMost}
+\providecommand{\tabposteriors}{\textbf{(table to be written by a script)}}
+\providecommand{\tabrace}{\textbf{(table to be written by a script)}}
+\providecommand{\tabwallclock}{\textbf{(table to be written by a script)}}
+\providecommand{\tabnetworkoverhead}{\textbf{(table to be written by a script)}}
+\providecommand{\tablean}{\textbf{(table to be written by a script)}}

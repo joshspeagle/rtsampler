@@ -1,0 +1,154 @@
+\section{Metropolis Adjustment with Exact Gradients}\label{sec:s-test}
+
+\RoleHead This section proves \cref{M-thm:test}, establishing exact invariance under symmetric Metropolis adjustment and the dimension-free $h \propto D^{-1/4}$ scaling verified across non-Gaussian targets in \cref{M-sec:exact-test}.
+
+\IntuitionHead A constant-speed trajectory with exact gradients remains accepted at step size $h \propto D^{-1/4}$ even when coordinates are strongly coupled because viewing each step from its midpoint makes the single-step energy error an exact odd function of the midpoint velocity direction. Because an odd function has zero average over the sphere, spherical concentration cancels two powers of $D^{-1/2}$ from the variation of the Hessian across the step, shrinking the typical single-step energy error to $O(\sqrt D\,h^3)$ instead of the naive $O(D^{3/2} h^3)$ worst-case size. Time-reversibility under velocity reversal simultaneously ensures that the standard Metropolis filter preserves the equilibrium distribution exactly, even when auxiliary random inputs enter symmetrically.
+
+\MirrorHead Re-centering a step at its midpoint turns an algebraic trajectory calculation into a pure spherical symmetry and concentration problem. Paired with \cref{sec:s-batch-test}, this theorem also establishes the Metropolis boundary mirror of Paper~1: exact gradients enjoy $O(D^{1/4})$ Metropolis-adjusted cost scaling, whereas replacing exact log-ratios with noisy mini-batch estimates collapses to an $\Omega(D\sigma_1^2)$ barrier.
+
+\ArchitectureHead \Cref{thm:s-test} proves exact invariance under involution-symmetric random fields (part~i), the $O(\sqrt D\,Kh^3)$ rejection bound under Frobenius-Lipschitz Hessians (part~ii), and explicit constants for ridge-sum posteriors including Gaussian and logistic models (part~iii). The proof of part~(ii) spans the four subsections below, with the hardest step isolated in \eqref{eq:s-key}, where the spherical divergence identity bounds the mean-square directional Hessian variation across the sphere.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/Test.lean}}{\lean{RayTest.test}, \lean{ReversedInputs.ray\_tracer}, \lean{AccMainClass.acceptance}, \lean{RidgeLinearTerm.rejection}}{Lean proves the Gaussian Poincar\'e inequality internally (\lean{AccSphereGauss.gauss\_poincare}) rather than citing it (\texttt{proofs/README.md})}
+
+\begin{theorem}[Metropolis adjustment with exact gradients, full version]\label{thm:s-test}\mbox{}
+\begin{enumerate}[label=(\roman*)]
+\item Let $\pi>0$. Let $\omega$ be a random element with distribution $\Xi$, and let $\iota$ be a measurable map with $\iota\iota\omega = \omega$ that preserves $\Xi$. Let $g_1, \dots, g_K$ be fields that depend measurably on the position and on $\omega$, with $g_k(\cdot, \iota\omega) = g_{K+1-k}(\cdot, \omega)$. Let $\Psi_\omega$ be the trajectory with steps $\Psi_{g_1}, \dots, \Psi_{g_K}$ of \cref{prop:s-trajectory} and $\DeltaE_\omega$ its energy error \eqref{eq:s-energy}. The kernel that samples $\omega\sim\Xi$ and moves $z$ to $\Psi_\omega z$ with probability $\min\{1, e^{-\DeltaE_\omega(z)}\}$ and to $\Rflip z$ otherwise leaves $\rho$ invariant. If $z\sim\rho$, then $\E e^{-\DeltaE_\omega(z)} = 1$.
+\item Let $L\in C^3$, $\norm{H(x)}\le M$ and $\norm{H(x) - H(x')}_F\le M_{\mathrm F}\abs{x - x'}$ for all $x, x'$, and let $Mh^2\le\frac1{80}D^{-1/2}$. A trajectory of $K$ steps with exact scores that starts from $z\sim\rho$ is rejected with probability at most
+\begin{equation}\label{eq:s-rejection}
+\tfrac12\bigl(5M^{3/2} + M_{\mathrm F}\bigr)\sqrt D\,Kh^3 .
+\end{equation}
+\item Let $L(x) = \frac12x^\top Px + b\cdot x + \sum_n\psi_n(a_n\cdot x)$ with a symmetric positive semidefinite matrix $P$, vectors $b, a_n\in\R^D$ and functions $\psi_n$ with three continuous derivatives, $\abs{\psi_n''}\le m_2$ and $\abs{\psi_n'''}\le m_3$. Let $\Lambda_a$ be the largest eigenvalue of $\sum_na_na_n^\top$. Then the bounds in~(ii) hold with $M = \norm P + m_2\Lambda_a$ and $M_{\mathrm F} = m_3\Lambda_a^{3/2}\le m_3(M/m_2)^{3/2}$.
+\end{enumerate}
+\end{theorem}
+
+The first two parts contain \cref{M-thm:test}. Random numbers $\omega = (\omega_1, \dots, \omega_K)$, one for each step, have the same distribution in the reversed order if $\Xi$ is preserved by the map $\iota$ that reverses the order. With $h = \ell M^{-1/2}D^{-1/4}$ and $\ell\le\frac19$ we have $Mh^2\le\frac1{81}D^{-1/2}$. A trajectory of duration $\vartheta = Kh$ satisfies $\sqrt D\,Kh^3 = \vartheta\ell^2/M$, and \eqref{eq:s-rejection} becomes \eqref{M-eq:rejection}. Part~(iii) covers the examples of the text. For a Gaussian target there are no functions $\psi_n$, so $M_{\mathrm F} = 0$ and the bound is $\frac52\sqrt M\,\vartheta\ell^2$. For a logistic regression with a Gaussian prior, $\psi_n(t) = \log(1 + e^{-t})$ up to a sign of $a_n$. With $p = (1 + e^{-t})^{-1}$ and $\varsigma = p(1 - p)\le\frac14$ we have $\psi_n'' = \varsigma$ and $(\psi_n''')^2 = \varsigma^2(1 - 4\varsigma)\le\frac1{108}$. So $m_2 = \frac14$ and $m_3 = \frac1{10}$ are allowed, $M_{\mathrm F}M^{-3/2}\le\frac45$, and the bound is $\frac{29}{10}\sqrt M\,\vartheta\ell^2$. For $\ell = \frac19$ and $\vartheta = M^{-1/2}$ this is $\frac{29}{810}<0.036$, so that at least $96$ percent of the trajectories are accepted.
+
+\begin{proof}[Proof of \cref{thm:s-test}(i) and (iii)]
+(i) By \cref{prop:s-trajectory}(ii) the inverse of $\Psi_\omega$ is $\Rflip\Psi_{\iota\omega}\Rflip$. So the map $F(z, \omega) = (\Rflip\Psi_\omega z, \iota\omega)$ satisfies $FF = $ identity. The trajectory from $\Rflip\Psi_\omega z$ with $\iota\omega$ visits the same positions in the reversed order. Each of its turns starts from the opposite of the direction in which the turn of the first trajectory has ended. The composition rule in the proof of \cref{lem:s-turn}(ii) gives $z_w(-\Turn_w(u)) = 1/z_w(u)$, and therefore $\DeltaE_{\iota\omega}(\Rflip\Psi_\omega z) = -\DeltaE_\omega(z)$. \Cref{prop:s-trajectory}(iii) and the invariance of $\rho$ under $\Rflip$ and of $\Xi$ under $\iota$ give, for independent $z\sim\rho$ and $\omega\sim\Xi$,
+\begin{equation}\label{eq:s-exchange-test}
+\E\bigl[f(F(z, \omega))\,e^{-\DeltaE_\omega(z)}\bigr] = \E f(z, \omega)\qquad\text{for measurable }f\ge0 .
+\end{equation}
+With $f = 1$ this is the last claim. Let $a = \min\{1, e^{-\DeltaE}\}$. Since $\DeltaE$ changes its sign under $F$, $a = e^{-\DeltaE}\,a\circ F$. For a function $g\ge0$ of the state, \eqref{eq:s-exchange-test} with $f(z, \omega) = a(z, \omega)g(\Rflip z)$ shows that the accepted moves contribute $\E[a\,g(\Psi_\omega z)] = \E[a\,g(\Rflip z)]$ to the mean of $g$ after the move. The rejected moves contribute $\E[(1 - a)g(\Rflip z)]$. The sum is $\E g(\Rflip z) = \E g(z)$ (\lean{ReversedInputs.ray\_tracer}).
+
+(iii) The linear term adds the constant $-b$ to the score and does not change the Hessian. The Hessian is $P + \sum_n\psi_n''(a_n\cdot x)\,a_na_n^\top$, and its norm is at most $M$. The number $M$ is positive, because for $M = 0$ the function $L$ would be affine and $e^{-L}$ would not be integrable. For numbers $c_n$ and $w = \sum_nc_na_n$ the Cauchy--Schwarz inequality gives $\abs w^2 = \sum_nc_n(a_n\cdot w)\le(\sum_nc_n^2)^{1/2}(\Lambda_a\abs w^2)^{1/2}$, so $\abs w^2\le\Lambda_a\sum_nc_n^2$. In particular $\abs{a_n}^2\le\Lambda_a$. Let $c_n = \psi_n''(a_n\cdot x) - \psi_n''(a_n\cdot x')$, so that $\abs{c_n}\le m_3\abs{a_n\cdot(x - x')}$, and let $b_1, \dots, b_D$ be an orthonormal basis. Then
+\[
+\norm{H(x) - H(x')}_F^2 = \sum_i\Bigl\lvert\sum_nc_n(a_n\cdot b_i)a_n\Bigr\rvert^2\le\Lambda_a\sum_nc_n^2\abs{a_n}^2\le m_3^2\Lambda_a^3\abs{x - x'}^2 .
+\]
+So the conditions of~(ii) hold with $M_{\mathrm F} = m_3\Lambda_a^{3/2}$, and this number is at most $m_3(M/m_2)^{3/2}$ because $m_2\Lambda_a\le M$ (\lean{RidgeLinearTerm.rejection}).
+\end{proof}
+
+The rest of this section proves part~(ii) in four steps corresponding to the four subsections below: (1)~reduce trajectory rejection to single-step antipodal asymmetry at the midpoint $y$; (2)~record the spherical divergence, Poincar\'e, and reverse-Jensen inequalities; (3)~bound the energy error at each good midpoint (the hard step, using \eqref{eq:s-key}); and (4)~average over midpoints with the score tail bounds of \cref{lem:s-score-size}. Let $d = D - 1$ and $r = \frac12\sqrt D\,h$, and write $\int f(\omega)\dd\omega$ for the mean of $f$ over the uniform distribution of a direction $\omega\in\Sph$. We normalize $L = -\log\pi$.
+
+\subsection{From a Trajectory to the Midpoint of a Step}
+
+Let $\Psi$ be a step with exact scores, and let $\DeltaE_1$ be its energy error. We sample the uniform number $U$ of the acceptance step at the start of a trajectory and follow pairs $(z, w)$ of a state and a number. At first $w = \log U$, and every step adds its energy error to $w$. The trajectory is rejected if $w\ge0$ at its end. Let $\hat\rho(\dd z, \dd w) = \rho(\dd z)\,e^w\dd w$ on all pairs with $w\in\R$. In equilibrium the pair at the start has the distribution $\hat\rho$ restricted to $\{w<0\}$. Every step preserves $\hat\rho$, because it changes $\rho$ by the factor $e^{-\DeltaE_1}$ (\cref{prop:s-trajectory}(iii)) and adds $\DeltaE_1$ to $w$. Since $w$ is negative at the start, a trajectory can be rejected only if one of its steps leads from $w<0$ to $w\ge0$. Before each step the distribution of the pair is at most $\hat\rho$, so the step does this with probability at most
+\begin{equation}\label{eq:s-one-by-one}
+\hat\rho\bigl(\{w<0\le w + \DeltaE_1(z)\}\bigr) = \E\bigl(1 - e^{-\DeltaE_1(z)}\bigr)_+,\qquad z\sim\rho .
+\end{equation}
+This is the rejection rate $\mathsf r$ of one step. The rejection rate of $K$ steps is therefore at most $K\mathsf r$.
+
+Let the step from $(x, v)$ have the midpoint $y = x + ru$, and let $w_y = rs(y)/d$. The turn of the step is the turn by $2w_y$. We write $\Turn$ and $\zh$ for $\Turn_{w_y}$ and $z_{w_y}$ and define
+\begin{equation}\label{eq:s-midpoint-energy}
+a_y(\omega) = L\bigl(y + r\Turn(\omega)\bigr) + d\log\zh(\omega),\qquad\omega\in\Sph .
+\end{equation}
+Let $\omega = \Turn(u)$ be the direction after half of the turn. By \cref{lem:s-turn}(ii) $u = -\Turn(-\omega)$, and the direction after the step is $\Turn(\omega)$. So the step goes from $x = y + r\Turn(-\omega)$ to $x' = y + r\Turn(\omega)$, and its normalizer is $\zh(\omega)/\zh(-\omega)$ by the composition rule. The energy error is therefore the odd part of $a_y$,
+\begin{equation}\label{eq:s-odd}
+\DeltaE_1 = a_y(\omega) - a_y(-\omega) .
+\end{equation}
+We change variables from $(x, u)$ to $(y, \omega)$. For fixed $u$ the map $x\mapsto y$ is a shift, and for fixed $y$ the map $\omega\mapsto u = \Turn_{-w_y}(\omega)$ has the factor $\zh(-\omega)^{-d}$ by \cref{lem:s-turn}(iii). So the distribution $\rho$ of $(x, v)$ has in the new variables the density $e^{-a_y(-\omega)}$ with respect to $\dd y\,\dd\omega$. Since $\E e^{-\DeltaE_1} = 1$, the positive and the negative part of $1 - e^{-\DeltaE_1}$ have the same mean, and
+\begin{equation}\label{eq:s-asymmetry}
+\mathsf r = \tfrac12\E\abs{1 - e^{-\DeltaE_1}} = \tfrac12\iint\bigl\lvert e^{-a_y(\omega)} - e^{-a_y(-\omega)}\bigr\rvert\dd\omega\,\dd y,\qquad\E G(y) = \int G(y)\int e^{-a_y(\omega)}\dd\omega\,\dd y
+\end{equation}
+for every measurable $G\ge0$. The rejection rate is the asymmetry of the functions $e^{-a_y}$ under $\omega\mapsto-\omega$.
+
+\subsection{Three Facts about the Sphere}
+
+Let $b_1, \dots, b_D$ be an orthonormal basis. If $V$ is a continuously differentiable map from a neighborhood of the sphere to $\R^D$ with derivative $\mathrm dV(\omega)[z]$ in the direction $z$, then
+\begin{equation}\label{eq:s-divergence}
+d\int\omega\cdot V(\omega)\dd\omega = \int\sum_ib_i\cdot\mathrm dV(\omega)[P_\omega b_i]\dd\omega .
+\end{equation}
+For the proof let $f$ be a function and $b$ a vector. By \cref{lem:s-turn}(iii) $\int f(\Turn_{\delta b}(\omega))z_{\delta b}(\omega)^{-d}\dd\omega$ does not depend on $\delta$. Its derivative at $\delta = 0$ is $\int\nabla f(\omega)\cdot P_\omega b\dd\omega - d\int(\omega\cdot b)f(\omega)\dd\omega = 0$. We take $f = b_i\cdot V$ and $b = b_i$ and sum over $i$.
+
+If $f$ is continuously differentiable with $\int f\dd\omega = 0$ and $\abs{\nabla f(\omega)\cdot z}\le G(\omega)\abs z$ for all $z\perp\omega$, then
+\begin{equation}\label{eq:s-poincare}
+d\int f(\omega)^2\dd\omega\le\int G(\omega)^2\dd\omega .
+\end{equation}
+To see this, we apply the Poincar\'e inequality $\Var g(X)\le\E\abs{\nabla g(X)}^2$ for $X\sim\Normal(0, I)$ to $g(x) = \abs xf(x/\abs x)$. The mean of $g(X)$ is zero and that of its square is $D\int f^2$, and $\abs{\nabla g}^2\le f^2 + G^2$ at $x/\abs x$. The singularity of $g$ at zero is removed by a cut-off of the radius (\lean{AccSphere.poincare}).
+
+Finally let $\abs{\nabla a(\omega)\cdot z}\le g\abs z$ for all $z\perp\omega$ with a constant $g$. We apply \eqref{eq:s-poincare} to $e^{-a}$ minus its mean and obtain
+\begin{equation}\label{eq:s-reverse}
+\Bigl(1 - \frac{g^2}d\Bigr)\int e^{-2a(\omega)}\dd\omega\le\Bigl(\int e^{-a(\omega)}\dd\omega\Bigr)^2 .
+\end{equation}
+
+\subsection{The Energy Error at a Fixed Midpoint}
+
+Fix $y$ and let $q = \abs{s(y)}/\sqrt d$ and $\delta = \abs{w_y} = rq/\sqrt d$. We show that
+\begin{equation}\label{eq:s-fixed-midpoint}
+\int\bigl\lvert e^{-a_y(\omega)} - e^{-a_y(-\omega)}\bigr\rvert\dd\omega\le\frac{r^3}d\Bigl(\tfrac{153}{40}M_{\mathrm F} + \tfrac{23}4Mq + \tfrac53q^3\Bigr)\int e^{-a_y(\omega)}\dd\omega
+\end{equation}
+if $\delta\le\frac12$ and $25r^4(M + q^2)^2\le d$. Let $s(y) = \abs{s(y)}\hat e$, so that $rs(y) = d\delta\hat e$, and let $t = \omega\cdot\hat e$, $v_\pm = \Turn(\pm\omega)$ and $\zeta\perp\omega$. Let $J_\pm\zeta$ be the derivative of $\Turn_{\pm w_y}$ at $\omega$ in the direction $\zeta$. We first prove
+\begin{equation}\label{eq:s-turn-derivative}
+\abs{J_\pm\zeta}\le e^\delta\abs\zeta,\qquad\abs{J_\pm\zeta - \zeta}\le(e^\delta - 1)\abs\zeta,\qquad\abs{v_\pm\mp\omega}\le\delta .
+\end{equation}
+The last bound is in \cref{lem:s-turn}(iv). It suffices to consider $J_+$, since the opposite sign replaces $\hat e$ by $-\hat e$. With $\zh = \zh(\omega)$, differentiation of \eqref{eq:s-turn} gives
+\[
+J_+\zeta = \frac{\zeta + (\cosh\delta - 1)(\zeta\cdot\hat e)\hat e - (\zeta\cdot\hat e)\sinh\delta\,v_+}{\zh},\qquad\abs{J_+\zeta} = \frac{\abs\zeta}{\zh},\qquad\hat e\cdot J_+\zeta = \frac{\zeta\cdot\hat e}{\zh^2} ,
+\]
+and $\zh\ge e^{-\delta}$. For the second bound we compute $\zh^2\abs{J_+\zeta - \zeta}^2 = (\zh - 1)^2\abs\zeta^2 + 2(\cosh\delta - 1)(\zeta\cdot\hat e)^2$. Since $(\zeta\cdot\hat e)^2\le(1 - t^2)\abs\zeta^2$, this is at most $[\sinh\delta + (\cosh\delta - 1)t]^2\abs\zeta^2$, and the bracket lies between zero and $(e^\delta - 1)\zh$.
+
+We split the energy error into two parts. By \eqref{eq:s-midpoint-energy} it is $a_y(\omega) - a_y(-\omega) = d\,\mathsf R(\omega) + \mathsf S(\omega)$ with
+\begin{align*}
+\mathsf R(\omega) &= \log\frac{\zh(\omega)}{\zh(-\omega)} - \delta\,\hat e\cdot(v_+ - v_-),\\
+\mathsf S(\omega) &= L(y + rv_+) - L(y + rv_-) + rs(y)\cdot(v_+ - v_-) .
+\end{align*}
+The first part does not contain the curvature of $L$. We regard it as a function of the length $\delta$ of $w_y$. By \cref{lem:s-turn}(i) its derivative is $\delta[(\hat e\cdot v_+)^2 - (\hat e\cdot v_-)^2]$, because $\hat e\cdot v_\pm$ has the derivative $1 - (\hat e\cdot v_\pm)^2$. With $p = 1 - t^2$ the closed form \eqref{eq:s-turn} turns this into $4\delta tp\sinh\delta\cosh\delta/(1 + p\sinh^2\delta)^2$, which is at most $4\abs t\delta^2$ in absolute value. So $\abs{\mathsf R}\le\frac43\abs t\delta^3$. The mean of $t^2$ is $1/D$, and the root mean square of $d\,\mathsf R$ is at most $\frac43\sqrt d\,\delta^3 = \frac43\frac{r^3}dq^3$.
+
+For the second part we bound its gradient. Let $\Delta_\pm = s(y) - s(y + rv_\pm)$, so that $\abs{\Delta_\pm}\le Mr$. The derivative of $v_-$ in the direction $\zeta$ is $-J_-\zeta$, and hence
+\[
+\nabla\mathsf S(\omega)\cdot\zeta = r(\Delta_+ + \Delta_-)\cdot\zeta + r\Delta_+\cdot(J_+\zeta - \zeta) + r\Delta_-\cdot(J_-\zeta - \zeta) .
+\]
+We have $e^\delta - 1\le\frac{13}{10}\delta$ for $\delta\le\frac12$, so the last two terms are at most $\frac{13}5Mr^2\delta\abs\zeta$. Let $\mathsf B_\theta(\omega) = H(y + \theta rv_+) - H(y + \theta rv_-)$ for $0\le\theta\le1$. We write $\Delta_\pm$ as integrals of the Hessian along the segments from $y$ and replace $v_\pm$ by $\pm\omega$, which changes the integrands by at most $M\delta$ each. The result is
+\begin{equation}\label{eq:s-second-gradient}
+\abs{\nabla\mathsf S(\omega)\cdot\zeta}\le\Bigl(r^2\int_0^1\abs{\mathsf B_\theta(\omega)\omega}\dd\theta + \tfrac{23}5Mr^2\delta\Bigr)\abs\zeta .
+\end{equation}
+
+It remains to bound the integral. The norm $\norm{\mathsf B_\theta}_F$ is at most $2\theta rM_{\mathrm F}$, and this also bounds $\abs{\mathsf B_\theta\omega}$. The mean of the square is much smaller. With $\varkappa = e^\delta$ and $\varrho = \theta r$ we show that
+\begin{equation}\label{eq:s-key}
+d\int\abs{\mathsf B_\theta(\omega)\omega}^2\dd\omega\le\bigl((2\varkappa + 2)\varrho M_{\mathrm F}\bigr)^2 .
+\end{equation}
+Let $B = \mathsf B_\theta(\omega)$, $x_\pm = y + \varrho v_\pm$ and $P = P_\omega$. The map $V(\omega) = B^2\omega$ satisfies $\omega\cdot V = \abs{B\omega}^2$, because $B$ is symmetric. The derivative of $B$ in the direction $Pb_i$ is $B_i' = \varrho\nabla^3L(x_+)[J_+Pb_i] + \varrho\nabla^3L(x_-)[J_-Pb_i]$. By \eqref{eq:s-divergence} the left side of \eqref{eq:s-key} is the mean of
+\begin{equation}\label{eq:s-three-sums}
+\sum_iBb_i\cdot BPb_i + \sum_iBb_i\cdot B_i'\omega + \sum_ib_i\cdot B_i'B\omega .
+\end{equation}
+The first sum is $\norm B_F^2 - \abs{B\omega}^2\le4\varrho^2M_{\mathrm F}^2$. The Lipschitz bound for the Hessian says that $\norm{\nabla^3L(x)[z]}_F\le M_{\mathrm F}\abs z$, and the form $z_3\cdot\nabla^3L(x)[z_1]z_2$ is symmetric in its three arguments. So $\nabla^3L(x_\pm)[J_\pm Pb_i]\omega = \nabla^3L(x_\pm)[\omega]J_\pm Pb_i$, and by the Cauchy--Schwarz inequality for the Frobenius product the second sum is at most $2\varkappa\varrho M_{\mathrm F}\norm B_F\le4\varkappa\varrho^2M_{\mathrm F}^2$. In the same way $b_i\cdot\nabla^3L(x_\pm)[J_\pm Pb_i]B\omega = J_\pm Pb_i\cdot\nabla^3L(x_\pm)[B\omega]b_i$, and since $\norm{J_\pm P}_F\le\varkappa\sqrt d$ the third sum is at most $2\varkappa\varrho M_{\mathrm F}\sqrt d\abs{B\omega}$. Let $X^2$ be the left side of \eqref{eq:s-key}. We have shown $X^2\le4(1 + \varkappa)\varrho^2M_{\mathrm F}^2 + 2\varkappa\varrho M_{\mathrm F}X$, which is $(X - \varkappa\varrho M_{\mathrm F})^2\le((2 + \varkappa)\varrho M_{\mathrm F})^2$ and proves \eqref{eq:s-key}.
+
+The size of the energy error follows. The function $\mathsf S$ is odd, because $\omega\mapsto-\omega$ exchanges $v_+$ and $v_-$. We apply \eqref{eq:s-poincare} with \eqref{eq:s-second-gradient}, \eqref{eq:s-key} and $\varkappa\le e^{1/2}\le\frac{33}{20}$. The mean square of the integral over $\theta$ is at most $\frac1{3d}(\frac{53}{10}rM_{\mathrm F})^2\le\frac1d(\frac{153}{50}rM_{\mathrm F})^2$. Together with the bound for $\mathsf R$ this gives
+\begin{equation}\label{eq:s-energy-size}
+\Bigl(\int\bigl(a_y(\omega) - a_y(-\omega)\bigr)^2\dd\omega\Bigr)^{1/2}\le\frac{r^3}d\Bigl(\tfrac{153}{50}M_{\mathrm F} + \tfrac{23}5Mq + \tfrac43q^3\Bigr) .
+\end{equation}
+
+To pass from $a_y$ to $e^{-a_y}$ we need the gradient of $a_y$ along the sphere, which is
+\[
+\nabla a_y(\omega)\cdot\zeta = r\Delta_+\cdot J_+\zeta + d\Bigl(\frac{\sinh\delta}{\zh} - \frac\delta{\zh^2}\Bigr)(\zeta\cdot\hat e) .
+\]
+The first term is at most $\frac{33}{20}Mr^2\abs\zeta$. In the second one $\sinh\delta - \delta\le\frac12\delta^2$ and $\abs{1/\zh - 1}\le\frac{13}{10}\delta$ bound the bracket by $3\delta^2$, and $d\delta^2 = r^2q^2$. So $\abs{\nabla a_y\cdot\zeta}\le3r^2(M + q^2)\abs\zeta$. By assumption $9r^4(M + q^2)^2\le\frac9{25}d$, and \eqref{eq:s-reverse} shows that the root mean square of $e^{-a_y}$ is at most $\frac54$ times its mean. We combine this with $\abs{e^{-\alpha} - e^{-\beta}}\le\frac12\abs{\alpha - \beta}(e^{-\alpha} + e^{-\beta})$, the symmetry of the uniform distribution, the Cauchy--Schwarz inequality and \eqref{eq:s-energy-size}. The result is \eqref{eq:s-fixed-midpoint}.
+
+\subsection{The Sum over the Midpoints}
+
+\begin{proof}[Proof of \cref{thm:s-test}(ii)]
+Since $D\le2d$, the condition $Mh^2\le\frac1{80}D^{-1/2}$ gives $Mr^2 = \frac14MDh^2\le\frac1{320}\sqrt D\le0.00442\sqrt d$. Let $q(y) = \abs{s(y)}/\sqrt d$. We call $y$ good if the two conditions for \eqref{eq:s-fixed-midpoint} hold. At the other midpoints we bound the left side of \eqref{eq:s-fixed-midpoint} by $2\int e^{-a_y}\dd\omega$. With \eqref{eq:s-asymmetry} this gives
+\begin{equation}\label{eq:s-sum-midpoints}
+\mathsf r\le\frac{r^3}{2d}\,\E\Bigl[\tfrac{153}{40}M_{\mathrm F} + \tfrac{23}4Mq(y) + \tfrac53q(y)^3\Bigr] + \Prob(y\text{ is not good}) .
+\end{equation}
+Let $\tau = \abs{s(x)}^2/(2MD)$. By \cref{lem:s-score-size} $\E e^\tau\le2$ and $\E e^{\abs{s(x)}^2/(4M)}\le2^{D/2}$. Moreover $\abs{s(y)}^2\le\frac{21}{20}\abs{s(x)}^2 + 21M^2r^2$.
+
+For the first term we get $q(y)^2\le M(4.2\tau + 0.093)$. With $3.4\sqrt Mq\le2.89M + q^2$ the last two terms in the bracket are at most $M^{3/2}(5.2 + 13.5\tau + 8.7\tau^2)\le M^{3/2}(5.8 + 13.2(e^\tau - 1))$, and their mean is at most $19M^{3/2}$.
+
+For the second term let $T = d^{3/2}/(5Mr^2)$, which is at least $45d$. If $y$ is not good, then $\delta>\frac12$ or $5r^2(M + q^2)>\sqrt d$. In both cases $5r^2\abs{s(y)}^2\ge0.977d^{3/2}$, and the bound for $\abs{s(y)}^2$ yields $\abs{s(x)}^2/(4M)\ge\frac9{40}T$. By Markov's inequality and $2^{D/2}\le e^{T/40}$ the probability of this event is at most $e^{-T/5}$. Since $e^{-z}\le0.09z^{-3}$ for $z\ge9$, it is at most $11.25\,T^{-3}\le0.42M^{3/2}r^3/d$. Together
+\[
+\mathsf r\le\frac{r^3}d\Bigl(\tfrac{153}{80}M_{\mathrm F} + (\tfrac{19}2 + 0.42)M^{3/2}\Bigr)\le\frac{r^3}d\bigl(2M_{\mathrm F} + 10M^{3/2}\bigr)\le\tfrac12\bigl(5M^{3/2} + M_{\mathrm F}\bigr)\sqrt D\,h^3 ,
+\]
+because $r^3/d = D^{3/2}h^3/(8d)\le\frac14\sqrt D\,h^3$. With \eqref{eq:s-one-by-one} this proves \eqref{eq:s-rejection}. The machine-checked version is \lean{AccMainClass.acceptance}.
+\end{proof}
+
+Combined with the exact Gaussian limit in \cref{sec:f-acceptance}, this bound explains why the rejection rates of coupled ridge, mixture, and logistic posteriors all collapse onto the same $c^2$ scaling at $h = c\,u D^{-1/4}$ in \cref{M-fig:metropolis}a.

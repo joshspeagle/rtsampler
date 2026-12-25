@@ -1,0 +1,34 @@
+% preamble.tex: shared JMLR preamble for the unified Online Supplement (Paper 1).
+\usepackage{xr-hyper}
+\usepackage[preprint]{jmlr2e}
+\usepackage{xurl}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage[inline]{enumitem}
+\usepackage[ruled,vlined]{algorithm2e}
+
+\definecolor{dagboxfill}{HTML}{F4F7FA}
+\definecolor{dagboxdraw}{HTML}{2B4C7E}
+\definecolor{dagsecfill}{HTML}{EEF2F6}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!40!black,
+  urlcolor=blue!55!black
+}
+\usepackage[capitalise,noabbrev]{cleveref}
+\input{../paper/macros}
+\input{../../common/macros_common}
+\input{../paper/numbers}
+\input{macros_supp}
+\externaldocument[M-]{../paper/main}
+\raggedbottom
+\emergencystretch=2em

@@ -1,0 +1,59 @@
+\section{Metropolis Adjustment with Mini-Batches}\label{sec:s-batch-test}
+
+\RoleHead This section proves \cref{M-prop:batch-test}, establishing the $\frac14 D\sigma_1^2$ lower bound for exact mini-batch Metropolis adjustment that delineates the forbidden region in \cref{M-fig:metropolis}b.
+
+\IntuitionHead Exact mini-batch Metropolis adjustment loses the dimension-free scaling of unadjusted samplers because any acceptance rule that observes the log-acceptance ratio only through a noisy Gaussian estimate must suppress its acceptance probability exponentially in the squared noise variance to maintain detailed balance. Because the noise variance grows with the total squared Euclidean jump across all $D$ coordinates while sharing one batch budget $\bar B$, at least one coordinate is forced to take tiny jumps of order $\bar B/(D\sigma_1^2)$, driving its autocorrelation time up by a factor of $D$ and imposing a cost of at least $\frac14 D\sigma_1^2$ observation evaluations per effective sample.
+
+\MirrorHead Paired with \cref{sec:s-test} and \cref{sec:s-floor}, this result closes the Metropolis boundary mirror: exact gradients allow $O(D^{1/4})$ Metropolis-adjusted scaling and unadjusted mini-batch sampling achieves dimension-free $O(\sigma_1^2)$ cost, whereas demanding exact detailed balance from noisy mini-batch log-ratios multiplies the cost by at least $D/4$ (sharpened for penalized, sequential, and tree rules in \cref{sec:f-batch-tests}).
+
+\ArchitectureHead Three steps prove \cref{M-prop:batch-test}: (1)~\Cref{prop:s-batch-test}(i) applies an elementary AM--GM shift of the Gaussian density to bound every detailed-balance rule by $e^{-w/2 - s^2/8}$; (2)~\Cref{lem:s-jump} establishes Sokal's reversible-chain inequality linking small mean squared jumps to large asymptotic variance; and (3)~\Cref{prop:s-batch-test}(ii) pairs forward and reversed transitions to trade total squared jump against mean batch cost $\bar B$.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/BatchTest.lean}}{\lean{RayBatchTest.batch\_test}, \lean{WhitePenalty.white\_any\_rule}, \lean{ReversibleChain.ess}}{None}
+
+\begin{proposition}[Metropolis adjustment with mini-batches, full version]\label{prop:s-batch-test}
+Let every coordinate have variance one under $\pi$. Consider a Metropolis--Hastings chain that proposes moves from $x$ to $x'$ with density $q(x, x')$, and let $\Lambda = -\log\bigl(\pi(x')q(x', x)/(\pi(x)q(x, x'))\bigr)$. The chain accepts with probability $a_s(\Lambda + s\xi)$, where $\xi\sim\Normal(0, 1)$ is independent of everything else and $a_s$ is any measurable function with values in $[0, 1]$. The number $s = s(x, x') = s(x', x)$ satisfies $s^2\ge\sigma_1^2\abs{x' - x}^2/B(x, x')$, where $B(x, x')$ is the number of observations that the acceptance step uses. Let $f_s(w) = \E a_s(w + s\xi)$, and suppose that $f_s(w) = e^{-w}f_s(-w)$ for all $w\in\R$ and $s>0$.
+\begin{enumerate}[label=(\roman*)]
+\item For all $w\in\R$ and $s>0$ we have $f_s(w)\le e^{-w/2 - s^2/8}$.
+\item Let $\bar B = \E B(x, x')$ in the stationary chain, let $i$ be the coordinate with the smallest mean squared jump, and suppose that $\frac1n\Var(\sum_{k<n}x_i^{(k)})$ has a finite limit $\mathsf a_i$ as $n\to\infty$. Then $\mathsf a_i\bar B\ge\frac14D\sigma_1^2$.
+\end{enumerate}
+\end{proposition}
+
+An effective sample of $x_i$ takes $\mathsf a_i/\Var(x_i) = \mathsf a_i$ iterations and thus $\mathsf a_i\bar B$ observation evaluations, so (ii) is \cref{M-prop:batch-test}. The proposal need not have a density. In general the quotient in the acceptance rule is the density of the distribution of the reversed pair $(x', x)$ with respect to the distribution of the pair $(x, x')$, and a move whose reverse is impossible is rejected. The proof is the same.
+
+\begin{proof}[Proof of (i)]
+Let $p_w$ be the density of $\Normal(w, s^2)$ and $w_\pm = w\pm\frac12s^2$. Completing the square gives $p_w^2 = p_{w_+}p_{w_-}e^{s^2/4}$. For $k>0$ the inequality between the geometric and the arithmetic mean and $a_s\le1$ give
+\[
+a_sp_w\le\frac k2\,a_sp_{w_+} + \frac{e^{s^2/4}}{2k}\,p_{w_-},\qquad\text{hence}\qquad f_s(w)\le\frac k2f_s(w_+) + \frac{e^{s^2/4}}{2k} .
+\]
+By assumption $f_s(w_+)\le e^{-w_+}$. For $k = e^{w/2 + 3s^2/8}$ both terms are at most $\frac12e^{-w/2 - s^2/8}$.
+\end{proof}
+
+\begin{lemma}[A small jump means a long memory]\label{lem:s-jump}
+Let $\mathcal Q$ be reversible for $\pi$, let $X_0, X_1, \dots$ be its stationary chain, and let $f\in L^2(\pi)$ with variance $v>0$ and $\mathsf J = \E(f(X_1) - f(X_0))^2$. If $\frac1n\Var(\sum_{k<n}f(X_k))$ has a finite limit $\mathsf a$, then $\mathsf J>0$ and $\mathsf a\ge v(4v - \mathsf J)/\mathsf J$.
+\end{lemma}
+
+\begin{proof}
+Let $\E_\pi f = 0$, $c_k = \E f(X_0)f(X_k) = \inner f{\mathcal Q^kf}_\pi$, so that $\mathsf J = 2(v - c_1)$, and let $V_n$ be the variance of the sum. If $\mathsf J = 0$, then $\norm{\mathcal Qf - f}_\pi^2\le2(v - c_1) = 0$, so $V_n = n^2v$ and the limit is infinite. For $0<r<1$ let $g = \sum_kr^k\mathcal Q^kf$, so that $g - r\mathcal Qg = f$. The form $\inner\phi{\phi - r\mathcal Q\phi}_\pi$ is nonnegative. For $\phi = g - \frac v{v - rc_1}f$ this says that $\sum_kr^kc_k\ge v^2/(v - rc_1)$. By stationarity $V_{n+1} - V_n = c_0 + 2\sum_{k=1}^nc_k$, and therefore
+\[
+(1 - r)^2\sum_{n\ge0}r^nV_{n+1} = 2\sum_{k\ge0}r^kc_k - v\ge\frac{2v^2}{v - rc_1} - v .
+\]
+As $r\to1$ the left side tends to $\mathsf a$, and the right side tends to $v(v + c_1)/(v - c_1) = v(4v - \mathsf J)/\mathsf J$. This bound is equation~(2.37) of \citet{sokal_1997}.
+\end{proof}
+
+\begin{proof}[Proof of (ii)]
+Let $(x, x')$ be a stationary pair of a position and a proposal. We consider only pairs with $\pi(x')q(x', x)>0$, because the others are rejected. Let $m = e^{-\Lambda}$, let $\alpha = f_s(\Lambda)$ be the acceptance probability, and let $k^\leftrightarrow$ be the value of a function $k$ at the pair $(x', x)$. The density of the pairs changes by the factor $m$ under the exchange, so $2\E k = \E[k + mk^\leftrightarrow]$ for $k\ge0$. Detailed balance is $\alpha = m\alpha^\leftrightarrow$, so $\alpha\le\min\{1, m\}$, and the chain is reversible. Let
+\[
+a = \frac{\alpha + m\alpha^\leftrightarrow}{1 + m} = \frac{2\alpha}{1 + m},\qquad\bar b = \frac{B + mB^\leftrightarrow}{1 + m},\qquad S = \abs{x' - x}^2 .
+\]
+The exchange does not change these three numbers. By (i) $\alpha\le e^{-\Lambda/2}e^{-s^2/8}\le\frac12(1 + m)e^{-s^2/8}$, so $a\le e^{-s^2/8}$. Since $e^{s^2/8} - 1\ge\frac18s^2$ and $\sigma_1^2S\le s^2\bar b$,
+\begin{equation}\label{eq:s-pair-cost}
+\tfrac18\sigma_1^2S\,a\le\bar b\,(1 - a) .
+\end{equation}
+
+Let $y = x_i - \E x_i$ and $y' = x_i' - \E x_i$ for a coordinate $i$. We claim that $2\alpha(2 - a)(y' - y)^2\le4y^2 + 4my'^2$. Multiplied by $1 + m$, the right side is $4(y + my')^2 + 4m(y' - y)^2$ and the left side is $4\alpha(1 + m - \alpha)(y' - y)^2$, and $m - \alpha(1 + m - \alpha) = (1 - \alpha)(m - \alpha)\ge0$. The two sides are $k + mk^\leftrightarrow$ for $k = \alpha(2 - a)(y' - y)^2$ and for $k = 4y^2$. We average and write $\mathsf J_i = \E[\alpha(x_i' - x_i)^2]$ for the mean squared jump of the coordinate, which gives $\mathsf J_i + \E[\alpha(1 - a)(x_i' - x_i)^2]\le4$. The sum over the coordinates is
+\begin{equation}\label{eq:s-jump-sum}
+X + Y\le4D,\qquad X = \E[\alpha S] = \sum_i\mathsf J_i,\qquad Y = \E[\alpha(1 - a)S] .
+\end{equation}
+
+For $\lambda\ge0$ and $A = \frac18\sigma_1^2Sa$ we have $2\lambda A\le\bar b + \lambda^2A(1 - a)$. For $a<1$ this follows from $\bar b\ge A/(1 - a)$ and $A(1 - \lambda(1 - a))^2\ge0$, and for $a = 1$ we have $A = 0$ by \eqref{eq:s-pair-cost}. We multiply by $1 + m$, take the mean and obtain $\frac14\lambda\sigma_1^2X\le\bar B + \frac18\lambda^2\sigma_1^2Y$. With $\lambda = X/Y$, or $\lambda\to\infty$ if $Y = 0$, this is $\frac18\sigma_1^2X^2\le Y\bar B$. From $Y\le X$ and \eqref{eq:s-jump-sum} we have $X(4D - X - Y)\ge0$ and $(4D - X)(X - Y)\ge0$, whose sum is $4DY\le2X(4D - X)$. Hence $\frac14D\sigma_1^2X\le(4D - X)\bar B$. The smallest of the $D$ numbers $\mathsf J_i$ is at most $X/D$, so it satisfies $\frac14D\sigma_1^2\mathsf J_i\le(4 - \mathsf J_i)\bar B$, and \cref{lem:s-jump} with $v = 1$ gives $\mathsf a_i\bar B\ge\frac14D\sigma_1^2$. The machine-checked version is \lean{WhitePenalty.white\_any\_rule}.
+\end{proof}

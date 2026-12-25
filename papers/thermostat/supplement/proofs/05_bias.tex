@@ -1,0 +1,479 @@
+\section{Averages Without a Bias of First Order}\label{sec:s-bias}
+
+\RoleHead This section proves \cref{M-thm:bias} via the general descent-field result (\cref{thm:s-models,prop:s-models}) and supplies the Poisson-equation and uniform-moment foundations used in \cref{M-app:bias} (\cref{lem:s-poisson}, \cref{sec:s-smooth}), directly underpinning the model-class guarantees of \cref{M-tab:models} and the second-order rate verified in \cref{M-fig:order}.
+
+\IntuitionHead Time averages of the directional friction chain carry no first-order bias because, inside every step, the velocity refresh supplied by the batch noise cancels the kinetic heating supplied by that same noise. Extending that cancellation to neural networks and hierarchical models is delicate because their gradients grow faster than linearly, defeating standard Lipschitz bounds. Gaussian priors restore control because steep gradients occur only where the negative log posterior itself is large, and a logarithmically growing tail reset prevents rare excursions from breaking uniform exponential moments.
+
+\MirrorHead \emph{Cross-paper and within-paper mirror (M5, \cref{tab:s-cross-paper}).} Paper~1 \citep{speagle_2026raytracer} uses a Poisson telescoping expansion along the constant-speed flow to quantify an $O(\gn h)$ residual temperature shift; here, the kinetic Langevin Poisson expansion cancels the $O(h)$ term identically to leave an explicit $O(h^2)$ coefficient. Within Paper~2, \cref{sec:s-smooth} mirrors the main theorem by showing that globally smooth negative log posteriors need no reset at all, while \cref{sec:f-growth} removes the reset for linear-growth errors.
+
+\ArchitectureHead The proof unfolds in four blocks: (1)~state the descent-field theorem and verify the model classes of \cref{M-tab:models} (\cref{sec:s-bias-statement}, \cref{sec:s-models}); (2)~solve the kinetic Langevin Poisson equation in exponentially weighted spaces via Girsanov shifts, uniform Harris contraction, and smooth truncation (\cref{lem:s-poisson} in \cref{sec:s-shift,sec:s-family,sec:s-truncated}, the main analytic hurdle); (3)~expand one step inside the reset ball, prove exponential Lyapunov drift, and telescope the martingale averages onto the unmodified chain (\cref{sec:s-onestep,sec:s-stationary,sec:s-averages}); and (4)~establish the reset-free smooth case for \cref{M-app:bias} (\cref{sec:s-smooth}).
+
+\leancorr{\leanfile{RTS/Paper/Thermostat/Bias.lean}, \leanfile{Coefficient.lean}}{\lean{ThermoBias.bias\_linear}, \lean{ThermoBias.bias\_network}, \lean{ThermoBias.bias\_nonCentered}, \lean{ThermoBias.bias\_centered}, \lean{MdlRunTwo.models}, \lean{ModelsWithDescentField.linear\_models}, \lean{MdlCutAll.solvable}, \lean{ThermoCoefficient.bias\_coefficient}}{One Lean theorem is stated for each row of \cref{M-tab:models}}
+
+\subsection{The Full Statement}\label{sec:s-bias-statement}
+
+Let $L\colon\R^D\to[1, \infty)$ be smooth. We call a smooth function on $\R^D$ \emph{slow} if the function and each of its derivatives are $O(e^{\theta L})$ for every $\theta>0$. The negative log posterior $L$ has a \emph{descent field} if $L$ and the coordinates of $x$ are slow, and if there are a Lipschitz field $F\colon\R^D\to\R^D$ and a number $\alpha>0$ with $\alpha\abs F^2\le L$ and
+\begin{equation}\label{eq:s-field}
+\min\{F\cdot\nabla L,\ x\cdot F\} - \alpha\abs F^2\to\infty\qquad\text{as }\abs x\to\infty .
+\end{equation}
+Far from the origin a move along $-F$ then lowers the negative log posterior and leads toward the origin. The field occurs in the proofs alone, and a constant can be added to $L$ without a change of $\pi$. We put
+\[
+J(x, v) = L(x) + \abs v^2
+\]
+and write $\Smooth$ for the space of the smooth functions of $(x, v)$ whose derivatives of every order are $O(e^{\theta J})$ for every $\theta>0$. The generator of the Langevin equation is $\Lang = v\cdot\nabla_x + s\cdot\nabla_v + \gamma(\Delta_v - v\cdot\nabla_v)$ as in \eqref{M-eq:b-generator}.
+
+For a constant $A>0$, a fixed state $z_*\in\R^{2D}$ and $h<1$ the \emph{reset} is the rule of \cref{M-thm:bias}(i),
+\begin{equation}\label{eq:s-reset}
+\text{replace $(x, v)$ by $z_*$ if}\quad\abs x^2 + \abs v^2>l_h,\qquad l_h = A\bigl(\log\tfrac1h\bigr)^{3/2} .
+\end{equation}
+The chain with the reset applies this rule before every step of \cref{M-alg:thermostat}. \Cref{fig:s-reset-ball} illustrates the geometry of this reset ball in phase space.
+
+\begin{figure}[t]
+\centering
+\paperfig{supp_reset_ball.pdf}
+\caption{Tail-excursion reset ball (\textsc{schematic}) behind \cref{thm:s-models}. The chain moves freely across the posterior bulk (blue shaded core), while the reset rule \eqref{eq:s-reset} returns any state escaping the logarithmically growing phase-space ball $\abs{x}^2 + \abs{v}^2 \le A(\log(1/h))^{3/2}$ (gray dashed boundary) to the bulk state $z_*$ (orange return arrow), occurring with probability $O(h^q)$ for every $q > 0$. This tail-excursion reset differs from the large-$N$ domain-return safeguard of radius $\varrho$ in \cref{sec:f-long}; the pre-kick versus post-kick skewness-shift mechanism of \cref{prop:s-skewed} is visualized separately in the main paper (\cref{M-fig:prekick-skew}).}
+\label{fig:s-reset-ball}
+\end{figure}
+
+\begin{theorem}[Second order for scores with unbounded derivatives]\label{thm:s-models}
+Let $L$ have a descent field, and let $L(x)\ge c_0\abs x^2 - C_0$ with numbers $c_0>0$ and $C_0$. Let the coordinates of every $G_i$ be slow, and let every $G_i$ and its first derivative be $O(e^{C\abs x})$ for some $C$. Fix $\gamma>0$ and an even $B\ge4$. Let $f\in\Smooth$ depend on $x$ alone, let $\phi\in\Smooth$ be a solution of $\Lang\phi = f - \E_\pi f$, and let $b_f$ be given by \eqref{M-eq:coefficient} with $b_f^0 = -\int T_0\phi\,\dd\rho$, where $T_0$ is the term of third order in the step with full scores as in \cref{M-app:bias}.
+\begin{enumerate}[label=(\roman*)]
+\item For all $A>0$ and $z_*$ there is $h_1>0$ such that for every $h\in(0, h_1]$ the chain with the reset has exactly one stationary distribution $\mu_h$. The mean of $e^{J/128}$ under $\mu_h$ is bounded uniformly in $h$. For every $q$ the reset acts on a state from $\mu_h$ with a probability of $O(h^q)$, and
+\[
+\E_{\mu_h}f = \E_\pi f + h^2b_f + O(h^3) .
+\]
+\item Let $x_1, x_2, \dots$ be the positions of the chain without the reset from the start $z\in\R^{2D}$. For every $q$ and every $\theta>0$ there are $h_1, C>0$ such that for all $h\in(0, h_1]$, all $K\ge1$, $\delta>0$ and $z$, with $T = Kh$,
+\begin{equation}\label{eq:s-tail}
+\begin{gathered}
+\Prob\Bigl(\Bigl\lvert\frac1K\sum_{k=1}^Kf(x_k) - \E_\pi f\Bigr\rvert\ge\delta\Bigr)\le CKh^qe^{\theta J(z)} + \frac{e_T^2}{\delta^2},\\
+e_T = \Bigl(\frac{2\gamma\,\E_\rho\abs{\nabla_v\phi}^2}T\Bigr)^{1/2} + h^2\abs{b_f} + Ce^{\theta J(z)}\Bigl(\frac1T + \frac h{\sqrt T} + h^3\Bigr) .
+\end{gathered}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\Cref{lem:s-poisson} below provides the solution $\phi$, and two solutions in $\Smooth$ differ by a constant, so $b_f$ does not depend on the choice. For a posterior we write $L = C_L + \sum_{i=1}^N\ell_i + R$, where $\ell_i$ is the negative log-likelihood of observation $i$, $R$ is the negative log prior density, and $C_L$ is a constant. The score from observation $i$ is then $G_i = -\nabla R - N\nabla\ell_i$. In parts~(i) to~(iii) of the next proposition $\ell_i = \psi_i(\eta_i)$, where $\eta_i(x)\in\R^q$ is the output of the model for observation $i$. The functions $\psi_i\ge0$ on $\R^q$ are smooth, their derivatives are bounded by polynomials in $\abs t$ and $\psi_i(t)$, and they satisfy \eqref{M-eq:loss-class}, that is $\sum_j\abs{\partial_j\psi_i(t)}\le t\cdot\nabla\psi_i(t) + C$.
+
+\begin{proposition}[Models with a descent field]\label{prop:s-models}
+Let all coefficients, weights, biases, logarithms of scales and logarithms of noise levels have independent Gaussian priors. If $C_L$ is large enough, the negative log posteriors of the following models satisfy all assumptions of \cref{thm:s-models} on $L$ and $G_i$.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Generalized linear models}, with $\eta_i = A_ix$ for matrices $A_i\in\R^{q\times D}$, if the $\psi_i$ are $O(e^{C\abs t})$ for some $C$.
+\item \emph{Networks}, where $\eta_i$ is the output of a feed-forward network with any number of hidden layers of any widths for the input of observation $i$, and $x$ consists of its weights and biases. Several weights of one layer can share a parameter. The activation function $\sigma$ is smooth with derivatives of at most polynomial growth, and $\sigma'(u)$ and $u\sigma'(u) - p\sigma(u)$ are bounded for some $p\ge0$. Examples are $\tanh u$ and $1/(1 + e^{-u})$ with $p = 0$, and $\log(1 + e^u)$ and $u/(1 + e^{-u})$ with $p = 1$. The $\psi_i$ grow at most polynomially.
+\item \emph{Hierarchical models in non-centered form}, with $\eta_i = A_i\mu + \sum_re^{\tau_{k(r)}}z_rb_{ir}$ for matrices $A_i$ and vectors $b_{ir}\in\R^q$, independent $z_r\sim\Normal(0, 1)$ and $x = (\mu, z, \tau)$. The effect $r$ belongs to the group $k(r)$, and the effects of the group $k$ have the scale $e^{\tau_k}$. The $\psi_i$ grow at most polynomially. The same holds for $\eta_i = A_i\mu + \sum_r\lambda_{k(r)}z_rb_{ir}$ with $x = (\mu, z, \lambda)$ and independent Gaussian $\lambda_k$ with mean zero.
+\item \emph{Hierarchical linear models in centered form}, with data $y_i\sim\Normal(a_i\cdot\mu + b_i\cdot\vartheta, u_i)$ for known $u_i>0$, independent effects $\vartheta_r\sim\Normal(d_r\cdot\mu, e^{2\tau_{k(r)}})$ given $\mu$ and $\tau$, and $x = (\mu, \vartheta, \tau)$, if the vectors $b_i$ span the space of the effects.
+\item \emph{Unknown noise levels}, with data $y_i\sim\Normal(\eta_i, u_i + e^{2\nu_{j(i)}})$ for known $u_i\ge0$ and unknown $\nu_j$. Here $\eta_i\in\R$ is the mean of a linear regression as in~(i), one output of a network as in~(ii), or the first form in~(iii), and $x$ consists of the parameters of $\eta_i$ and of $\nu$.
+\end{enumerate}
+All this remains true if the coordinates are rescaled and shifted, that is, for the negative log posterior $x\mapsto L(q_1x_1 + m_1, \dots, q_Dx_D + m_D)$ with $q_j>0$ and $m_j\in\R$.
+\end{proposition}
+
+\Cref{M-thm:bias} follows from these two statements. The proposition covers the upper part of \cref{M-tab:models}, because the Gaussian, logistic, softmax and Student-$t$ negative log-likelihoods grow at most polynomially and the Poisson negative log-likelihood is $O(e^{C\abs t})$. A function $f$ that grows with all its derivatives at most exponentially is in $\Smooth$, because $L$ has a quadratic lower bound. Part~(i) of \cref{M-thm:bias} is part~(i) of \cref{thm:s-models}. For a fixed start $z$ and $T\ge1$ the number $e_T$ in \eqref{eq:s-tail} is at most $C(T^{-1/2} + h^2)$, which is part~(ii).
+
+\subsection{The Poisson Equation: Moving the Start of a Chain}\label{sec:s-shift}
+
+\begin{lemma}[Poisson equation]\label{lem:s-poisson}
+Let $L$ have a descent field. For every $\gamma>0$ and every $g\in\Smooth$ there is $\phi\in\Smooth$ with $\Lang\phi = g - \int g\,\dd\rho$.
+\end{lemma}
+
+\begin{proof}[Proof of \cref{lem:s-poisson}]
+The Langevin equation adds noise to the velocity alone, so the standard theory of elliptic equations does not apply to $\Lang$. We prove \cref{lem:s-poisson} in three steps across \cref{sec:s-shift,sec:s-family,sec:s-truncated}: Step~1 builds an exact Girsanov shift for an auxiliary discrete chain with bounded derivatives; Step~2 (the core analytic step) upgrades this shift into uniform derivative bounds, Harris contraction, and a compact limit over a regular family; and Step~3 truncates $L$ smoothly using its descent field $F$ to construct such a family and pass to the limit.
+
+\emph{Step~1 (Girsanov start-shift on the auxiliary chain).} In \cref{sec:s-shift,sec:s-family,sec:s-truncated} the letter $h$ stands for the step $h = \frac1n$ of this auxiliary chain with an integer $n\ge2$. For a smooth score $s$ whose derivatives of order one and higher are bounded, the auxiliary chain is
+\begin{equation}\label{eq:s-aux}
+v^+ = (1 - \gamma h)v + hs(x) + (2\gamma h)^{1/2}\xi,\qquad x^+ = x + hv^+,\qquad\xi\sim\Normal(0, I_D) .
+\end{equation}
+We write $z = (x, v)$ for the start, $z_m = (x_m, v_m)$ for the state after $m$ steps with the vectors $\xi_0, \dots, \xi_{m-1}$, and $P_mg(z)$ for the mean of $g(z_m)$.
+
+We compare the starts $z$ and $z + w$ with $w = (w_x, w_v)\in\R^{2D}$. Let $a_j$ and $c_j$ be linear maps from $\R^{2D}$ to $\R^D$ with $a_0w = w_x$, $c_0w = w_v$ and $a_{j+1} = a_j + hc_{j+1}$. If the chain from $z + w$ uses $\xi_j + \delta_j$ in place of $\xi_j$, where
+\[
+\delta_j = (2\gamma h)^{-1/2}\bigl[c_{j+1}w - (1 - \gamma h)c_jw - h\bigl(s(x_j + a_jw) - s(x_j)\bigr)\bigr],
+\]
+then after $j$ steps it is the chain from $z$ moved by $(a_jw, c_jw)$. The vector $\delta_j$ depends only on the earlier noise. The change of the Gaussian density therefore gives
+\begin{equation}\label{eq:s-shift}
+P_mg(z + w) = \E\bigl[e^{\Lambda_m(w)}g\bigl(z_m + (a_mw, c_mw)\bigr)\bigr],\qquad\Lambda_m(w) = -\sum_{j<m}\bigl(\xi_j\cdot\delta_j + \tfrac12\abs{\delta_j}^2\bigr) .
+\end{equation}
+We use two choices of the maps. The first one is $c_j = c_0$ for all $j$, so that $a_jw = w_x + jhw_v$. The second one is
+\[
+c_jw = \Bigl(1 - \frac jn\Bigr)\Bigl(w_v + \frac jn\,b_nw\Bigr),\qquad b_nw = -\frac{6n^2}{n^2 - 1}\Bigl(w_x + \frac{n - 1}{2n}w_v\Bigr),\qquad j\le n .
+\]
+Since $\sum_{j=1}^n(1 - \frac jn) = \frac{n-1}2$ and $\sum_{j=1}^n\frac jn(1 - \frac jn) = \frac{n^2 - 1}{6n}$, the second choice has $a_nw = c_nw = 0$. The two chains then meet after $n$ steps, and no derivative in $w$ falls on $g$ in \eqref{eq:s-shift}. For both choices the norms of $a_j$, $c_j$ and $n(c_{j+1} - c_j)$ are at most $14$ for $j\le n$.
+
+\subsection{The Poisson Equation: Decay for a Family of Scores}\label{sec:s-family}
+
+\emph{Step~2 (Uniform derivative bounds, minorization, and Harris decay over a regular family).} \Cref{eq:s-shift} bounds the derivatives of $P_mg$ through the derivatives of $s$, and those are not bounded for our models. We therefore approximate $L$ by negative log posteriors with bounded second derivatives, and we need bounds that are the same for all approximations. Consider pairs of a smooth score $s$ and a continuous energy $V(x, v)\ge0$ with
+\begin{equation}\label{eq:s-fam}
+\abs{\nabla^is(x)}\le S_i(\theta)e^{\theta V(z)},\qquad\E e^{\theta V(z^+)}\le(1 - \nu_\theta h)e^{\theta V(z)} + \mathsf b_\theta h
+\end{equation}
+for all $z = (x, v)$, where the first bound holds for $i\ge0$ and $\theta>0$ and the second one for $0<\theta\le\theta_0$ and $n\ge n_0$. In addition there are functions $b$ and $r$ with
+\begin{equation}\label{eq:s-fam-size}
+V(z)\le b(R)\ \text{ if }\abs z\le R,\qquad\abs z\le r(R)\ \text{ if }V(z)\le R .
+\end{equation}
+The numbers $\theta_0>0$, $S_i(\theta)$, $\nu_\theta\in(0, 1]$ and $\mathsf b_\theta\ge0$ and the functions $b$ and $r$ are the same for all pairs. For each single pair the derivatives of $s$ of order one and higher are bounded, and $V(z + w)\le2V(z) + C'(1 + \abs w^2)$. These bounds, $C'$ and $n_0$ may depend on the pair. In this subsection $C$ depends only on $D$, $\gamma$, $\theta$, the order $k$ of a derivative and the constants of the family, whereas the size that $n$ needs to have may depend on the pair. By \eqref{eq:s-fam} and induction
+\begin{equation}\label{eq:s-fam-mom}
+\E e^{\theta V(z_m)}\le e^{\theta V(z)} + \mathsf b_\theta/\nu_\theta\qquad\text{for all $m$ and }0<\theta\le\theta_0 .
+\end{equation}
+
+We begin with the derivatives. For a function $g$ let $\abs g_k = \sum_{i\le k}\abs{\nabla^ig}$. We show for $k\ge0$, $0<4\theta\le\theta_0$, all large $n$ and all $m\le n$ that
+\begin{equation}\label{eq:s-fam-drv}
+\abs{P_mg}_k\le C\mathsf Ge^{2\theta V}\ \text{ if }\abs g_k\le\mathsf Ge^{\theta V},\qquad\abs{P_ng}_k\le C\mathsf Ge^{2\theta V}\ \text{ if }\abs g\le\mathsf Ge^{\theta V} .
+\end{equation}
+The first bound uses the first choice of the maps, and the second bound uses the second choice. For $\abs w<1$ every derivative in $w$ of the function under the expectation in \eqref{eq:s-shift} is at most $b'(e^{b'\sum_j\abs{\xi_j}} + e^{4\theta V(z_m)})$ with a number $b'$ that may depend on the pair. This bound has a finite mean, so we can differentiate under the expectation. At $w = 0$ all $\delta_j$ and $\Lambda_m$ vanish, and the rules for products and compositions give with $X = \abs{\Lambda_m}_k(0)$
+\begin{equation}\label{eq:s-fam-zero}
+\abs{P_mg}_k(z)\le C\mathsf G\,\E\bigl[(1 + X)^ke^{\theta V(z_m)}\bigr] .
+\end{equation}
+
+It remains to bound the moments of $X$. Let $\theta' = \theta/(2k + 2)$ and $\Upsilon = C_ke^{\theta'V}$ with $C_k = 1 + \sum_{i\le k}S_i(\theta')$, so that the derivatives of $s$ of the orders $1$ to $k$ are at most $\Upsilon(z)$. The bounds for the maps and $c_{j+1} - (1 - \gamma h)c_j = (c_{j+1} - c_j) + \gamma hc_j$ yield $\abs{\delta_j}_k(0)\le Ch^{1/2}\Upsilon(z_j)$. The quadratic part of $\Lambda_m$ therefore contributes at most $Ch\sum_{j<m}\Upsilon(z_j)^2$ to $X$, and since $mh\le1$, the $q$-th moment of this sum is at most $C\max_{j\le m}\E\Upsilon(z_j)^{2q}$. An entry of a derivative of the linear part is a sum $Y_m = \sum_{j<m}\xi_j\cdot u_j$, where $u_j$ depends only on the earlier noise and $\abs{u_j}\le Ch^{1/2}\Upsilon(z_j)$. For even $q$ we expand $(Y_j + \xi_j\cdot u_j)^q$, average over the sign of $\xi_j$ and use Young's inequality. This gives
+\[
+\E\bigl[Y_{j+1}^q\bigm|\xi_0, \dots, \xi_{j-1}\bigr]\le(1 + C_qh)Y_j^q + C_qh\,\Upsilon(z_j)^q,
+\]
+and by induction $\E Y_m^q\le C\max_{j\le m}\E\Upsilon(z_j)^q$. For $q = 2k + 2$ both parts together show that $\E(1 + X)^{2k+2}\le C\max_{j\le m}\E\Upsilon(z_j)^{4k+4}$. Since $\Upsilon^{4k+4} = C_k^{4k+4}e^{2\theta V}$, \eqref{eq:s-fam-mom} with $2\theta$ bounds $\E(1 + X)^{2k+2}$ and $\E e^{2\theta V(z_m)}$ by $Ce^{2\theta V(z)}$. With $(1 + X)^ke^{\theta V}\le(1 + X)^{2k+2} + e^{2\theta V}$, \eqref{eq:s-fam-drv} follows from \eqref{eq:s-fam-zero}.
+
+Next we show that the distributions after $n$ steps from two starts with bounded energy have a common part. Fix $0<\theta\le\theta_0$, put $\mathcal W = e^{\theta V}$, and write $\nu$ and $\mathsf b$ for $\nu_\theta$ and $\mathsf b_\theta$. Let the starts $z$ and $z' = z + w$ satisfy $V\le R$, and define $R_1$ by $e^{\theta R_1} = 4(e^{\theta R} + \mathsf b)$. Follow $\mathcal W(z_m)$ until $V$ exceeds $R_1$ for the first time, and replace it by $e^{\theta R_1}$ from the next step on. By \eqref{eq:s-fam} the mean of this process grows by at most $\mathsf bh$ in each step. Hence the event $\mathcal G = \{V(z_j)\le R_1\text{ for all }j<n\}$ has a probability of at least $1 - e^{-\theta R_1}(\mathcal W(z) + \mathsf b)\ge\frac34$. We use the second choice of the maps. Since $\abs w\le2r(R)$, on $\mathcal G$ all points $x_j$ and $x_j + a_jw$ lie in the ball of radius $r_1 = r(R_1) + 28r(R)$, on which the derivative of $s$ is at most $S_1(1)e^{b(r_1)}$. Therefore
+\[
+\abs{\delta_j}\le\lambda h^{1/2}\ \text{ on }\mathcal G,\qquad\lambda = 28\,r(R)\,(2\gamma)^{-1/2}\bigl(1 + \gamma + S_1(1)e^{b(r_1)}\bigr) .
+\]
+
+Let $\tilde\delta_j = \delta_j$ if $V(z_j)\le R_1$ and $\tilde\delta_j = 0$ otherwise, and let $Y = \sum_{j<n}\xi_j\cdot\tilde\delta_j$. Then $\E e^Y\le e^{\lambda^2/2}$, and $\Lambda_n\ge-Y - \frac12\lambda^2$ on $\mathcal G$. For $t>0$ we have $e^{-Y}\ge2t - t^2e^Y$. So for every function $u$ with values in $[0, 1]$
+\[
+e^{\Lambda_n}u(z_n)\ge e^{-\lambda^2/2}\bigl(2t\bigl(u(z_n) - \mathbf 1_{\mathcal G^c}\bigr) - t^2e^Y\bigr),
+\]
+where the right side is at most zero outside of $\mathcal G$. We take expectations with $t = \frac14e^{-\lambda^2/2}$ and use \eqref{eq:s-shift}. If $P_nu(z)\ge\frac12$, then $P_nu(z')\ge p_0$ with $p_0 = \frac1{16}e^{-\lambda^2}$. For $\abs f\le1$ and $u = \frac12(1\pm f)$ this shows that
+\begin{equation}\label{eq:s-overlap}
+\abs{P_nf(z) - P_nf(z')}\le2(1 - p_0)\qquad\text{if }V(z), V(z')\le R .
+\end{equation}
+
+The bounds \eqref{eq:s-fam} and \eqref{eq:s-overlap} give convergence. By the first one $P_n\mathcal W\le e^{-\nu}\mathcal W + \mathsf b/\nu$. With the overlap on a set $\{\mathcal W\le R_0\}$, where $R_0$ depends on $\nu$ and $\mathsf b$, the argument of \citet{hairerMattingly_2011} yields $\beta_0>0$ and $\varrho<1$ such that $n$ steps shrink the seminorm
+\[
+\sup_{z, z'}\frac{\abs{g(z) - g(z')}}{2 + \beta_0 \mathcal W(z) + \beta_0 \mathcal W(z')}
+\]
+by the factor $\varrho$. The numbers $\beta_0$ and $\varrho$ depend only on the constants of the family. Let $\abs g\le\mathsf G\mathcal W$. Then $\abs{P_mg(z) - P_mg(z')}\le C\mathsf G\varrho^{\lfloor m/n\rfloor}(\mathcal W(z) + \mathcal W(z'))$. We insert $z' = z_i$, average over the first $i$ steps from $z$ and use $P_i\mathcal W\le(1 + \mathsf b/\nu)\mathcal W$. This gives $\abs{P_mg - P_{m+i}g}\le C\mathsf G\varrho^{\lfloor m/n\rfloor}\mathcal W$ for all $i\ge0$, so $P_mg$ converges to a number $\bar g_n$, and
+\begin{equation}\label{eq:s-decay}
+\abs{P_mg - \bar g_n}\le C\mathsf G\varrho^{\lfloor m/n\rfloor}e^{\theta V}\qquad\text{if }\abs g\le\mathsf Ge^{\theta V} .
+\end{equation}
+
+We can now sum over the steps. Let $g$ be smooth with $\abs{\nabla^ig}\le\mathsf G_i(\theta)e^{\theta V}$ for all $i\ge0$ and $\theta>0$. From here on $C$ may also depend on the numbers $\mathsf G_i(\theta)$. The value of \eqref{eq:s-decay} at the origin shows that $\abs{\bar g_n}\le C$. For $m\ge n$ we apply the second bound in \eqref{eq:s-fam-drv} to $P_mg - \bar g_n = P_n(P_{m-n}g - \bar g_n)$ and use \eqref{eq:s-decay}, and for $m<n$ we use the first bound. This gives $\abs{P_mg - \bar g_n}_k\le C\varrho^{\lfloor m/n\rfloor}e^{2\theta V}$ for $4\theta\le\theta_0$. The normalized sums $\psi_n = \frac1n\sum_{m<n^2}(P_mg - \bar g_n)$ therefore satisfy for every $k$ and every $\theta>0$
+\begin{equation}\label{eq:s-sums}
+\abs{\psi_n}_k\le C_k(\theta)e^{\theta V}\qquad\text{for all large $n$,}
+\end{equation}
+where the numbers $C_k(\theta)$ are the same for all pairs.
+
+The sums nearly solve the equation. They telescope under one step, so
+\[
+n(P_1\psi_n - \psi_n) + g - \bar g_n = P_{n^2}g - \bar g_n\to0
+\]
+at every state $z$. One step from $z$ moves the state by a vector $\Delta$ with $\abs\Delta\le C_zh^{1/2}(1 + \abs\xi)$, where $C_z$ may depend on $z$ and on the pair. By \eqref{eq:s-sums} and the bound for $V(z + w)$ the third derivatives of $\psi_n$ between $z$ and $z + \Delta$ are at most $C_ze^{\abs\xi^2/8}$ for large $n$. Taylor's theorem then shows that $n(P_1\psi_n - \psi_n)(z)$ differs from $\Lang\psi_n(z)$ by at most $C_zh^{1/2}$, and hence $\Lang\psi_n + g - \bar g_n\to0$ at every state. By \eqref{eq:s-sums} every derivative of $\psi_n$ is bounded on every ball. A subsequence of $\psi_n$ thus converges together with all derivatives, uniformly on balls, and the numbers $\bar g_n$ converge along it. With the limits $\psi$ and $\bar g$ the function $\phi = -\psi$ solves
+\begin{equation}\label{eq:s-pair-solution}
+\Lang\phi = g - \bar g,\qquad\abs\phi_k\le C_k(\theta)e^{\theta V},\qquad\abs{\bar g}\le C,
+\end{equation}
+with numbers $C_k(\theta)$ and $C$ that are the same for all pairs.
+
+This uniformity allows a limit over pairs. Let $(s_j, V_j)$ be pairs of the family for $j = 0, 1, \dots$, and let $g_j$ be smooth functions with $\abs{\nabla^ig_j}\le\mathsf G_i(\theta)e^{\theta V_j}$ for all $i$ and $\theta$. Suppose that on every ball $s_j = s$, $V_j = V$ and $g_j = g$ for all large $j$. By \eqref{eq:s-pair-solution} the solutions $\phi_j$ and all their derivatives are bounded on every ball uniformly in $j$, and so are the constants on the right side. As before, a subsequence converges to a smooth function $\phi$ and a number $\bar g$ with $\Lang\phi = g - \bar g$ for the score $s$ and $\abs\phi_k\le C_k(\theta)e^{\theta V}$ for all $k$ and $\theta$.
+
+\subsection{The Poisson Equation: Truncated Negative Log Posteriors}\label{sec:s-truncated}
+
+\emph{Step~3 (Smooth truncation via the descent field and limit to $\Lang\phi = g - \int g\,\dd\rho$).} We now construct such a family for a negative log posterior $L$ with a descent field $F$. Let $\ell$ be a Lipschitz constant of $F$, and let $p = \min\{F\cdot\nabla L,\ x\cdot F\} - \alpha\abs F^2$, which tends to infinity by \eqref{eq:s-field}. Let $\mathsf w$ be a smooth function on $\R$ with values in $[0, 1]$ that is one on $(-\infty, 1]$ and zero on $[2, \infty)$, and let $\tau_{\mathsf m}(t) = \int_0^t\mathsf w(u/\mathsf m)\,\dd u$ for $\mathsf m\ge1$. This function is nondecreasing, it equals $t$ for $t\le\mathsf m$ and the constant $\mathsf m\tau_1(2)$ for $t\ge2\mathsf m$, and $\frac t2\le\tau_{\mathsf m}(t)\le t$ for $0\le t\le2\mathsf m$. For $1\le r\le\mathsf m$ with $L\le\mathsf m$ on the ball $\{\abs x^2\le2r\}$ we put
+\begin{equation}\label{eq:s-trunc}
+U = \tau_{\mathsf m}(L) + \abs x^2 - \tau_r(\abs x^2),\qquad\nabla U = \mathsf w\Bigl(\frac L{\mathsf m}\Bigr)\nabla L + 2\Bigl(1 - \mathsf w\Bigl(\frac{\abs x^2}r\Bigr)\Bigr)x .
+\end{equation}
+Then $U = L$ where $\abs x^2\le r$, and $1\le U\le L + \abs x^2$ everywhere. Where $L\le2\mathsf m$ we have $U\ge\frac12L$. Where $L>2\mathsf m$ we have $\abs x^2>2r$ and therefore
+\begin{equation}\label{eq:s-trunc-far}
+U = \abs x^2 + (\mathsf m - r)\tau_1(2)\ge\abs x^2 .
+\end{equation}
+The set $\{L\le2\mathsf m\}$ is bounded because $\abs x = O(e^L)$. So $U$ is $\abs x^2$ plus a constant outside of a ball, and the derivatives of $\nabla U$ of order one and higher are bounded.
+
+The field $F$ also serves the truncated negative log posteriors. Let $r_0\ge1$ be so large that $p\ge0$ where $\abs x^2>r_0$. For $r\ge r_0$ we have everywhere
+\begin{equation}\label{eq:s-trunc-field}
+F\cdot\nabla U\ge\alpha\abs F^2 + p .
+\end{equation}
+Where $\abs x^2\le r$ this holds because $\nabla U = \nabla L$. Where $\abs x^2>r$ both $F\cdot\nabla L$ and $x\cdot F$ are at least $\alpha\abs F^2 + p\ge0$, and $F\cdot\nabla U$ is at least this number times the sum of the weights $\mathsf w(L/\mathsf m)$ and $2(1 - \mathsf w(\abs x^2/r))$ in \eqref{eq:s-trunc}. The sum is at least one, because the first weight is one where $\abs x^2\le2r$ and the second one is two where $\abs x^2\ge2r$.
+
+For $j\ge0$ let $r_j = r_0 + j$, choose $\mathsf m_j\ge r_j$ with $L\le\mathsf m_j$ on $\{\abs x^2\le2r_j\}$, and let $U_j$ be the function \eqref{eq:s-trunc} with these two levels. From now on $C$ does not depend on $j$. The coordinates of $x$ and all derivatives of $U_j$ are $O(e^{\theta U_j})$ for every $\theta>0$ uniformly in $j$. Where $L\le2\mathsf m_j$ this follows from $L\le2U_j$ and the chain rule, because the derivatives of $\tau_{\mathsf m}$ are bounded uniformly in $\mathsf m\ge1$. Elsewhere it follows from \eqref{eq:s-trunc-far}. In the same way we get $\abs F^2\le CU_j$, because $\abs F^2\le L/\alpha$ in the first region and $\abs F^2\le2\abs{F(0)}^2 + 2\ell^2\abs x^2$ in the second one. We fix $a>0$ with $16a\ell\le\gamma$, $8a\gamma\le\alpha$ and $a^2C\le\frac14$ and put
+\begin{equation}\label{eq:s-trunc-energy}
+V_j(x, v) = U_j(x) + \tfrac12\abs v^2 + aF(x)\cdot v,\qquad\tfrac34U_j + \tfrac14\abs v^2\le V_j\le2(U_j + \abs v^2) .
+\end{equation}
+With $s_j = -\nabla U_j$ the pairs $(s_j, V_j)$ satisfy the first bound in \eqref{eq:s-fam} and \eqref{eq:s-fam-size} with common constants. For fixed $j$ the bound for $V_j(z + w)$ holds because $U_j\ge0$ has a Lipschitz gradient.
+
+It remains to prove the second bound in \eqref{eq:s-fam}. We fix $j$ and omit it. Let $\ell_s$ be a Lipschitz constant of $s$, and let $m = (1 - \gamma h)v + hs(x)$, so that $v^+ = m + (2\gamma h)^{1/2}\xi$. Taylor's theorem for $U$ and the Lipschitz bound for $F$ give
+\[
+V(z^+)\le U(x) + u\cdot v^+ + q\abs{v^+}^2,\qquad u = aF(x) - hs(x),\qquad q = \tfrac12 + a\ell h + \ell_sh^2 .
+\]
+Let $0<\theta\le\frac1{32}$, and let $h$ be so small that $4\gamma h\le1$ and $32\ell_sh\le\gamma$. Then $q\le1$ and $2q - 1\le\frac3{16}\gamma h$. Since $\E e^{b\cdot\xi + \beta\abs\xi^2}\le e^{\abs b^2 + 2\beta D}$ for $0\le\beta\le\frac18$, we obtain
+\begin{equation}\label{eq:s-trunc-log}
+\log\E e^{\theta V(z^+)}\le\theta\bigl[U + u\cdot m + q\abs m^2 + 2\theta\gamma h\abs{u + 2qm}^2 + 4\gamma hqD\bigr] .
+\end{equation}
+Expanding the products we find
+\[
+u\cdot m + \tfrac12\abs m^2 = aF\cdot v + \tfrac12(1 - \gamma h)^2\abs v^2 + ah\,F\cdot s - a\gamma h\,F\cdot v - \tfrac12h^2\abs s^2 .
+\]
+The last term is present because the position moves with the new velocity, and it absorbs all errors of order $h^2\abs s^2$. The choice of $a$ and the bounds for $h$ and $\theta$ give
+\begin{align*}
+-a\gamma h\,F\cdot v&\le\tfrac14a\alpha h\abs F^2 + \tfrac18\gamma h\abs v^2,&
+(q - \tfrac12)\abs m^2&\le\tfrac3{16}\gamma h\abs v^2 + \tfrac1{16}h^2\abs s^2,\\
+\tfrac12(1 - \gamma h)^2\abs v^2&\le\tfrac12\abs v^2 - \tfrac78\gamma h\abs v^2,&
+2\theta\gamma h\abs{u + 2qm}^2&\le\tfrac14a\alpha h\abs F^2 + \tfrac14\gamma h\abs v^2 + \tfrac1{16}h^2\abs s^2 .
+\end{align*}
+By \eqref{eq:s-trunc-field} we also have $ah\,F\cdot s\le-ah(\alpha\abs F^2 + p)$. Adding these bounds in \eqref{eq:s-trunc-log} yields
+\begin{equation}\label{eq:s-trunc-step}
+\E e^{\theta V(z^+)}\le e^{\theta V(z) - \theta h\mathsf d_0(z)},\qquad\mathsf d_0(x, v) = \tfrac14\gamma\abs v^2 + a\,p(x) - 4\gamma D .
+\end{equation}
+The function $\mathsf d_0$ and the numbers $a$ and $\theta$ do not depend on $j$, and only the largest admissible $h$ does. Moreover $\mathsf d_0$ is bounded below and at least one outside of a bounded set, on which all $V_j$ have a common bound. Hence $\E e^{\theta V_j(z^+)}\le(1 - \frac12\theta h)e^{\theta V_j(z)} + \mathsf b_\theta h$ with the same $\mathsf b_\theta$ for all $j$. The pairs $(s_j, V_j)$ therefore form a family with $\theta_0 = \frac1{32}$ and $\nu_\theta = \frac12\theta$.
+
+Let $g\in\Smooth$ and $g_j = \mathsf w(L/\mathsf m_j)g$. Where $L\le2\mathsf m_j$ we have $J\le2U_j + \abs v^2\le8V_j$, and elsewhere $g_j$ vanishes. So all derivatives of $g_j$ are $O(e^{\theta V_j})$ for every $\theta>0$ uniformly in $j$. On every ball $s_j = s$, $g_j = g$ and $V_j = V$ for all large $j$, where $V = L + \frac12\abs v^2 + aF\cdot v$. The limit over the pairs yields a smooth function $\phi$ and a number $\bar g$ with $\Lang\phi = g - \bar g$, and all derivatives of $\phi$ are $O(e^{\theta V})$ for every $\theta>0$. Since $V\le2J$, the function $\phi$ is in $\Smooth$. To identify the constant we integrate by parts. For $\psi\in\Smooth$
+\[
+\int v_i\psi\,\dd\rho = \int\partial_{v_i}\psi\,\dd\rho,\qquad\int s_i\psi\,\dd\rho = -\int\partial_{x_i}\psi\,\dd\rho .
+\]
+All integrals converge, because $\abs x = O(e^{\theta L})$ for every $\theta>0$ makes $e^{-\beta L}$ integrable for every $\beta>0$. The two identities, applied to the first derivatives of $\psi$, show that
+\begin{equation}\label{eq:s-mean-zero}
+\int\Lang\psi\,\dd\rho = 0\qquad\text{for every }\psi\in\Smooth .
+\end{equation}
+For $\psi = \phi$ this says that $\bar g = \int g\,\dd\rho$, which proves \cref{lem:s-poisson}.
+\end{proof}
+
+We use one more consequence of \eqref{eq:s-mean-zero}. The product rule gives $\Lang\phi^2 = 2\phi\Lang\phi + 2\gamma\abs{\nabla_v\phi}^2$. If $d\in\Smooth$ is the difference of two solutions, then $\Lang d = 0$, and the mean of $\Lang d^2$ shows that $\nabla_vd = 0$. Hence $0 = \Lang d = v\cdot\nabla_xd$ for all $v$, and $d$ is constant.
+
+\subsection{One Step with the Reset}\label{sec:s-onestep}
+
+\begin{proof}[Proof of \cref{thm:s-models}]
+We prove \cref{thm:s-models} in three steps across \cref{sec:s-onestep,sec:s-stationary,sec:s-averages}: Step~1 expands every move of \cref{M-alg:thermostat} to third order inside the reset ball \eqref{eq:s-reset}; Step~2 (the key step) builds an exponential Lyapunov drift for the reset chain, establishing unique stationarity, uniform exponential moments, and the $O(h^2)$ bias of part~(i); and Step~3 decomposes time averages into a Poisson martingale and couples the reset chain to the unmodified chain over polynomial horizons to prove part~(ii).
+
+\emph{Step~1 (Local third-order expansion inside the reset ball).} We return to the sampler and to the assumptions of \cref{thm:s-models}. The \emph{region} is the set of the states with $\abs x^2 + \abs v^2\le l_h$, in which the reset does not act. Let $\mathsf S = \sum_i\abs{\zeta_i}^2$ and
+\[
+G = 1 + \abs x + \abs F + \abs s + \norm{\nabla^2L} + \sum_i\abs{\zeta_i} + \mathsf S .
+\]
+Since $\nabla^2L = -\frac1N\sum_i\nabla G_i$ and $F$ is Lipschitz, the assumptions give $G\le C_1e^{C_1\abs x}$ for some $C_1$. We put $\Lambda = h^{-1/16}$. Because $l_h^{1/2}/\log\frac1h\to0$, it follows for all small $h$ that
+\begin{equation}\label{eq:s-region}
+\abs v + G(x)\le\Lambda\qquad\text{if}\quad\abs x^2 + \abs v^2\le l_h + 3 .
+\end{equation}
+Outside of the region $J\ge\min\{c_0, 1\}\,l_h - C_0$. As $l_h/\log\frac1h\to\infty$, for all $q, \theta>0$ there is $C$ with
+\begin{equation}\label{eq:s-outside}
+1\le Ch^qe^{\theta J(z)}\qquad\text{for all $h<1$ and all $z$ outside of the region.}
+\end{equation}
+For small $h$ the state $z_*$ lies in the region, and $J\ge8J(z_*)$ outside of it.
+
+In the region a step is nearly free of the complications of the algorithm. The norms of $X_1$ and $X_2$ are at most $h^2\mathsf S\le h^2\Lambda<\frac32$, so the cap does not act, and
+\begin{equation}\label{eq:s-nocut}
+\norm{\hat K - I + \tfrac12h^2\hat\Sigma} = \tfrac1{32}\norm{(X_1 - X_2)^2}\le h^4\mathsf S^2 .
+\end{equation}
+The kick changes $v$ by at most $3h\Lambda$, and each of the two half drifts changes $x$ by at most $h\Lambda$. So $\abs x^2 + \abs v^2$ rises by less than one in each of these three moves. The step does not change if we repeat the reset with the levels $l_h + 1$ and $l_h + 2$ before the kick and before the second half drift.
+
+This allows us to expand every move separately. Each of the three moves has the form $z\mapsto z + ha(z) + h^2a'(z) + O(h^4\Upsilon(z))$ for a given batch, where the derivatives of $a$ and $a'$ and the function $\Upsilon$ are $O(e^{\theta J})$ for every $\theta>0$. For the half drifts $a = \frac12(v, 0)$, $a' = 0$ and $\Upsilon = 0$. For the kick $a = (0, s + \zbar)$, $a' = -\frac12(0, \hat\Sigma v)$ and $\Upsilon = \mathsf S^2\abs v$ by \eqref{eq:s-nocut}. Let $\varphi\in\Smooth$ and $\theta>0$. For a state $z$ of the region of a move, Taylor's theorem along the curve $r\mapsto z + ra + r^2a'$ with $0\le r\le h$ expands the mean of $\varphi$ after the move up to the order $h^3$. The remainder is at most $Ch^4e^{\theta J(z)}$, because $J$ rises by at most one along the curve. For a state outside of the region of the move, the mean of $\varphi$ after the move and all terms of the expansion at $z$ are $O(e^{\theta J(z)/2})$. By \eqref{eq:s-outside} they are therefore $O(h^4e^{\theta J(z)})$, and the expansion holds at every state.
+
+The refresh is the transition of the Ornstein-Uhlenbeck process with the generator $\gamma(\Delta_v - v\cdot\nabla_v)$ over the time $h$, and its expansion has a remainder of the same kind. Let $P_h$ be the transfer operator of the chain with the reset, so that $P_h\varphi(z)$ is the mean of $\varphi$ after one step from $z$. Let $Q_h$ be the operator of its version with half of the refresh before the reset and the other half after the second half drift. The composition of the expansions gives for every $\varphi\in\Smooth$ and every $\theta>0$
+\begin{equation}\label{eq:s-expansions}
+\begin{aligned}
+Q_h\varphi&= \varphi + h\Lang\varphi + h^2\bigl(\tfrac12\Lang^2 + \mathcal N\bigr)\varphi + h^3T\varphi + O(h^4e^{\theta J}),\\
+P_h\varphi&= \varphi + h\Lang\varphi + h^2\mathcal A_2\varphi + h^3\mathcal A_3\varphi + O(h^4e^{\theta J}) .
+\end{aligned}
+\end{equation}
+Here $\mathcal N$ and $T$ are the operators in \eqref{M-eq:b-step}, and $\mathcal N$, $T$, $\mathcal A_2$ and $\mathcal A_3$ map $\Smooth$ to itself. \Cref{M-app:bias} computes the means of $\Lang\varphi$, $\mathcal N\varphi$ and $T\varphi$ under $\rho$. The computation uses \eqref{eq:s-moments-batch} and integration by parts, which hold here as well.
+
+\subsection{The Stationary Distribution and the Bias}\label{sec:s-stationary}
+
+\emph{Step~2 (Exponential Lyapunov drift, uniform moments, and stationary bias of part~(i)).} Let $\ell$ be a Lipschitz constant of $F$. We choose $a\in(0, 1]$ with $2a^2\le\alpha$, $8a\ell\le\gamma$ and $17\gamma a\le8\alpha$ and put
+\begin{equation}\label{eq:s-energy}
+V(x, v) = L(x) + \tfrac12\abs v^2 + aF(x)\cdot v,\qquad\tfrac14J\le V\le2J .
+\end{equation}
+The bounds follow from $\abs{aF\cdot v}\le a^2\abs F^2 + \frac14\abs v^2\le\frac12L + \frac14\abs v^2$. Consider a step from a state $z = (x, v)$ of the region. Let $k = (\hat K - I)v$, let $w = h(s + \zbar)(y) + k$ be the change of the velocity in the kick, and let $x' = y + \frac h2(v + w)$. By \eqref{eq:s-region} and \eqref{eq:s-nocut} we have $\abs k\le h^2\Lambda^3$ and $\abs w\le3h\Lambda$. Taylor's theorem for $L$ at $y$ gives
+\[
+L(y)\le L(x) - \tfrac h2s(y)\cdot v + \tfrac14h^2\Lambda^3,\qquad L(x')\le L(y) - \tfrac h2s(y)\cdot(v + w) + h^2\Lambda^3 .
+\]
+Since $v\cdot w = hv\cdot(s + \zbar)(y) + v\cdot k$ and $\abs w^2 = hw\cdot(s + \zbar)(y) + w\cdot k$, the terms with $s(y)$ cancel in the sum, and
+\[
+L(x') + \tfrac12\abs{v + w}^2\le L(x) + \tfrac12\abs v^2 + hv\cdot\zbar(y) + 5h^2\Lambda^4 .
+\]
+
+The refresh turns $v + w$ into $c(v + w) + (1 - c^2)^{1/2}\xi$. Let $z^+$ be the state after the step, let $\tau = 1 - c^2\le2\gamma h$, and let $0<\theta\le\frac1{32}$. Since $\E e^{b\cdot\xi + \frac\beta2\abs\xi^2}\le e^{D\beta + \abs b^2}$ for $0\le\beta\le\frac14$, the mean over $\xi$ satisfies
+\begin{multline*}
+\log\E_\xi e^{\theta V(z^+)}\le\theta\bigl[L(x') + \tfrac12c^2\abs{v + w}^2 + ac\,F(x')\cdot(v + w)\\
+{}+ D\tau + \theta\tau\abs{c(v + w) + aF(x')}^2\bigr] .
+\end{multline*}
+In the region we have with \eqref{eq:s-region}
+\begin{align*}
+\tfrac12c^2\abs{v + w}^2&\le\tfrac12\abs{v + w}^2 - \gamma h\abs v^2 + Ch^2\Lambda^4,\\
+ac\,F(x')\cdot(v + w)&\le aF(x)\cdot v + ah\,F(x)\cdot(s(x) + \zbar(y))\\
+&\qquad{}+ a\ell h\abs v^2 + a\gamma h\abs{F(x)}\abs v + Ch^2\Lambda^4,\\
+\theta\tau\abs{c(v + w) + aF(x')}^2&\le\tfrac18\gamma h\bigl(\abs v^2 + a^2\abs{F(x)}^2\bigr) + Ch^2\Lambda^4,
+\end{align*}
+and $a\abs F\abs v\le\frac18\abs v^2 + 2a^2\abs F^2$. Since $s = -\nabla L$, the conditions on $a$ show that the bracket is at most
+\begin{equation}\label{eq:s-balance}
+V(z) - h\mathsf d(z) + h\bigl(v + aF(x)\bigr)\cdot\zbar(y) + Ch^2\Lambda^4,\qquad\mathsf d = \tfrac\gamma2\abs v^2 + a\bigl(F\cdot\nabla L - \alpha\abs F^2\bigr) - 2\gamma D .
+\end{equation}
+
+In the region $\abs{\mathsf d}\le C\Lambda^2$ and $\abs{(v + aF(x))\cdot\zbar(y)}\le2\Lambda^2$. We now take the mean over the batch. The midpoint $y$ does not depend on the batch, so the term with $\zbar(y)$ has the mean zero. With $e^r\le1 + r + r^2$ for $\abs r\le1$ and $h\Lambda^4 = h^{3/4}$ we get for small $h$ and all $\theta\le\frac1{32}$
+\[
+\E e^{\theta V(z^+)}\le e^{\theta V(z)}\bigl(1 - \theta h(\mathsf d(z) - 1)\bigr) .
+\]
+By \eqref{eq:s-field} the function $\mathsf d$ is bounded below, and $\mathsf d\ge2$ outside of a bounded set. Hence there are $h_1>0$ and numbers $\mathsf b_\theta$ with
+\begin{equation}\label{eq:s-drift}
+\E e^{\theta V(z^+)}\le(1 - \theta h)e^{\theta V(z)} + \mathsf b_\theta h\qquad\text{for all $z$, all $h\le h_1$ and all }0<\theta\le\tfrac1{32} .
+\end{equation}
+For a state $z$ outside of the region the step starts from $z_*$, and \eqref{eq:s-drift} follows from the bound at $z_*$, because $V(z_*)\le2J(z_*)\le\frac14J(z)\le V(z)$.
+
+We can now prove part~(i) of \cref{thm:s-models}. Fix $h\le h_1$. After the reset and the kick the velocity is at most $2\Lambda$ long for every state and every batch. The refresh adds $\tau^{1/2}\xi$, so there is $p_h>0$ such that from every state the velocity after one step satisfies $\abs{v'}^2>l_h$ with a probability of at least $p_h$. The next step then starts from $z_*$. For every start the distribution after two steps is therefore at least $p_h$ times the distribution after one step from $z_*$. Together with \eqref{eq:s-drift} this gives exactly one stationary distribution $\mu_h$ \citep{hairerMattingly_2011}. The distributions of the states of a run from a fixed start converge to $\mu_h$. We iterate \eqref{eq:s-drift} with $\theta = \frac1{32}$ along this run, and Fatou's lemma bounds the mean of $e^{V/32}$ under $\mu_h$ by $32\,\mathsf b_{1/32}$. By \eqref{eq:s-energy} the mean of $e^{J/128}$ is bounded uniformly in $h$. With \eqref{eq:s-outside} the states outside of the region have a probability of $O(h^q)$ under $\mu_h$ for every $q$.
+
+Let $\mu_h'$ be the distribution that results from $\mu_h$ after the reset, the half drift, the kick, the second half drift and half of the refresh. Two halves of the refresh compose to the whole refresh, so $\mu_h'$ is stationary for $Q_h$. It has the same distribution of the positions as $\mu_h$, because a refresh does not move them, and $e^{\theta J}$ has a mean under $\mu_h'$ that is bounded uniformly in $h$ for some $\theta>0$. The last step of the proof of \cref{M-thm:coefficient} uses the expansion of $Q_h$ on $\Smooth$, the Poisson equation in $\Smooth$ and a bounded exponential moment of the stationary distribution. Here these are \eqref{eq:s-expansions}, \cref{lem:s-poisson} and the bound for $\mu_h'$, so the expansion of $\E_{\mu_h}f$ follows as there.
+
+\subsection{Averages Along a Run}\label{sec:s-averages}
+
+\emph{Step~3 (Poisson martingale decomposition and coupling to the unmodified chain for part~(ii)).} For part~(ii) of \cref{thm:s-models} we first bound the averages of the chain with the reset and then compare the two chains. Let $\bar f = f - \E_\pi f = \Lang\phi$, let $z_k = (x_k, v_k)$ be the states of the chain with the reset from $z_0 = z$, and let $T = Kh$. The number $\theta>0$ is as small as we like. By \eqref{eq:s-drift} and induction
+\begin{equation}\label{eq:s-run-mom}
+\E e^{\theta V(z_k)}\le e^{\theta V(z)} + \mathsf b_\theta/\theta\qquad\text{for all $k$ and }0<\theta\le\tfrac1{32} .
+\end{equation}
+
+We correct $\phi$ by two further solutions of the Poisson equation. By \cref{lem:s-poisson} there are $\phi_1, \phi_2\in\Smooth$ and numbers $\beta_1, \beta_2$ with $\Lang\phi_1 = -\mathcal A_2\phi + \beta_1$ and $\Lang\phi_2 = -\mathcal A_3\phi - \mathcal A_2\phi_1 + \beta_2$. Let $\phi_h = \phi + h\phi_1 + h^2\phi_2$. By \eqref{eq:s-expansions} $P_h\phi_h - \phi_h = h(\bar f + h\beta_1 + h^2\beta_2) + O(h^4e^{\theta J})$. The left side has mean zero under $\mu_h$, so $\E_{\mu_h}\bar f = -h\beta_1 - h^2\beta_2 + O(h^3)$. Comparing with part~(i) we find $\beta_1 = 0$ and $\beta_2 = -b_f$, and
+\begin{equation}\label{eq:s-corrected}
+P_h\phi_h - \phi_h = h(\bar f - h^2b_f) + r_h,\qquad r_h = O(h^4e^{\theta J}) .
+\end{equation}
+We also need the variance of $\phi_h$ after one step. By \eqref{eq:s-expansions} for $\phi$ and $\phi^2$ and by $\Lang\phi^2 = 2\phi\Lang\phi + 2\gamma\abs{\nabla_v\phi}^2$,
+\begin{equation}\label{eq:s-one-variance}
+P_h(\phi_h^2) - (P_h\phi_h)^2 = 2\gamma h\abs{\nabla_v\phi}^2 + O(h^2e^{\theta J}) .
+\end{equation}
+
+We sum \eqref{eq:s-corrected} at $z_1, \dots, z_K$. With $\mathsf M = \sum_{k=1}^K\bigl(\phi_h(z_{k+1}) - P_h\phi_h(z_k)\bigr)$ this gives
+\begin{equation}\label{eq:s-telescope}
+\frac1K\sum_{k=1}^K\bar f(x_k) = h^2b_f + \frac1T\Bigl[\phi_h(z_{K+1}) - \phi_h(z_1) - \mathsf M - \sum_{k=1}^Kr_h(z_k)\Bigr] .
+\end{equation}
+By \eqref{eq:s-run-mom} the first two terms in the bracket have root mean squares of at most $Ce^{\theta J(z)}$, and the sum of the remainders has one of at most $CTh^3e^{\theta J(z)}$. Given the first $k$ steps, the $k$-th term of $\mathsf M$ has mean zero, so the terms are uncorrelated. By \eqref{eq:s-one-variance}
+\[
+\E\mathsf M^2 = 2\gamma h\sum_{k=1}^K\E\abs{\nabla_v\phi(z_k)}^2 + O\bigl(hTe^{\theta J(z)}\bigr) .
+\]
+Let $\psi\in\Smooth$ solve $\Lang\psi = \abs{\nabla_v\phi}^2 - \E_\rho\abs{\nabla_v\phi}^2$. By \eqref{eq:s-expansions} the mean of $\psi(z_{k+1}) - \psi(z_k)$ is $h$ times $\E\abs{\nabla_v\phi(z_k)}^2 - \E_\rho\abs{\nabla_v\phi}^2$ up to $O(h^2e^{\theta J(z)})$. Summing over $k$ we obtain
+\[
+\E\mathsf M^2\le2\gamma T\,\E_\rho\abs{\nabla_v\phi}^2 + C(1 + hT)e^{\theta J(z)} .
+\]
+
+If $\E_\rho\abs{\nabla_v\phi}^2 = 0$, then $\nabla_v\phi = 0$ and $\bar f = \Lang\phi = v\cdot\nabla_x\phi$ vanishes at $v = 0$. Since $\bar f$ depends on $x$ alone, it is zero, and there is nothing to prove. Otherwise $(b_1 + b_2 + b_3)^{1/2}\le b_1^{1/2} + b_2b_1^{-1/2} + b_3^{1/2}$ for $b_1>0$ and $b_2, b_3\ge0$ shows that $\frac1T(\E\mathsf M^2)^{1/2}$ is at most the first term of $e_T$ in \eqref{eq:s-tail} plus $Ce^{\theta J(z)}(h/\sqrt T + 1/T)$. By \eqref{eq:s-telescope} and the triangle inequality the root mean square of the average of $\bar f$ over $x_1, \dots, x_K$ is at most $e_T$.
+
+Finally we compare the two chains. Let them start at $z$ and use the same batches and the same refresh vectors. They make the same step from every state of the region. If they differ after at most $K$ steps, then the chain with the reset was outside of the region at some time $j<K$. There $1\le Ch^qe^{\theta'J/4}\le Ch^qe^{\theta'V}$ by \eqref{eq:s-outside} with $\theta' = \min\{\frac1{32}, \frac\theta2\}$. Markov's inequality, \eqref{eq:s-run-mom} and the sum over $j<K$ bound the probability of this event by $CKh^qe^{\theta'V(z)}\le CKh^qe^{\theta J(z)}$. Outside of the event the two averages agree, and Chebyshev's inequality for the average of the chain with the reset gives $e_T^2/\delta^2$. This proves \eqref{eq:s-tail} and completes the proof of \cref{thm:s-models}.
+\end{proof}
+
+\subsection{Smooth Negative Log Posteriors Without a Reset}\label{sec:s-smooth}
+
+We now establish the two facts that \cref{M-app:bias} uses, in three short steps: Step~1 verifies quadratic growth and the linear descent field $F(x) = x$; Step~2 proves global exponential Lyapunov drift; and Step~3 proves two-step minorization and uniform exponential moments.
+
+\emph{Step~1 (Quadratic growth and the Poisson solution).} Let $L$ and the errors be as in \cref{M-app:bias}. So the derivatives of $L$ of order two and higher are bounded, $x\cdot s(x)\le-\alpha\abs x^2 + \beta$ with $\alpha>0$, and the $\zeta_i$ are bounded together with all their derivatives. Outside of the ball $\abs x^2\le\beta/\alpha$ the negative log posterior increases along every ray, so it is bounded below. Integrating $x\cdot\nabla L\ge\alpha\abs x^2 - \beta$ along the segment from $\frac12x$ to $x$ and adding a constant to $L$, we get $L(x)\ge1 + \frac38\alpha\abs x^2$. Since $\nabla L$ grows at most linearly, $L$ and $1 + \abs x^2$ bound each other up to constant factors. The space $\Smooth$ of \cref{sec:s-bias-statement} is therefore the one in \cref{M-app:bias}. The field $F(x) = x$ satisfies \eqref{eq:s-field} with $\frac38\min\{\alpha, 1\}$ in place of $\alpha$, so $L$ has a descent field, and \cref{lem:s-poisson} is the first fact.
+
+\emph{Step~2 (Global exponential Lyapunov drift).} For the second fact we show that the energy decreases on average at every state. We use $V$ from \eqref{eq:s-energy} with $F(x) = x$. All errors that were bounded by powers of $\Lambda$ in \cref{sec:s-stationary} are now bounded by the energy itself. Since $\abs{s(x)}\le C(1 + \abs x)$ and the errors are bounded, we have $\norm{X_a}\le Ch^2$, the cap does not act for small $h$, and
+\[
+\abs k\le Ch^2\abs v,\qquad\abs w\le Ch\,V(z)^{1/2} .
+\]
+The computation that leads to \eqref{eq:s-balance} is the same with $Ch^2V(z)$ in place of $Ch^2\Lambda^4$. It gives for every state $z$, every batch and all $\theta\le\frac1{32}$
+\[
+\log\E_\xi e^{\theta V(z^+)}\le\theta\bigl[V(z) - h\,\mathsf d(z) + h(v + ax)\cdot\zbar(y) + Ch^2V(z)\bigr],\qquad\mathsf d\ge2\nu V - C
+\]
+with some $\nu>0$. Since the errors are bounded, $\abs{(v + ax)\cdot\zbar(y)}\le C\,V(z)^{1/2}\le\frac\nu2V(z) + C$. For small $h$ we conclude that for every batch
+\begin{equation}\label{eq:s-smooth-drift}
+\E_\xi e^{\theta V(z^+)}\le e^{\theta((1 - \nu h)V(z) + Ch)}\qquad\text{for all $z$ and all }0<\theta\le\tfrac1{32} .
+\end{equation}
+The mean over the batches satisfies the same bound.
+
+\emph{Step~3 (Two-step minorization and uniform exponential moments).} It remains to find a common part of the distributions from different starts. By \eqref{eq:s-smooth-drift} there is a radius $R$ that does not depend on $h$ such that it suffices to consider starts in the ball of radius $R$ in $\R^{2D}$. Fix one batch of positive probability and use it in two consecutive steps. Let $(x_1, v_1)$ be the state after the first of them and $x_2$ the position after the second one. Given the start, $x_1$ is fixed, $v_1$ is Gaussian with the covariance matrix $(1 - c^2)I$, and
+\[
+x_2 = x_1 + \tfrac h2\bigl(v_1 + \hat K(y_1)v_1 + h\bar g(y_1)\bigr),\qquad y_1 = x_1 + \tfrac h2v_1 .
+\]
+The matrix $\hat K - I$ and its derivative are $O(h^2)$, and $\bar g$ is Lipschitz. For $\abs{v_1}\le4R/h$ the derivative of $x_2$ with respect to $v_1$ is therefore $h(I + O(h^2(1 + R)))$. If $h$ is small, the map $v_1\mapsto x_2$ is a diffeomorphism from this ball onto a set that contains the ball of radius $R$ around the origin, for every start in the ball. So $x_2$ has a density that is bounded below by a positive number on this ball. Given $x_2$ from this construction, the refresh of the second step gives the velocity a Gaussian density, which has a positive lower bound on every bounded set as well. The distributions after two steps from all starts in the ball thus dominate one nonzero measure. With \eqref{eq:s-smooth-drift} the chain has exactly one stationary distribution for every small $h$ \citep{hairerMattingly_2011}. If we iterate \eqref{eq:s-smooth-drift} along a run from a fixed start and use Fatou's lemma, we find that the mean of $e^{\theta V}$ under this distribution is at most $e^{\theta C/\nu}$. This is the second fact.
+
+\subsection{Regressions, Networks and Hierarchical Models}\label{sec:s-models}
+
+\begin{proof}[Proof of \cref{prop:s-models}]
+In this proof $C$ and $\varrho>0$ denote numbers that do not depend on $x$. We construct explicit descent fields in four steps: Step~1 establishes the general criterion \eqref{eq:s-criterion} and covers generalized linear models (part~(i)); Step~2 constructs the layer-scaled descent field for neural networks and non-centered linear-scale hierarchical models (part~(ii) and second form of~(iii)); Step~3 constructs descent fields for log-scale hierarchical models (parts~(iii)--(iv)); and Step~4 handles unknown noise levels, exponential-growth checks on $G_i$, and affine reparameterizations (part~(v)).
+
+\emph{Step~1 (Descent-field criterion and generalized linear models).} We begin with a criterion for a descent field. Let $L\ge1$ be slow, and let $F$ be a Lipschitz field with $x\cdot F\to\infty$ as $\abs x\to\infty$ and
+\begin{equation}\label{eq:s-criterion}
+\varrho\abs x^2\le L + C,\qquad\abs F^2\le x\cdot F,\qquad F\cdot\nabla L\ge\varrho\,x\cdot F - C .
+\end{equation}
+Then $F$ is a descent field of $L$. The first condition makes the coordinates of $x$ slow. The second one gives $\abs F\le\abs x$ and hence $\abs F^2\le\varrho^{-1}(1 + C)L$. For small $\alpha>0$ we therefore have $\alpha\abs F^2\le L$, and both $F\cdot\nabla L - \alpha\abs F^2\ge\frac\varrho2\,x\cdot F - C$ and $x\cdot F - \alpha\abs F^2\ge\frac12\,x\cdot F$ tend to infinity. All fields below have coordinates $F_j = a_jx_j$ with functions $0\le a_j\le1$ of $x$, and then the second condition holds.
+
+We verify the other conditions with a few general facts. Sums and products of slow functions are slow, and so is $\psi(f_1, \dots, f_q)$ if the $f_j$ are slow and $\psi$ and its derivatives are bounded by polynomials. Under the first condition in \eqref{eq:s-criterion} the function $e^{\beta x_j}$ is slow for every number $\beta$, because $\beta x_j\le\theta\varrho x_j^2 + \beta^2/(4\theta\varrho)$. If the coordinates of $\eta_i$ are slow and $0\le\psi_i(\eta_i)\le L$, then $\psi_i(\eta_i)$ is slow by the bounds for the derivatives of $\psi_i$.
+
+Every convex differentiable $\psi\ge0$ satisfies \eqref{M-eq:loss-class}. Convexity gives $\nabla\psi(t)\cdot u\le\nabla\psi(t)\cdot t + \psi(u) - \psi(t)$, and we take the maximum over the vectors $u$ with entries $\pm1$. This covers the Gaussian, logistic, softmax and Poisson negative log-likelihoods. The Poisson negative log-likelihood is $\psi(t) = e^t - kt + \log k!$ for a count $k$, and its derivatives are bounded as required because $e^t\le\psi(t) + k\abs t$. The Student-$t$ negative log-likelihood $\psi(t) = a\log(1 + b(t - y)^2)$ has $\abs{\psi'}\le a\sqrt b$ and $(t - y)\psi'(t)\ge0$, so $\abs{\psi'(t)}\le t\psi'(t) + a\sqrt b\,(1 + \abs y)$. We use \eqref{M-eq:loss-class} in the following form. Let $w$ be a vector field on $\R^D$, let $d_i = (w\cdot\nabla)\eta_i$, and let every coordinate of every $d_i - a\eta_i$ be at most $\delta$ in absolute value, where $a\ge0$ is a function of $x$. With $S = \sum_i\sum_j\abs{\partial_j\psi_i(\eta_i)}$ we get
+\begin{equation}\label{eq:s-gain}
+w\cdot\nabla\sum_i\ell_i = \sum_id_i\cdot\nabla\psi_i(\eta_i)\ge a\sum_i\eta_i\cdot\nabla\psi_i(\eta_i) - \delta S\ge(a - \delta)S - aC .
+\end{equation}
+
+Finally, a Gaussian prior $R(x) = \sum_j(x_j - m_j)^2/(2v_j)$ satisfies
+\begin{equation}\label{eq:s-prior}
+\varrho\abs x^2\le R(x) + C,\qquad w\cdot\nabla R(x)\ge\varrho\sum_ja_jx_j^2 - C\ \text{ if }w_j = a_jx_j\text{ and }0\le a_j\le1 .
+\end{equation}
+In parts~(i) to~(iii) all priors are Gaussian and $\ell_i\ge0$. The first condition in \eqref{eq:s-criterion} then holds, and the third one holds as soon as $F\cdot\nabla\sum_i\ell_i$ is bounded below. For these parts we have to show that the $\eta_i$ are slow, that $F$ is Lipschitz, that $x\cdot F\to\infty$, and that $F\cdot\nabla\sum_i\ell_i\ge-C$. For \emph{part~(i)} we take $F = x$. The derivative of $\eta_i$ along $x$ is $\eta_i$, and \eqref{eq:s-gain} with $a = 1$ and $\delta = 0$ gives the claim.
+
+\subsubsection*{Step~2: Models with Layers}
+
+Part~(ii) and the second form in~(iii) follow from one statement. Let the coordinates of $x$ be divided into blocks $x_0, \dots, x_l$. We also write $x_k$ for the vector in $\R^D$ with this block and zeros elsewhere. Let the $\eta_i$ be slow, and let the derivative of $\eta_i$ along $x_l$ be $\eta_i$. For $k<l$ let the derivative of $\eta_i$ along $x_k$ be $p_k\eta_i$ with a number $p_k\ge0$, up to an error whose coordinates are at most $C\prod_{k<j\le l}(1 + \abs{x_j})$. Put $s_0 = (1 + \abs x^2)^{1/2}$, $s_{k+1} = s_k^{1/2}$ and
+\begin{equation}\label{eq:s-block-field}
+F = x_l + \iota\sum_{k<l}\beta_kx_k,\qquad\beta_k = \frac{s_k}{(s_k + \abs{x_k})\prod_{k<j\le l}(s_j + \abs{x_j})} .
+\end{equation}
+We show that $F$ is a descent field for all small $\iota>0$. The layers thus move at different speeds, and a layer moves more slowly if the layers above it have large weights.
+
+We first show that the field is Lipschitz. All $s_k$ lie in $[1, s_0]$ and are Lipschitz with constant one. For $s, s'>0$ and vectors $u, u'$ the difference of $su/(s + \abs u)$ and $s'u'/(s' + \abs{u'})$ is at most $2\abs{u - u'} + \abs{s - s'}$. So $s_kx_k/(s_k + \abs{x_k})$ is Lipschitz, and its norm is at most $s_k$. If $\abs u\le b^2$ and $q\ge b\ge1$ for Lipschitz functions $u$ and $q$ and a function $b$, then $u/q$ is Lipschitz, because
+\[
+\frac uq - \frac{u'}{q'} = \frac{u - u'}{q'} + \frac{u(q' - q)}{qq'}
+\]
+at two points with $b\le b'$. We divide successively by $q = s_j + \abs{x_j}$ for $j = k + 1, \dots, l$ with $b = s_j$. Before this division the norm is at most $s_{j-1} = b^2$, and after it the norm is at most $s_j$.
+
+Next we show that $x\cdot F\to\infty$. Let $\abs x\ge1$ and $\delta = \frac1{2(l + 1)}$. If $\abs{x_k}<\delta s_k$ held for all $k$, then $\abs x<\frac12s_0<\abs x$, a contradiction. Let $k$ be the largest index with $\abs{x_k}\ge\delta s_k$. If $k = l$, then $x\cdot F\ge\delta^2s_l$. If $k<l$, we use $\abs{x_j}\le s_j$ for $j>k$ and $\prod_{k<j\le l}s_j = s_k/s_l$ and get
+\[
+\beta_k\abs{x_k}^2\ge\frac{s_l}{2^{l-k}}\cdot\frac{\abs{x_k}^2}{s_k + \abs{x_k}}\ge\frac{s_l}{2^{l-k}}\cdot\frac{\delta^2s_k}{1 + \delta}\ge\delta^22^{-l-1}s_l .
+\]
+Hence $x\cdot F\ge\iota\delta^22^{-l-1}s_l$ for $\iota\le1$, and $s_l = (1 + \abs x^2)^{2^{-l-1}}$ tends to infinity. Finally $\beta_k\prod_{k<j\le l}(1 + \abs{x_j})\le1$, because $s_j\ge1$. So the derivative of $\eta_i$ along $F$ is $(1 + \iota\sum_{k<l}\beta_kp_k)\eta_i$ up to an error with coordinates of at most $\iota lC$. For small $\iota$ \eqref{eq:s-gain} shows that $F\cdot\nabla\sum_i\ell_i$ is bounded below.
+
+\emph{Part~(ii).} A network with $l$ hidden layers starts with its input $u_0$, computes $u_{k+1} = \sigma(W_ku_k + b_k)$ for $k<l$ with $\sigma$ acting on every coordinate, and has the output $\eta = W_lu_l + b_l$. The block $x_k$ consists of the parameters of the layer $k$, and $W_k$ and $b_k$ are linear functions of it. Hence all derivatives of $\eta$ are bounded by polynomials, and $\eta$ is slow. Let a dot denote the derivative along $x_m$. For $m = l$ we have $\dot\eta = \eta$. Let $m<l$. Then $\dot u_k = 0$ for $k\le m$, and by the assumption on $\sigma$ the coordinates of $\dot u_{m+1} - pu_{m+1}$ are bounded. For $m<k<l$ and $t = W_ku_k + b_k$
+\[
+\dot u_{k+1} = \sigma'(t)\,W_k\dot u_k = p^{k-m}t\sigma'(t) + \sigma'(t)\bigl[W_k(\dot u_k - p^{k-m}u_k) - p^{k-m}b_k\bigr],
+\]
+where the products with $\sigma'(t)$ are taken in every coordinate. By induction the coordinates of $\dot u_k - p^{k-m}u_k$ are at most $C\prod_{m<j<k}(1 + \abs{x_j})$ for $m<k\le l$. The output satisfies
+\[
+\dot\eta = W_l\dot u_l = p^{l-m}\eta + W_l(\dot u_l - p^{l-m}u_l) - p^{l-m}b_l,
+\]
+so the condition on the blocks holds with $p_m = p^{l-m}$. For $\tanh u$ and $1/(1 + e^{-u})$ the function $u\sigma'(u)$ is bounded. For $\sigma(u) = \log(1 + e^u)$ the difference $u\sigma'(u) - \sigma(u)$ is $O((1 + \abs u)e^{-\abs u})$. For $\sigma(u) = u/(1 + e^{-u})$ it is $u^2$ times the derivative of $1/(1 + e^{-u})$ and hence bounded.
+
+\subsubsection*{Step~3: Hierarchical Models}
+
+For the second form in \emph{part~(iii)} we take $l = 1$ and the blocks $x_0 = \lambda$ and $x_1 = (\mu, z)$. The output $\eta_i$ is linear in $x_1$, and its derivative along $x_0$ is $\eta_i - A_i\mu$. The condition on the blocks holds with $p_0 = 1$.
+
+For the first form let $y = (\mu, z)$, let $\mathsf c(t) = \max\{-1, \min\{1, t\}\}$ act on every coordinate, and put
+\[
+F = \bigl(y,\ \beta\,\mathsf c(\tau)\bigr),\qquad\beta = \frac{\iota}{1 + \abs y},\qquad0<\iota\le1 .
+\]
+The functions $\beta$ and $\mathsf c$ are Lipschitz and bounded by one, so $F$ is Lipschitz. We have $t\,\mathsf c(t)\ge\max\{\abs t - 1, 0\}$. If $x\cdot F\le R$, then $\abs y^2\le R$, hence $\beta\ge\iota/(1 + \sqrt R)$, and $\abs{\tau_k}\le1 + R/\beta$ for all $k$. So $x\cdot F\to\infty$. The $e^{\tau_k}$ are slow, and so are the $\eta_i$. The derivative of $\eta_i$ along $F$ is
+\[
+(1 + \beta)\eta_i + \beta\Bigl[\sum_re^{\tau_{k(r)}}\bigl(\mathsf c(\tau_{k(r)}) - 1\bigr)z_rb_{ir} - A_i\mu\Bigr] .
+\]
+Since $\abs{e^t(\mathsf c(t) - 1)}\le2e$ and $\beta\abs y\le\iota$, every coordinate of the second term is at most $C\iota$ in absolute value, and \eqref{eq:s-gain} with $a = 1 + \beta\le2$ gives the lower bound for small $\iota$.
+
+For \emph{part~(iv)} let $\mathsf Tx$ be the vector of the means $a_i\cdot\mu + b_i\cdot\vartheta$ and of all coordinates of $\mu$ and $\tau$. Then
+\[
+L = C_L + \sum_r\Bigl[\tfrac12e^{-2\tau_{k(r)}}(\vartheta_r - d_r\cdot\mu)^2 + \tau_{k(r)}\Bigr] + \mathsf R(\mathsf Tx),
+\]
+where $\mathsf R$ has the form of $R$ in \eqref{eq:s-prior}. The vectors $b_i$ span the space of the effects, so $\mathsf T$ is injective and $\abs x\le C\abs{\mathsf Tx}$. The linear terms $\tau_{k(r)}$ are smaller than a small multiple of $\abs{\mathsf Tx}^2$ plus a constant. For large $C_L$ we therefore have $L\ge1 + \varrho\abs x^2$ with some $\varrho>0$, and $L$ and the $\ell_i$ are slow as sums of products of polynomials and exponentials of the coordinates. The field is $F = (\mu, \vartheta, \mathsf c(\tau))$. It is Lipschitz, and $x\cdot F = \abs\mu^2 + \abs\vartheta^2 + \sum_k\tau_k\mathsf c(\tau_k)\to\infty$. The derivative along $F$ of the sum over $r$ in $L$ is
+\[
+\sum_r\Bigl[e^{-2\tau_{k(r)}}(\vartheta_r - d_r\cdot\mu)^2\bigl(1 - \mathsf c(\tau_{k(r)})\bigr) + \mathsf c(\tau_{k(r)})\Bigr],
+\]
+which is bounded below. The vector $\mathsf TF$ consists of the means and of $\mu$ as they are and of $\mathsf c(\tau)$. So \eqref{eq:s-prior} for $\mathsf R$ shows that $F\cdot\nabla(\mathsf R\circ\mathsf T)\ge\varrho\,x\cdot F - C$ with another $\varrho>0$, and \eqref{eq:s-criterion} holds.
+
+\subsubsection*{Step~4: Unknown Noise Levels and Other Coordinates}
+
+For \emph{part~(v)} let $F$ be the field from the part to which $\eta_i$ belongs. We have shown that
+\begin{equation}\label{eq:s-rate}
+\abs{F\cdot\nabla\eta_i - a\eta_i}\le C\qquad\text{with a function }1\le a\le C
+\end{equation}
+in all three cases. For the pair $(x, \nu)$ we use the field
+\[
+\Bigl(\beta F(x),\ \mathsf c_-(\nu) + \tfrac12\beta\,\mathsf c_+(\nu)\Bigr),\qquad\beta = \frac{\prod_j\min\{1, e^{2\nu_j}\}}{1 + \abs{F(x)}},
+\]
+where $\mathsf c_- = \min\{\mathsf c, 0\}$ and $\mathsf c_+ = \max\{\mathsf c, 0\}$. It is Lipschitz, because $F/(1 + \abs F)$, $1/(1 + \abs F)$, $\min\{1, e^{2t}\}$, $\mathsf c_-$ and $\mathsf c_+$ are Lipschitz and bounded by one. Suppose that the inner product of $(x, \nu)$ with the field is at most $R$. It is a sum of nonnegative terms, and $\nu_j\mathsf c_-(\nu_j)\ge\abs{\nu_j} - 1$ for $\nu_j<0$. So $\nu_j\ge-R - 1$ for all $j$, and the product in $\beta$ is at least some $\varrho>0$ that depends only on $R$. Hence $\abs F^2\le x\cdot F\le\frac R\varrho(1 + \abs F)$, which bounds $\abs F$, then $x\cdot F$, and then $\abs x$. Now $\beta$ has a positive lower bound, and $\frac12\beta(\nu_j - 1)\le R$ bounds $\nu_j$ from above. The inner product therefore tends to infinity.
+
+The negative log-likelihood of observation $i$ is $\ell_i = (\eta_i - y_i)^2/(2V_i) + \frac12\log V_i$ with $V_i = u_i + e^{2\nu_{j(i)}}$. Since $\frac12\log V_i\ge\nu_{j(i)}$, the first condition in \eqref{eq:s-criterion} and $L\ge1$ follow for large $C_L$ from the Gaussian priors as in part~(iv). The functions $V_i^{-1}$ and $\log V_i$ are slow. They are $e^{-2\nu}$ and $2\nu$ for $u_i = 0$, and for $u_i>0$ their derivatives of order one and higher are bounded. By \eqref{eq:s-prior} the derivative of the Gaussian priors along the field is at least $\varrho$ times the inner product above minus $C$. It remains to bound the derivative of $\ell_i$ along the field from below. We omit the index $i$ and put $r = \eta - y$, $d = F\cdot\nabla\eta$ and $E = e^{2\nu_{j(i)}}$, and we write $e$ for the coordinate of the field that belongs to $\nu_{j(i)}$. Then $-1\le e\le\frac12\beta$ and $\beta\le E\le V$. By \eqref{eq:s-rate} $rd\ge r^2 - C\abs r$, and the derivative is
+\[
+\frac\beta V\,rd - \frac{r^2Ee}{V^2} + \frac{Ee}V\ge\frac\beta V\Bigl(rd - \frac{r^2}2\Bigr) - 1\ge\frac\beta V\Bigl(\frac{r^2}2 - C\abs r\Bigr) - 1\ge-\frac{C^2}2 - 1 .
+\]
+
+It remains to verify the assumptions on the size of the $G_i$. In all parts $R = L - C_L - \sum_i\ell_i$ is slow, and derivatives of slow functions are slow, so the coordinates of $G_i = -\nabla R - N\nabla\ell_i$ are slow. The first condition in \eqref{eq:s-criterion} is the quadratic lower bound for $L$. To bound the $G_i$ we say that a smooth function has exponential growth if the function and each of its derivatives are $O(e^{C\abs x})$ for some $C$. Polynomials and exponentials of linear functions have exponential growth, and so have sums and products of such functions. The composition $\psi\circ u$ has exponential growth if $u$ has exponential growth and $\psi$ and its derivatives grow at most polynomially, and also if $u$ is affine and $\psi$ has exponential growth. If $\psi_i$ grows at most polynomially or exponentially, then so do its derivatives, because they are bounded by polynomials in $\abs t$ and $\psi_i(t)$. In part~(v) the functions $V_i^{-1}$ and $\log V_i$ have exponential growth, as their derivatives above show. Hence the $\ell_i$, $R$ and the coordinates of the $G_i$ have exponential growth in all parts.
+
+Finally let $\Theta = \diag(q_1, \dots, q_D)$, $y = \Theta x + m$ and $\tilde L(x) = L(y)$. A function that is slow relative to $L$ becomes one that is slow relative to $\tilde L$ by the chain rule, and exponential growth and the quadratic lower bound are preserved. Put $\tilde F(x) = \Theta^{-1}F(y)$. This field is Lipschitz, $\tilde F\cdot\nabla\tilde L$ at $x$ equals $F\cdot\nabla L$ at $y$, and $\abs{\tilde F(x)}\le C_1\abs{F(y)}$ with some $C_1\ge1$. Since $F_j(y) = a_jy_j$ with $a_j\ge0$, there is $\varrho>0$ with
+\[
+x\cdot\tilde F(x) = \Theta^{-1}y\cdot\Theta^{-1}F(y) - \Theta^{-1}m\cdot\Theta^{-1}F(y)\ge\varrho\,y\cdot F(y) - C_1^2\abs m\abs{F(y)} .
+\]
+For a small $\tilde\alpha>0$ the right side minus $\tilde\alpha\abs{\tilde F(x)}^2$ is at least $\varrho(y\cdot F(y) - \alpha\abs{F(y)}^2) - C$, which tends to infinity, and the other conditions hold with $\tilde\alpha\le\alpha/C_1^2$. So $\tilde F$ is a descent field of $\tilde L$, and \cref{prop:s-models} is proved.
+\end{proof}
+
+Together, \cref{thm:s-models,prop:s-models} establish the $O(h^2)$ weak-error guarantee across every admissible model class in \cref{M-tab:models}, matching the quadratic bias slopes verified in \cref{M-fig:order} and explaining why unmodified \cref{M-alg:thermostat} remains accurate on non-Lipschitz regressions, hierarchical models, and neural networks (\cref{M-fig:bands,M-fig:network}).

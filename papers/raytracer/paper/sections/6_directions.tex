@@ -1,0 +1,76 @@
+\section{Anisotropic Breakdown and State-Dependent Survival}\label{sec:directions}
+
+Sections~\ref{sec:weak} through~\ref{sec:price} assumed isotropic, state-independent gradient errors. Real mini-batch gradients violate both assumptions simultaneously. High-leverage feature directions receive much stronger gradient variability than quiet directions (creating \emph{anisotropic} noise covariance), while local noise magnitude shifts across parameter space (creating \emph{state-dependent} noise). A scalar-versus-tensor dichotomy governs how constant-speed dynamics respond. Because fixing $\abs{v} = \sqrt{D}$ controls only a single scalar energy budget, directional anisotropy breaks ensemble equivalence into unequal temperatures and collapses noiseless subspaces completely. Yet the exact same scalar balance tracks spatially varying isotropic noise instantaneously without an It\^o-Stratonovich drift correction, preserving exact small-step invariance where constant-friction and adaptive scalar thermostats fail.
+
+\subsection{Directional Temperatures Under Anisotropic Noise}\label{sec:temperatures}
+
+In \cref{sec:strong}, equivalence of ensembles turned the microcanonical velocity sphere into a uniform canonical heat bath because every coordinate received identical stochastic forcing. Suppose instead that coordinate $i$ receives independent Gaussian gradient noise of variance $\sigma^2 C_i$, where the directional noise shares $C_i \ge 0$ average to $\frac{1}{D}\sum_{i=1}^D C_i = 1$. Because the norm constraint $\abs{v} = \sqrt{D}$ reacts solely to the trace of the squared kick norm, spherical renormalization applies the exact same scalar friction $\gamma_n = \sigma^2 h / 2$ to every coordinate, augmented by $\gamma_r$ if partial refreshment is active. Stochastic forcing in coordinate $i$, however, has strength $\gamma_r + \gamma_n C_i$. Ensemble equivalence therefore breaks across unequally heated subsystems, and each coordinate equilibrates where its own forcing matches the shared scalar drag, acquiring an individual effective temperature
+\begin{equation}\label{eq:temperatures}
+T_i = \frac{\gamma_r + \gamma_n C_i}{\gamma_r + \gamma_n}.
+\end{equation}
+
+\begin{proposition}[Directional temperatures]\label{prop:temperatures}
+Let $\pi = \Normal(0, I)$ with Gaussian gradient errors of diagonal covariance $\sigma^2 C$, where $C = \diag(C_1, \dots, C_D)$ has uniformly bounded entries averaging to one. Run \cref{alg:raytracer} without full refreshment at fixed $\gamma_n > 0$ and $\gamma_r \ge 0$. Taking $D \to \infty$ (with fixed limit $C_i$ for each indexed coordinate) followed by $h \to 0$, every stationary marginal of $(x_i, v_i)$ converges in distribution to $\Normal(0, T_i I)$ with $T_i$ given by \eqref{eq:temperatures}, and any finite collection of coordinates becomes asymptotically independent.
+\end{proposition}
+
+The global average temperature $\frac{1}{D}\sum_{i=1}^D T_i = 1$ stays exact regardless of how severely individual coordinates overheat or freeze. Scalar diagnostics such as mean kinetic energy or average negative log posterior therefore conceal large coordinate-wise variance distortions. \Cref{fig:directions} illustrates this trace-only blind spot across eight coordinate groups with noise shares spanning $0$ to $5$ in $D = 2{,}000$. Without refreshment ($\gamma_r = 0$), the noisiest group overheats to temperature \DirectionsHotNone{} while noiseless coordinates collapse to zero, even though the global average temperature sits at \DirectionsMeanNone{} (merely $1 + \gamma_n h / 6$).
+
+\begin{figure}[t]
+\centering
+\paperfig{directions_temps.pdf}
+\caption{Directional temperatures $T$ (sampled variance divided by target variance) versus noise share $C$ under anisotropic Gaussian gradient noise on $\Normal(0, I)$ ($D = 2{,}000$, $\gamma_n = 1$, $h = 0.02$). Blue circles show noisy directions in $\SubS$ ($C > 0$) and dark-gray circles show noiseless directions in $\SubS^\perp$ ($C = 0$), comparing unrefreshed chains ($\gamma_r = 0$, filled circles) against equal partial refreshment ($\gamma_r = \gamma_n$, open circles) alongside the exact laws \eqref{eq:temperatures} (dashed black lines) and the global average $T = 1$ (light-gray horizontal line). While the average temperature stays at unity, individual coordinates overheat or freeze in direct proportion to their noise share.}
+\label{fig:directions}
+\end{figure}
+
+Adding isotropic partial refreshment dilutes this anisotropy only at a steep cost. Matching $\gamma_r = \gamma_n$ reduces the extreme temperatures merely to \DirectionsHotPartial{} and \DirectionsColdPartial{}, tracking \eqref{eq:temperatures} up to $O(h)$ step bias (\cref{fig:directions}, open circles). Forcing $T_i \le 1.01$ at $C_i = 5$ requires $\gamma_r = \DirectionsRefreshNeeded\,\gamma_n$, which by \eqref{eq:unit-cost} inflates gradient cost in direct proportion to total friction. Scalar-friction SGHMC and SGNHT share the exact same disequilibrium \eqref{eq:temperatures}. Any scalar energy regulator can fix only the trace of the noise covariance while silently distorting individual directions.
+
+\subsection{Subspace Collapse of Noiseless Directions}\label{sec:collapse}
+
+When a subspace receives zero gradient noise and $\gamma_r = 0$, \eqref{eq:temperatures} predicts temperature zero. This rank-deficient geometry arises automatically in overparameterized models ($D > N$), where all $N$ per-observation gradients span a proper noisy subspace $\SubS \subset \R^D$ of dimension $k < D$. Every noisy kick injects velocity exclusively inside $\SubS$, pushing $\abs{v}$ above $\sqrt{D}$, and renormalizing $\abs{v} = \sqrt{D}$ then shrinks all components proportionally, including $v_\perp$ in the orthogonal complement $\SubS^\perp$. Because zero noise enters $\SubS^\perp$ to replenish $v_\perp$, repeated kicks drain the noiseless share $\abs{v_\perp}^2/\abs{v}^2$ irreversibly toward zero (\cref{fig:collapse}a). The velocity becomes trapped inside $\SubS$, freezing $x_\perp$ at a stationary point and concentrating all $D$-dimensional kinetic energy onto the $k$ active coordinates.
+
+\begin{theorem}[Subspace collapse]\label{thm:collapse}
+Let $\SubS \subset \R^D$ be a subspace of dimension $k$ with $2 \le k < D$, let $x_{\SubS}$ and $x_\perp$ denote the orthogonal projections of $x$ onto $\SubS$ and $\SubS^\perp$, and let $\pi(x) = \pi_{\SubS}(x_{\SubS})\,\pi_\perp(x_\perp)$ with $\log\pi$ twice continuously differentiable. Let the gradient errors in \eqref{eq:noise} be Gaussian with covariance $\sigma^2 \frac{D}{k} P_{\SubS}$, where $P_{\SubS}$ is orthogonal projection onto $\SubS$, and run \cref{alg:raytracer} with $\gamma_r = 0$ and no full refreshment. Define the collapsed manifold $\mathcal{C} = \{(x, v) \in \PhaseM : v_\perp = 0,\; \nabla\log\pi_\perp(x_\perp) = 0\}$.
+\begin{enumerate}[label=(\roman*)]
+\item For every $h > 0$, the set $\mathcal{C}$ is forward-invariant and $x_\perp$ remains constant inside $\mathcal{C}$.
+\item As $h \to 0$ at fixed $D$ and $\gamma_n > 0$, the chain restricted to $\mathcal{C}$ converges in finite-dimensional distributions to a diffusion preserving the density proportional to $\pi_{\SubS}^{(k-1)/(D-1)}$ (when integrable) paired with an independent velocity $v_{\SubS}$ uniform on the sphere of radius $\sqrt{D}$ in $\SubS$.
+\item Suppose $k \ge 4$, $\log\pi_\perp$ is bounded above with three continuous derivatives, and
+\begin{equation}\label{eq:collapse}
+\frac{1}{\sqrt{D}}\,\sup_{x_{\SubS}}\abs{\nabla\log\pi_{\SubS}(x_{\SubS})} < \frac{D}{D-1}\cdot\frac{k-3}{k}\,\gamma_n.
+\end{equation}
+Then every weak limit of stationary distributions as $h \to 0$ at fixed $D$ and $\gamma_n$ concentrates on $\mathcal{C}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\paperfig{collapse_mechanism.pdf}
+\caption{Mechanism and dynamics of rank-deficient subspace collapse. Panel~(a) illustrates one cycle on the velocity sphere (noisy subspace $\SubS$ light blue, noiseless complement $\SubS^\perp$ dark gray, with share bars showing $\abs{v_\perp}^2/\abs{v}^2$ falling from $0.50$ to $0.36$ to $0.00$): each noisy kick $\Delta v \in \SubS$ lengthens $v$, renormalization shrinks $v_\perp$, and repeated steps trap $v$ in $\SubS$ while freezing $x_\perp$. Panel~(b) tracks $\abs{v_\perp}^2/\abs{v}^2$ across $32$ chains on $\Normal(0, I)$ ($D = 10$, $k = 5$, $\gamma_n = 1$, $h = 0.02$). Unrefreshed chains (thin gray curves, bold median) plunge past the median freeze time $t = \DirectionsCollapseMedianTime$ (dotted line), whereas partial refreshment ($\gamma_r = 0.5$, blue dashed) sustains a nonzero plateau.}
+\label{fig:collapse}
+\end{figure}
+
+Inside $\mathcal{C}$, all noiseless coordinates lock permanently at a stationary point of $\pi_\perp$, while the $k$ noisy coordinates divide the kinetic energy of $D$ dimensions and overheat to temperature $(D-1)/(k-1)$. This phenomenon is the stochastic-gradient counterpart of the flying ice cube violation of energy equipartition under velocity rescaling in molecular dynamics \citep{harvey_1998,braun_2018}. Condition \eqref{eq:collapse} separates two competing effects because noise friction drains $v_\perp$, whereas a decelerating score inside $\SubS$ can temporarily pump kinetic energy back into $\SubS^\perp$ through norm restoration. Although \eqref{eq:collapse} excludes unbounded Gaussian scores, collapse occurs there as well. In \cref{fig:collapse}b ($D = 10$, $k = 5$ on $\Normal(0, I)$), the noiseless velocity share decays exponentially to zero. Individual coordinate traces showing the noiseless coordinate freezing at the mode while the noisy coordinate fluctuates excessively appear in \cref{S-fig:s-directions-trace} (\cref{S-sec:f-collapse}). Across \DirectionsCollapseChains{} replicate chains, motion in $\SubS^\perp$ halts after a median integration time of \DirectionsCollapseMedianTime{} (maximum \DirectionsCollapseLongestTime{}), and the noisy coordinates settle to variance \DirectionsCollapseVariance{}, matching $(D-1)/(k-1) = 2.25$ up to $O(h)$ tempering. \Cref{S-sec:f-collapse} proves Gaussian collapse whenever $k \ge 3$ and $\gamma_n$ exceeds an explicit threshold, and numerical checks with $k \in \{4, 6\}$ observe collapse across every tested $\gamma_n \in [0.05, 2]$.
+
+Any positive refresh $\gamma_r > 0$ stops total collapse (\cref{fig:collapse}b, blue dashed curve), yet leaves the unequal directional temperatures \eqref{eq:temperatures} intact. Eliminating anisotropic bias requires matching friction to gradient noise direction by direction rather than through a single scalar constraint. Prior approaches explore explicit friction matrices \citep{chen_2014}, covariance-controlled thermostats \citep{shang_2015}, empirical Fisher or diagonal gradient preconditioning \citep{ahn_2012,li_2016}, and online diagonal noise preconditioning for microcanonical dynamics \citep[pSMILE;][]{sommer_2026}. Diagonal preconditioning removes axis-aligned anisotropy without dense matrix storage, yet cannot equalize correlated noise directions rotated relative to the coordinate axes. When $N > D$ and noise geometry is nearly constant across the posterior, static full-matrix score whitening resolves correlated anisotropy completely (\cref{sec:practice}). Regulating rotating or rank-deficient ($D > N$) noise without dense matrices requires releasing the single scalar speed constraint altogether, an open direction we revisit in \cref{sec:discussion}.
+
+\subsection{State-Dependent Isotropic Noise: Where Scalar Balance Survives}\label{sec:position}
+
+While directional anisotropy defeats scalar speed normalization, spatial variation in a scalar noise amplitude does not. Across real posteriors, gradient variability changes with position $x$ as observations gain or lose leverage. In variable-norm Langevin diffusions with position-dependent diffusion matrix $D(x)$, leaving $\pi(x)$ invariant requires adding a divergence correction $\nabla \cdot D(x)$ to the drift, the classic It\^o-Stratonovich spurious-drift term highlighted in stochastic-gradient Riemannian and complete-recipe SG-MCMC frameworks \citep{pattersonTeh_2013,ma_2015}. Constant-friction SGHMC omits this spatial correction, under-damping noisy regions and over-damping quiet regions so that probability mass drifts systematically toward higher noise. Adaptive scalar thermostats such as SGNHT inherit a lagged form of this drift \citep{sekkatStoltz_2023}.
+
+Constant-speed dynamics sidestep this spurious-drift mechanism automatically. Because spherical normalization converts the noisy kick at $x$ into restoring angular drag within the exact same step, the fluctuation-dissipation balance \eqref{eq:one-step} holds locally at $\sigma(x)$ with zero lag and without involving $\nabla\sigma(x)$.
+
+\begin{proposition}[State-dependent isotropic noise]\label{prop:position}
+Replace the constant noise amplitude in \eqref{eq:noise} with state-dependent isotropic errors $\sigma(x)\,\zeta$, where $\zeta \sim \Normal(0, I)$ is drawn independently at each step.
+\begin{enumerate}[label=(\roman*)]
+\item Let $\pi$ be regular, let $\sigma(x) = h^{-1/2}g(x)$ for a bounded Lipschitz function $g$, and run the unrefreshed ray tracer from $\rho$. As $h \to 0$ at fixed $D$, the chain converges in finite-dimensional distributions to a diffusion that leaves $\rho$ invariant.
+\item Let $\pi = \Normal(0, I)$ and $\sigma(x)^2 = \bar\sigma^2\,\phi_\beta(x_1)$ with slope $0 < \beta \le 1$ and
+\[
+\phi_\beta(z) = c_\beta\exp\bigl(\max\{-2, \min\{2,\, \beta z - \tfrac{1}{2}\beta^2\}\}\bigr),
+\]
+where $c_\beta$ normalizes $\E_\pi \phi_\beta(x_1) = 1$. Run SGHMC with average-calibrated friction $\gamma = \bar\sigma^2 h / 2$ and zero added noise. For fixed $\gamma$ and all sufficiently small $h$, stationary distributions exist and every stationary distribution satisfies
+\begin{equation}\label{eq:skewness}
+\E\bigl(x_1^3 - 3x_1\bigr) = \frac{4\gamma^2}{2\gamma^2 + 1}\,\beta + O(\beta^3 + h).
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+Here $\beta$ measures the logarithmic gradient of noise variance per posterior standard deviation, and $\E(x_1^3 - 3x_1)$ equals the skewness of $x_1$ up to $O(\beta^3)$. Even in the vanishing-step limit $h \to 0$, SGHMC retains an $O(\beta)$ skewness bias whenever $\sigma(x)$ varies with position (at $\gamma = 1$ and $\beta = 0.25$, \eqref{eq:skewness} already predicts a skewness shift near $0.33$). By contrast, the ray tracer preserves $\rho$ exactly for any bounded Lipschitz profile $g(x)$. \Cref{sec:robust} tests this prediction directly against SGHMC, inertia-swept SGNHT, and real regression posteriors.

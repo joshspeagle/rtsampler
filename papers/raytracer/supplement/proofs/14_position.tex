@@ -1,0 +1,82 @@
+\section{Noise That Depends on the Position}\label{sec:s-position}
+
+\RoleHead This section proves \cref{M-prop:position}, showing that constant-speed dynamics stay unbiased under smoothly varying isotropic noise while constant-friction SGHMC develops $O(\beta)$ skewness, directly grounding the robustness boundary tested in \cref{M-fig:robust}b--c.
+
+\IntuitionHead When isotropic gradient noise changes smoothly with position, the constant-speed sampler remains completely unbiased in the small-step limit because the noise enters purely as spherical Brownian diffusion on the velocity direction at fixed position, leaving the uniform velocity distribution invariant at every location without creating any spatial drift. By contrast, SGHMC with a constant scalar friction matched only to the average noise level overheats regions of higher noise and underheats quieter regions, pushing stationary probability mass toward the noisy tail and creating skewness proportional to the log-noise slope.
+
+\MirrorHead Together with \cref{sec:s-temperatures,sec:s-collapse}, this section completes the structural boundary mirror of scalar speed control: constant-speed dynamics break down when noise is anisotropic across directions, yet automatically survive spatially varying scalar noise without needing the It\^o--Stratonovich divergence correction or thermostat inertia tuning required by variable-norm Langevin methods.
+
+\ArchitectureHead Two steps prove \cref{M-prop:position}: (1)~part~(i) specializes the fixed-dimension diffusion limit of \Cref{lem:s-small-steps}(iii) directly to scalar noise $G(x) = g(x)I$; and (2)~\Cref{prop:s-profile} generalizes part~(ii) to any bounded profile $T_\beta$ with Taylor expansion \eqref{eq:s-profile}, combining an exponential Lyapunov moment bound with third-order stationary monomial balance to extract the exact skewness formula \eqref{M-eq:skewness}.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/NoiseByPosition.lean}}{\lean{RayNoiseByPosition.noise\_by\_position}, \lean{RayNoiseByPosition.noise\_by\_position\_general}, \lean{ConstFriction.const\_friction}}{None (relies on \Cref{lem:s-small-steps} for part~(i))}
+
+\begin{proposition}[Noise levels with a slope]\label{prop:s-profile}
+Let $\pi = \Normal(0, I)$ and $\sigma(x)^2 = \bar\sigma^2T_\beta(x_1)$ with $0<\beta\le1$. Let the functions $T_\beta$ be continuous with values between zero and a number $A$, let $T_\beta(x_1)$ have mean one under $\pi$, and let
+\begin{equation}\label{eq:s-profile}
+\Bigl\lvert T_\beta(z) - 1 - \beta z - \frac{\beta^2}2(z^2 - 1) - \frac{\beta^3}6(z^3 - 3z)\Bigr\rvert\le A\beta^4(1 + \abs z)^A
+\end{equation}
+for all $z\in\R$ and $0<\beta\le1$. Let SGHMC run with friction $\gamma = \bar\sigma^2h/2$, which is correct on average, and without added noise. For a fixed $\gamma$ and all small $h$ it has stationary distributions, and each of them satisfies \eqref{M-eq:skewness} with constants that depend only on $D$, $\gamma$ and $A$.
+\end{proposition}
+
+The function $T_\beta$ of \cref{M-prop:position}(ii) satisfies these conditions with a number $A$ that does not depend on $\beta$. We first consider \eqref{eq:s-profile} without the factor $c_\beta$. The exponent is $w = \beta z - \frac12\beta^2$, and it satisfies $\abs w\le\beta(1 + \abs z)$. Where it is not cut, $\abs w\le2$, and $e^w$ differs from $1 + w + \frac12w^2 + \frac16w^3$ by at most $e^2w^4$. This polynomial in $w$ differs from the one in \eqref{eq:s-profile} by
+\[
+\beta^4\Bigl(\frac18 - \frac{z^2}4 + \frac{\beta z}8 - \frac{\beta^2}{48}\Bigr) .
+\]
+Where the exponent is cut, $\beta(1 + \abs z)\ge2$, and each term on the left side is at most a multiple of $\beta^4(1 + \abs z)^4$. The polynomial in \eqref{eq:s-profile} has mean one under $\pi$, so that $c_\beta = 1 + O(\beta^4)$, and the factor $c_\beta$ does not change the form of the bound. The machine-checked version is \lean{RTS.Paper.RayTracer.noiseProfile\_conditions}, and the same argument applies to a cut at any level (\lean{ConstFriction.clipped}).
+
+\begin{proof}[Proof of \cref{M-prop:position}(i)]
+This is \eqref{eq:s-general-noise} with $G(x) = g(x)I$. The score of a regular target has a continuous derivative. By \cref{lem:s-small-steps}(i) and the Markov property the joint distributions of the states at finitely many times converge to those of the process with generator $\mathcal A$, uniformly for starts in bounded sets. For a start in $\rho$ we integrate over the start. By \cref{lem:s-small-steps}(iii) the process leaves $\rho$ invariant.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:s-profile}]
+SGHMC makes the steps of \cref{thm:s-others}(iii) with $Q_0 = 0$. A step leads from $(x, v)$ to $(y, m + \mathsf r(y)\zeta)$ with
+\[
+y = x + hv,\qquad m = (1 - \gamma h)v - hy,\qquad\mathsf r(y)^2 = h^2\sigma(y)^2 = 2\gamma h\,T_\beta(y_1)\le2\gamma Ah .
+\]
+Constants depend on $D$, $\gamma$ and $A$, but they do not depend on $h$ and $\beta\le1$. The proof proceeds in three steps: uniform exponential moments, stationary monomial balance through degree three, and insertion of the Taylor expansion of $T_\beta$.
+
+\paragraph{Step 1 (existence and uniform exponential moments).}
+We begin with the moments. Let $\mathcal E(x, v) = \abs x^2 + \abs v^2 + \epsilon x\cdot v$ with $\epsilon = \gamma/(1 + \gamma^2)\le\frac12$. The part of $\mathcal E(y, m) - \mathcal E(x, v)$ that is linear in $h$ is $h$ times
+\[
+-2\gamma\abs v^2 + \epsilon\bigl(\abs v^2 - \abs x^2 - \gamma x\cdot v\bigr)\le-\tfrac\epsilon2\abs x^2 - \gamma\abs v^2\le-\tfrac{2\epsilon}5\mathcal E(x, v) .
+\]
+So $\mathcal E(y, m)\le(1 - \frac\epsilon3h)\mathcal E(x, v)$ for small $h$. For a small $\theta>0$ the Gaussian integral of $\exp(\theta\mathcal E(y, m + \mathsf r\zeta))$ and the bound for $\mathsf r^2$ give
+\begin{equation}\label{eq:s-exponential-drift}
+\E\bigl[e^{\theta\mathcal E(x', v')}\bigm|x, v\bigr]\le\exp\bigl(\theta(1 - \tfrac\epsilon4h)\mathcal E(x, v) + Ch\bigr)\le(1 - ch)e^{\theta\mathcal E(x, v)} + Ch .
+\end{equation}
+The averages of the distributions of the first $n$ states from $x = v = 0$ are therefore tight. The functions $T_\beta$ are continuous, so every limit point is a stationary distribution. By \eqref{eq:s-exponential-drift} every stationary distribution satisfies $\E e^{\theta\mathcal E}\le C/c$. Hence all moments of $(x, v)$ are bounded.
+
+\paragraph{Step 2 (stationary monomial balance up to degree three).}
+Next we derive equations for them. Take a stationary distribution, let $q = x_1 + hv_1$ and $p = v_1$, and let $\mathsf e_{ij} = \E q^ip^j$ and $\mathsf t_{ij} = \E[(T_\beta(q) - 1)q^ip^j]$. After the step the first coordinates are $x_1' = q$ and $v_1' = p - h(\gamma p + q) + \mathsf r\zeta_1$, and before the step $x_1 = q - hp$. So stationarity of $x_1^iv_1^j$ says that
+\[
+\E\bigl[q^i\bigl(p - h(\gamma p + q) + \mathsf r\zeta_1\bigr)^j\bigr] = \E\bigl[(q - hp)^ip^j\bigr] .
+\]
+We compare the terms of first order in $h$. For $j = 0$ the left side is $\mathsf e_{i0}$, so $\E x_1^i = \mathsf e_{i0}$. In general
+\begin{equation}\label{eq:s-moments}
+i\,\mathsf e_{i-1,j+1} - j\,\mathsf e_{i+1,j-1} - \gamma j\,\mathsf e_{ij} + \gamma j(j-1)\bigl(\mathsf e_{i,j-2} + \mathsf t_{i,j-2}\bigr) = O(h) .
+\end{equation}
+The equations with $j = 0$ say that $\mathsf e_{i1} = O(h)$ for all $i$. Those of $(0, 1)$, $(1, 1)$ and $(0, 2)$ give
+\[
+\mathsf e_{10} = O(h),\qquad\mathsf e_{02} = \mathsf e_{20} + O(h),\qquad\mathsf e_{20} = 1 + \mathsf t_{00} + O(h) .
+\]
+Those of $(2, 1)$, $(1, 2)$ and $(0, 3)$ are, up to $O(h)$,
+\[
+2\mathsf e_{12} = \mathsf e_{30},\qquad\mathsf e_{03} = 2\gamma\mathsf e_{12} - 2\gamma\mathsf t_{10},\qquad\mathsf e_{12} + \gamma\mathsf e_{03} = 2\gamma\mathsf t_{01} .
+\]
+We eliminate $\mathsf e_{12}$ and $\mathsf e_{03}$ and obtain
+\begin{equation}\label{eq:s-third-moment}
+(1 + 2\gamma^2)\,\mathsf e_{30} = 4\gamma^2\,\mathsf t_{10} + 4\gamma\,\mathsf t_{01} + O(h) .
+\end{equation}
+
+\paragraph{Step 3 (inserting the noise-profile expansion).}
+Now we insert the expansion of $T_\beta$ into the numbers $\mathsf t_{ij}$. The remainder contributes $O(\beta^4)$. Since $\mathsf t_{ij} = O(\beta)$, \eqref{eq:s-third-moment} shows $\mathsf e_{30} = O(\beta + h)$. For $i = j = 0$
+\[
+\mathsf t_{00} = \beta\mathsf e_{10} + \tfrac{\beta^2}2(\mathsf e_{20} - 1) + \tfrac{\beta^3}6(\mathsf e_{30} - 3\mathsf e_{10}) + O(\beta^4) = \tfrac{\beta^2}2\mathsf t_{00} + O(\beta^4 + h),
+\]
+and hence $\mathsf t_{00} = O(\beta^4 + h)$ and $\mathsf e_{20} = 1 + O(\beta^4 + h)$. In the same way
+\begin{align*}
+\mathsf t_{10} &= \beta\mathsf e_{20} + \tfrac{\beta^2}2(\mathsf e_{30} - \mathsf e_{10}) + O(\beta^3) = \beta + O(\beta^3 + h),\\
+\mathsf t_{01} &= \beta\mathsf e_{11} + \tfrac{\beta^2}2(\mathsf e_{21} - \mathsf e_{01}) + \tfrac{\beta^3}6(\mathsf e_{31} - 3\mathsf e_{11}) + O(\beta^4) = O(\beta^4 + h) .
+\end{align*}
+With \eqref{eq:s-third-moment} and $\mathsf e_{10} = O(h)$ this gives $\E(x_1^3 - 3x_1) = \mathsf e_{30} - 3\mathsf e_{10} = 4\gamma^2\beta/(2\gamma^2 + 1) + O(\beta^3 + h)$. The calculation is machine-checked in \lean{ConstFriction.const\_friction}. The formal version of the proposition itself is \lean{RTS.Paper.RayTracer.noise\_by\_position\_general}, and \lean{RTS.Paper.RayTracer.noise\_by\_position} states \cref{M-prop:position} with the function $T_\beta$ of the paper.
+\end{proof}

@@ -1,0 +1,86 @@
+\section{Noise Limits for an Estimated Friction}\label{sec:f-noise}
+
+\RoleHead This section generalizes the finite-step covariance sandwich of \cref{M-app:rule} to arbitrary symmetric batch-local damping matrices (\cref{thm:f-noise}) and converts the Gaussian mixing rate of \cref{lem:s-rate} into explicit integrated autocorrelation-time bounds (\cref{prop:f-memory}).
+
+\IntuitionHead The monotone quadratic-form sandwich depends on a random damping matrix only through its average dissipation and its fluctuation variance, because second moments propagate through linear averages of the step map. Any batch-local friction therefore keeps stationary variances inside a certified spectral band whenever its mean damping covers both the batch noise and the amplified fluctuation heat, while geometric contraction between coupled chains directly bounds how fast lag autocorrelations decay.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{thm:f-noise}(i) explains abstractly why the two-half formula of \cref{M-alg:thermostat} succeeds in \cref{M-app:rule}: adding the squared half-batch difference inserts the exact fluctuation-heat matrix $W$ into the mean dissipation $R$. Meanwhile, \cref{prop:f-memory} mirrors \cref{sec:s-cost} by translating geometric contraction into finite-lag autocorrelation bounds for both linear and general Lipschitz observables.
+
+\ArchitectureHead The section has two parts: (1)~extend the super- and sub-invariant quadratic-form bounds of \cref{M-app:rule} to an arbitrary symmetric batch-local $\hat K$ and prove refresh-free martingale gradient cost (\cref{thm:f-noise}); and (2)~combine two-copy geometric contraction (\cref{lem:s-rate}) with a split cutoff summation over lags to bound the integrated autocorrelation time (\cref{prop:f-memory}).
+
+\leancorr{\leanfile{RTS/StepSize/NfxForm.lean}, \leanfile{NfxCost.lean}, \leanfile{RateFromCutMean.lean}}{\lean{NfxForm.general\_limit}, \lean{NfxForm.limit\_matrix}, \lean{NfxCost.average}, \lean{RateFromCutMean.memory}}{}
+
+\subsection{A Criterion for Every Damping Matrix}
+
+In this section $\pi = \Normal(m, H^{-1})$, and the errors do not depend on the position. Let the damping matrix $\hat K$ in the step \eqref{eq:s-step} be any symmetric $D\times D$ matrix that is computed from the batch. We write $A = \E\hat K$, $R = 2(I - A)$ and $W = \E[(\hat K - A)^2]$, and $M[e] = e\cdot Me$ for a symmetric matrix $M$.
+
+\begin{theorem}[Noise limit]\label{thm:f-noise}
+Let $0\le c<1$ and $\lambda_{\max}(R + h^2H)\le q<4$.
+\begin{enumerate}[label=(\roman*)]
+\item Suppose that numbers $a\ge1$ and $0\le a'\le1 - \frac q4$ satisfy
+\begin{equation}\label{eq:f-criterion}
+Z + \frac a{1 - q/4}\,W\preceq a\,R\qquad\text{and}\qquad a'(R - W)\preceq Z .
+\end{equation}
+Then $\E[(x - m)(x - m)^\top]$ converges geometrically to one matrix $S$ from every start with finite second moments, and $a'H^{-1}\preceq S\preceq aH^{-1}$.
+\item Let $\hat K = I - \frac12\hat Z$ with a symmetric estimate $\hat Z$ of mean $Z$ and
+\begin{equation}\label{eq:f-zeta}
+\E\bigl[(\hat Z - Z)^2\bigr]\preceq\beta Z,\qquad q + \beta<4 .
+\end{equation}
+Then \emph{(i)} holds with $a = \bigl(1 - \frac\beta{4 - q}\bigr)^{-1}$ and $a' = 1 - \frac q4$.
+\item In the setting of \emph{(ii)} let $c = 1$ instead, so that no refresh acts. Let the start have the mean $(m, 0)$ and $\E[(x - m, v)(x - m, v)^\top]\preceq\diag(H^{-1}, I)$. For every $w\in\R^D$ there is $C$ such that for all $K$ the average $\bar y_K$ of the first $K$ midpoints satisfies
+\[
+w\cdot H^{-1}\Sigma_1H^{-1}w - \frac C{\sqrt K}\le KB\,\Var(w\cdot\bar y_K)\le a\,w\cdot H^{-1}\Sigma_1H^{-1}w + \frac C{\sqrt K} .
+\]
+\end{enumerate}
+\end{theorem}
+
+The number $\beta$ measures the fluctuations of the friction. If all values of $\hat Z$ are positive semidefinite with eigenvalues of at most $\beta$, then \eqref{eq:f-zeta} holds because $\hat Z^2\preceq\beta\hat Z$. For Gaussian errors and the usual estimate \eqref{M-eq:one-estimate}, \cref{lem:s-spread} gives $\beta = \frac1{B - 1}(\lambda_{\max}(Z) + \tr Z)$. With small batches in high dimensions the trace of $Z$ thus has to be bounded. As an example let $h^2\lambda_{\max}(H)\le0.16$, and let no eigenvalue of an estimate exceed $0.4$. Then $\beta = 0.4$ and $q = 0.56$, and every variance is between $0.86$ and $1.14$ times its posterior value. The two factors have different origins. The lower one stems from the refresh, which acts at the ends of the steps, and it is also present with full gradients. The upper one stems from the estimate alone.
+
+The first condition in \eqref{eq:f-criterion} also explains the friction of the two halves. A friction may fluctuate if its mean contains the heat $W$ of the fluctuation in addition to the noise $Z$, up to the factor $(1 - \frac q4)^{-1}$. The correction with $(\hat X_1 - \hat X_2)^2$ provides this part, and the proof in \cref{M-app:rule} shows how well it does so when eigenvalues exceed the cap. By part~(iii) an effective sample of a run without a refresh costs between one and $a$ times the number $c(w)$ in \eqref{M-eq:price}.
+
+\begin{proof}
+We take $m = 0$ and use the notation of \cref{M-app:rule}. The first condition in \eqref{eq:f-criterion} shows that $R\succeq0$ and $W\preceq(1 - \frac q4)R$. So $Q = R + h^2H$ satisfies $0\preceq Q\preceq qI$, and \eqref{M-eq:a-G} holds with the same proof. With \eqref{M-eq:a-map} and $I\preceq V\preceq(1 - \frac q4)^{-1}I$ we get
+\begin{align*}
+\mathcal U(aG)&\le aG + \Bigl(Z + \frac a{1 - q/4}W - aR\Bigr)[e] - (1 - c^2)\bigl(aV[b] - \abs b^2\bigr)\le aG,\\
+\mathcal U(a'G)&\ge a'G + \bigl(Z - a'(R - W)\bigr)[e] + (1 - c^2)\bigl(\abs b^2 - a'V[b]\bigr)\ge a'G .
+\end{align*}
+The subsection on convergence in \cref{M-app:rule} uses only these two inequalities, $W\preceq(1 - \frac q4)R$ and $c<1$. With $aG$ in place of $F$ and $a'$ in place of $\tau'$ it proves part~(i). In part~(ii) we have $R = Z$ and $W = \frac14\E[(\hat Z - Z)^2]\preceq\frac\beta4Z$. Then $\frac W{1 - q/4}\preceq\frac\beta{4 - q}Z$, and \eqref{eq:f-criterion} holds because $1 + \frac{a\beta}{4 - q} = a$ and $a'\le1$.
+
+For part~(iii) let $\ell_k(z)$ and $u_k(z)$ be the first and the second moment of $z\cdot(x_k, v_k)$. The start gives $\ell_k = 0$ for all $k$ and $u_0\le G$. The first inequality above also holds for $c = 1$, so $u_{k + 1} = \mathcal Uu_k$ and induction give $u_k\le aG$ for all $k$. Let $e = H^{-1}w$ and
+\[
+\mathcal M_k = h\,w\cdot\sum_{j<k}y_j + \frac1{2h}\,Ze\cdot x_k + \bigl(e - \tfrac14Ze\bigr)\cdot v_k .
+\]
+The kick gives $h\,w\cdot y_k = e\cdot(v_k - v_{k + 1}) - \frac12e\cdot\hat Zv_k + h\,e\cdot\zbar$, and the two drifts give $v_k = \frac1h(x_{k + 1} - x_k) - \frac12(v_{k + 1} - v_k)$. We insert both and find
+\[
+\mathcal M_{k + 1} - \mathcal M_k = h\,e\cdot\zbar - \tfrac12(\hat Z - Z)e\cdot v_k .
+\]
+Given the past, this increment has mean zero. Since $\E v_k = 0$, its variance is $Z[e] + \frac14\E((\hat Z - Z)e\cdot v_k)^2$. The second term is not negative, and because of $u_k\le aG$ it is at most $\frac a{1 - q/4}W[e]\le\frac{a\beta}{4 - q}Z[e]$. The variance therefore lies between $Z[e]$ and $aZ[e]$, and
+\[
+KZ[e]\le\E \mathcal M_K^2\le aKZ[e] + C .
+\]
+The difference between $\mathcal M_K$ and $h\,w\cdot\sum_{j<K}y_j$ is a linear function of $(x_K, v_K)$, whose second moment is bounded in $K$. We divide by $h^2K$, use the triangle inequality for root mean squares and insert $Z = \frac{h^2}B\Sigma_1$.
+\end{proof}
+
+\subsection{Autocorrelation}
+
+By \cref{lem:s-rate} two copies of the chain approach each other at the rate $\nu$ per step. We translate this rate into a bound for the integrated autocorrelation time, which determines how many positions of a run count as one effective sample.
+
+\begin{proposition}[Autocorrelation]\label{prop:f-memory}
+In the setting of \cref{lem:s-rate} let $\tau'G\le\Gamma\le\tau G$ with $\tau'>0$, for example with $\tau' = 0.841$ and $\tau = 1.146$ under the rule \eqref{M-eq:rule}. Let $\varkappa = 1.1 + 0.4\Omega$, and let $r_k$ be the autocorrelation of $f(x)$ at lag $k$ in the stationary chain. If $f(x) = w\cdot x$ with $w\ne0$, then for every $K$
+\[
+1 + 2\sum_{k=1}^K\abs{r_k}\le3 + \frac4\nu + \frac2\nu\log\frac{5\tau\varkappa}{3\tau'} .
+\]
+If $f$ has the Lipschitz constant one and the variance $V_f>0$ under the stationary distribution, the logarithm is replaced by $\max\bigl\{0, \log\bigl(5\tau\varkappa\tr(H^{-1})/(3V_f)\bigr)\bigr\}$.
+\end{proposition}
+
+For small $\gamma h$ the number $\frac1\nu$ is about $\frac{2.2}{\gamma h} + \frac{1.25\,\gamma h + 0.74\,\bar z}{h^2\lambda_{\min}(H)}$. The first term is the time in which the refresh forgets the velocity. The second one is the time in which a chain with the friction of the refresh and of the batches crosses the widest direction of the posterior. The proposition holds for every friction $\gamma$, and the matrices $H$ and $\Sigma_1$ need not commute.
+
+\begin{proof}
+Let $\abs{f(x) - f(\tilde x)}^2\le\sum_i(g_i\cdot(x - \tilde x))^2$ with finitely many vectors $g_i$. For $f(x) = w\cdot x$ the single vector $w$ suffices, and for a function with the Lipschitz constant one we take an orthonormal basis. Let $V_f$ be the stationary variance of $f$, and let $F_k(\mathsf s)$ be the mean of $f(x_k)$ for the chain that starts from the state $\mathsf s$. By the Cauchy-Schwarz inequality $(V_fr_k)^2$ is at most $V_f$ times the variance of $F_k$ under the stationary distribution. This variance is at most $V_f$. It is also half of the mean of $(F_k(\mathsf s) - F_k(\tilde{\mathsf s}))^2$ for two independent stationary states. Two copies from these starts have $f_0 = 2\Gamma\le\frac{10}3\tau\,\mathcal G$ in \cref{lem:s-rate}, so by~(i) and~(ii) of this lemma the mean is at most
+\[
+\E\bigl(f(x_k) - f(\tilde x_k)\bigr)^2\le\tfrac{10}3\,\tau\varkappa\,(1 - \nu)^k\sum_ig_i\cdot H^{-1}g_i .
+\]
+Hence $r_k^2\le\min\{1, S_0(1 - \nu)^k\}$ with $S_0 = \frac{5\tau\varkappa}{3V_f}\sum_ig_i\cdot H^{-1}g_i$. Let $k_0$ be the smallest integer with $k_0\ge\frac1\nu\max\{0, \log S_0\}$. Then $k_0\le1 + \frac1\nu\max\{0, \log S_0\}$ and $S_0(1 - \nu)^{k_0}\le S_0e^{-\nu k_0}\le1$. For $k\le k_0$ we use $\abs{r_k}\le1$, and for $k>k_0$ we use $\abs{r_k}\le(1 - \nu)^{(k - k_0)/2}$. Since $1 - (1 - \nu)^{1/2}\ge\frac\nu2$, the sum over $k>k_0$ is at most $\frac2\nu$, and the sum in the proposition is at most $1 + 2k_0 + \frac4\nu$. For $f(x) = w\cdot x$ we have $V_f\ge\tau'\,w\cdot H^{-1}w$, so $S_0\le\frac{5\tau\varkappa}{3\tau'}$, and this number is larger than one. In the other case $\sum_ig_i\cdot H^{-1}g_i = \tr(H^{-1})$.
+\end{proof}
+
+The machine-checked versions of these results are \lean{NfxForm.general\_limit}, \lean{NfxCost.average} and \lean{RateFromCutMean.memory}. They include an example whose estimate of the covariance matrix is never exact.

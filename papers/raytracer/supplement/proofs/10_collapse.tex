@@ -1,0 +1,94 @@
+\section{Noise in a Subspace}\label{sec:s-collapse}
+
+\RoleHead This section proves \cref{M-thm:collapse}, establishing irreversible subspace collapse when gradient noise is rank-deficient without velocity refreshes, and also proves the general fixed-dimension small-step diffusion limit (\Cref{lem:s-small-steps}) reused in \cref{sec:s-position}.
+
+\IntuitionHead When gradient noise acts exclusively inside a lower-dimensional subspace without velocity refreshes, the chain drains kinetic energy out of the quiet directions and freezes them because every noisy kick adds length inside the noisy subspace while spherical renormalization shrinks the quiet velocity components toward zero. Once the quiet velocity and quiet score both vanish, the dynamics can no longer leave that lower-dimensional slice and instead reduce to a smaller, hotter constant-speed ray tracer whose remaining kinetic energy overheats the noisy coordinates. When at least four directions receive strong enough noise, a single weighted alignment function drifts strictly upward everywhere outside the collapsed slice, forcing every stationary limit onto it.
+
+\MirrorHead Within the paper, \cref{sec:s-temperatures} analyzes anisotropic noise in high dimension where quiet coordinates chill continuously toward zero temperature, whereas here fixed-dimension rank-deficient noise forces the dynamics themselves onto an invariant collapsed submanifold (extended to $k=2, 3$ and unbounded Gaussian scores in \cref{sec:f-collapse}). Across the two papers (\cref{tab:s-cross-paper}, M4), this collapse theorem is the sharp boundary counterpart to Paper~2's covariance-trapping theorem \citep{speagle_2026thermostat}, which proves that split-batch directional friction keeps every axis inside a certified variance band even when $D > N$.
+
+\ArchitectureHead Two pieces prove \cref{M-thm:collapse}: (1)~\Cref{lem:s-small-steps} establishes the fixed-$D$ small-step Stratonovich diffusion limit with generator $\mathcal A$ for general position-dependent noise matrices $G(x)$ (and proves exact $\rho$-invariance for scalar $G(x) = g(x)I$, reused in \cref{sec:s-position}); and (2)~the second subsection proves invariance of the collapsed slice $\mathcal C$, rescales the restricted step into a $k$-dimensional ray tracer at temperature $(D-1)/(k-1)$, and executes the hardest step by cancelling the quiet score from the generator of the weighted alignment observable $\omega\abs{u_{\NoisySub}}^2$.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/Collapse.lean}, \leanfile{RTS/Paper/RayTracer/Process.lean}}{\lean{RayCollapse.collapse}, \lean{AnisoCollapse.man\_invariant}, \lean{AnisoLimitCollapse.data\_law}, \lean{AnisoLimitCollapse.carried}}{In \Cref{lem:s-small-steps}, Lean constructs the limit semigroup directly from the discrete chains without stochastic integrals (\lean{AnisoSemigroup.rate}, \lean{AnisoProcess.forward}) and verifies invariance in part~(iii) via a Metropolis-adjusted spherical turn (\lean{AnisoMetro.balance}) (\texttt{proofs/README.md})}
+
+\subsection{Small Steps at a Fixed Dimension}
+
+In this subsection $D$ is fixed. Let $s = \nabla\log\pi$ have a continuous derivative, let $G(x)$ be a locally Lipschitz continuous function with values in the $D\times D$ matrices, and let the scores be
+\begin{equation}\label{eq:s-general-noise}
+\hat s(y) = s(y) + h^{-1/2}G(y)\zeta,\qquad\zeta\sim\Normal(0, I) .
+\end{equation}
+There are no refreshes. We use the direction $u = v/\sqrt D$, and for $b\in\R^D$ we write $\mathsf D_bf = (P_ub)\cdot\nabla_uf$ for the derivative of a function along the turn by $b$. Let $e_1, \dots, e_D$ be the standard basis and
+\begin{equation}\label{eq:s-limit-generator}
+\mathcal Af = \sqrt D\,u\cdot\nabla_xf + \frac{\cD}{\sqrt D}\mathsf D_{s(x)}f + \frac{\cD^2}{2D}\sum_{j=1}^D\mathsf D_{G(x)e_j}\mathsf D_{G(x)e_j}f .
+\end{equation}
+
+\begin{lemma}[The limit of small steps]\label{lem:s-small-steps}\mbox{}
+\begin{enumerate}[label=(\roman*)]
+\item There is a Markov process on the states with the generator $\mathcal A$. Let $\mathcal P_tf(z)$ be the mean of $f$ at the time $t$ for the start $z$. If $h\to0$ and $nh\to t$, the distribution of the state after $n$ steps from $z$ converges to the distribution of the process at the time $t$, uniformly for starts in bounded sets. The same is true for every other family of chains whose steps from $z$ to $z'$ satisfy, uniformly on bounded sets,
+\begin{equation}\label{eq:s-consistent}
+z' = z + h\,\mathsf b(z) + h^{1/2}\mathsf g(z)\zeta + r,\quad\abs{\E r}\le Ch^{3/2},\quad\E\abs r^2\le Ch^2,\quad\abs{x'}\le\abs x + \sqrt D\,h
+\end{equation}
+with the drift $\mathsf b$ and the noise matrix $\mathsf g$ of this process.
+\item Every weak limit of stationary distributions of the chains for $h\to0$ is stationary for the process. If $\mu$ is stationary for the process, then $\int\mathcal Af\dd\mu = 0$ for every $f$ with compact support and three continuous derivatives.
+\item If $G(x) = g(x)I$ with a real function $g$, then $\rho$ is stationary for the process.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) The process is the solution of the stochastic differential equation
+\begin{equation}\label{eq:s-sphere-sde}
+\dd x = \sqrt D\,u\dd t,\qquad\dd u = \frac{\cD}{\sqrt D}P_us(x)\dd t + \frac{\cD}{\sqrt D}\sum_jP_uG(x)e_j\circ\dd W_j
+\end{equation}
+in the Stratonovich sense, which has the generator $\mathcal A$. In a time $T$ the position moves by at most $\sqrt D\,T$. On bounded sets the coefficients are bounded and Lipschitz continuous, so there is exactly one solution for every start.
+
+By \cref{lem:s-turn}(i) the turn by $w$ is the solution at the time one of an equation with the right side $P_Uw$. So $\Turn_w(u) = u + \mathsf D_wu + \frac12\mathsf D_w\mathsf D_wu + O(\abs w^3)$, where $\mathsf D_w$ acts on the components of $u$. Here $w = \cD D^{-1/2}(hs(y) + h^{1/2}G(y)\zeta)$. The midpoint $y$ is a function of the state before the step, and it differs from $x$ by $O(h)$. The part of $\mathsf D_wu$ with $\zeta$ is $h^{1/2}\mathsf g(z)\zeta$ up to a term with mean zero and a mean square of $O(h^3)$. The term $\frac12\mathsf D_w\mathsf D_wu$ has the mean that the It\^o form of \eqref{eq:s-sphere-sde} adds to the drift, and its fluctuation has a mean square of $O(h^2)$. The position moves by at most $\sqrt D\,h$ in a step. So the ray tracer satisfies \eqref{eq:s-consistent} (\lean{AnisoPlain.plain}).
+
+The process satisfies the same expansion over a time $h$ if $h^{1/2}\zeta$ is the increment of $W$. We couple a chain with \eqref{eq:s-consistent} to the process by using the same increments, and let $E_n$ be the difference of the states at the time $nh$. The drift and the noise matrix are Lipschitz continuous on bounded sets, and the products of $E_n$ with the terms of mean zero vanish on average, so
+\[
+\E\abs{E_{n+1}}^2\le(1 + Ch)\E\abs{E_n}^2 + Ch^2,\qquad\text{and}\qquad\E\abs{E_n}^2\le Ch\quad\text{for }nh\le T .
+\]
+This proves the convergence. By the Markov property the joint distributions at finitely many times converge as well, and this is what we mean by the convergence of a chain to a process.
+
+(ii) Let $\mu_h\to\mu$ be weakly convergent stationary distributions, and let $f$ be bounded and Lipschitz continuous. The mean of $f$ under $\mu_h$ is the integral of the mean of $f$ after $\lfloor t/h\rfloor$ steps, which converges to $\mathcal P_tf(z)$ uniformly on bounded sets. The distributions $\mu_h$ are tight and $\mathcal P_tf$ is continuous, so $\int f\dd\mu = \int\mathcal P_tf\dd\mu$. For $f$ with compact support It\^o's formula gives $\mathcal P_tf = f + \int_0^t\mathcal P_r\mathcal Af\dd r$. We integrate over $\mu$ and obtain $t\int\mathcal Af\dd\mu = 0$.
+
+(iii) Consider the chain that first follows the motion \eqref{M-eq:motion} for the time $h$ and then, at a fixed position $x$, lets the direction move for the time $h$ according to \eqref{eq:s-sphere-sde} without the terms $\sqrt D\,u$ and $s$. The first part preserves $\rho$ by \cref{thm:s-motion}. The second part is a Brownian motion on the sphere with the generator $\frac{\cD^2}{2D}g(x)^2\sum_j\mathsf D_{e_j}\mathsf D_{e_j}$. The sum is the Laplace operator of the sphere, so this motion preserves $\Unif$ at every $x$. Hence $\rho$ is stationary for this chain, for every $h$. The chain satisfies \eqref{eq:s-consistent} with the same $\mathsf b$ and $\mathsf g$, and by (i) $\rho$ is stationary for the process.
+\end{proof}
+
+The Lean archive constructs the same limit semigroup directly from the discrete chains without stochastic calculus and covers direction-dependent noise matrices (\lean{AnisoKernel.weak\_conv}, \lean{AnisoKernel.stationary\_limit}, and \lean{AnisoLimitLaw.keeps\_iff} in \leanfile{RTS/Collapse/LimitProcess/}).
+
+\subsection{Proof of the Collapse}
+
+\begin{proof}[Proof of \cref{M-thm:collapse}]
+Let $s_{\NoisySub} = \nabla\log\pi_{\NoisySub}$ and $s_\perp = \nabla\log\pi_\perp$, so that $s = s_{\NoisySub} + s_\perp$ with $s_{\NoisySub}\in\NoisySub$ and $s_\perp\in\NoisySub^\perp$.
+
+(i) Let the state be in $\mathcal C$. Then $v\in\NoisySub$, so the midpoint has the same component $x_\perp$, and $s_\perp$ vanishes there. The noise lies in $\NoisySub$, and hence $w\in\NoisySub$. The turn of a direction in $\NoisySub$ by a vector in $\NoisySub$ stays in $\NoisySub$ by \eqref{eq:s-turn}. So the step ends in $\mathcal C$ with the same $x_\perp$.
+
+(ii) By (i) the chain in $\mathcal C$ moves the pair $(x_{\NoisySub}, v_{\NoisySub})$, and $v_{\NoisySub}$ has length $\sqrt D$. We write its step as the step of a ray tracer in dimension $k$. Its velocity must have length $\sqrt k$, so we change the unit of time and use $h' = h\sqrt{D/k}$. The vector of the turn is $\cD D^{-1/2}h(s_{\NoisySub} + \sigma(D/k)^{1/2}\PNoisy\zeta)$. With $\cD/D = 1/(D-1)$ and the corresponding identity for $k$ this equals
+\[
+\frac{k}{k-1}\cdot\frac{h'}{\sqrt k}\bigl(\beta s_{\NoisySub}(y) + \sigma'\PNoisy\zeta\bigr),\qquad\beta = \frac{k-1}{D-1},\quad\sigma' = \beta\sigma\sqrt{D/k} .
+\]
+Since $\beta s_{\NoisySub} = \nabla\log\pi_{\NoisySub}^\beta$, the chain in $\mathcal C$ is the ray tracer in dimension $k$ for the target proportional to $\pi_{\NoisySub}^\beta$. Its errors are Gaussian and isotropic, and $\sigma'^2h'$ is fixed. The claim is \cref{lem:s-small-steps}(iii) in dimension $k$. The temperature in $\NoisySub$ is $1/\beta = (D-1)/(k-1)$. If $\pi_{\NoisySub}$ is Gaussian, then $\pi_{\NoisySub}^\beta$ belongs to a Gaussian distribution whose covariance matrix is larger by this factor.
+
+(iii) Let $u_{\NoisySub}$ and $u_\perp$ be the components of $u$, let $a = \abs{u_{\NoisySub}}^2$, and let $e_1, \dots, e_k$ be an orthonormal basis of $\NoisySub$. In \eqref{eq:s-general-noise} we have $G = (2\gn D/k)^{1/2}\PNoisy$, so the last term of \eqref{eq:s-limit-generator} is
+\[
+\kappa_{\NoisySub}\sum_{j=1}^k\mathsf D_{e_j}\mathsf D_{e_j}f,\qquad\kappa_{\NoisySub} = \frac{\cD^2\gn}k .
+\]
+For $u_j = u\cdot e_j$ we have $\mathsf D_{e_j}a = 2u_j(1 - a)$ and $\mathsf D_{e_j}u_j = 1 - u_j^2$, and therefore $\sum_j\mathsf D_{e_j}\mathsf D_{e_j}a = 2(1 - a)(k - 3a)$. Moreover $\mathsf D_sa = 2(u\cdot s_{\NoisySub} - a\,u\cdot s)$. Let $\omega(x) = \pi_\perp(x_\perp)^{2/(D-1)}$. Its derivative along the motion is $\sqrt D\,u\cdot\nabla\omega = 2\cD D^{-1/2}(u\cdot s_\perp)\omega$. In the sum $\mathcal A(\omega a) = \omega\mathcal Aa + a\mathcal A\omega$ the terms with $u\cdot s_\perp$ cancel, and
+\begin{equation}\label{eq:s-collapse-function}
+\mathcal A(\omega a) = 2\omega(1 - a)\Bigl[\frac{\cD}{\sqrt D}u\cdot s_{\NoisySub} + \kappa_{\NoisySub}(k - 3a)\Bigr]\ge2\delta\,\omega\abs{u_\perp}^2 .
+\end{equation}
+Here $\delta = \kappa_{\NoisySub}(k - 3) - \cD D^{-1/2}\sup\abs{s_{\NoisySub}}$, and \eqref{M-eq:collapse} says that $\delta>0$.
+
+Let $\mu$ be a weak limit of stationary distributions. By \cref{lem:s-small-steps}(ii) it satisfies $\int\mathcal Af\dd\mu = 0$ for all $f$ with compact support and three continuous derivatives. Let $\theta\colon\R^D\to[0, 1]$ be smooth with $\theta(x) = 1$ for $\abs x\le1$ and $\theta(x) = 0$ for $\abs x\ge2$. The function $f = \theta(\epsilon x)\omega a$ is allowed for every $\epsilon>0$. The derivative of $\theta(\epsilon x)$ along the motion is at most $C\epsilon$, and $\omega$ is bounded because $\log\pi_\perp$ is bounded above. So \eqref{eq:s-collapse-function} yields
+\[
+2\delta\int\theta(\epsilon x)\,\omega\abs{u_\perp}^2\dd\mu\le C\epsilon .
+\]
+As $\epsilon\to0$ we get $\int\omega\abs{u_\perp}^2\dd\mu = 0$. Since $\omega>0$, $u_\perp = 0$ holds almost surely under $\mu$.
+
+Now let $e\in\NoisySub^\perp$ be a unit vector. With $\mathsf D_{e_j}(e\cdot u) = -(e\cdot u)u_j$ the generator gives
+\begin{equation}\label{eq:s-null-direction}
+\mathcal A(e\cdot u) = \frac{\cD}{\sqrt D}\bigl(e\cdot s_\perp - (u\cdot s)\,e\cdot u\bigr) - \kappa_{\NoisySub}(k - 2a)\,e\cdot u .
+\end{equation}
+Let $f = g(x)\,e\cdot u$, where $g$ has compact support and three continuous derivatives. Where $u_\perp = 0$ we have $e\cdot u = 0$ and $\mathcal Af = \cD D^{-1/2}g\,e\cdot s_\perp$. So $\int g\,e\cdot s_\perp\dd\mu = 0$ for all these $g$, and $e\cdot s_\perp = 0$ holds almost surely. This proves that $\mu$ is concentrated on $\mathcal C$. The machine-checked versions of the three parts are \lean{AnisoCollapse.man\_invariant}, \lean{AnisoLimitCollapse.data\_law} and \lean{AnisoLimitCollapse.carried}.
+\end{proof}
+
+The hypotheses of part~(iii) can hold together. Let $\pi_\perp$ be standard Gaussian and let $\pi_{\NoisySub}$ be proportional to $(1 + \abs{x_{\NoisySub}}^2)^{-A}$. Then $\abs{s_{\NoisySub}}\le A$, and \eqref{M-eq:collapse} holds for large $\gn$. If $2(k-1)A>k(D-1)$, the power in part~(ii) is integrable, and the limit process has the stationary distribution of part~(ii) in $\mathcal C$. Gaussian factors $\pi_{\NoisySub}$ have an unbounded score and are not covered. \Cref{sec:f-collapse} treats them for strong noise, and it also treats $k = 2$ and $k = 3$.

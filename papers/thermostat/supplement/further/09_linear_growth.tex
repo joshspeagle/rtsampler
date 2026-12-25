@@ -1,0 +1,92 @@
+\section{Linear Regression Without a Rule for Large States}\label{sec:f-growth}
+
+\RoleHead This section proves that known-variance linear regressions achieve unique stationarity and $O(h^2)$ weak bias without the tail-excursion reset of \cref{M-thm:bias}(i) (\cref{thm:f-growth,cor:f-regression}), supporting the reset-free discussion in \cref{M-sec:second-order}.
+
+\IntuitionHead In a known-variance linear regression, gradient errors grow linearly with position, so at large radii the half-batch matrices hit the spectral cap and directional friction stops matching the noise. Even so, the chain stays confined and achieves second-order bias without any tail reset once the batch size is large enough, because the quadratic restoring force eventually overpowers the linear-growth noise; for every smaller even batch size, the unmodified chain still agrees with a smoothly tapered surrogate for exponentially many steps.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{sec:s-bias} handles general superlinear gradients by introducing the logarithmic tail-excursion reset ball (\cref{fig:s-reset-ball}); here, linear-growth regressions replace that reset with a rational cross-term Lyapunov energy and a stretched polynomial weight that confine the unmodified chain directly.
+
+\ArchitectureHead The proof proceeds in five steps: (1)~bound the capped friction action \eqref{eq:g-damp}; (2)~build a rational cross-term energy $V$ \eqref{eq:g-energy} and stretched polynomial weight $w_h = (1 + hV)^{\theta/h}$ satisfying the uniform drift \eqref{eq:g-drift} (the key step replacing exponential weights); (3)~deduce unique stationarity and exponentially small tail mass \eqref{eq:g-tail}; (4)~integrate the truncated Poisson telescoping identity \eqref{eq:g-cut} for the $O(h^2)$ bias; and (5)~bound the exit probability from the untapered ball for part~(ii) and check linear regression (\cref{cor:f-regression}).
+
+\leancorr{\leanfile{RTS/Accuracy/Growth/GrowSlow.lean}, \leanfile{GrowRuns.lean}, \leanfile{GrowRegression.lean}}{\lean{GrowSlow.tail}, \lean{GrowRuns.runs}, \lean{GrowRuns.regression\_runs}, \lean{GrowRegression.regression\_large}}{}
+
+\subsection{Statement}
+
+Let $L$ be smooth with bounded derivatives of order two and higher and $x\cdot s(x)\le-\alpha\abs x^2 + \beta$ with $\alpha>0$. Let every $G_i$ be smooth with bounded derivatives of order one and higher. Then there is $C_\zeta$ with $\abs{\zeta_i(x)}\le C_\zeta(1 + \abs x)$ for all $i$ and $x$. We write $z = (x, v)$.
+
+\begin{theorem}[Errors of linear growth]\label{thm:f-growth}
+Let $L$ and the $G_i$ be as above.
+\begin{enumerate}[label=(\roman*)]
+\item There is $\nu_0>0$, which does not depend on $B$, such that the following holds if there is $C_0$ with
+\begin{equation}\label{eq:g-noise}
+\frac1{BN}\sum_{i=1}^N\abs{\zeta_i(x)}^2\le\nu_0\abs x^2 + C_0\qquad\text{for all }x .
+\end{equation}
+There are $\theta, h_1, C>0$ such that for every $h\le h_1$ the chain of \cref{M-alg:thermostat} has exactly one stationary distribution $\mu_h$, and $\E_{\mu_h}(1 + h\abs z^2)^{\theta/h}\le C$. For every $f\in\Smooth$ that depends on $x$ alone and grows at most polynomially, $\E_{\mu_h}f = \E_\pi f + h^2b_f + O(h^3)$ with the number $b_f$ in \eqref{M-eq:coefficient}. Condition \eqref{eq:g-noise} holds for every large $B$.
+\item Let $B\ge4$ be any even number, and let $\lambda_h(x) = \min\{1, h^{-3/4}/(1 + \abs x)\}$. Compare the chain with a second chain that uses $s + \lambda_h\zeta_i$ in place of $G_i$. The conclusions of \emph{(i)} hold for the second chain with the same $b_f$. There are $q, h_1>0$, and for every $r$ there is $C_r$, such that the following holds for all $h\le h_1$, all $K$ and every start with $\abs z\le r$. If both chains use the same batches and the same refresh vectors, their first $K$ steps agree with a probability of at least $1 - C_rKe^{-q/h}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Linear regression]\label{cor:f-regression}
+Let $L(x) = \frac12(x - \mu_0)\cdot P(x - \mu_0) + \frac1{2\tau^2}\sum_i(a_i\cdot x - t_i)^2$ with a positive definite matrix $P$. Then \cref{thm:f-growth}(ii) holds for every even $B\ge4$, and \cref{thm:f-growth}(i) holds for every large even $B$. The coordinates of $x$ and the products of two coordinates are allowed as $f$, so this covers the posterior mean and the posterior covariance matrix.
+\end{corollary}
+
+For small $h$ a run of practical length is thus rarely affected by the difference between the two chains. The same holds for the cap. It can act only at midpoints with $h\abs y\ge c$ for some $c>0$, and under $\mu_h$ their probability is at most $Ce^{-q/h}$ (\lean{GrowRare.smooth\_rare}).
+
+\subsection{Proof}
+
+\begin{proof}[Proof of \cref{thm:f-growth} and \cref{cor:f-regression}]
+We prove both parts of \cref{thm:f-growth} together before verifying \cref{cor:f-regression}. In part~(ii) the errors are $\lambda_h\zeta_i$ in place of $\zeta_i$. We describe the state by the midpoint $y$ of the next step and the velocity $v$, and $\zbar$ is the error of the batch mean at $y$. For small $h$ we get in both parts
+\begin{equation}\label{eq:g-size}
+h^2\,\E\abs\zbar^2\le\nu_0(1 + h^2\abs y^2) .
+\end{equation}
+In part~(i) this follows from \eqref{eq:g-noise}, whose left side is $\E\abs\zbar^2$. In part~(ii) the errors are at most $C_\zeta h^{-3/4}$, so the left side of \eqref{eq:g-size} is at most $C_\zeta^2h^{1/2}$. Since $\E\abs\zbar^2\le\frac2BC_\zeta^2(1 + \abs y^2)$, condition \eqref{eq:g-noise} holds for $B\ge2C_\zeta^2/\nu_0$.
+
+\emph{Step~1 (Capped friction bounds).} The estimates satisfy $X_a\preceq h^2C_\zeta^2(1 + \abs y^2)I$, and the cap limits them to $\frac32I$. For $\hat v = v - \hat Kv$ this gives
+\begin{equation}\label{eq:g-damp}
+\abs{\hat v}^2\le(1 - \delta)\,v\cdot\hat v,\qquad\abs{\hat v}^2\le\tfrac{35}{64}\,C_\zeta^2h^2(1 + \abs y^2)\,v\cdot\hat v,\qquad\delta = \tfrac{23}{128} .
+\end{equation}
+
+\emph{Step~2 (Rational cross-term energy and stretched polynomial weight).} We add a constant to $L$ such that $L(y)\ge\frac38\alpha\abs y^2$, as in \cref{sec:s-smooth}. For a small $\mathsf a>0$ let
+\begin{equation}\label{eq:g-energy}
+V = 2L(y) + \abs v^2 + 2p\cdot v,\qquad p = \frac{\mathsf ay}{1 + h\abs y^2},\qquad A = \frac{\mathsf a\abs y^2}{1 + h\abs y^2} .
+\end{equation}
+Then $1 + V$ and $1 + \abs y^2 + \abs v^2$ bound each other up to constant factors. The product $p\cdot s\le-\alpha A + \mathsf a\beta$ makes the energy decrease at large distances. The denominator is necessary because of the friction. By \eqref{eq:g-damp} $\abs{p\cdot\hat v}\le\frac14v\cdot\hat v + Ch^2(1 + \abs y^2)\abs p^2$, and $h(1 + \abs y^2)\abs p^2\le\mathsf aA$. We expand $L$ at $y$ and collect all terms of one step to the new state $(y', v')$. If $\mathsf a$ is small in terms of $\alpha$, $\gamma$, $C_\zeta$ and the bound for the Hessian, and if $h$ is small, then
+\begin{equation}\label{eq:g-step}
+\begin{aligned}
+V(y', v') - V(y, v)\le{}&2h(v + cp)\cdot\zbar + \bigl(2 + \tfrac1\delta\bigr)h^2\abs\zbar^2 - \gamma_1h\abs v^2 - \tfrac12h^2\abs s^2 - \tfrac\alpha2hA\\
+&{} + 2\mathsf a\beta h + \xi\cdot b + 4\gamma h\abs\xi^2,\qquad\gamma_1 = \tfrac1{12}\delta^2\gamma,
+\end{aligned}
+\end{equation}
+where the vector $b = 2(1 - c^2)^{1/2}(cv^+ - \frac h2s + p)$ does not depend on $\xi$ (\lean{GrowStep.change}).
+
+\emph{The weight.} Let $w_h = (1 + hV)^{\theta/h}$ as in \eqref{eq:v-weight} and $\vartheta = \theta/(1 + hV(y, v))$. Since $\log w_h$ is concave in $V$, it suffices to bound the mean of $e^{\vartheta(V(y', v') - V(y, v))}$. We integrate over $\xi$ and use $\E e^X\le e^{\E X + \E X^2}$ for the terms with $\zbar$, which is valid for $\abs X\le1$ and hence for small $\theta$. The mean is at most $e^{\vartheta\mathsf G}$ with
+\begin{equation}\label{eq:g-exponent}
+\mathsf G = \bigl(4 + \tfrac1\delta\bigr)h^2\,\E\abs\zbar^2 - \tfrac14\gamma_1h\abs v^2 - \tfrac14h^2\abs s^2 - \tfrac\alpha8hA + Ch .
+\end{equation}
+Here the noise has to be smaller than the force. We choose $\nu_0$ with
+\begin{equation}\label{eq:g-nu}
+\bigl(4 + \tfrac1\delta\bigr)\nu_0\le\min\Bigl\{\frac{\alpha\,\mathsf a}{32}, \frac{3\alpha^2}{32}\Bigr\} .
+\end{equation}
+Where $h\abs y^2\le1$ we have $hA\ge\frac{\mathsf a}2h\abs y^2$, and the first term of $\mathsf G$ is at most $Ch^2(1 + \abs y^2)\le Ch\cdot hA + Ch^2$. Where $h\abs y^2\ge1$ we have $hA\ge\frac{\mathsf a}2$. There \eqref{eq:g-size}, \eqref{eq:g-nu} and $\abs s^2\ge\frac34\alpha^2\abs y^2 - \alpha\beta$ show that the first term is at most $\frac18h^2\abs s^2 + \frac\alpha{16}hA + Ch^2$. In both cases $\mathsf G\le-c_0(\min\{hV, 1\} + h^2V) + Ch$ with some $c_0>0$. If $V$ is large, then $\mathsf G\le-\frac{c_0}4h(1 + hV)$ and $\vartheta\mathsf G\le-\frac{c_0}4\theta h$. If $V$ is bounded, then so is $w_h$. Therefore the mean of $w_h$ after one step is at most
+\begin{equation}\label{eq:g-drift}
+(1 - c_1h)\,w_h + C_1h
+\end{equation}
+with some $c_1, C_1>0$. The number $\nu_0$ depends on $\delta$, $\mathsf a$ and $\alpha$, and not on $B$.
+
+\emph{Step~3 (Unique stationarity and exponential tail bound).} If all observations of a batch are the same, then $\hat K = I$, and the kick is Lipschitz on every ball with a constant that does not depend on $h$, because $\lambda_h$ has the Lipschitz constant one. We use such a batch in two steps. As in \cref{sec:s-smooth} the distributions after two steps from all starts in a ball have a common part, and with \eqref{eq:g-drift} there is exactly one stationary distribution \citep{hairerMattingly_2011}. The mean of $w_h$ under this distribution is at most $C_1/c_1$. This is the bound in~(i) with a smaller $\theta$. It bounds every moment of $\abs z$ uniformly in $h$, and by \eqref{eq:v-weight}
+\begin{equation}\label{eq:g-tail}
+\mu_h\{\abs z^2>d/h\}\le Ce^{-\theta d/(2h)}\qquad\text{for }0<d\le1 .
+\end{equation}
+
+\emph{Step~4 (Truncated Poisson telescoping for the $O(h^2)$ bias).} We follow \cref{M-app:bias}. The expansion \eqref{M-eq:b-step} holds where $h(1 + \abs z^2)\le r$ with a small $r$, because the cap does not act there and $\lambda_h = 1$. Elsewhere $1\le(h(1 + \abs z^2)/r)^4$, so every single term is at most a multiple of $h^4e^{\theta\abs z^2}$ for every $\theta>0$. The expansion with this remainder therefore holds at all states. Let $\Phi = \phi + h\phi_1 + h^2\phi_2$ be the function in \eqref{M-eq:b-telescope}, and let $\mu_h'$ be the stationary distribution of $Q_h$, which has the same positions as $\mu_h$ and satisfies \eqref{eq:g-tail} as well. Since $\Phi$ need not be integrable, we integrate \eqref{M-eq:b-telescope} only over the set $\mathcal B = \{\abs z^2\le d/h\}$ with a small $d$. On $\mathcal B$ we have $e^{\theta\abs z^2/2}\le(1 + h\abs z^2)^{\theta/h}$, so the remainder contributes $O(h^3)$. For the left side we claim that
+\begin{equation}\label{eq:g-cut}
+\Bigl\lvert\int_{\mathcal B}(Q_h\Phi - \Phi)\,\dd\mu_h'\Bigr\rvert\le Ch^4 .
+\end{equation}
+Let $\Phi_1 = \Phi$ where $\abs z^2\le\frac1h$ and $\Phi_1 = 0$ elsewhere. This function is bounded by $Ce^{\theta d/(4h)}$, and the integral of $Q_h\Phi_1 - \Phi_1$ is zero. By \eqref{eq:g-tail} its part outside of $\mathcal B$ is exponentially small in $\frac1h$. On $\mathcal B$ the function $Q_h\Phi_1$ differs from $Q_h\Phi$ only by an exponentially small amount, because one step rarely leads from $\mathcal B$ to a state with $\abs z^2>\frac1h$. This proves \eqref{eq:g-cut}. Outside of $\mathcal B$ we have $\abs{f - \E_\pi f}\le Ch^3(1 + \abs z^2)^{k + 3}$ for some $k$, and the integral of this bound is $O(h^3)$. Together we obtain $\E_{\mu_h}f - \E_\pi f = -h^2\int T\phi\,\dd\rho + O(h^3)$ as in \cref{M-app:bias}, and this proves~(i) and the first claim in~(ii).
+
+\emph{Step~5 (Coupling horizons and \cref{cor:f-regression}).} A step depends on the errors only at its midpoint $y$, so the two chains take the same step from every state with $1 + \abs y\le h^{-3/4}$. If they differ after at most $K$ steps, then the second chain has visited a midpoint with $1 + \abs y>h^{-3/4}$ before. At such a state $V\ge\frac1h$ and $w_h\ge e^{\theta/(2h)}$ for small $h$. By \eqref{eq:g-drift} and induction the mean of $w_h$ after any number of steps is at most $w_h(z_0) + C_1/c_1$, which is bounded for all starts with $\abs z\le r$. Markov's inequality and the sum over $K$ steps give the claim with $q = \frac\theta2$.
+
+In \cref{cor:f-regression} the scores are affine functions of $x$. Let $\lambda>0$ be the smallest eigenvalue of $P$. Then $x\cdot s(x)\le-\lambda\abs x^2 + (\abs{P\mu_0} + \tau^{-2}\sum_i\abs{t_i}\abs{a_i})\abs x$, so the assumptions hold with $\alpha = \frac\lambda2$. Linear functions and products of two of them belong to $\Smooth$ and grow at most quadratically.
+\end{proof}
+
+The machine-checked theorems are \lean{GrowSlow.tail} and \lean{GrowRuns.runs}, and those for the corollary are \lean{GrowRuns.regression\_runs} and \lean{GrowRegression.regression\_large}.

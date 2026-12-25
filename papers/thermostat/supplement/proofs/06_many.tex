@@ -1,0 +1,224 @@
+\section{The Size of the Bias and One Parameter Among Many}\label{sec:s-many}
+
+\RoleHead This section proves the global and dimension-free bounds on the second-order bias coefficient $b_f$ summarized in \cref{M-sec:cancellation} (\cref{thm:s-size,prop:many,thm:s-weak}), explaining why the $O(h^2)$ bias of \cref{M-alg:thermostat} does not grow with parameter dimension $D$ on weakly coupled models.
+
+\IntuitionHead A formal second-order bias rate matters in high dimensions only when its leading coefficient stays bounded as the parameter count grows. Integrating by parts in velocity isolates the sampler's third-order error field against the velocity gradient of the Poisson solution, because velocity refreshes act directly on the kinetic coordinates. On strongly log-concave targets, energy duality bounds that gradient globally by the posterior standard deviation of the test function, and coupling two copies of an auxiliary chain bounds each single coordinate independently of dimension whenever parameters interact weakly.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{thm:s-size} and \cref{thm:s-weak} give complementary global and local views of the same bias coefficient: the global $L^2$ energy bound applies to any strongly log-concave target at arbitrary refresh friction but sums over all $D$ coordinates, whereas the coordinatewise $\ell_1$ contraction removes dimension completely for single-parameter observables at the cost of weak off-diagonal coupling and a larger refresh friction.
+
+\ArchitectureHead Following \citet{yeWangZhang_2026} (with related estimates in \citealp{dolbeault_2015,bernard_2022}), the proof proceeds in three steps: (1)~rewrite both the exact-gradient and batch-noise parts of $b_f$ as inner products against explicit vector fields $W_0$ and $X$ (\cref{thm:s-size}(i)); (2)~bound the velocity gradient in $L^2(\rho)$ via duality against the overdamped Langevin generator (the main analytic step for \cref{thm:s-size}(ii)); and (3)~synchronously couple two auxiliary chains in a weighted $\ell_1$ seminorm to prove coordinatewise delocalization (\cref{thm:s-weak}, implying \cref{prop:many}) and verify the bounds on sparse logistic regression.
+
+\leancorr{\leanfile{RTS/Paper/Thermostat/OneParameter.lean}}{\lean{ThermoOneParameter.bias\_size}, \lean{ThermoOneParameter.one\_parameter}, \lean{ExplFull.full\_ibp}, \lean{ExplNoise.noise\_ibp}, \lean{DuoSize.algo\_size\_low}, \lean{BlkDeloc.weak\_loc}, \lean{BlkEntry.entry\_weak}}{}
+
+We make the assumptions of \cref{M-app:bias}. So the derivatives of $L$ of order two and higher are bounded, the score points inward far from the origin, and the errors are bounded together with all their derivatives, as in a logistic regression with a Gaussian prior. Let $f\in\Smooth$ depend on $x$ alone, and let $\phi\in\Smooth$ solve $\Lang\phi = f - \E_\pi f$. Expectations without an index are over $(x, v)\sim\rho$, $\E_v$ is the mean over $v\sim\Normal(0, I_D)$ at a fixed $x$, and $\norm\cdot_2$ is the root of the mean square under $\rho$. Let $\zeta$ be the error of a single estimate at $x$, and let $T_3(x)$ be the array with the entries $\E[\zeta_a\zeta_b\zeta_k]$, where the indices denote coordinates of $\zeta$. For $e\in\R^D$ we write $T_3(e, e, \cdot) = \E[(\zeta\cdot e)^2\zeta]$, and $e_1, \dots, e_D$ are the unit vectors along the axes.
+
+\begin{theorem}[Size of the bias]\label{thm:s-size}
+Let
+\begin{align*}
+W_0(x, v)&= \tfrac14Hs + \tfrac1{12}\nabla\Delta L + \tfrac1{24}\nabla_x(v\cdot Hv),\\
+X(x, v)&= \tfrac1{4B}\Sigma_1s - \tfrac1{3B^2}\Bigl(T_3(v, v, \cdot) - \sum_iT_3(e_i, e_i, \cdot)\Bigr) .
+\end{align*}
+\begin{enumerate}[label=(\roman*)]
+\item We have $b_f^0 = -\E[\nabla_v\phi\cdot W_0]$ and $b_f - b_f^0 = -\E[\nabla_v\phi\cdot X]$.
+\item Let $H(x)\succeq\lambda I$ for every $x$ with $\lambda>0$, and let $C_\gamma = \max\{1/\gamma, 1/\sqrt\lambda\}$. Then $\E\abs{\nabla_v\phi}^2\le C_\gamma^2\Var_\pi(f)$,
+\begin{equation}\label{eq:size}
+\abs{b_f - b_f^0}\le C_\gamma\Var_\pi(f)^{1/2}\,\Bigl(\E_\pi\Bigl[\frac{\abs{\Sigma_1s}^2}{16B^2} + \frac{2\abs{T_3}^2}{9B^4}\Bigr]\Bigr)^{1/2},
+\end{equation}
+and
+\[
+\abs{b_f}\le C_\gamma\Var_\pi(f)^{1/2}\Bigl(\E_\pi\Bigl[\bigl\lvert\tfrac14\bigl(H + \tfrac1B\Sigma_1\bigr)s + \tfrac18\nabla\Delta L\bigr\rvert^2 + 2\,\bigl\lvert\tfrac1{24}\nabla^3L - \tfrac1{3B^2}T_3\bigr\rvert^2\Bigr]\Bigr)^{1/2} .
+\]
+\end{enumerate}
+\end{theorem}
+
+By \eqref{eq:size} the contribution of the batches is at most a multiple of the posterior standard deviation of $f$, and this bound decreases with the batch size. The two norms on the right sum over all $D$ parameters. If $f$ depends on a single parameter and the parameters interact weakly, we can replace them by quantities that belong to one parameter.
+
+\begin{proposition}[One parameter among many]\label{prop:many}
+Suppose that $\abs{\partial_i\partial_jL}\le\Omega_{ij}$ for all $i\ne j$, that $\abs{(\Sigma_1)_{ij}}\le B\Theta_{ij}$ for all $i$ and $j$, and that for every $j$
+\begin{equation}\label{eq:s-weak}
+\begin{gathered}
+\lambda\le\partial_j^2L\le\Lambda,\qquad\sum_{i\ne j}\Omega_{ji}\le\omega<\lambda,\qquad\sum_i\Theta_{ji}\le c_2,\\
+\sum_{a,b}\abs{\partial_a\partial_b\partial_jL}\le c_3,\qquad\sum_{a,b}\abs{(T_3)_{abj}}\le B^2c_4 .
+\end{gathered}
+\end{equation}
+Let $\gamma^2\ge2(\lambda + \Lambda)$. If $f$ depends on one parameter and has the Lipschitz constant one, then
+\begin{equation}\label{eq:s-one-parameter}
+\abs{b_f}\le\frac1{\lambda - \omega}\Bigl[\tfrac14(\Lambda + \omega + c_2)\sqrt\Lambda + \bigl(\tfrac18 + \tfrac{\sqrt2}{24}\bigr)c_3 + \tfrac{\sqrt2}3c_4\Bigr] .
+\end{equation}
+\end{proposition}
+
+None of the constants involves $D$. They bound how strongly a single parameter is coupled to all others, by the curvature, by the third derivatives and by the noise. A model can therefore grow without a larger bound for the parameters that it already has, provided that no parameter interacts with more and more others and that the batch remains the same fraction of the data. If new parameters bring new observations and the batch size stays the same, the noise in every single parameter grows like $N/B$, and the step has to become shorter. A parameter that all groups of a hierarchical model share is not covered, because the number of its interactions grows with the number of groups. The condition on $\gamma$ requires a stronger refresh than our default. The proof needs this condition, whereas our experiments do not indicate that it is necessary.
+
+The proposition is a special case of the next theorem. It covers functions of several parameters and shows how the influence of the other parameters on them is passed on through the entries $\Omega_{ij}$.
+
+\begin{theorem}[Weakly coupled parameters]\label{thm:s-weak}
+Let the conditions of \cref{prop:many} on $L$, on the noise and on $\gamma$ hold, and let $\abs{f(x) - f(x')}\le\sum_j\ell_j\abs{x_j - x_j'}$ for all $x$ and $x'$ with numbers $\ell_j\ge0$. Then there are numbers $\beta_j\ge0$ with
+\begin{equation}\label{eq:s-beta}
+\lambda\beta_j = \ell_j + \sum_{i\ne j}\beta_i\Omega_{ij},\qquad\sum_j\beta_j\le\frac1{\lambda - \omega}\sum_j\ell_j,\qquad\abs{\partial_{v_j}\phi(x, v)}\le\beta_j
+\end{equation}
+for all $j$, $x$ and $v$. The bound \eqref{eq:s-one-parameter} holds with $\sum_j\beta_j$ in place of $\frac1{\lambda - \omega}$, and
+\[
+\abs{b_f - b_f^0}\le\Bigl[\tfrac14c_2\sqrt\Lambda + \tfrac{\sqrt2}3c_4\Bigr]\sum_j\beta_j .
+\]
+\end{theorem}
+
+If $f$ depends on one parameter and has the Lipschitz constant one, then one of the $\ell_j$ is one and the others are zero. The sum of the $\beta_j$ is then at most $1/(\lambda - \omega)$, which gives \cref{prop:many}.
+
+\subsection{The Field in the Coefficient}
+
+\begin{proof}[Proof of \cref{thm:s-size}]
+We prove \cref{thm:s-size} in two steps: Step~1 extracts the explicit vector fields $W_0$ and $X$ by velocity integration by parts; Step~2 (in the next subsection) bounds $\norm{\nabla_v\phi}_2$ by duality against the overdamped Langevin generator $\mathcal{D}$.
+
+\emph{Step~1 (Explicit fields $X$ and $W_0$ by velocity integration by parts).} We first prove part~(i) of \cref{thm:s-size} for the noise. For $\psi\in\Smooth$, $e\in\R^D$ and a symmetric matrix $S$, integration by parts in the velocity gives
+\[
+\E_v\bigl[(e\cdot\nabla_v)^2\psi\bigr] = \E_v\bigl[\bigl((e\cdot v)^2 - \abs e^2\bigr)\psi\bigr],\qquad\E_v[Sv\cdot\nabla_v\psi] = \E_v\bigl[(v\cdot Sv - \tr S)\psi\bigr] .
+\]
+We apply this in \eqref{M-eq:coefficient} to $\psi = \zbar\cdot\nabla_v\phi$ with $e = \zbar$ and $S = \hat\Sigma$ for each batch. Hence $b_f - b_f^0 = -\E[\nabla_v\phi\cdot X]$ with
+\begin{equation}\label{eq:s-noise-field}
+X = \tfrac14\Sigma s + \E\Bigl[\Bigl(\frac{(\zbar\cdot v)^2 - \abs\zbar^2}6 - \frac{v\cdot\hat\Sigma v - \tr\hat\Sigma}2\Bigr)\zbar\Bigm|x, v\Bigr] .
+\end{equation}
+Let $\nu_a$ be the mean error of the half $a$, so that $\zbar = \frac12(\nu_1 + \nu_2)$. A product of the components of three errors has mean zero unless all three belong to the same observation. For $e, u\in\R^D$ this and \eqref{M-eq:halves} give
+\[
+\E\bigl[(\nu_a\cdot e)^2(\nu_a\cdot u)\bigr] = \frac4{B^2}\,T_3(e, e, \cdot)\cdot u,\qquad\E\bigl[(e\cdot X_ae)(\nu_a\cdot u)\bigr] = \frac{2h^2}{B^2}\,T_3(e, e, \cdot)\cdot u .
+\]
+The halves are independent and $\E\nu_a = 0$, so both $\E[(\zbar\cdot e)^2\zbar]$ and $\E[(e\cdot\hat\Sigma e)\zbar]$ are equal to $B^{-2}T_3(e, e, \cdot)$. We use this for $e = v$ and for $e = e_i$. The factors $\frac16$ and $-\frac12$ add up to $-\frac13$, and \eqref{eq:s-noise-field} becomes the field $X$ of the theorem.
+
+For the chain with full scores we write one step as the product $e^{h\mathcal O/2}e^{h\mathcal A/2}e^{h\mathcal B}e^{h\mathcal A/2}e^{h\mathcal O/2}$ with the generators $\mathcal A = v\cdot\nabla_x$, $\mathcal B = s\cdot\nabla_v$ and $\mathcal O = \gamma(\Delta_v - v\cdot\nabla_v)$ of the drift, the kick and the refresh. Let $\mathcal G = \mathcal A + \mathcal B$ and $[P, Q] = PQ - QP$. The terms of third order in $h$ are
+\begin{align*}
+T_0 ={}& \Lang\bigl(\tfrac16\Lang^2\bigr) + \mathcal O\bigl(\tfrac1{12}\mathcal G^2 + \tfrac1{12}\mathcal G\mathcal O - \tfrac1{24}\mathcal O\mathcal G\bigr) + \mathcal G\bigl(\tfrac1{12}\mathcal G\mathcal O - \tfrac1{24}\mathcal O^2 - \tfrac16\mathcal O\mathcal G\bigr)\\
+&- \tfrac1{24}[\mathcal A, [\mathcal A, \mathcal B]] - \tfrac1{12}[\mathcal B, [\mathcal A, \mathcal B]] .
+\end{align*}
+The functions $\Lang\psi$, $\mathcal O\psi$ and $\mathcal G\psi$ with $\psi\in\Smooth$ have mean zero under $\rho$, so only the two commutators contribute to $\int T_0\phi\,\dd\rho$. The commutator $[\mathcal A, \mathcal B]$ is the derivative along the field $(-s, -Hv)$, and
+\[
+[\mathcal A, [\mathcal A, \mathcal B]]\phi = 2(Hv)\cdot\nabla_x\phi - \nabla_x(v\cdot Hv)\cdot\nabla_v\phi,\qquad[\mathcal B, [\mathcal A, \mathcal B]]\phi = -2(Hs)\cdot\nabla_v\phi .
+\]
+It follows that
+\[
+\int T_0\phi\,\dd\rho = \E\bigl[-\tfrac1{12}(Hv)\cdot\nabla_x\phi + \tfrac1{24}\nabla_x(v\cdot Hv)\cdot\nabla_v\phi + \tfrac16(Hs)\cdot\nabla_v\phi\bigr] .
+\]
+We remove $\nabla_x\phi$ by integration by parts, first in $v$ and then in $x$, where $\E[\partial_{x_i}\psi] = -\E[s_i\psi]$. Let $H_i$ be column $i$ of $H$. Since $\sum_i\partial_{x_i}H_i = \nabla\Delta L$,
+\[
+\E[(Hv)\cdot\nabla_x\phi] = \sum_i\E\bigl[H_i\cdot\nabla_v\partial_{x_i}\phi\bigr] = -\E\bigl[(Hs + \nabla\Delta L)\cdot\nabla_v\phi\bigr] .
+\]
+Together with $b_f^0 = -\int T_0\phi\,\dd\rho$ from \cref{M-app:bias} this gives $b_f^0 = -\E[\nabla_v\phi\cdot W_0]$ and completes the proof of part~(i).
+
+For part~(ii) we need the mean squares of the fields. For a vector $d$ and symmetric matrices $S_1, \dots, S_D$ the moments of the Gaussian distribution give
+\begin{equation}\label{eq:s-square-field}
+\E_v\bigl(d_k + v\cdot S_kv - \tr S_k\bigr)^2 = d_k^2 + 2\abs{S_k}^2 .
+\end{equation}
+The component $k$ of $X$ has this form with $d = \frac1{4B}\Sigma_1s$ and $S_k = -\frac1{3B^2}T_3(\cdot, \cdot, e_k)$. The mean of $\nabla_x(v\cdot Hv)$ over $v$ is $\nabla\Delta L$, so the component $k$ of $W_0 + X$ has this form with
+\begin{equation}\label{eq:s-field-parts}
+d = \tfrac14\bigl(H + \tfrac1B\Sigma_1\bigr)s + \tfrac18\nabla\Delta L,\qquad S_k = \tfrac1{24}\partial_{x_k}H - \tfrac1{3B^2}T_3(\cdot, \cdot, e_k) .
+\end{equation}
+By the Cauchy-Schwarz inequality the two bounds for the coefficient in \cref{thm:s-size}(ii) follow from $\norm{\nabla_v\phi}_2\le C_\gamma\Var_\pi(f)^{1/2}$.
+
+\subsection{The Mean Square of the Velocity Gradient}
+
+\emph{Step~2 (Energy duality against the overdamped generator $\mathcal{D}$).} Let $\mathcal D = \Delta + s\cdot\nabla$ be the generator of the Langevin equation without a velocity, and let $u$, $w$ and $\psi$ be functions in $\Smooth$ that depend on $x$ alone. Integration by parts in $x$ gives
+\begin{equation}\label{eq:s-parts-x}
+\E_\pi[u\,\mathcal Dw] = -\E_\pi[\nabla u\cdot\nabla w] .
+\end{equation}
+Since $\partial_{x_i}\mathcal D\psi = \mathcal D\partial_{x_i}\psi - (H\nabla\psi)_i$, it follows that
+\begin{equation}\label{eq:s-bochner}
+\norm{\mathcal D\psi}_2^2 = -\E_\pi[\nabla\psi\cdot\nabla\mathcal D\psi] = \norm{\nabla^2\psi}_2^2 + \E_\pi[\nabla\psi\cdot H\nabla\psi]\ge\norm{\nabla^2\psi}_2^2 + \lambda\norm{\nabla\psi}_2^2 .
+\end{equation}
+
+We also need solutions of the Poisson equation for $\mathcal D$. For every smooth $g$ with compact support there is a function $\psi\in\Smooth$ of $x$ with $\mathcal D\psi = g - \E_\pi g$. The proof in \cref{sec:s-family} applies to the chain $x^+ = x + hs(x) + (2h)^{1/2}\xi$ with $h = \frac1n$ and the energy $\abs x^2$. Since $\abs{x + hs(x)}^2\le(1 - \alpha h)\abs x^2 + Ch$ for small $h$, the second bound in \eqref{eq:s-fam} holds for small $\theta$, and the other conditions hold because $s$ has bounded derivatives. In \eqref{eq:s-shift} the start moves by $r_jw$ with numbers $r_j$ and $r_0 = 1$, and the change of the noise is
+\[
+\delta_j = (2h)^{-1/2}\bigl[(r_{j+1} - r_j)w - h\bigl(s(x_j + r_jw) - s(x_j)\bigr)\bigr] .
+\]
+The first choice is $r_j = 1$, and the second one is $r_j = 1 - \frac jn$ for $j\le n$. The rest of \cref{sec:s-family} is unchanged, and the constant is $\E_\pi g$ because $\mathcal D\psi$ has mean zero by \eqref{eq:s-parts-x} with $u = 1$.
+
+These solutions give a bound by duality. Let $r\in L^2(\pi)$ and $R\ge0$ satisfy $\abs{\E_\pi[r\,\mathcal D\psi]}\le R\norm{\mathcal D\psi}_2$ for every $\psi$. For a smooth $g$ with compact support and the solution $\psi$ above
+\[
+\E_\pi[(r - \E_\pi r)\,g] = \E_\pi[r\,\mathcal D\psi]\le R\norm{g - \E_\pi g}_2\le R\norm g_2 .
+\]
+These functions $g$ are dense in $L^2(\pi)$, and therefore $\Var_\pi(r)\le R^2$.
+
+We apply this to $r(x) = \E_v\phi(x, v)$. For a function $\psi$ of $x$ let $g = v\cdot\nabla\psi$. By \eqref{eq:s-mean-zero} the function $\Lang F^2 = 2F\Lang F + 2\gamma\abs{\nabla_vF}^2$ has mean zero for every $F\in\Smooth$. We use this for $F = \phi + g$, $F = \phi$ and $F = g$ and obtain
+\[
+\E[\phi\,\Lang g] + \E[g\,\Lang\phi] + 2\gamma\,\E[\nabla_v\phi\cdot\nabla\psi] = 0 .
+\]
+The second term vanishes because $\Lang\phi = f - \E_\pi f$ does not depend on $v$. In the first one $\Lang g = v\cdot\nabla^2\psi\,v + s\cdot\nabla\psi - \gamma g$. Integration by parts in $v$ gives $\E[\phi g] = \E[\nabla_v\phi\cdot\nabla\psi]$ and $\E[\phi\,(v\cdot\nabla^2\psi\,v - \Delta\psi)] = \E[\nabla_v\phi\cdot\nabla^2\psi\,v]$. We insert these and find
+\begin{equation}\label{eq:s-dual-field}
+\E_\pi[r\,\mathcal D\psi] = -\E[\nabla_v\phi\cdot W_\psi],\qquad W_\psi = \gamma\nabla\psi + \nabla^2\psi\,v .
+\end{equation}
+The velocity has mean zero and covariance matrix $I_D$. With $R = \gamma C_\gamma = \max\{1, \gamma/\sqrt\lambda\}$ and \eqref{eq:s-bochner}, also in the form $\lambda\norm{\nabla\psi}_2^2\le\norm{\mathcal D\psi}_2^2$,
+\[
+\norm{W_\psi}_2^2 = \gamma^2\norm{\nabla\psi}_2^2 + \norm{\nabla^2\psi}_2^2\le\norm{\mathcal D\psi}_2^2 + (\gamma^2 - \lambda)\norm{\nabla\psi}_2^2\le R^2\norm{\mathcal D\psi}_2^2 .
+\]
+Hence $\abs{\E_\pi[r\,\mathcal D\psi]}\le R\norm{\nabla_v\phi}_2\norm{\mathcal D\psi}_2$, and the duality yields $\Var_\pi(r)^{1/2}\le R\norm{\nabla_v\phi}_2$. Since $\Lang\phi^2$ has mean zero,
+\[
+\gamma\norm{\nabla_v\phi}_2^2 = -\E[\phi\,(f - \E_\pi f)] = -\E_\pi[(r - \E_\pi r)(f - \E_\pi f)]\le R\norm{\nabla_v\phi}_2\Var_\pi(f)^{1/2} .
+\]
+Division by $\gamma\norm{\nabla_v\phi}_2$ gives the bound for $\nabla_v\phi$ in \cref{thm:s-size}(ii), which completes the proof of \cref{thm:s-size}.
+\end{proof}
+
+\subsection{Two Copies of the Auxiliary Chain}
+
+\begin{proof}[Proof of \cref{thm:s-weak}]
+The proof has three steps: Step~1 builds the weighted $\ell_1$ seminorm $\nu$ from the off-diagonal coupling bounds; Step~2 contracts two synchronously coupled auxiliary chains to bound $\abs{\partial_{v_j}\phi}\le\beta_j$; and Step~3 substitutes these coordinate bounds into the field representation of \cref{thm:s-size}(i).
+
+\emph{Step~1 (Coupling weights and the $\ell_1$ seminorm).} Put $\beta_j^0 = 0$ and $\beta_j^{k+1} = \frac1\lambda\bigl(\ell_j + \sum_{i\ne j}\beta_i^k\Omega_{ij}\bigr)$. These numbers do not decrease in $k$. Since $\sum_{j\ne i}\Omega_{ij}\le\omega$, we have $\sum_j\beta_j^{k+1}\le\frac1\lambda\bigl(\sum_j\ell_j + \omega\sum_i\beta_i^k\bigr)$, and by induction $\sum_j\beta_j^k\le\frac1{\lambda - \omega}\sum_j\ell_j$ for all $k$. The limits $\beta_j$ satisfy the first two statements in \eqref{eq:s-beta}. Let
+\[
+\nu(u) = \sum_j\beta_j\abs{u_j},\qquad\Psi(u) = \sum_j\ell_j\abs{u_j}\qquad\text{for }u\in\R^D .
+\]
+The numbers $\partial_j^2L$ lie between $\lambda$ and $\Lambda$, and $\gamma^2\ge2(\lambda + \Lambda)$. So $\abs{\frac{\gamma^2}4 - \partial_j^2L}\le\frac{\gamma^2}4 - \lambda$, and for every $x$ and $u$
+\begin{equation}\label{eq:s-nu}
+\begin{aligned}
+\nu\bigl(\tfrac{\gamma^2}4u - H(x)u\bigr)&\le\sum_i\beta_i\Bigl(\bigl(\tfrac{\gamma^2}4 - \lambda\bigr)\abs{u_i} + \sum_{j\ne i}\Omega_{ij}\abs{u_j}\Bigr)\\
+&= \sum_j\Bigl(\bigl(\tfrac{\gamma^2}4 - \lambda\bigr)\beta_j + \sum_{i\ne j}\beta_i\Omega_{ij}\Bigr)\abs{u_j} = \tfrac{\gamma^2}4\nu(u) - \Psi(u) .
+\end{aligned}
+\end{equation}
+
+\emph{Step~2 (Synchronous coupling of two auxiliary chains).} Let two copies of the chain \eqref{eq:s-aux} with $h = \frac1n\le\frac1\gamma$ use the same vectors $\xi$. Let $d$ and $e$ be the differences of their positions and of their velocities at some time, and let $d^+$ and $e^+$ be these differences one step later. The difference of the scores is $-\bar Hd$, where $\bar H$ is the mean of $H$ on the segment between the two positions. Put $p = (1 - \gamma h)^{1/2}$ and $u = (1 - p)d + hpe$. From $e^+ = p^2e - h\bar Hd$ and $d^+ = d + he^+$ we get
+\[
+d^+ = pd + u^+,\qquad u^+ = pu + w,\qquad w = (1 - p)^2d - h^2\bar Hd,
+\]
+where $u^+$ is the vector $u$ one step later. The seminorm $\nu$ is convex, so \eqref{eq:s-nu} holds with $\bar H$ in place of $H(x)$. Since $\gamma h = (1 - p)(1 + p)\le2(1 - p)$, the number $(1 - p)^2 - \frac14\gamma^2h^2$ is not negative, and
+\[
+\nu(w)\le\bigl((1 - p)^2 - \tfrac14\gamma^2h^2\bigr)\nu(d) + h^2\nu\bigl(\tfrac{\gamma^2}4d - \bar Hd\bigr)\le(1 - p)^2\nu(d) - h^2\Psi(d) .
+\]
+Let $F = (1 - p)\nu(d) + p\,\nu(u)$, and let $F^+$ be its value one step later. Then
+\[
+F^+\le(1 - p)\,p\,\nu(d) + \nu(u^+)\le(1 - p)\,p\,\nu(d) + p\,\nu(u) + \nu(w)\le F - h^2\Psi(d) .
+\]
+At the start $F\le(1 - p^2)\nu(d) + hp^2\nu(e)\le h\bigl(\gamma\nu(d) + \nu(e)\bigr)$. Let $d_i$ and $e_i$ be the differences after $i$ steps. Summing over the steps we find for every number of steps $n'$ and for all values of the vectors $\xi$
+\begin{equation}\label{eq:s-copies}
+h\sum_{i<n'}\Psi(d_i)\le\gamma\nu(d_0) + \nu(e_0) .
+\end{equation}
+
+This bound carries over to $\phi$. The negative log posterior $L$ has bounded second derivatives, so the calculation from \eqref{eq:s-trunc-energy} to \eqref{eq:s-trunc-step} applies to $L$ itself, with $F(x) = x$ and $U = L$. For a small $a>0$ the pair of $s$ and $V(x, v) = L(x) + \frac12\abs v^2 + a\,x\cdot v$ thus forms a family \eqref{eq:s-fam} by itself, and \eqref{eq:s-fam-mom} and \eqref{eq:s-decay} hold. By Taylor's theorem $P_1\phi - \phi = h(f - \E_\pi f)$ up to an error of at most $Ch^{3/2}e^{\theta V}$. We sum over $Jn$ steps with an integer $J\ge1$, and with the moment bound we get at $z = (x, v)$
+\[
+\Bigl\lvert P_{Jn}\phi(z) - \phi(z) - h\sum_{i<Jn}\bigl(P_if(z) - \E_\pi f\bigr)\Bigr\rvert\le CJh^{1/2}e^{\theta V(z)} .
+\]
+We subtract the bounds at $z$ and at $z' = (x', v')$. The mean of $f$ cancels. By \eqref{eq:s-copies} and $\abs{f(x) - f(x')}\le\Psi(x - x')$ the difference of the two sums, with the factor $h$, is at most $\gamma\nu(x' - x) + \nu(v' - v)$. By \eqref{eq:s-decay} the difference of $P_{Jn}\phi(z)$ and $P_{Jn}\phi(z')$ is at most $C\varrho^J(e^{\theta V(z)} + e^{\theta V(z')})$ with $\varrho<1$. We let first $n$ and then $J$ tend to infinity and obtain
+\[
+\abs{\phi(x', v') - \phi(x, v)}\le\gamma\nu(x' - x) + \nu(v' - v) .
+\]
+For $x' = x$ and $v' = v + te_j$ with $t\to0$ this gives $\abs{\partial_{v_j}\phi}\le\beta_j$, the last statement in \eqref{eq:s-beta}.
+
+\emph{Step~3 (Inserting coordinate bounds into the field representation).} It remains to insert these bounds into \cref{thm:s-size}(i). Let $W$ be one of the fields $X$ and $W_0 + X$. Then
+\[
+\abs{\E[\nabla_v\phi\cdot W]}\le\sum_j\beta_j\,\E\abs{W_j}\le\sum_j\beta_j\bigl(\E W_j^2\bigr)^{1/2},\qquad\E W_j^2 = \E_\pi\bigl[d_j^2 + 2\abs{S_j}^2\bigr]
+\]
+by \eqref{eq:s-square-field}. Integration by parts gives $\E_\pi s_k^2 = \E_\pi\partial_k^2L\le\Lambda$. For numbers $q_k, t, g\ge0$ the triangle inequality for root mean squares then yields
+\[
+\Bigl(\E_\pi\Bigl[\Bigl(\sum_kq_k\abs{s_k} + t\Bigr)^2 + 2g^2\Bigr]\Bigr)^{1/2}\le\sqrt\Lambda\sum_kq_k + t + \sqrt2\,g .
+\]
+For $W = X$ we take $q_k = \frac14\Theta_{jk}$, $t = 0$ and $g = \frac13c_4$. The root of the sum of the squares of the entries of $T_3(\cdot, \cdot, e_j)$ is at most the sum of their absolute values, which is at most $B^2c_4$. For $W = W_0 + X$ we use \eqref{eq:s-field-parts} and take $q_k = \frac14(\Omega_{jk} + \Theta_{jk})$ for $k\ne j$, $q_j = \frac14(\Lambda + \Theta_{jj})$, $t = \frac18c_3$ and $g = \frac1{24}c_3 + \frac13c_4$. The sums of the $q_k$ are at most $\frac14c_2$ and $\frac14(\Lambda + \omega + c_2)$. This gives the two bounds for the coefficient in \cref{thm:s-weak}.
+\end{proof}
+
+\subsection{Regressions with Sparse Covariates}
+
+Logistic regression with labels $y_i = \pm1$ and the prior $\Normal(0, \lambda^{-1}I_D)$ shows that the constants of \cref{prop:many} need not grow with $D$ if the batch remains the same fraction of the data. Let the covariate vectors $a_i$ have entries in $[-1, 1]$ and at most $k$ entries that are not zero, and let every parameter occur in at most $q$ of the $N$ observations. The score of the likelihood of observation $i$ is $r_i = y_ia_i/(1 + e^{y_ia_i\cdot x})$. The logistic function has values in $[0, 1]$, its first derivative is at most $\frac14$ in absolute value, and its second derivative is at most $\frac1{10}$. Hence the conditions on $L$ in \eqref{eq:s-weak} hold with
+\[
+\Omega_{jl} = \tfrac14\sum_i\abs{a_{ij}}\abs{a_{il}}\ \text{ for }j\ne l,\qquad\Lambda = \lambda + \tfrac q4,\qquad\omega = \tfrac14q(k - 1),\qquad c_3 = \tfrac1{10}qk^2 .
+\]
+The prior drops out of the errors, which are $\zeta_i = Nr_i - \sum_lr_l$. So $\Sigma_1 = N\sum_ir_ir_i^\top - \sum_ir_i\sum_lr_l^\top$, and the sum of the absolute values of its entries in one row is at most $2Nqk$. The entries of the errors satisfy $\sum_j\abs{\zeta_{ij}}\le2Nk$ and $\sum_i\abs{\zeta_{ij}}\le2Nq$, and therefore
+\[
+\sum_{a, b}\abs{(T_3)_{abj}}\le\frac1N\sum_i\abs{\zeta_{ij}}\Bigl(\sum_a\abs{\zeta_{ia}}\Bigr)^2\le8N^2qk^2 .
+\]
+The conditions on the noise thus hold with $c_2 = 2Nqk/B$ and $c_4 = 8N^2qk^2/B^2$. \Cref{prop:many} applies if $\lambda>\frac14q(k - 1)$ and $\gamma^2\ge4\lambda + \frac q2$. Its bound contains the number of covariates per observation, the number of observations per parameter and the ratio $N/B$. It does not contain $D$.
+
+Taken together, \cref{thm:s-size,prop:many} show why the second-order weak bias verified in \cref{M-fig:order} remains controlled in high-dimensional sparse regressions (\cref{M-fig:bands}) without inflating with the ambient parameter dimension.

@@ -1,0 +1,50 @@
+\section{Numerical Verification Scripts Ledger}\label{sec:s-checks}
+
+Completing Part~IV (Part~IV.6, matching the structure of the companion supplement, \citealp{speagle_2026thermostat}), this section catalogs the 26 standalone Python scripts in \texttt{supplement/checks/} that sit alongside the formal Lean~4 proofs in \texttt{proofs/lean/} to independently verify algebraic expansions, quadrature bounds, discrete-chain constants, and non-formalized numerical remarks recorded in \texttt{proofs/README.md}. \Cref{tab:s-checks-ledger} lists every script, the supplement sections it checks, and the specific formulas or constants verified.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.85in}>{\raggedright\arraybackslash}p{3.65in}@{}}
+\caption{Inventory of standalone numerical verification scripts in \texttt{papers/raytracer/supplement/checks/}. All scripts run in double precision with fixed seeds.}
+\label{tab:s-checks-ledger}\\
+\toprule
+Script & Sections & Formulas, bounds, and numerical constants verified \\
+\midrule
+\endfirsthead
+\toprule
+Script & Sections & Formulas, bounds, and numerical constants verified \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\footnotesize\itshape Continued on next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{one\_step.py} & \Cref{sec:s-step,sec:s-weak} & Hyperbolic turn identities, push-friction balance $\cD\gn$, and the $1/12$ single-step noise factor. \\
+\texttt{others.py} & \Cref{sec:s-others} & Exact stationary variances of ULA, HMC, and SGHMC on $\Normal(0, I)$ against direct covariance solves. \\
+\texttt{strong.py} & \Cref{sec:s-strong} & Four-term turn/refresh expansions, coupled one-step bounds, Lyapunov drift identity, and five inequalities. \\
+\texttt{strong\_step.py} & \Cref{sec:s-strong} & Mean-square per-coordinate discrepancy between one ray-tracer step and the kinetic Langevin SDE. \\
+\texttt{times.py} & \Cref{sec:s-times} & Planar map $F_h$, fixed point $R_\sigma$, patched Lyapunov functions, and high-$D$ autocorrelation times. \\
+\texttt{price.py} & \Cref{sec:s-refreshes,sec:s-floor} & Damped oscillator autocorrelations, first zero $\vartheta_0(\gn)$, variance balance, density ratio, and exact cost. \\
+\texttt{directions.py} & \Cref{sec:s-temperatures,sec:s-collapse,sec:s-position} & Coordinate temperatures, collapse generator identities, $k$-dimensional reduced ray tracer, SGHMC moments. \\
+\texttt{test.py} & \Cref{sec:s-test,sec:s-batch-test} & Midpoint energy error, $D=3$ spherical quadrature bounds, acceptance constants, and mini-batch MH lower bound. \\
+\texttt{mode.py} & \Cref{sec:s-mode} & Exact-gradient energy error on $\Normal(0, I)$, no-return identity, radial map $\mathsf T$, and quarter-turn distances. \\
+\texttt{versions.py} & \Cref{sec:f-versions} & Version~B energy error, turn weights $\kappa_e$, uniform state bounds, and both theoretical curves in \Cref{M-fig:puzzle}. \\
+\texttt{normal.py} & \Cref{sec:f-normal} & SymPy power series of $R(\alpha,\beta)$ in \eqref{eq:f-variance-series}, score rescaling residual \eqref{eq:f-rescaled}, refreshed map attraction. \\
+\texttt{acceptance.py} & \Cref{sec:f-acceptance} & High-$D$ MH radial chain, optimal $\ell=1.39$ ($84\%$ acceptance, $1.71\,D^{1/4}$), unadjusted $7.35$, and $D=341$ crossover. \\
+\texttt{practice.py} & \Cref{sec:f-practice} & Pre-whitened scatter covariance $NI$, wide-direction cost, three step-size regimes, extra-friction SGHMC. \\
+\texttt{unequal.py} & \Cref{sec:f-practice} & $D=1{,}000$ simulation verifying the unequal-curvature step bias \eqref{eq:f-unequal} for $w \in \{0, 1/2, 1\}$. \\
+\texttt{full\_or\_partial.py} & \Cref{sec:f-practice} & Wide-direction cost comparison ($4\lambda/\cpi$ vs.\ $\lambda$, crossing $\lambda=1.85$) and worst-case full-refresh bias. \\
+\texttt{unequal\_full.py} & \Cref{sec:f-practice} & $O(h^2)$ variance bias coefficient under full refreshes with noise and unequal curvatures. \\
+\texttt{unequal\_search.py} & \Cref{sec:f-practice} & Spectrum search finding $3.0\times$ and $8.0\times$ exceedances over $\frac14\omega^2 h^2$ under fixed full refreshes. \\
+\texttt{resonance.py} & \Cref{sec:f-practice} & Proximity of $\omega_i\vartheta_0/\cpi$ to integers explaining full-refresh resonance spikes ($1/\gn^2$). \\
+\texttt{equilibrium.py} & \Cref{sec:f-equilibrium} & Eight quarter-turn distances \eqref{eq:f-distances}, slope $-0.606$, version~A/B signs, far starts, warm MH refreshes. \\
+\texttt{strong\_further.py} & \Cref{sec:f-strong} & Fixed-$D$ strong-noise defect expansion \eqref{eq:f-defect}, partial-refresh variants, dilution $\Upsilon$ values ($0.15, 0.61$). \\
+\texttt{cost\_further.py} & \Cref{sec:f-cost} & Calibrated SGHMC lower bound, non-Gaussian error Fisher information, and finite-dataset bound. \\
+\texttt{batch\_tests.py} & \Cref{sec:f-batch-tests} & Ceperley--Dewing constant $\kappa'=3.01$, pair inequalities, sequential rules, and two-valued error counterexample. \\
+\texttt{collapse.py} & \Cref{sec:f-collapse} & Generator identities and polynomial inequalities for $k\ge 3$ and $k=2$ collapse Lyapunov functions. \\
+\texttt{collapse\_growth.py} & \Cref{sec:f-collapse} & Linearized displacement growth/decay rates on $\Normal(0, I)$ ($D=10, 20$; $k=2,3,4,6$); logs in \texttt{collapse\_growth.txt}. \\
+\texttt{collapse\_full.py} & \Cref{sec:f-collapse} & Full-chain collapse medians ($<10^{-20}$ across 16 cases for $k=4,6$); logs in \texttt{collapse\_full.txt}. \\
+\texttt{lean\_names.py} & All & Cross-checks every \texttt{Module.theorem} reference in the supplement against \texttt{proofs/lean/names.txt}. \\
+\end{longtable}
+}

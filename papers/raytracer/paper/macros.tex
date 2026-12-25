@@ -1,0 +1,48 @@
+% macros.tex: Paper 1 (raytracer) notation and JMLR layout.
+\input{../../common/macros_common}
+\rtsEnableExternalCref
+
+% Short local aliases (kept compatible with macros_common.tex)
+\providecommand{\SubS}{\NoisySub}
+\providecommand{\PhaseM}{\PhaseSpace}
+\providecommand{\dE}{\DeltaE}
+
+% Statements share one counter without section numbers.
+\makeatletter
+\@for\@env:={lemma,proposition,remark,corollary,definition,conjecture,example}\do{%
+  \expandafter\let\csname\@env\endcsname\relax
+  \expandafter\let\csname end\@env\endcsname\relax}
+\makeatother
+\usepackage{aliascnt}
+\newcommand{\sharedthm}[2]{%
+  \newaliascnt{#1}{theorem}\newtheorem{#1}[#1]{#2}\aliascntresetthe{#1}%
+  \crefname{#1}{#2}{#2s}\Crefname{#1}{#2}{#2s}}
+\sharedthm{proposition}{Proposition}
+\sharedthm{lemma}{Lemma}
+\sharedthm{corollary}{Corollary}
+\crefname{corollary}{Corollary}{Corollaries}\Crefname{corollary}{Corollary}{Corollaries}
+\crefname{algocf}{Algorithm}{Algorithms}\Crefname{algocf}{Algorithm}{Algorithms}
+\renewenvironment{proof}[1][Proof]{\par\noindent{\bf #1.\ }}{\hfill\BlackBox\\[2mm]}
+
+% Layout
+\setlist{nosep}
+\allowdisplaybreaks
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.82}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}%
+  \setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}%
+  \setlength{\abovedisplayshortskip}{4pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{4pt plus 1pt minus 1pt}%
+}
+\newcommand{\figdir}{../figures}
+\newcommand{\paperfig}[2][]{%
+  \IfFileExists{\figdir/#2}{\includegraphics[#1]{\figdir/#2}}{%
+    \fbox{\parbox[c][1.5in][c]{5.6in}{\centering figure not built: \detokenize{#2}}}}}

@@ -1,0 +1,43 @@
+\FloatBarrier
+\section{Practical Workflow, Diagnostics, and Fundamental Limits}\label{sec:advice}
+
+The theoretical boundaries of \cref{sec:step,sec:cost} and empirical crossovers of \cref{sec:practice} translate directly into a transparent practitioner workflow: selecting the right sampler regime up front, running automatic calibration with a two-tier post-run verification checklist, and recognizing the structural limits that no batch-local damper can bypass.
+
+\subsection{Choosing the Sampler Regime}
+
+Four observable problem features determine which sampler fits a target posterior: parameter dimension $D$, batch ratio $N/B$, condition number $\kappa$, and the mode sandwich-to-posterior variance ratio $c(w)/N$ from \eqref{eq:price}. Evaluating $c(w)/N$ at an optimizer mode requires a single data pass plus one Hessian solve per target direction of interest. Values near one indicate a well-specified posterior where plain directional mini-batching delivers roughly one effective sample per data pass up to $\kappa \approx N/(40B)$ (\cref{sec:shuffle}). Large values signal model misspecification, overdispersion, or high-leverage outliers, where estimator upgrades such as control variates yield the largest reductions in gradient work (locating an anchor $x_0$, setting $\gamma_r = \lambda_{\min}(H(x_0))^{1/2}$, and running a second warm-up outside \cref{thm:rule}'s constant-noise hypotheses). \Cref{tab:decision} maps these diagnostics across four operating regimes, linking this paper directly to full-gradient NUTS \citep{hoffman_2014} and constant-speed ray tracing \citep{speagle_2026raytracer}.
+
+\begin{table}[htb]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\caption{Operational decision guide routing practitioners among full-gradient NUTS, constant-speed ray tracing \citep{speagle_2026raytracer}, anchored directional friction (\cref{alg:thermostat} with \eqref{eq:control}), and plain self-tuning directional friction (\cref{alg:thermostat,alg:step}).}
+\label{tab:decision}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.45in}@{\hspace{0.12in}}>{\raggedright\arraybackslash}p{1.65in}@{\hspace{0.12in}}>{\raggedright\arraybackslash}p{1.4in}@{\hspace{0.12in}}>{\raggedright\arraybackslash}p{1.15in}@{}}
+\toprule
+Regime & Observable signature & Recommended sampler & Key trade-off \\
+\midrule
+Small $N$ or cheap full passes & $D \lesssim 20$ with fast vectorized passes (or affordable mode Hessian) & Full-gradient NUTS \citep{hoffman_2014} & Zero subsampling bias; fast wall clock at tiny $D$ \\\addlinespace[3pt]
+Static isotropic noise, $N \gg D$ & Every axis data-dominated; local score scatter nearly constant & Constant-speed ray tracing with score-scatter whitening ($J = \Sigma_1(x_\star)/N$, \citealp{speagle_2026raytracer}) & Zero-lag scalar friction; breaks if $D > N$ or noise rotates \\\addlinespace[3pt]
+Concentrated large $N$, moderate $D$ & $D \lesssim 300$, unimodal bulk, high $c(w)/N$ or $\kappa > N/(40B)$ & Anchored directional friction (\cref{alg:thermostat} + \eqref{eq:control}) & Cuts pass cost $10$--$100\times$; needs mode anchor $x_0$ and $\sigma_{\max}$ \\\addlinespace[3pt]
+High-$D$, $D > N$, wide, or multimodal & Hierarchical models ($D \gtrsim 10^3$), neural networks, rotating or low-rank noise & Plain directional friction (\cref{alg:thermostat,alg:step}) & Tuning-free $O(BD)$ work; $\sim 1$ pass/ESS up to $\kappa \approx N/(40B)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Defaults, Software Usage, and Two-Tier Verification}
+
+The default refresh friction $\gamma_r = 0.7$ assumes standard Gaussian prior scaling. On small-$N$ or control-variate problems where refresh noise dominates the cost floor, matching $\gamma_r$ to the inverse largest posterior SD ($1/\sigma_{\max}$) removes excess refresh drag (\cref{sec:shuffle}). Batch size $B = 16$ suffices across all \BandsProblems{} benchmarks in \cref{tab:posteriors}, while larger even batches ($B = 32$ or $64$) improve vectorization and GPU utilization without increasing pass cost per ESS until curvature begins to bind $h$ (Online Supplement, \cref{S-sec:f-sensitivity,S-fig:s-ext-batch-size}). In \texttt{rtsampler}, calling \texttt{directional.sample(model, key, batch\_size=16, n\_steps=100\_000)} runs \cref{alg:thermostat,alg:step} end-to-end and reports $h_{\mathrm{auto}}$, estimated pass cost, split-$\hat R$, and both production diagnostics from \cref{sec:automatic} (full API examples and drivers live in Online Supplement, \cref{S-sec:f-experiments} and the public repository). We recommend verifying every production run using four concrete checks ordered from global exploration to local step-size integrity.
+
+\begin{itemize}
+\item \textbf{Run at least four dispersed chains and verify split-$\hat R$.} Four chains simultaneously lower warm-up outlier risk $p_+$ (\cref{sec:automatic}) and expose multimodal trapping via multi-chain convergence diagnostics \citep{gelmanRubin_1992,vehtari_2021}. Kinetic temperature probes only visited basins and cannot detect unvisited posterior modes.
+\item \textbf{Inspect the noise-aligned thermometer $\That \in [0.716, 1.767]$.} This high-specificity physical diagnostic (\cref{fig:multiples}b) produced zero false alarms across all \MultiplesRuns{} step-multiple tests while detecting severe directional overheating directly. Readings above $1.767$ indicate genuine variance inflation along noisy directions and call for halving $h$.
+\item \textbf{Monitor mean cap exceedance against $\frac{4}{3}\cdot 0.41\tanh(\gamma_r h/2)$.} Production cap exceedance serves as a high-sensitivity tripwire (\cref{fig:multiples}c) that caught \MultiplesOutside{}/\MultiplesOutside{} biased runs in \cref{sec:bands}. If the tripwire fires while $\That$ remains inside $[0.716, 1.767]$, run a short verification at $h/2$ to confirm posterior summaries are stable.
+\item \textbf{Check tail-excursion reset counts.} Whenever $h < 1$, \texttt{rtsampler} enables a practical safeguard modeled on \cref{thm:bias}(i) that resets any state whose $\abs{x}^2 + \abs{v}^2$ exceeds ten times the final warm-up maximum back to its end-of-warm-up state and logs every trigger (all benchmarks in this paper disabled the reset to test unmodified \cref{alg:thermostat} directly; \cref{app:protocols}). Any nonzero trigger count in production indicates that $h$ is too large for tail curvature and should be reduced before trusting stationary estimates.
+\end{itemize}
+
+\subsection{Theoretical Boundaries and Open Directions}
+
+Our non-asymptotic finite-step variance guarantees cover constant-noise Gaussian posteriors (\cref{thm:rule,thm:automatic}), near-Gaussian perturbations (Online Supplement, \cref{S-sec:f-near}), and fixed-$D$, large-$N$ regular posteriors (\cref{thm:many}). Extending explicit, dimension-free finite-step constants to strongly skewed, state-dependent noise covariances and prior-dominated directions without taking $N \to \infty$ remains an important open problem.
+
+One structural boundary is intrinsic to every batch-local, non-reversing damper (\cref{sec:automatic}; Online Supplement, \cref{S-sec:f-unseen}): rare clusters of extreme-leverage observations unseen during warm-up. Including all $54$ covariates of Forest Covertype illustrates this hazard cleanly. Just \CoverAllLarge{} of the $581{,}012$ forest cells belong to two rare soil types whose gradients exceed \CoverAllMany{} times the median, widening four-chain warm-up step variation to \CoverAllStepRatio{}$\times$ compared with \CoverStepRatio{}$\times$ on the $10$ quantitative covariates. Whenever extreme-leverage strata are identifiable from covariate leverage scores or rare categorical indicators, pinning those observations into every batch (or evaluating their contribution deterministically) removes the hazard directly. Tighter finite-$N$ variance bounds for anchored control-variate updates, adaptive mini-batch leverage weighting inside neural networks, and broader exploitation of free within-batch score scatter in stochastic-gradient dynamics remain promising avenues for future work.

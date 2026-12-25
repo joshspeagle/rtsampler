@@ -1,0 +1,65 @@
+\section{Errors Outside of the Warm-Up}\label{sec:f-unseen}
+
+\RoleHead This section proves the universal warm-up evasion barrier and matching heavy-tail rate (\cref{prop:f-unseen}) cited in \cref{M-sec:automatic}, explaining why rare extreme-leverage records limit every batch-local non-reversing damper (as seen on Doctor Visits in \cref{M-fig:multiples} and the 54-covariate Forest Covertype diagnostic in \cref{sec:f-diagnostics}).
+
+\IntuitionHead No batch-local friction rule can protect a run against outlier errors that occur too rarely to appear in a finite warm-up, because any non-reversing damping factor can at most halt the incoming velocity and cannot cancel the fresh kinetic energy injected by an extreme outlier kick. Conversely, finite moments above order two bound the mean cap exceedance of \cref{M-alg:thermostat} at an explicit power of the step size that no batch-local friction can improve.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{prop:f-unseen} is the negative mirror of \cref{thm:s-automatic}(iii): homogeneous batches give exponential concentration in the warm-up budget $R$, whereas sparse extreme-leverage atoms evade any $R$-batch warm-up and require the online diagnostics documented in \cref{sec:f-diagnostics}.
+
+\ArchitectureHead The proof has three steps on a one-dimensional standard Gaussian target: (1)~solve the linear second-moment fixed point in closed form for any batch-local damping factor $k \in [0, 1]$ (\cref{prop:f-unseen}(i), \eqref{eq:f-variance}); (2)~construct a sparse three-point error distribution that vanishes across all $R$ warm-up batches with probability at least $1 - \epsilon$ while inflating stationary variance by a fixed factor (part~(ii)); and (3)~tune the atom scale to prove minimax optimality of the $h^{1 + 2\delta}$ heavy-tail rate (part~(iii), matching the upper bound \eqref{eq:f-heavy}).
+
+\leancorr{\leanfile{RTS/StepSize/HeavyTail.lean}, \leanfile{UnseenErrorsInRuns.lean}}{\lean{HeavyTail.variance}, \lean{UnseenErrorsInRuns.unseen\_errors}, \lean{HeavyTail.rate}}{}
+
+\begin{proposition}[Friction computed from the batch]\label{prop:f-unseen}
+Let $D = 1$, $\pi = \Normal(m, 1)$, $0<h<\sqrt2$ and $0\le c<1$. Consider the step \eqref{eq:s-step} with a number $k\in[0, 1]$ in place of $\hat K$ that is computed from the batch.
+\begin{enumerate}[label=(\roman*)]
+\item Let the batches come from a finite set, let $\zbar$ have mean zero and a distribution that does not depend on the position, and let $Z = h^2\E\zbar^2$, $k_1 = \E k$ and $k_2 = \E k^2$. From every start with finite second moments $\E(x - m)^2$ converges to
+\begin{equation}\label{eq:f-variance}
+V = \frac{4Z\bigl((1 + c)(1 + ck_1) - ch^2\bigr) + (1 - c)P}{4d},
+\end{equation}
+where $d = 4 - (1 + c)h^2 + c(1 + c)h^2k_1 - 4c^2k_2>0$ and
+\[
+P = (1 + ck_1)\bigl(2(1 + k_1) - h^2\bigr)^2 + 4(k_2 - k_1^2)(1 + 2c + ck_1 - ch^2) .
+\]
+\item Let $\varphi\colon\R^B\to[0, 1]$ be any function, let the errors in a batch be $B\ge1$ independent realizations of $\zeta$, and let $k = \varphi(\zeta_1, \dots, \zeta_B)$ and $\zbar = \frac1B\sum_j\zeta_j$. Let $V_0$ be the value of $V$ for $\zeta = 0$. Then $V_0>0$. For all $Z, \epsilon>0$ and $R\in\N$ there is a distribution of $\zeta$ on three points with mean zero and $\frac{h^2}B\E\zeta^2 = Z$ such that
+\[
+V\ge\Bigl(1 + \frac Z4\,\frac{1 + c}{1 - c} - \epsilon\Bigr)V_0,
+\]
+and with a probability of at least $1 - \epsilon$ all errors in $R$ batches are zero.
+\item In \emph{(ii)} let $c = e^{-\gamma h}$ with $\gamma>0$, $h\le1$ and $\gamma h\le1$. Let $\delta\ge0$ and $\mathsf m>0$ with $\mathsf mh\le4\gamma B$. There is a distribution of $\zeta$ on three points with mean zero and $\E\abs\zeta^{2 + 2\delta} = \mathsf m$ such that
+\[
+V\ge\Bigl(1 + \frac8{128^{1 + \delta}}\,\frac{\mathsf m\,h^{1 + 2\delta}}{\gamma\,B^{1 + 2\delta}}\Bigr)V_0 .
+\]
+\end{enumerate}
+\end{proposition}
+
+Part~(ii) is the statement in \cref{M-sec:automatic}, where $R$ is the number of batches in the warm-up. The factor $k\ge0$ does not reverse the velocity, and the errors remain outside of the warm-up with a probability of at least $1 - \epsilon$. As an example let $Z = 0.4$, the largest noise that the rule \eqref{M-eq:rule} allows, and $\gamma h\le0.28$. Then the variance with the errors exceeds the variance $V_0$ without errors by more than $70$ percent, so the sampler cannot be accurate in both cases. The result covers every friction that is a function of the batch, even one that knows the exact score, because $\varphi$ is a function of the errors. It also covers \cref{M-alg:thermostat}. In one dimension its damping matrix is a number between $\frac14$ and one, and $V_0 = 1 - \frac{h^2}4$. For such errors the third condition of the rule fails, since the mean excess $r = \E\max\{\lambda_1 - \frac32, 0\}$ is close to $Z$, but the average of the excess over $R$ batches is most likely zero. \citet{paulinWhalley_2026b} use errors with three values of this kind to show that no bound of order $h$ on the Wasserstein bias of stochastic gradient Langevin dynamics holds uniformly over all errors with a given variance.
+
+We can also bound the effect of heavy tails on \cref{M-alg:thermostat}. Under the first two conditions of the rule all variances are at most $\max\{1.146, 1 + 0.354\,r/\tanh(\gamma h/2)\}$ times their posterior values (\cref{M-app:rule}), and moments of the errors bound the mean excess $r$. The largest eigenvalue of $X_1$ is at most $\Lambda = \frac{2h^2}{B(B - 2)}\sum_{j}\abs{\zeta_j}^2$, where the sum runs over the first half of the batch. For $\delta\ge0$, $z\ge0$ and $\omega = \frac32$ the inequality between the arithmetic and the geometric mean gives $\max\{z - \omega, 0\}\le c_\delta\,\omega^{-\delta}z^{1 + \delta}$ with $c_\delta = \delta^\delta(1 + \delta)^{-1 - \delta}$ and $0^0 = 1$. Since $\Lambda$ is $\frac{h^2}{B - 2}$ times an average of $\frac B2$ numbers $\abs{\zeta_j}^2$, Jensen's inequality yields
+\begin{equation}\label{eq:f-heavy}
+r\le c_\delta\,\Bigl(\frac23\Bigr)^\delta\Bigl(\frac{h^2}{B - 2}\Bigr)^{1 + \delta}\,\E\abs\zeta^{2 + 2\delta} .
+\end{equation}
+The contribution of the tails to the variances is therefore at most of the order $h^{1 + 2\delta}$, and by part~(iii) no friction that is computed from the batch has a better power that holds for all errors with the same moment.
+
+\begin{proof}[Proof of \cref{prop:f-unseen}]
+(i) We take $m = 0$ and use \cref{sec:f-noise} with $H = 1$. There $R = 2(1 - k_1)$, $W = k_2 - k_1^2$, and $q = 2(1 - k_1) + h^2<4$. The proof of convergence in \cref{M-app:rule} needs $W\le(1 - \frac q4)R$. This is the inequality $(1 - k_1)\frac{h^2}2\le1 - k_2$, which holds because $k_2\le k_1$ and $h^2<2$. So $\mathcal P^2G\le\vartheta^4G$ with some $\vartheta<1$. The forms $\mathcal U^k0$ then converge to a fixed point $\Gamma$ of $\mathcal U$, there is no other one, and the second moments converge to it from every start. Comparing coefficients in $\Gamma = \mathcal U\Gamma$ shows that $\Gamma(a, b) = Va^2 + 2V'ab + V''b^2$ with \eqref{eq:f-variance} and
+\begin{align*}
+V'&= \frac{ch(1 - c)\,(2Z - h^2k_1 + h^2 + 2k_2 - 2)}{2d},\\
+V''&= \frac{4c^2Z + (1 - c)(ch^2k_1 - 2ch^2 + 4c - h^2 + 4)}d .
+\end{align*}
+The limit of $\E x^2$ is $\Gamma(1, 0) = V$. For the sign of $d$ we use $k_2\le k_1$ and get $d\ge4 - (1 + c)h^2 + (c(1 + c)h^2 - 4c^2)k_1$. The right side is linear in $k_1$. At $k_1 = 0$ it is $4 - (1 + c)h^2$ and at $k_1 = 1$ it is $(1 - c^2)(4 - h^2)$, and both numbers are positive.
+
+(ii) Let $k_0 = \varphi(0, \dots, 0)$. Without errors $k_1 = k_0$, $k_2 = k_0^2$ and $Z = 0$. Then $P = (1 + ck_0)(2(1 + k_0) - h^2)^2$, which shows that $V_0>0$. With $k_0$ in place of $k$ in the next line we have
+\[
+(1 + c)(1 + ck)\bigl(2(1 + k) - h^2\bigr)^2\le4(1 + k)^2\bigl((1 + c)(1 + ck) - ch^2\bigr)\le16\bigl((1 + c)(1 + ck) - ch^2\bigr),
+\]
+because the second term minus the first one is $h^2[(1 + c)(1 + ck)(2(1 + k) - h^2) + 2(1 + k)(1 - c)(1 - ck)]\ge0$. So the value of \eqref{eq:f-variance} for $k_1 = k_0$, $k_2 = k_0^2$ and any $Z\ge0$ is at least $\bigl(1 + \frac Z4\frac{1 + c}{1 - c}\bigr)V_0$. Now let $\zeta$ be zero with the probability $1 - p$ and $\pm\mathsf a$ with the probability $\frac p2$ each, where $\mathsf a^2 = BZ/(h^2p)$. A batch contains an error that is not zero with a probability of at most $Bp$. Since $\varphi$ has values in $[0, 1]$, it follows that $\abs{k_1 - k_0}\le Bp$ and $\abs{k_2 - k_0^2}\le Bp$. The number $V$ is a continuous function of $(k_1, k_2)$ for a fixed $Z$, so the bound for $V$ holds if $p$ is small. The probability that at least one of $R$ batches contains an error that is not zero is at most $RBp$, and this is at most $\epsilon$ if $p$ is small.
+
+(iii) We use the same distribution with $\mathsf a^2 = 128B^2/h^2$ and $p = \mathsf m\,\mathsf a^{-2 - 2\delta}$. Then $\E\abs\zeta^{2 + 2\delta} = \mathsf m$, and $Z = 128\eta$ with $\eta = Bp$. The conditions give $16\eta\le\frac{\mathsf mh^2}{8B}\le\frac{\gamma h}2\le1 - c$. Let $d_0$ and $P_0$ be the values of $d$ and $P$ at $(k_0, k_0^2)$. Since $h\le1$, the numbers $d$ and $d_0$ are at least $2(1 - c)$, $P_0\le32$, and the factor of $4Z$ in \eqref{eq:f-variance} is at least one. The partial derivatives of $P$ in $k_1$ and $k_2$ are $c(2 - h^2)^2 + 4(2 - h^2) + 4ck_2$ and $4(1 + 2c + ck_1 - ch^2)$, and both lie in $[0, 16]$. Therefore $P\ge P_0 - 32\eta$ and $d\le d_0 + 6\eta$, and
+\[
+V\ge\frac{512\,\eta + (1 - c)(P_0 - 32\eta)}{4(d_0 + 6\eta)}\ge\Bigl(1 + \frac{8\eta}{1 - c}\Bigr)\frac{(1 - c)P_0}{4d_0} = \Bigl(1 + \frac{8\eta}{1 - c}\Bigr)V_0 .
+\]
+After multiplication with the denominators the second inequality says that $2P_0d_0 + \frac32(1 - c + 8\eta)P_0 + 8(1 - c)d_0\le128d_0$. It follows from $P_0\le32$, $16\eta\le1 - c\le\frac12d_0$ and $1 - c\le1$. The claim follows with $1 - c\le\gamma h$ and $\eta = B\,\mathsf m\,(h^2/(128B^2))^{1 + \delta}$.
+\end{proof}
+
+The machine-checked versions of the three parts are the theorems \lean{HeavyTail.variance}, \lean{UnseenErrorsInRuns.unseen\_errors} and \lean{HeavyTail.rate}.

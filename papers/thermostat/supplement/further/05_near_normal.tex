@@ -1,0 +1,254 @@
+\section{Posteriors Close to a Gaussian Distribution}\label{sec:f-near}
+
+\RoleHead This section proves explicit non-asymptotic perturbation bounds for the finite-step covariance band on near-Gaussian posteriors, both globally (\cref{prop:f-near}) and inside a local neighborhood of the mode (\cref{prop:f-near-mode}), complementing the asymptotic large-sample analysis of \cref{M-thm:many} (\cref{sec:s-data}).
+
+\IntuitionHead When a non-Gaussian posterior is close to quadratic and its batch noise varies smoothly around the mode, the nonlinear score error and position-dependent friction act as small perturbations of the constant-noise Gaussian reference operator. Because the reference operator contracts second moments geometrically in every direction, a single explicit perturbation number bounds how far any stationary covariance can move outside the Gaussian spectral band at fixed sample size and fixed step size.
+
+\MirrorHead \emph{Within-paper mirror.} \Cref{prop:f-near,prop:f-near-mode} mirror \cref{sec:s-data}: whereas \cref{sec:s-data} relies on $N \to \infty$ to drive local curvature variation to zero with unspecified constants, here every constant in $\eta$ \eqref{eq:n-eta} is completely explicit at fixed $N$ and fixed $h$, at the price of a stricter perturbation threshold ($\eta \le 1/7$).
+
+\ArchitectureHead The proof proceeds in four steps: (1)~bound batch-matrix Lipschitz changes \eqref{eq:n-change} and express the stationary second-moment error as a perturbation $\mathcal R$ of the reference operator $\mathcal U$ \eqref{eq:n-rec}; (2)~control the position-velocity cross term $I_1$ by exploiting fast velocity forgetting together with a truncated fourth-moment energy bound (\eqref{eq:n-corr}--\eqref{eq:n-work}, the main technical step of \cref{prop:f-near}); (3)~prove existence of a stationary distribution via Lyapunov drift for convex-like $L$ (\cref{prop:f-near}(ii)); and (4)~extend the result to local mode neighborhoods via a $C^1$ radial cutoff (\cref{prop:f-near-mode}).
+
+\leancorr{\leanfile{RTS/StepSize/GsrRule.lean}, \leanfile{ChainNearMode.lean}}{\lean{GsrRule.near\_gauss}, \lean{GsrExist.exists\_alg}, \lean{ChangedCurvature.exists\_changed}, \lean{ChainNearMode.chain\_near\_mode}, \lean{QuarticExample.quartic}}{}
+
+For the batch of one step let $\hat K(y)$ be the damping matrix of \cref{M-alg:thermostat} and $\zbar(y)$ the error of the batch mean when the midpoint of the step is $y$. Let $c = e^{-\gamma h}\ge\frac12$, and let $H$ be a symmetric matrix with $h^2\Lambda\le0.16$ for its largest eigenvalue $\Lambda$ and with $\lambda_{\min}(H)>0$. We assume that $s$ and all $\zeta_i$ are continuous, and that for all $y, w\in\R^D$
+\begin{equation}\label{eq:n-target}
+\begin{gathered}
+0\le L(y)\le(y - m)\cdot H(y - m),\qquad\abs{s(y) + H(y - m)}\le\vartheta\,\abs{H(y - m)},\\
+L(y + w)\le L(y) - s(y)\cdot w + \tfrac12M\abs w^2
+\end{gathered}
+\end{equation}
+with $0\le\vartheta\le1$ and $h^2M\le1 - c$. The number $\vartheta$ is the relative error of the linear score. For the errors we assume that for all $y$ and $y'$ and for a uniformly drawn index $i$
+\begin{equation}\label{eq:n-errors}
+\abs{\zeta_i(y)}\le\mathsf e,\qquad\E\abs{\zeta_i(y) - \zeta_i(y')}^2\le\ell^2\abs{y - y'}^2,\qquad\E\abs{\zeta_i(y) - \zeta_i(m)}^2\le\varrho^2 .
+\end{equation}
+The \emph{reference chain} is \cref{M-alg:thermostat} for the target $\Normal(m, H^{-1})$ with the errors $\zeta_i(m)$ at every position. Let $Z$, $A = \E\hat K$, $r$, $\tau'$ and $\tau$ be the quantities of \cref{M-app:rule} for this chain with $t = 0$, and let $\Omega$ be the number in \cref{lem:s-rate} with $\bar z = \min\{\lambda_{\max}(Z), \frac32\}$. Under the rule \eqref{M-eq:rule} for the errors at $m$ we have $\tau' = 0.841$ and $\tau = 1.146$. Let $\alpha>0$ be a lower bound for the eigenvalues of $I - A$, and put $\mathsf z = \lambda_{\max}(Z)$,
+\begin{equation}\label{eq:n-eta}
+\begin{gathered}
+\delta = \frac{11h^2\mathsf e\varrho}{8(B - 2)},\qquad\delta' = \frac{11h^2\mathsf e\ell}{8(B - 2)},\qquad\rho_0 = \frac{0.35\,(1 - c^2)}{1 + \Omega},\qquad\nu_1 = \frac{h^2\mathsf e^2}B,\\
+\Upsilon = 49\nu_1 + 11.4\,(1 - c^2)D,\qquad\Phi^2 = \frac{29}{1 - c^2 + \alpha}\Bigl(2.1D\Upsilon + 1.5\,h^2\mathsf e^2\nu_1 + \frac{\Upsilon^2}{45}\Bigr),\\
+F = 2.5\,\delta\sqrt D + 1.9\,h\vartheta\sqrt{\Lambda D} + \frac{1.8\,h\varrho}{\sqrt B},\\
+P = 2.1\,h\vartheta\sqrt{\Lambda D} + \frac2\alpha\bigl(1.5\,\delta^2\sqrt D + 5.5\,h\delta\sqrt{\Lambda D} + 1.7\,h\delta'\Phi\bigr),\\
+\eta = \frac P{2\sqrt{\rho_0\alpha}} + \frac{F\,\bigl(2 + 4\sqrt{\mathsf z} + F\bigr)}\alpha .
+\end{gathered}
+\end{equation}
+
+\begin{proposition}[The rule close to a Gaussian distribution]\label{prop:f-near}
+Let the chain of \cref{M-alg:thermostat} satisfy \eqref{eq:n-target} and \eqref{eq:n-errors}.
+\begin{enumerate}[label=(\roman*)]
+\item If $\eta\le\frac17$, then every stationary distribution with finite second moments satisfies
+\[
+(\tau' - 2.3\,\tau\eta)\,H^{-1}\preceq\E\bigl[(x - m)(x - m)^\top\bigr]\preceq(1 + 2.3\,\eta)\,\tau H^{-1} .
+\]
+\item If $\vartheta<1$ and $L(y)\le-s(y)\cdot(y - m)$ for every $y$, then there is a stationary distribution with finite second moments. The condition on $L$ holds if $L$ is convex.
+\end{enumerate}
+\end{proposition}
+
+The number $\eta$ tends to zero with $\vartheta$, $\varrho$ and $\ell$, and then the bounds become those of the rule. By \eqref{M-eq:a-mean} and \eqref{M-eq:a-cut} the number $\alpha = \frac12(\lambda_{\min}(Z) - r)$ is admissible if it is positive, so the noise at the mode has to act in every direction. The dimension enters through $\sqrt D$, because the change of the friction acts on the whole velocity. The constants are moderate, but the condition $\eta\le\frac17$ is strict. In one dimension with $H = 1$, $h = 0.4$, $\gamma = 0.7$, $Z = 0.3$, $r = 0$ and errors that do not change, it allows $\vartheta\le0.0057$. The proposition does not show that the stationary distribution is unique, and it gives no rate of convergence. If the conditions hold only near the mode, a similar statement is true as long as the number of steps is not too large. This is \cref{prop:f-near-mode} at the end of the section.
+
+\begin{proof}
+We prove \cref{prop:f-near} in four steps: Step~1 bounds batch-matrix variations and isolates the perturbation $\mathcal R$; Step~2 constructs a strictly contracting form $\mathcal G_1$ to turn $\abs{\mathcal R}$ into a covariance bound; Step~3 bounds the slow-position/fast-velocity cross term $I_1$ using a truncated fourth-moment energy; and Step~4 proves existence of a stationary distribution for part~(ii).
+
+\emph{Step~1 (Batch Lipschitz bounds and the perturbation operator).} We use the notation of \cref{M-app:rule} for the reference chain. In particular $z = (a, b)\in\R^{2D}$, $e = \frac h2a + cb$ and $U_0 = a\cdot H^{-1}a$. Since the cap is $\frac32$, we can take $\bar z = \frac32$ and $q = 1.9413$, so that $I\preceq V\preceq2I$. For the same batch the reference chain has the damping matrix $\hat K = \hat K(m)$ and the error $\zbar = \zbar(m)$.
+
+We first bound the change of a batch between two positions. By the Cauchy-Schwarz inequality and \eqref{eq:n-errors} the root mean square of $\abs{X_a(y) - X_a(y')}$ is at most $\frac{2h^2\mathsf e\ell}{B - 2}\abs{y - y'}$. The cap does not increase this distance, as we saw in \cref{sec:s-data-sets}. The square $(\hat X_1 - \hat X_2)^2$ changes by at most three times the sum of the changes of $\hat X_1$ and $\hat X_2$, so $\hat K$ changes by at most $\frac14 + \frac3{32} = \frac{11}{32}$ of this sum. The same calculation with $\varrho$ in place of $\ell\abs{y - y'}$ applies to $y' = m$. For all $u\in\R^D$ we get
+\begin{equation}\label{eq:n-change}
+\begin{gathered}
+\E\abs{(\hat K(y) - \hat K(y'))u}^2\le\delta'^2\abs u^2\abs{y - y'}^2,\qquad\E\abs{(\hat K(y) - \hat K)u}^2\le\delta^2\abs u^2,\\
+\E\abs{\zbar(y) - \zbar}^2\le\tfrac1B\,\varrho^2 .
+\end{gathered}
+\end{equation}
+Let $\Theta(y) = \E\hat K(y) - A$, where the mean is over the batch at a fixed $y$. By Jensen's inequality $\abs{\Theta(y)u}\le\delta\abs u$ and $\abs{(\Theta(y) - \Theta(y'))u}\le\delta'\abs u\abs{y - y'}$.
+
+Now let $(x, v)$ have a stationary distribution with finite second moments. With \eqref{eq:s-step} and
+\[
+f = (\hat K(y) - \hat K)v + h\bigl(s(y) + H(y - m)\bigr) + h\bigl(\zbar(y) - \zbar\bigr)
+\]
+one step gives, as in \eqref{M-eq:a-step},
+\[
+z\cdot(x' - m, v') = T_{\hat K}z\cdot(x - m, v) + h\,e\cdot\zbar + e\cdot f + (1 - c^2)^{1/2}\,b\cdot\xi .
+\]
+From $x' - x = \frac h2(v + v^+)$ and stationarity we get $\E v^+ = -\E v$ and $\E v = c\,\E v^+$, so $\E v = 0$. The first component $\tilde a = a - hHe$ of $T_{\hat K}z$ is the same for every batch. For a fixed batch the mean of $T_{\hat K}z\cdot(x - m, v)$ is therefore $\tilde a\cdot\E(x - m)$, and its product with $h\,e\cdot\zbar$ has mean zero. So $\mathcal M(z) = \E(z\cdot(x - m, v))^2$ satisfies
+\begin{equation}\label{eq:n-rec}
+\begin{gathered}
+\mathcal M = \mathcal U\mathcal M + \mathcal R,\\
+\mathcal R(z) = 2\,\E\bigl[\bigl(T_{\hat K}z\cdot(x - m, v) + h\,e\cdot\zbar\bigr)\,e\cdot f\bigr] + \E(e\cdot f)^2 .
+\end{gathered}
+\end{equation}
+The limits $\Gamma$ of the reference chain satisfy $\Gamma = \mathcal U\Gamma$ and $\tau'G\le\Gamma\le\tau G$. Hence $f_1 = \mathcal M - \Gamma$ solves the equation $f_1 = \mathcal Pf_1 + \mathcal R$.
+
+\emph{Step~2 (Strictly contracting reference form $\mathcal G_1$).} To bound $f_1$ we need a form that decreases in every direction. Let $\mu_1 = \frac1{1 + \Omega}$ and $\mathcal G_1 = G + \mu_1\frac{0.8(1 - c)}h\,\mathcal C$ with the cross term $\mathcal C$ from the proof of \cref{lem:s-rate}. Then
+\begin{equation}\label{eq:n-form}
+0.8\,G\le\mathcal G_1\le1.7\,G,\qquad\mathcal G_1 - \mathcal P\mathcal G_1\ge\rho_0G + \tfrac12R[e] .
+\end{equation}
+That proof writes $\frac{0.8(1 - c)}h\,\mathcal C$ as a sum of three terms. The first one lies between $0$ and $0.4\,\Omega U_0$, the last one lies between $0$ and $0.1\,U_0$, and the square of the middle one is at most $0.64\,\Omega U_0\abs b^2$. Since $\mu_1\Omega\le1$ and $4\mu_1^2\Omega\le1$, the first two bounds follow. For the third one we use \eqref{M-eq:a-G}, \eqref{eq:d-cross} and $\abs e^2\le0.12\,U_0 + 1.5\abs b^2$ and get
+\[
+\mathcal G_1 - \mathcal P\mathcal G_1\ge R[e] - \frac{W[e]}{1 - q/4} + (1 - c^2)\Bigl[V[b] + 0.4\,\mu_1U_0 - 0.4\,\mu_1\bigl(0.12\,U_0 + 1.5\abs b^2\bigr)\Bigr] .
+\]
+The last term is at least $\rho_0G$. By \eqref{M-eq:a-balance} we have $R - \frac W{1 - q/4}\succeq0.67\,C$ with $C = \E\hat X_1$, and \eqref{M-eq:a-mean} gives $\frac12R\preceq\frac{19}{32}C$. Hence
+\begin{equation}\label{eq:n-margin}
+\frac W{1 - q/4}\preceq\tfrac12R .
+\end{equation}
+
+Suppose that $\abs{f_1}\le C_1G$ and $\abs{\mathcal R}\le\eta_1(\mathcal G_1 - \mathcal P\mathcal G_1)$. By \eqref{eq:n-form} we have $\mathcal P\mathcal G_1\le\sigma_1\mathcal G_1$ with $\sigma_1 = 1 - \rho_0/1.7$. Since $\mathcal P$ preserves the order, induction on $k$ gives $\abs{f_1}\le(\eta_1 + \frac{C_1}{0.8}\sigma_1^k)\,\mathcal G_1$ for every $k$, and therefore $\abs{f_1}\le\eta_1\mathcal G_1\le1.7\,\eta_1G$. Below we show that for every $t\ge1$
+\begin{equation}\label{eq:n-small}
+\mathcal M\le t^2G\qquad\text{implies}\qquad\abs{\mathcal R}\le t^2\eta\,\bigl(\rho_0G + \tfrac12R[e]\bigr) .
+\end{equation}
+Then $\mathcal M\le(\tau + 1.7\,\eta t^2)G$ whenever $\mathcal M\le t^2G$. The second moments are finite, so the last inequality holds for some $t$. We iterate and use $1.7\,\eta\le\frac14$. The result is $\mathcal M\le\frac\tau{1 - 1.7\eta}G\le\frac43\tau G$, and then $\abs{\mathcal M - \Gamma}\le1.7\cdot\frac43\,\tau\eta\,G\le2.3\,\tau\eta\,G$. At $z = (u, 0)$ this is part~(i).
+
+\emph{Step~3 (Bounding $\mathcal R$, the cross term $I_1$, and fourth velocity moments).} For the proof of \eqref{eq:n-small} let $\mathcal M\le t^2G$ with $t\ge1$. The functions $u\cdot v$ and $u\cdot(y - m)$ have the coefficients $(0, u)$ and $(u, \frac h2u)$. From $V\preceq2I$ and $h^2\Lambda\le0.16$ we get
+\begin{equation}\label{eq:n-sizes}
+\begin{gathered}
+\E(u\cdot v)^2\le2t^2\abs u^2,\qquad\E\bigl(u\cdot(y - m)\bigr)^2\le1.08\,t^2\,u\cdot H^{-1}u,\\
+\E\abs v^2\le2t^2D,\qquad\E\abs{H(y - m)}^2\le1.08\,t^2\Lambda D,\qquad\E\abs f^2\le t^2F^2 .
+\end{gathered}
+\end{equation}
+The last bound follows from \eqref{eq:n-target} and \eqref{eq:n-change}, because $\abs f^2$ is at most three times the sum of the squares of the three terms of $f$. We have $T_Az\cdot(x - m, v) = \tilde a\cdot(y - m) + Ae\cdot v$. The linear part in \eqref{eq:n-rec} is the sum of this function, which does not depend on the batch, and of $\beta = (\hat K - A)e\cdot v + h\,e\cdot\zbar$. In the product with the first function we can replace $f$ by its mean $\Theta(y)v + h(s(y) + H(y - m))$. Hence $\mathcal R = 2(I_1 + I_2 + I_3 + I_4) + I_5$ with
+\begin{gather*}
+I_1 = \E\bigl[\tilde a\cdot(y - m)\ e\cdot\Theta(y)v\bigr],\qquad I_2 = \E\bigl[Ae\cdot v\ e\cdot\Theta(y)v\bigr],\\
+I_3 = h\,\E\bigl[T_Az\cdot(x - m, v)\ e\cdot\bigl(s(y) + H(y - m)\bigr)\bigr],\qquad I_4 = \E\bigl[\beta\,e\cdot f\bigr],\qquad I_5 = \E(e\cdot f)^2 .
+\end{gather*}
+In \cref{M-app:rule} we saw that $G(T_Az)\le G(z)$. By \eqref{eq:n-margin} the mean square of $(\hat K - A)e\cdot v$ is at most $t^2W[e]/(1 - \frac q4)\le\frac12t^2R[e]$. Moreover $\E(h\,e\cdot\zbar)^2 = Z[e]\le\mathsf z\abs e^2$ and $\alpha\abs e^2\le\frac12R[e]$. Since $\alpha\le\mathsf z$ by \eqref{M-eq:a-mean} and \eqref{M-eq:a-cut}, it follows that $\E\beta^2\le4t^2\frac{\mathsf z}\alpha\cdot\frac12R[e]$. The Cauchy-Schwarz inequality now gives
+\begin{gather*}
+\abs{I_2}\le2t^2\delta\sqrt D\,\abs e^2,\qquad\abs{I_3}\le1.04\,t^2h\vartheta\sqrt{\Lambda D}\,G(z)^{1/2}\abs e,\\
+\abs{I_4}\le2t^2F\Bigl(\frac{\mathsf z}\alpha\cdot\tfrac12R[e]\Bigr)^{1/2}\abs e,\qquad I_5\le t^2F^2\abs e^2 .
+\end{gather*}
+For $I_1$ this inequality only gives a bound of order $\delta\,G(z)^{1/2}\abs e$, which is too large when $h$ is small. We will show that
+\begin{equation}\label{eq:n-corr}
+\abs{I_1}\le\frac{t^2}\alpha\bigl(1.5\,\delta^2\sqrt D + 5.5\,h\delta\sqrt{\Lambda D} + 1.7\,h\delta'\Phi\bigr)G(z)^{1/2}\abs e .
+\end{equation}
+With $2\delta\sqrt D\le F$ and $\abs e^2\le\frac1\alpha\cdot\frac12R[e]$ the five bounds add up to
+\[
+\abs{\mathcal R}\le t^2\Bigl(P\,G(z)^{1/2}\abs e + \frac{F(2 + 4\sqrt{\mathsf z} + F)}\alpha\cdot\tfrac12R[e]\Bigr),
+\]
+and $G(z)^{1/2}\abs e\le\bigl(G(z)\cdot\frac1{2\alpha}R[e]\bigr)^{1/2}\le\frac1{2\sqrt{\rho_0\alpha}}\bigl(\rho_0G(z) + \frac12R[e]\bigr)$. This is \eqref{eq:n-small}.
+
+The bound \eqref{eq:n-corr} holds because the velocity forgets its past quickly while the position moves slowly. Let $Y = (I - cA)^{-1}$, so that $\abs{Yu}\le\frac1\alpha\abs u$, and let $g(y) = \tilde a\cdot(y - m)$. By stationarity $g(y')\,e\cdot\Theta(y')Yv'$ and $g(y)\,e\cdot\Theta(y)Yv$ have the same mean, where $y'$ is the next midpoint. The mean of $v'$ given $(x, v)$ is $c\,(Av + \Theta(y)v + hs(y))$, and $Y(v - cAv) = v$. Therefore
+\begin{align*}
+I_1 = {}&c\,\E\bigl[g(y)\,e\cdot\Theta(y)Y\Theta(y)v\bigr] + ch\,\E\bigl[g(y)\,e\cdot\Theta(y)Ys(y)\bigr]\\
+&{} + \E\bigl[(g(y') - g(y))\,e\cdot\Theta(y')Yv'\bigr] + \E\bigl[g(y)\,e\cdot(\Theta(y') - \Theta(y))Yv'\bigr] .
+\end{align*}
+We have $\abs{s(y)}\le2\abs{H(y - m)}$ and $y' - y = \frac h2(v^+ + v')$. The refresh vector is independent of $v^+$ and centered, so $c^2\,\E(u\cdot v^+)^2\le\E(u\cdot v')^2 = \E(u\cdot v)^2$ and $c^4\,\E\abs{v^+}^4\le\E\abs v^4$. With $c\ge\frac12$ this gives
+\[
+\E\bigl(u\cdot(y' - y)\bigr)^2\le2.5\,h^2\,\E(u\cdot v)^2,\qquad\E\abs{v'}^2\abs{y' - y}^2\le2.5\,h^2\,\E\abs v^4 .
+\]
+By \eqref{eq:n-sizes} we have $\E g(y)^2\le1.08\,t^2G(z)$ and $\E(\tilde a\cdot v)^2\le2t^2\Lambda\,G(z)$. If $\E\abs v^4\le t^2\Phi^2$, then the Cauchy-Schwarz inequality bounds the four means, in this order, by $\frac{t^2}\alpha G(z)^{1/2}\abs e$ times $1.5\,\delta^2\sqrt D$, $2.2\,h\delta\sqrt{\Lambda D}$, $3.2\,h\delta\sqrt{\Lambda D}$ and $1.7\,h\delta'\Phi$. This proves \eqref{eq:n-corr}.
+
+It remains to show that $\E\abs v^4\le t^2\Phi^2$. Let $\mu_2 = \frac{1 + c}4$ and $\mathcal E = L(y) + \mu_2\bigl(1 + \frac{1 - c^2}4\bigr)\abs v^2$. We have $\frac38\le\mu_2$, and the factor of $\abs v^2$ is at most $\frac12$, so \eqref{eq:n-sizes} gives $\E\mathcal E\le2.1\,t^2D$. Let $\mathcal E'$ be the value of $\mathcal E$ after the step, and let $g_0 = h\zbar(y)$ and $p = \hat K(y)v + g_0$. We insert the change of the midpoint in the last bound of \eqref{eq:n-target}, use $2hs(y)\cdot v^+ = \abs{v^+}^2 - \abs p^2 + h^2\abs{s(y)}^2$ and $h^2M\le1 - c$, and find
+\begin{equation}\label{eq:n-energy}
+\begin{gathered}
+\mathcal E'\le L(y) + \mu_2\abs p^2 + \xi\cdot\beta_0 + C_0\abs\xi^2,\\
+\abs{\beta_0}^2\le3.4\,(1 - c^2)\bigl(L(y) + \mu_2\abs p^2\bigr),\qquad C_0\le0.5625\,(1 - c^2)
+\end{gathered}
+\end{equation}
+with a vector $\beta_0$ that does not depend on $\xi$. The bound for $\beta_0$ uses $\abs{s(y)}^2\le2M\,L(y)$, which is \eqref{eq:n-target} with $w = s(y)/M$.
+
+We cannot take the square of $\mathcal E$, because we do not know yet that its mean is finite. For a level $J>0$ we therefore use $\varphi(t) = t^2 - \max\{t - J, 0\}^2$, which grows only linearly. This function is nondecreasing on $[0, \infty)$, and for $t, t'\ge0$
+\begin{equation}\label{eq:n-cut}
+\begin{gathered}
+\varphi(t')\le\varphi(t) + 2\min\{t, J\}(t' - t) + (t' - t)^2,\\
+\varphi(t')\le\varphi(t) - \min\{t, J\}(t - t')\quad\text{if }t'\le t .
+\end{gathered}
+\end{equation}
+Let $T = L(y) + \mu_2\abs v^2$, $S = L(y) + \mu_2\abs{\hat K(y)v}^2$ and $d = v - \hat K(y)v$. Since $0\preceq\hat K(y)\preceq I$, we have $\abs d^2\le d\cdot v$ and $T - S\ge\mu_2\,d\cdot v$. We apply the first line of \eqref{eq:n-cut} with $t = S$ and $t' = \mathcal E'$ and average over $\xi$. The friction and $g_0$ come from the same batch, so the mean of $\hat K(y)v\cdot g_0$ is not zero. However, $\min\{S, J\}\hat K(y)v$ differs from $\min\{T, J\}v$ by at most $3\min\{T, J\}\abs d$, and the mean of $v\cdot g_0$ is zero. The product of $\abs d$ and $\abs{g_0}$ is absorbed by one half of the dissipation $\mu_2\min\{T, J\}\,d\cdot v$ from the second line of \eqref{eq:n-cut}. From $\eta\le\frac17$ and $\eta\ge2F/\alpha\ge5\delta/\alpha$ we get $\delta\le0.4\,\alpha$, so the mean of $d\cdot v$ over the batch is at least $0.6\,\alpha\abs v^2$. Collecting the terms we obtain for every state
+\begin{equation}\label{eq:n-work}
+\E\varphi(\mathcal E')\le\varphi(\mathcal E) - \tfrac3{32}(1 - c^2 + \alpha)\min\{\mathcal E, J\}\abs v^2 + \Upsilon\mathcal E + 1.5\,h^2\mathsf e^2\nu_1 + \tfrac1{45}\Upsilon^2 .
+\end{equation}
+The arithmetic of the constants is in \lean{GsrMean.work}. Under the stationary distribution $\varphi(\mathcal E')$ and $\varphi(\mathcal E)$ have the same finite mean, so \eqref{eq:n-work} bounds the mean of $\min\{\mathcal E, J\}\abs v^2$. We let $J\to\infty$ and use $\mathcal E\ge\frac38\abs v^2$, $\E\mathcal E\le2.1\,t^2D$ and $\frac83\cdot\frac{32}3\le29$. This gives $\E\abs v^4\le t^2\Phi^2$ and completes the proof of part~(i).
+
+\emph{Step~4 (Existence of a stationary distribution for part~(ii)).} For part~(ii) we have $L(m) = 0$, so a convex $L$ satisfies $0\ge L(y) + s(y)\cdot(y - m)$. Now let the assumptions of~(ii) hold. From $2M\,L(y)\ge\abs{s(y)}^2\ge(1 - \vartheta)^2\abs{H(y - m)}^2$ we get $L(y)\ge q_0\abs{y - m}^2$ with a number $q_0>0$. For a small $\alpha_0>0$ the function $\mathcal W = \mathcal E + \alpha_0(y - m)\cdot v$ then lies between $\frac12L(y) + \frac18\abs v^2$ and $2(L(y) + \abs v^2)$. After one step the product of position and velocity is
+\[
+(y' - m)\cdot v' = c\,(y - m)\cdot v^+ + \tfrac h2c(1 + c)\abs{v^+}^2 + \xi\cdot\beta_1 + \tfrac h2(1 - c^2)\abs\xi^2
+\]
+with a vector $\beta_1$ that does not depend on $\xi$. The first term contains $ch\,s(y)\cdot(y - m)\le-chL(y)$, and \eqref{eq:n-energy} provides a dissipation of order $(1 - c^2)\abs v^2$. By Young's inequality there are numbers $0<\sigma_0<1$ and $C_3$ with $\E\mathcal W'\le(1 - \sigma_0)\mathcal W + C_3$ if $\alpha_0$ is small, see \lean{GsrExist.exists\_alg}. So the mean of $\mathcal W$ after $k$ steps from a fixed start is bounded in $k$. The sets on which $\mathcal W$ is bounded are compact, and one step is a continuous function of the state for every batch and every $\xi$. The averages of the distributions after $0, \dots, k - 1$ steps therefore have a limit point as $k\to\infty$, and this limit is a stationary distribution under which $\mathcal W$ has a finite mean.
+\end{proof}
+
+For many posteriors \eqref{eq:n-target} and \eqref{eq:n-errors} hold only near the mode. The next proposition covers this case.
+
+\begin{proposition}[Conditions near the mode]\label{prop:f-near-mode}
+Let $\mathsf R>0$ and $\vartheta\ge0$, and let $s$ and all $\zeta_i$ be continuous on $\R^D$. Suppose that \eqref{eq:n-target} holds whenever $\abs{y - m}<2\mathsf R$ and $\abs{y + w - m}<2\mathsf R$, and that \eqref{eq:n-errors} holds whenever $\abs{y - m}\le \mathsf R$ and $\abs{y' - m}\le \mathsf R$.
+\begin{enumerate}[label=(\roman*)]
+\item There are a function $\tilde L$ and continuous $\tilde s = -\nabla\tilde L$ and $\tilde\zeta_i$ on $\R^D$ that are equal to $L$, $s$ and $\zeta_i$ at every $y$ with $\abs{y - m}\le \mathsf R$. For every $y$ the $\tilde\zeta_i(y)$ have the mean zero over $i$. On the whole space \eqref{eq:n-target} holds for $\tilde L$ and $\tilde s$ with $2\vartheta$ in place of $\vartheta$ and $\tilde M = \max\{M, \Lambda\} + 11\,\vartheta\Lambda$ in place of $M$, and \eqref{eq:n-errors} holds for the $\tilde\zeta_i$ with the same constants.
+\item Let $\eta$ be the number in \eqref{eq:n-eta} with $2\vartheta$ in place of $\vartheta$. If $\eta\le\frac17$ and $h^2\tilde M\le1 - c$, then there is a distribution on $\R^{2D}$ with the following properties. It is stationary for the chain with $\tilde s$ and $\tilde\zeta_i$ in place of $s$ and $\zeta_i$, and it satisfies the bounds of \cref{prop:f-near}(i). If the chain with $s$ and $\zeta_i$ starts from this distribution, then the total variation distance between its distribution after $k$ steps and the start is at most
+\[
+1.08\,k\,(1 + 2.3\,\eta)\,\tau\,\frac{\tr(H^{-1})}{\mathsf R^2} .
+\]
+\end{enumerate}
+\end{proposition}
+
+If $L$ is twice differentiable, the last line of \eqref{eq:n-target} holds near the mode when the second derivative of $L$ is at most $M$ in every direction at every point $y$ with $\abs{y - m}<2\mathsf R$. Outside of this ball the proposition only assumes that the scores are continuous. The distance in part~(ii) is small as long as $k$ is small compared with $\mathsf R^2/\tr(H^{-1})$. This is the squared ratio of $\mathsf R$ to the root mean square distance from $m$ under the Gaussian distribution $\Normal(m, H^{-1})$.
+
+An example on the line is $L(y) = \frac12y^2 + \frac\beta4y^4$ with $\beta>0$. No constants satisfy \eqref{eq:n-target} on the whole line, because $L$ grows faster than every multiple of $y^2$. If $8\beta \mathsf R^2\le1$, it holds for $\abs y<2\mathsf R$ with $m = 0$, $H = 1$, $\vartheta = 4\beta \mathsf R^2$ and $M = 1 + 12\,\beta \mathsf R^2$. We take $h = 0.4$, $c = \frac12$ and $B = 4$, and $\zeta_i(y)$ is one of the numbers $\pm\bigl(2 - 8\beta \mathsf R^2\,\frac{y^2}{1 + y^2}\bigr)$ with equal probabilities. Then part~(ii) applies if $8\beta \mathsf R^2\le10^{-4}$, and the distance is at most $1.53\,k/\mathsf R^2$. The statements on this example are \lean{QuarticExample.not\_close} and \lean{QuarticExample.quartic}.
+
+\begin{proof}
+Let $u = y - m$, $Q(y) = \frac12u\cdot Hu$ and $\mathsf d = \abs u^2/\mathsf R^2$. We use a cutoff that depends on $\mathsf d$,
+\[
+\psi(\mathsf d) = \begin{cases}
+1&\text{for }\mathsf d\le1,\\
+1 - \frac23(\mathsf d - 1)^2&\text{for }1\le\mathsf d\le\frac32,\\
+\frac2{15}(4 - \mathsf d)^2&\text{for }\frac32\le\mathsf d\le4,\\
+0&\text{for }\mathsf d\ge4 .
+\end{cases}
+\]
+This function has values in $[0, 1]$ and the continuous derivative $-\omega$, where $\omega(\mathsf d) = \frac43(\mathsf d - 1)$ in the second case, $\omega(\mathsf d) = \frac4{15}(4 - \mathsf d)$ in the third case and $\omega(\mathsf d) = 0$ in the other cases. Let $\omega_1(\mathsf d) = \frac43$ for $\mathsf d\le\frac32$ and $\omega_1(\mathsf d) = \frac4{15}$ for $\mathsf d>\frac32$. For every $\mathsf d\le4$ we have $\abs{\omega(\mathsf d_1) - \omega(\mathsf d)}\le\omega_1(\mathsf d)\abs{\mathsf d_1 - \mathsf d}$ for all $\mathsf d_1$ near $\mathsf d$. Moreover, for $0\le\mathsf d\le4$
+\begin{equation}\label{eq:n-cutoff-bounds}
+\psi + \mathsf d\omega\le\tfrac{11}6,\qquad\tfrac32\psi + \mathsf d\omega\le\tfrac94,\qquad5\mathsf d\omega + 2\mathsf d^2\omega_1\le11 .
+\end{equation}
+For $\mathsf d\le1$ the left sides are $1$, $\frac32$ and $\frac83\mathsf d^2$. For $1\le\mathsf d\le\frac32$ they are $\frac13 + \frac23\mathsf d^2$, $\frac12 + \frac23\mathsf d + \frac13\mathsf d^2$ and $\frac{28}3\mathsf d^2 - \frac{20}3\mathsf d$. These functions increase, and their values at $\frac32$ are the right sides. For $\frac32<\mathsf d\le4$ the left sides are $\frac2{15}(16 - \mathsf d^2)$, $\frac1{15}(4 - \mathsf d)(12 + \mathsf d)$ and $\frac{16}3\mathsf d - \frac45\mathsf d^2$. The first two decrease from $\frac{11}6$ and $\frac94$, and the last one is at most $\frac{80}9$.
+
+\emph{The gradient.} Let $s$ be continuous in an open ball, and let the last line of \eqref{eq:n-target} hold whenever $y$ and $y + w$ lie in this ball. We use it for the step $w$ from $y$ and for the step $-w$ from $y + w$ and get
+\[
+\abs{L(y + w) - L(y) + s(y)\cdot w}\le\abs{s(y + w) - s(y)}\abs w + \tfrac12M\abs w^2 .
+\]
+Hence $s = -\nabla L$ in this ball. We will need this for the changed function.
+
+\emph{The changed target.} By \eqref{eq:n-target} we have $L(m) = 0$. For $\abs u<2\mathsf R$ we integrate along the segment from $m$ to $y$ and get
+\begin{equation}\label{eq:n-diff}
+\abs{L(y) - Q(y)} = \Bigl\lvert\int_0^1\bigl(s(m + tu) + tHu\bigr)\cdot u\,dt\Bigr\rvert\le\tfrac12\vartheta\abs{Hu}\abs u .
+\end{equation}
+Let $\Delta = L - Q$ and
+\begin{equation}\label{eq:n-new}
+\tilde L = Q + \psi\Delta,\qquad\tilde s = \psi s - (1 - \psi)Hu + \frac2{\mathsf R^2}\,\omega\Delta\,u,
+\end{equation}
+where $\psi$ and $\omega$ are taken at $\mathsf d = \abs u^2/\mathsf R^2$. For $\mathsf d\le1$ nothing is changed, and for $\mathsf d\ge4$ we have $\tilde L = Q$ and $\tilde s = -Hu$. Both $L$ and $Q$ lie between $0$ and $u\cdot Hu$ for $\mathsf d<4$. This also holds for $\tilde L = \psi L + (1 - \psi)Q$. From \eqref{eq:n-diff} and \eqref{eq:n-cutoff-bounds} we get
+\[
+\abs{\tilde s + Hu}\le\psi\,\abs{s + Hu} + \frac2{\mathsf R^2}\,\omega\,\abs\Delta\abs u\le(\psi + \mathsf d\omega)\,\vartheta\abs{Hu}\le2\vartheta\abs{Hu} .
+\]
+The factor $\psi + \mathsf d\omega$ is continuous and vanishes for $\mathsf d\ge4$. Hence $\tilde s$ is continuous, also at the points with $\mathsf d = 4$.
+
+\emph{The second derivative.} We fix $y$ and $w$, and we first assume that the conditions on $L$ and $s$ hold up to a distance from $m$ that is larger than $2\mathsf R$. On the line $y + tw$ all functions depend on $t$, and primes denote derivatives with respect to $t$. There $\Delta' = -(s + Hu)\cdot w$, $\mathsf d' = \frac2{\mathsf R^2}u\cdot w$, $\mathsf d'' = \frac2{\mathsf R^2}\abs w^2$, and therefore
+\[
+\tilde L' = w\cdot Hu + \psi\Delta' - \omega\mathsf d'\Delta = -\tilde s\cdot w .
+\]
+We apply the last line of \eqref{eq:n-target} to two points of the line, once from each of them. The sum of both inequalities shows that $-s\cdot w$ increases at most at the rate $M\abs w^2$. So $\Delta'$ increases at most at the rate $M\abs w^2 - w\cdot Hw$. Since $0\le\psi\le1$, the product rule gives for every $t$ with $\mathsf d\le4$
+\begin{equation}\label{eq:n-slope}
+\limsup_{t_1\downarrow t}\frac{\tilde L'(t_1) - \tilde L'(t)}{t_1 - t}\le\max\bigl\{M\abs w^2,\ w\cdot Hw\bigr\} - \omega\,\bigl(2\mathsf d'\Delta' + \mathsf d''\Delta\bigr) + \omega_1\,\mathsf d'^2\abs\Delta .
+\end{equation}
+From $\abs{Hu}\le\Lambda\abs u$ we get $\abs{\Delta'}\le\vartheta\Lambda\abs u\abs w$ and $\abs\Delta\le\frac12\vartheta\Lambda\abs u^2$. With \eqref{eq:n-cutoff-bounds} the right side of \eqref{eq:n-slope} is at most
+\[
+\max\{M, \Lambda\}\abs w^2 + \vartheta\Lambda\,\bigl(5\mathsf d\omega + 2\mathsf d^2\omega_1\bigr)\abs w^2\le\tilde M\abs w^2 .
+\]
+If $\mathsf d>4$ at $t$, then $\tilde L' = w\cdot Hu$ near $t$, and the slope is $w\cdot Hw\le\Lambda\abs w^2$. So the upper limit in \eqref{eq:n-slope} is at most $\tilde M\abs w^2$ for every $t$. A continuous function with this property satisfies $\tilde L'(t)\le\tilde L'(0) + t\tilde M\abs w^2$ for $t\ge0$. We integrate over $0\le t\le1$ and get the last line of \eqref{eq:n-target} for $\tilde L$, $\tilde s$ and $\tilde M$. Under the assumptions of the proposition this argument applies to the cutoff with every smaller radius $\mathsf R_1<\mathsf R$ in place of $\mathsf R$. For fixed $y$ and $w$ both sides of the inequality are continuous functions of this radius, and the limit $\mathsf R_1\to \mathsf R$ gives the claim. By the paragraph on the gradient we have $\tilde s = -\nabla\tilde L$ on $\R^D$.
+
+\emph{The changed errors.} Let $\hat y$ be the point with $\abs{\hat y - m}\le \mathsf R$ that is closest to $y$, and let $\tilde\zeta_i(y) = \zeta_i(\hat y)$. The points with $\abs{y - m}\le \mathsf R$ form a convex set, so $\abs{\hat y - \hat y'}\le\abs{y - y'}$ for all $y$ and $y'$. Moreover, $\hat m = m$. Therefore the $\tilde\zeta_i$ are continuous, have the mean zero over $i$ and satisfy \eqref{eq:n-errors} on the whole space with the same constants. This proves part~(i).
+
+\emph{The stationary distribution.} The errors at $m$ are the same for both chains, and so are the reference chain and its numbers. We apply \cref{prop:f-near} to the changed chain. Its part~(ii) needs $2\vartheta<1$ and $\tilde L(y)\le-\tilde s(y)\cdot(y - m)$. By \eqref{eq:n-new}, \eqref{eq:n-diff} and \eqref{eq:n-cutoff-bounds}
+\[
+\begin{aligned}
+\tilde L + \tilde s\cdot u&= -Q + \psi\Delta + \psi\,(s + Hu)\cdot u + 2\mathsf d\omega\Delta\\
+&\le-\tfrac12\,u\cdot Hu + \tfrac94\,\vartheta\abs{Hu}\abs u .
+\end{aligned}
+\]
+Since $\abs{Hu}^2\le\Lambda\,u\cdot Hu$ and $\lambda_{\min}(H)\abs u^2\le u\cdot Hu$, the last line is at most zero if $81\,\vartheta^2\Lambda\le4\,\lambda_{\min}(H)$. We show that this follows from $\eta\le\frac17$. By \eqref{eq:d-damp} we have $\alpha\le\frac{19}{32}\bar z$, and the definitions of $\rho_0$ and $\Omega$ give
+\[
+\rho_0\alpha\le\frac{0.35\,(1 - c^2)\,\alpha}\Omega = 0.35\,(1 + c)\,h^2\lambda_{\min}(H)\,\frac\alpha{1 - c + \frac{19}{32}\bar z}\le0.7\,h^2\lambda_{\min}(H) .
+\]
+The first term of $\eta$ is at most $\frac17$, so $2.1\,h\cdot2\vartheta\sqrt\Lambda\le P\le\frac27\sqrt{\rho_0\alpha}$. We square this and find $(2\vartheta)^2\Lambda\le\frac1{72}\lambda_{\min}(H)$. This is stronger than the condition on $\vartheta^2\Lambda$ above. It also shows that $2\vartheta<1$, because $\lambda_{\min}(H)\le\Lambda$. So the changed chain has a stationary distribution with finite second moments, and this distribution satisfies the bounds of \cref{prop:f-near}(i).
+
+\emph{The original chain.} Let $(x, v)$ have this stationary distribution, and let $y = x + \frac h2v$ be the midpoint of the next step. The proof of \cref{prop:f-near} gives $\mathcal M\le(1 + 2.3\,\eta)\,\tau G$, so \eqref{eq:n-sizes} holds with $t^2 = (1 + 2.3\,\eta)\,\tau$. We sum the bound for $u\cdot(y - m)$ over the vectors $u$ of an orthonormal basis and get with Chebyshev's inequality
+\[
+p = \Prob\bigl(\abs{y - m}\ge \mathsf R\bigr)\le\frac{\E\abs{y - m}^2}{\mathsf R^2}\le1.08\,(1 + 2.3\,\eta)\,\tau\,\frac{\tr(H^{-1})}{\mathsf R^2} .
+\]
+For a function $\phi$ on $\R^{2D}$ with values in $[0, 1]$ let $\phi_1$ be the mean of $\phi$ after one step of the original chain, as a function of the state before the step. Let $\tilde\phi_1$ be this mean for the changed chain. A step uses the scores only at its midpoint, so $\phi_1 = \tilde\phi_1$ if $\abs{y - m}<\mathsf R$. The distribution of $(x, v)$ is stationary for the changed chain, and hence $\E\phi_1\le\E\tilde\phi_1 + p = \E\phi + p$. Now the original chain starts from this distribution. We claim that for every such $\phi$ the mean of $\phi$ after $k$ steps is at most $\E\phi + kp$. This holds for $k = 0$. The mean of $\phi$ after $k + 1$ steps is the mean of $\phi_1$ after $k$ steps, and $\phi_1$ has values in $[0, 1]$. By induction it is at most $\E\phi_1 + kp\le\E\phi + (k + 1)p$. For the indicator functions of a set and of its complement this is the bound for the total variation distance.
+\end{proof}
+
+The machine-checked versions of \cref{prop:f-near} are \lean{GsrRule.near\_gauss} for part~(i) and \lean{GsrExist.exists\_alg} for part~(ii). Those of \cref{prop:f-near-mode} are \lean{ChangedCurvature.exists\_changed} and \lean{ChangedErrors.ErrorsOn.changed} for part~(i) and \lean{ChainNearMode.chain\_near\_mode} for part~(ii). The remark on the second derivative of $L$ is \lean{ChangedCurvature.curv\_of\_second}. The theorem \lean{GsrFree.leave} compares the two chains for other starts.

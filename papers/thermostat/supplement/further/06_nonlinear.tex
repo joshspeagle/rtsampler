@@ -1,0 +1,379 @@
+\section{The Cost of Nonlinear Functions}\label{sec:f-price}
+
+\RoleHead This section generalizes the linear-functional cost bounds and minimax lower bound of \cref{M-thm:price,M-thm:cost} (\cref{sec:s-price,sec:s-cost}) to arbitrary smooth nonlinear observables and non-Gaussian posteriors (\cref{thm:f-friction,thm:f-averages,prop:f-value,thm:f-optimal}), including the variance-versus-mean cost bound cited in \cref{M-sec:long-run}.
+
+\IntuitionHead On a non-Gaussian posterior, the asymptotic variance of a time average depends on the kinetic energy of the Poisson solution's velocity gradient weighted by the local friction matrix. When batch noise supplies the friction, directional damping automatically steers that velocity gradient onto the minimum-energy divergence-constrained transport field, because any orthogonal component dissipates at rate proportional to the noise covariance. As a result, no algorithm that queries noisy gradients at posterior-distributed locations can beat the resulting variational cost floor asymptotically.
+
+\MirrorHead \emph{Cross-paper and within-paper mirror (M6, \cref{tab:s-cross-paper}).} This section completes the efficiency arc from Paper~1's isotropic linear floor \citep{speagle_2026raytracer} and \cref{sec:s-price,sec:s-cost}'s anisotropic Gaussian floor $c(w)$ to arbitrary smooth nonlinear functions on non-Gaussian targets, proving both why second moments cost at most half as much as means along shared eigenvectors and why directional friction remains locally minimax optimal.
+
+\ArchitectureHead The section proceeds in four steps: (1)~solve the Poisson equation for the position-dependent friction generator $\Lang_\Gamma$ using a Bernstein-style quadratic form and compactness (\cref{thm:f-friction} in \cref{sec:f-price-poisson}, the main PDE step); (2)~prove non-asymptotic mean-square error and unique-stationarity bias bounds for \cref{M-alg:thermostat} via stretched polynomial weights (\cref{thm:f-averages} in \cref{sec:f-price-averages}); (3)~identify the large-friction cost with the variational infimum $\mathcal V_{\Sigma_0}(f)$ (\cref{prop:f-value} in \cref{sec:f-price-value}); and (4)~prove a local asymptotic van~Trees minimax lower bound over all posterior-following oracle methods (\cref{thm:f-optimal} in \cref{sec:f-price-optimal}).
+
+\leancorr{\leanfile{RTS/Cost/FripMain.lean}, \leanfile{CovaMain.lean}, \leanfile{OptAll.lean}, \leanfile{LamMain.lean}}{\lean{FripMain.friction}, \lean{CovaMain.algo}, \lean{CovaMain.bias}, \lean{OptField.glb}, \lean{OptAll.upper}, \lean{LamMain.minimax}}{}
+
+\subsection{Setting and Statements}\label{sec:f-price-statements}
+
+Let $L$ and $\Smooth$ be as in \cref{M-app:bias}. So $L$ is smooth, its derivatives of order two and higher are bounded, and $x\cdot s(x)\le-\alpha\abs x^2 + \beta$ with $\alpha>0$ and $\beta\ge0$. In \cref{M-thm:coefficient} the noise of one gradient is fixed while $h$ tends to zero, and the refresh then supplies all of the friction. With many observations the covariance matrix of one gradient is of the order $N$ in the units of the posterior and the step is of the order $B/N$, so the batches keep their share. We model this situation by errors that grow as the step decreases. Let $\zeta_{0,1}, \dots, \zeta_{0,N}\colon\R^D\to\R^D$ be smooth functions that are bounded together with all their derivatives and have the sum zero at every point, and let $\gamma_B>0$. Sampling the index $i$ gives the estimate $s(x) + (2B\gamma_B/h)^{1/2}\zeta_{0,i}(x)$ of the score. With $\Sigma_0 = \frac1N\sum_i\zeta_{0,i}\zeta_{0,i}^\top$ the covariance matrix of one estimate and the total friction are the $D\times D$ matrices
+\begin{equation}\label{eq:v-scale}
+\Sigma_1(x) = \frac{2B\gamma_B}h\,\Sigma_0(x),\qquad\Gamma(x) = \gamma I_D + \frac h{2B}\Sigma_1(x) = \gamma I_D + \gamma_B\Sigma_0(x) .
+\end{equation}
+We allow $\gamma = 0$, which means that there is no refresh, and assume that $\Gamma(x)\succeq g_0I_D$ for all $x$ with a number $g_0>0$. The generator of the Langevin equation with the friction $\Gamma$ is
+\begin{equation}\label{eq:v-generator}
+\Lang_\Gamma\phi = v\cdot\nabla_x\phi + s\cdot\nabla_v\phi + \nabla_v\cdot(\Gamma\nabla_v\phi) - (\Gamma v)\cdot\nabla_v\phi .
+\end{equation}
+
+\begin{theorem}[Poisson equation with a friction matrix]\label{thm:f-friction}
+Let $\Gamma(x)$ be a symmetric $D\times D$ matrix that is a smooth function of $x$, is bounded together with all its derivatives, and satisfies $\Gamma(x)\succeq g_0I_D$ for all $x$ with a number $g_0>0$. For every $g\in\Smooth$ there is $\phi\in\Smooth$ with $\Lang_\Gamma\phi = g - \E_\rho g$, and two such functions differ by a constant.
+\end{theorem}
+
+Let $f\in\Smooth$ depend on $x$ alone, and let $\phi\in\Smooth$ be a solution of $\Lang_\Gamma\phi = f - \E_\pi f$. We run \cref{M-alg:thermostat} for $K$ steps of size $h$ from a fixed start $z = (x_0, v_0)$ and put $T = Kh$. Let $e_K(f)$ be the root of the mean square of $\frac1K\sum_{k=1}^Kf(x_k) - \E_\pi f$.
+
+\begin{theorem}[Averages when the batches supply friction]\label{thm:f-averages}
+Let $f$ grow at most polynomially.
+\begin{enumerate}[label=(\roman*)]
+\item For every $\theta>0$ there are $h_0, C>0$ such that for all $h\le h_0$, $K\ge1$ and $z$
+\begin{equation}\label{eq:v-average}
+e_K(f)\le\Bigl(\frac{2\,\E_\rho[\nabla_v\phi\cdot\Gamma\nabla_v\phi]}T\Bigr)^{1/2} + Ce^{\theta\abs z^2}\Bigl(\frac1T + h^{1/2}\Bigr) .
+\end{equation}
+\item For small $h$ the chain has a stationary distribution, and for $\gamma>0$ it has exactly one. Every stationary distribution $\mu_h$ satisfies
+\begin{equation}\label{eq:v-bias}
+\E_{\mu_h}f = \E_\pi f + h^{1/2}\,\frac{(2\gamma_B)^{3/2}}{3B^{1/2}}\,\E_\rho\Bigl[\frac1N\sum_i(\zeta_{0,i}\cdot\nabla_v)^3\phi\Bigr] + O(h),
+\end{equation}
+where the derivatives act on $\phi$ alone.
+\item If $\sum_i\zeta_{0,i}(x)\otimes\zeta_{0,i}(x)\otimes\zeta_{0,i}(x) = 0$ for every $x$, then the term of order $h^{1/2}$ in \eqref{eq:v-bias} is zero, and~(i) holds with $h$ in place of $h^{1/2}$.
+\end{enumerate}
+\end{theorem}
+
+The bias is of lower order than in \cref{M-thm:coefficient} because the noise grows. Its main term is the part of $h^2b_f$ with the third moments of the errors, computed with the noise of this step. A run evaluates $KB = BT/h$ gradients. By~(i) the number of gradients times the squared error is at most $\frac{2B}h\,\E_\rho[\nabla_v\phi\cdot\Gamma\nabla_v\phi]$ to leading order if $T$ is large and $hT$ is small. To see what determines this number, we consider the vector fields $X\colon\R^D\to\R^D$ with components in $\Smooth$ and
+\begin{equation}\label{eq:v-field}
+\nabla\cdot X + s\cdot X = f - \E_\pi f .
+\end{equation}
+Let $\Sigma(x)$ be symmetric and positive definite for every $x$. We write $\mathcal V_\Sigma(f)$ for the supremum of the quotients $\Cov_\pi(f, \psi)^2/\E_\pi[\nabla\psi\cdot\Sigma^{-1}\nabla\psi]$ over all smooth functions $\psi\ne0$ on $\R^D$ with compact support.
+
+\begin{proposition}[Cost of a function]\label{prop:f-value}
+Let $f$ and its derivatives grow at most exponentially, and let $\Sigma_0(x)\succeq g_1I_D$ for all $x$ with a number $g_1>0$.
+\begin{enumerate}[label=(\roman*)]
+\item The number $\mathcal V_{\Sigma_0}(f)$ is finite, and it is the infimum of $\E_\pi[X\cdot\Sigma_0 X]$ over the fields with \eqref{eq:v-field}.
+\item Every such field satisfies
+\begin{equation}\label{eq:v-two}
+\gamma_B\,\mathcal V_{\Sigma_0}(f)\le\E_\rho[\nabla_v\phi\cdot\Gamma\nabla_v\phi]\le\E_\pi[X\cdot\Gamma X] + \frac1{g_0}\,\E_\pi\abs{\nabla X}^2 .
+\end{equation}
+\item Let $\gamma = 0$, and let $f$ grow at most polynomially. For every $\eta>0$ there is $\bar\gamma$, and for every $\gamma_B\ge\bar\gamma$ there is $\delta>0$, such that
+\[
+KB\,e_K(f)^2\le\frac{2B\gamma_B}h\bigl(\mathcal V_{\Sigma_0}(f) + \eta\bigr)\qquad\text{if }h\le\delta,\ T\ge\tfrac1\delta\text{ and }hT\le\delta .
+\]
+\end{enumerate}
+\end{proposition}
+
+By \eqref{eq:v-scale} the bound in~(iii) is close to $\mathcal V_{\Sigma_1}(f)$, and $k$ independent samples have the mean squared error $\Var_\pi(f)/k$. If the batches supply all of the friction and the friction is large, an effective sample of $f$ therefore costs at most slightly more than
+\begin{equation}\label{eq:v-price}
+\frac{\mathcal V_{\Sigma_1}(f)}{\Var_\pi(f)}\quad\text{gradients},\qquad\mathcal V_{\Sigma_1}(f) = \inf_X\E_\pi[X\cdot\Sigma_1X],
+\end{equation}
+where $X$ runs over the fields with \eqref{eq:v-field}. This number contains neither the batch size nor the friction. By \cref{thm:f-optimal} no method whose queries follow the posterior improves it if the errors are Gaussian. For $f(x) = w\cdot x$, a Gaussian posterior and a constant $\Sigma_1$ the best field is the constant $-H^{-1}w$, and \eqref{eq:v-price} is the cost $c(w)$ in \eqref{M-eq:price}. One field that is always possible is the gradient $X = \nabla\psi$ of the solution of $\Delta\psi + s\cdot\nabla\psi = f - \E_\pi f$. It gives the upper bound $\E_\pi[\nabla\psi\cdot\Sigma_1\nabla\psi]$ for $\mathcal V_{\Sigma_1}(f)$, but it need not be the best one. A field attains the infimum if $\Sigma_1X$ is a gradient, because $\psi$ with $\nabla\psi = \Sigma_1X$ then attains the supremum in the definition of $\mathcal V_{\Sigma_1}(f)$. So $\nabla\psi$ is the best field if $\Sigma_1$ is a multiple of the identity.
+
+As a first example we compare the variance of a parameter with its mean. Let $\pi = \Normal(m, H^{-1})$, let $\Sigma_1$ be constant, and let the unit vector $w$ be a common axis of $H$ and $\Sigma_1$, so that $Hw = \lambda w$ and $\Sigma_1w = aw$. For $f(x) = \mathsf t^2$ with $\mathsf t = w\cdot(x - m)$ the field $X = -\frac1\lambda\mathsf t\,w$ satisfies \eqref{eq:v-field}, because $\nabla\cdot X = -\frac1\lambda$ and $s\cdot X = \mathsf t^2$. The field $\Sigma_1X$ is a gradient, so $\mathcal V_{\Sigma_1}(f) = \E_\pi[X\cdot\Sigma_1X] = a/\lambda^3$. With $\Var_\pi(f) = 2/\lambda^2$ the number in \eqref{eq:v-price} is $a/(2\lambda)$. This is half of $c(w) = a/\lambda$, so the variance along $w$ is not more expensive than the mean.
+
+In this example the best field is also the gradient field $\nabla\psi$. This is not the case in general. Let $D = 2$, $L(x) = \frac12\abs x^2$ and $f(x) = x_1^2$, and let $\Sigma_1$ be constant with the entries $a$ and $d$ on the diagonal and $b$ off the diagonal. The fields $X = (-x_1 + \tau x_2,\,-\tau x_1)$ satisfy \eqref{eq:v-field} for every number $\tau$, and $\E_\pi[X\cdot\Sigma_1X] = a + 2b\tau + (a + d)\tau^2$. The gradient field has $\tau = 0$. For $\tau = -b/(a + d)$ the field $\Sigma_1X$ is a gradient, and the smallest value is $a - b^2/(a + d)$. Correlated errors of the two coordinates thus reduce the number in \eqref{eq:v-price} for $x_1^2$ below one half of $c(e_1)$.
+
+For a lower bound the errors have to be Gaussian, as in \cref{M-thm:price}. Let $\Sigma_0(x)\succeq g_1I_D$ be smooth in $x$ and bounded together with all its derivatives, and let $\Sigma_0 = AA^\top$ with a $D\times D$ matrix $A(x)$ of the same kind, such as the Cholesky factor. For a smooth function $\psi\ne0$ with compact support and $t\in\R$ let $\pi_t\propto e^{-L - t\psi}$. A method makes queries $(x_k, b_k)$ with a point $x_k\in\R^D$ and a number $b_k\ge0$ of estimates. Each query is a function of the earlier oracle replies and of a start, which contains all randomness of the method. If the posterior is $\pi_t$, the oracle reply to a query with $b_k>0$ is
+\begin{equation}\label{eq:v-answer}
+-\nabla(L + t\psi)(x_k) + \Bigl(\frac{2B\gamma_B}{h\,b_k}\Bigr)^{1/2}A(x_k)\,\xi_k,\qquad\xi_k\sim\Normal(0, I_D)\text{ independent.}
+\end{equation}
+The estimate $\hat f$ of the method is a function of the start and of all oracle replies. The method may know $\pi$, $f$, $\psi$ and $\Sigma_0$, but it does not know $t$. We write $\Prob_t$ and $\E_t$ for the run at the posterior $\pi_t$. \Cref{M-alg:thermostat} without a refresh is such a method. It requests $B$ single estimates at the midpoint of every step, and its estimate is the average $\bar f_K$ of $f(x_1), \dots, f(x_K)$. Let $J = \nabla\psi\cdot\Sigma_0^{-1}\nabla\psi$, and let $\mathsf M = T/(2\gamma_B)$, which is the number $KB$ of gradients divided by the noise level $2B\gamma_B/h$.
+
+\begin{theorem}[Lower bound for nonlinear functions]\label{thm:f-optimal}
+Let $f$ be a smooth function of $x$ that grows at most polynomially and whose derivatives grow at most exponentially, and let $0<\eta\le1$. There are $\psi$ and numbers $\mathsf c, p, \bar\gamma>0$, and for every $\gamma_B\ge\bar\gamma$ and every distribution of the start $z_0$ with $\E e^{\theta\abs{z_0}^2}<\infty$ for some $\theta>0$ there is $\delta>0$, such that the following holds if $h\le\delta$, $T\ge\frac1\delta$ and $h^2T\le\delta$.
+\begin{enumerate}[label=(\roman*)]
+\item \Cref{M-alg:thermostat} without a refresh satisfies
+\begin{equation}\label{eq:v-follow}
+\Prob_0\Bigl(\sum_kb_kJ(x_k)>(1 + \eta)\,KB\,\E_\pi J\Bigr)\le p
+\end{equation}
+and $\E_t(\bar f_K - \E_{\pi_t}f)^2\le(\mathcal V_{\Sigma_0}(f) + \eta)/\mathsf M$ for all $\abs t\le\mathsf c\,\mathsf M^{-1/2}$.
+\item Every method with \eqref{eq:v-follow} satisfies
+\[
+\sup_{\abs t\le\mathsf c\,\mathsf M^{-1/2}}\E_t\bigl(\hat f - \E_{\pi_t}f\bigr)^2\ge\frac{\mathcal V_{\Sigma_0}(f) - \eta}{(1 + \eta)\,\mathsf M} .
+\]
+\end{enumerate}
+\end{theorem}
+
+The theorem considers all posteriors near $\pi$, because a method that knows the posterior could return $\E_\pi f$ without a query. If $f$ is not constant, then $\mathcal V_{\Sigma_0}(f)>0$, and the two bounds agree up to a factor that tends to one with $\eta$. The oracle reply to a query contains the information $\frac h{2B\gamma_B}b_kJ(x_k)$ about $t$. Condition \eqref{eq:v-follow} says that all oracle replies together contain hardly more information than $KB$ gradients at points with the distribution $\pi$, so the points of the method follow the posterior. A method that chooses its points for a single $f$ can need fewer gradients (\lean{InfoLimit.better}), but such points depend on $f$ through the solution of a differential equation, whereas one run of a sampler gives the averages of all functions. The numbers $\bar\gamma$ and $\delta$ are not explicit.
+
+\subsection{The Poisson Equation with a Friction Matrix}\label{sec:f-price-poisson}
+
+For a constant friction we solved the Poisson equation in \cref{sec:s-shift} by sums of expectations along a chain. There a shift of the noise compensated a small change of the start, which gave bounds for the derivatives of the sums. If the friction depends on the position, then the covariance matrix of the noise changes with the start, and a shift cannot compensate this. We therefore bound the derivatives by a quadratic form that decreases along the chain. The solution is then a limit of discounted sums, and a compactness argument shows that these sums are bounded. The calculations that we leave out are in \lean{FricMain.derivs} for the bounds of the derivatives and in \lean{FripMain.friction} for the theorem.
+
+\begin{proof}[Proof of \cref{thm:f-friction}]
+We construct $\phi$ in four steps: Step~1 builds a Cholesky-factored auxiliary chain with exponential energy drift; Step~2 uses a Bernstein-style quadratic form to smooth functions into uniform derivative bounds; Step~3 defines discounted sums $\psi_\ell$ controlled by their weighted norm $\mathsf m_\ell$; and Step~4 proves uniform boundedness of $\mathsf m_\ell$ by contradiction and passes to the continuous-time limit.
+
+\emph{Step~1 (The auxiliary chain and energy drift).} We first write $\Gamma = QQ^\top$ with the Cholesky factorization. Put $\Gamma_0 = \Gamma$ and, with the unit vectors $e_1, \dots, e_D$,
+\[
+p_k = e_k\cdot\Gamma_{k - 1}e_k,\qquad q_k = p_k^{-1/2}\,\Gamma_{k - 1}e_k,\qquad\Gamma_k = \Gamma_{k - 1} - q_kq_k^\top,\qquad k = 1, \dots, D .
+\]
+By induction $\Gamma_{k - 1}e_j = 0$ for $j<k$ and $a\cdot\Gamma_{k - 1}a\ge g_0\sum_{j\ge k}a_j^2$ for all $a\in\R^D$. Hence $p_k\ge g_0$ and $\Gamma_D = 0$, and $Q$ is the matrix with the columns $q_1, \dots, q_D$. Since the $p_k$ have a positive lower bound, the entries of $Q$ and of $Q^{-1} = Q^\top\Gamma^{-1}$ are bounded together with all their derivatives. For an integer $\ell\ge1$ and the step $h = \frac1\ell$ we consider the chain
+\begin{equation}\label{eq:v-chain}
+v^+ = v + h\bigl(s(x) - \Gamma(x)v\bigr) + (2h)^{1/2}Q(x)\xi,\qquad x^+ = x + hv^+,\qquad\xi\sim\Normal(0, I_D) .
+\end{equation}
+For a function $u$ of $z = (x, v)$ let $Pu(z) = \E u(z^+)$ be its mean after one step, and let $\abs u_k$ be the sum of the norms of its derivatives up to the order $k$. We use the energy $V = \abs{v + \omega x}^2 + 2L(x) - \omega^2\abs x^2 + C$ with a small $\omega>0$ and a number $C$ that makes $V\ge0$. The terms of first order in its change are $h$ times
+\begin{equation}\label{eq:v-decay}
+2(v + \omega x)\cdot(s - \Gamma v + \omega v) - 2v\cdot(s + \omega^2x) = -2v\cdot\Gamma v + 2\omega\abs v^2 + 2\omega\,x\cdot s - 2\omega\,x\cdot\Gamma v,
+\end{equation}
+and this is at most $-2\nu V + C$ with some $\nu>0$ if $\omega$ is small compared with $\alpha$, $g_0$ and the bound for $\Gamma$. The integral over the Gaussian vector $\xi$ gives $\theta_0>0$ such that for small $h$
+\begin{equation}\label{eq:v-energy}
+\E e^{\theta V(z^+)}\le e^{\theta((1 - \nu h)V(z) + Ch)}\qquad\text{for }0\le\theta\le\theta_0 .
+\end{equation}
+Since $1 + V$ and $1 + \abs z^2$ bound each other up to constant factors, $\Smooth$ consists of the smooth functions $u$ with $\abs u_k = O(e^{\theta V})$ for all $k$ and all $\theta>0$.
+
+\emph{Step~2 (Bernstein smoothing and derivatives along the chain).} We claim that for every $k$ and every small $\theta>0$ there is $C$ such that for all large $\ell$, all $u\in\Smooth$ and all $A, A_0\ge0$
+\begin{align}
+\abs{P^ju}_k&\le CAe^{\theta V}\ \text{ for }j\le k\ell&&\text{if }\abs u_k\le Ae^{\theta V},\label{eq:v-keep}\\
+\abs{P^{k\ell}u}_k&\le C\bigl(A_0 + A\ell^{-1/2}\bigr)e^{\theta V}&&\text{if }\abs u\le A_0e^{\theta V}\text{ and }\abs u_k\le Ae^{\theta V} .\label{eq:v-merge}
+\end{align}
+So after $k$ units of time the size of $u$ bounds its derivatives up to the order $k$, and what remains of the derivatives at the start is small. For the proof let $\delta_a = h\,\partial_{x_a} + \partial_{v_a}$ for $a = 1, \dots, D$. The chain rule gives
+\begin{equation}\label{eq:v-derive}
+\begin{aligned}
+\partial_{x_a}[u(z^+)]&= (\partial_{x_a}u)(z^+) + \sum_b\eta_{ab}\,(\delta_bu)(z^+),\\
+\partial_{v_a}[u(z^+)]&= (\delta_au)(z^+) + \sum_b\eta_{ab}'\,(\delta_bu)(z^+) .
+\end{aligned}
+\end{equation}
+The coefficients $\eta_{ab}$ and $\eta_{ab}'$ are sums of terms of the form $h\,a_0(x)$, $h\,a_1(x)\cdot v$ and $h^{1/2}a_2(x)\cdot\xi$ with functions $a_i$ that are bounded together with all their derivatives. We call sums and products of such terms \emph{small coefficients}. With $\tau = h(1 + \abs v)$ the mean of a small coefficient $\mathsf e$ is at most $C\tau e^{C\tau}$ in absolute value, and its mean square is at most $C(h + \tau^2)e^{C\tau}$. For every function $g$ of $\xi$ therefore
+\begin{equation}\label{eq:v-small}
+\abs{\E[\mathsf e\,g]}\le Ce^{C\tau}\bigl(\tau\,\abs{\E g} + (h^{1/2} + \tau)\,(\Var g)^{1/2}\bigr) .
+\end{equation}
+The factors $e^{C\tau}$ do no harm over a bounded time, because $C(1 + \abs v)\le\theta\nu V + C'$ and the energy decreases. If $f_0\le Ae^{\theta V}$ and $f_{j + 1}(z)\le e^{C\tau}\,\E f_j(z^+)$ for all $j$, then \eqref{eq:v-energy} and induction give $f_j\le Ae^{C'jh}e^{\theta V}$ with another number $C'$.
+
+Let $Y = (Y_i)$ be the family of all derivatives of $u$ up to the order $k$. By repeated use of \eqref{eq:v-derive} the derivatives of $Pu$ arise from $Y$ by an operator
+\begin{equation}\label{eq:v-family}
+(\mathcal TY)_i(z) = \E\Bigl[Y_i(z^+) + \sum_j\mathsf e_{ij}Y_j(z^+)\Bigr]
+\end{equation}
+with small coefficients $\mathsf e_{ij}$ that do not depend on $u$. We apply \eqref{eq:v-small} with $g = Y_j(z^+)$. The mean of $Y_i(z^+)^2$ exceeds the square of the mean of $Y_i(z^+)$ by the variance, and this variance absorbs the terms with $h^{1/2}$. Hence $\sum_i(\mathcal TY)_i^2\le e^{C\tau}\,\E\sum_iY_i(z^+)^2$, and \eqref{eq:v-keep} follows with $f_j = \sum_i(\mathcal T^jY)_i^2$ and $2\theta$ in place of $\theta$.
+
+For \eqref{eq:v-merge} we have to use the noise. For $t\ge0$ and numbers $p$ and $q$ let
+\begin{equation}\label{eq:v-form}
+\lambda_t(p, q) = 17tq^2 - 2t^2pq + \tfrac18t^3p^2 = tq^2 + \tfrac1{16}t^3p^2 + \tfrac1{16}t(16q - tp)^2 .
+\end{equation}
+Here $p$ stands for a derivative in a position, $q$ for a derivative in a velocity, and $t$ for the time. For $0\le h\le t$
+\begin{equation}\label{eq:v-shift}
+\lambda_{t + h}(p, r)\le\lambda_t(p, r - hp) + 306hr^2,
+\end{equation}
+because the right side minus the left side is $\frac h{289}\bigl[(289r + (h - 15t)p)^2 + \frac18(1957t^2 + 38677ht - 297h^2)p^2\bigr]$. The noise of one step compensates for the last term, since integration by parts for the Gaussian distribution gives
+\begin{equation}\label{eq:v-noise}
+\Var u(z^+)\ge2hg_0\sum_a\bigl(\E(\delta_au)(z^+)\bigr)^2 .
+\end{equation}
+For a family $Y$ put $\Psi_t[Y] = (1 + 306/g_0)\sum_iY_i^2 + \sum_{i, a}\lambda_t(\partial_{x_a}Y_i, \partial_{v_a}Y_i)$. We show that
+\begin{equation}\label{eq:v-smooth}
+\Psi_{t + h}[\mathcal TY](z)\le e^{C\tau}\,\E\Psi_t[Y](z^+)\qquad\text{for }h\le t\le2 .
+\end{equation}
+By \eqref{eq:v-derive} the derivatives of $(\mathcal TY)_i$ in $x_a$ and $v_a$ are the means $p$ and $r$ of $\partial_{x_a}Y_i$ and $\delta_aY_i$ at $z^+$, up to errors from small coefficients. The mean of $\partial_{v_a}Y_i = \delta_aY_i - h\,\partial_{x_a}Y_i$ is $r - hp$, so \eqref{eq:v-shift} compares the two quadratic forms. By \eqref{eq:v-noise} the sum of the terms $306hr^2$ is at most $\frac{153}{g_0}\sum_i\Var Y_i(z^+)$, which is half of what the first part of $\Psi_t$ provides. The other half of these variances and the variances of the derivatives in the convex forms $\lambda_t$ absorb the terms with $h^{1/2}$ in \eqref{eq:v-small}. This is \lean{FricBern.bern\_step}.
+
+We begin with $t = h$. If $\abs u\le A_0e^{\theta V}$ and the first derivatives are at most $Ae^{\theta V}$, then $\Psi_h[u]\le C(A_0^2 + hA^2)e^{2\theta V}$. After $\ell$ steps $t>1$, and $\Psi_t$ bounds the squares of all first derivatives. This proves \eqref{eq:v-merge} for $k = 1$. We repeat the argument for the families of the derivatives up to the orders $1, \dots, k - 1$ and use \eqref{eq:v-keep} for the derivatives of higher order in the meantime. This proves \eqref{eq:v-merge} for every $k$.
+
+\emph{Step~3 (Discounted sums).} Let $g\in\Smooth$. By \eqref{eq:v-energy} $\abs{P^jg}\le Ce^{\theta V}$ for all $j$. For $j>k\ell$ we apply \eqref{eq:v-merge} to the last $k\ell$ steps. The bound for $\abs{P^{j - k\ell}g}_k$ then enters with the factor $C\ell^{-1/2}\le\frac12$, and induction gives for all large $\ell$, every $k$ and every $\theta>0$
+\begin{equation}\label{eq:v-all}
+\abs{P^jg}_k\le Ce^{\theta V}\qquad\text{for all }j\ge0 .
+\end{equation}
+Let $\varrho = 1 - h^2$, $S_\ell = h\sum_{j<\ell^3}\varrho^jP^jg$, $\psi_\ell = S_\ell - S_\ell(0)$ and $\mathsf m_\ell = \sup_z\abs{\psi_\ell(z)}e^{-\theta_0V(z)}$. The weights $h\varrho^j$ have a sum of at most $\ell$, so $\mathsf m_\ell$ is finite and $hS_\ell(0)$ is bounded, but we do not know yet that $\mathsf m_\ell$ is bounded. We compare $S_\ell$ with the sum that starts at $j = i$ and get from \eqref{eq:v-all}
+\begin{equation}\label{eq:v-compare}
+\psi_\ell = \varrho^iP^i\psi_\ell + r_i,\qquad\abs{r_i}_k\le Cih\,e^{\theta V} .
+\end{equation}
+For $i = 1$ this comparison is the identity
+\begin{equation}\label{eq:v-one}
+\ell(P\psi_\ell - \psi_\ell) = hP\psi_\ell + hS_\ell(0) - g + \varrho^{\ell^3}P^{\ell^3}g,\qquad\varrho^{\ell^3}\le e^{-\ell} .
+\end{equation}
+By \eqref{eq:v-energy} $\abs{P^{i\ell}\psi_\ell}\le C\mathsf m_\ell\exp(\theta_0e^{-\nu i}V)$, where the exponent is as small as we like for large $i$. With \eqref{eq:v-compare}, and for the derivatives with \eqref{eq:v-merge}, whose second term is absorbed for large $\ell$, we obtain for every $k$ and every $\theta>0$
+\begin{equation}\label{eq:v-size}
+\abs{\psi_\ell}_k\le C(\mathsf m_\ell + 1)e^{\theta V} .
+\end{equation}
+
+\emph{Step~4 (Compactness and the continuous-time limit).} Let $\lambda_\ell\ge0$ be numbers such that $\lambda_\ell(\mathsf m_\ell + 1)$ is bounded. By \eqref{eq:v-size} a subsequence of $\lambda_\ell\psi_\ell$ converges to a function $\psi\in\Smooth$ together with all derivatives, uniformly on balls. Taylor's theorem for one step of \eqref{eq:v-chain} gives $\ell(Pu - u) = \Lang_\Gamma u + O(\ell^{-1/2})$ at every state for these functions. We multiply \eqref{eq:v-one} by $\lambda_\ell$ and let $\ell\to\infty$ along the subsequence. The first and the last term on the right side vanish, and
+\begin{equation}\label{eq:v-limit}
+\Lang_\Gamma\psi = a - \lambda g,\qquad\lambda = \lim\lambda_\ell,\qquad a = \lim\lambda_\ell hS_\ell(0) .
+\end{equation}
+For $u\in\Smooth$ integration by parts gives
+\begin{equation}\label{eq:v-parts}
+\int\Lang_\Gamma u\,\dd\rho = 0,\qquad\int u\,\Lang_\Gamma u\,\dd\rho = -\int\nabla_vu\cdot\Gamma\nabla_vu\,\dd\rho .
+\end{equation}
+Suppose that $\Lang_\Gamma u$ is constant. The constant is zero by the first identity, and then $\nabla_vu = 0$ by the second one. What remains of the equation is $v\cdot\nabla_xu(x) = 0$ for all $v$, so $u$ is constant. This proves that solutions are unique up to a constant.
+
+It remains to show that $\mathsf m_\ell$ is bounded. Otherwise $\mathsf m_\ell\to\infty$ along a subsequence, and there we take $\lambda_\ell = 1/(\mathsf m_\ell + 1)$. Then $\lambda = 0$ in \eqref{eq:v-limit}, so $\psi$ is constant, and $\psi = 0$ because $\psi_\ell(0) = 0$. Let $z_\ell$ be a state with $\abs{\psi_\ell(z_\ell)}\ge(\mathsf m_\ell - 1)e^{\theta_0V(z_\ell)}$. For large $\ell$ this and \eqref{eq:v-size} give
+\[
+\tfrac12e^{\theta_0V(z_\ell)}\le\lambda_\ell\abs{\psi_\ell(z_\ell)}\le Ce^{\theta_0V(z_\ell)/2} .
+\]
+So the states $z_\ell$ stay in one ball. On this ball $\lambda_\ell\psi_\ell$ tends to zero uniformly, but $\lambda_\ell\abs{\psi_\ell(z_\ell)}\ge\frac12$. This is a contradiction. We can now take $\lambda_\ell = 1$ in \eqref{eq:v-limit}. The function $\phi = -\psi$ solves $\Lang_\Gamma\phi = g - a$, and $a = \E_\rho g$ by \eqref{eq:v-parts}.
+\end{proof}
+
+\subsection{The Error of Averages}\label{sec:f-price-averages}
+
+The proof is similar to the one in \cref{sec:s-averages}. The noise of one gradient is of the order $h^{-1/2}$, so we expand one step in powers of $h^{1/2}$. A batch whose observations are all the same has no friction, and for $\gamma = 0$ nothing else damps the velocity in its step. The mean of $e^{\theta V}$ then need not decrease, and we replace it by a weight that grows only like a power of $V$ where $V$ is large.
+
+\begin{proof}[Proof of \cref{thm:f-averages}]
+\emph{Step~1 (One-step expansion in $h^{1/2}$).} Let $c_B = (2B\gamma_B)^{1/2}$. For a batch with the indices $i_1, \dots, i_B$ let $\zbar_0 = \frac1B\sum_j\zeta_{0,i_j}$, and for each half $a$ let
+\[
+S_a = \frac2{B(B - 2)}\sum_{j\in a}(\zeta_{0,i_j} - \zbar_{0,a})(\zeta_{0,i_j} - \zbar_{0,a})^\top
+\]
+with the mean $\zbar_{0,a}$ over this half. Then $\E\zbar_0 = 0$ and $\E[\zbar_0\zbar_0^\top] = \E S_a = \frac1B\Sigma_0$. The error of the batch mean is $c_Bh^{-1/2}\zbar_0$, and the estimates \eqref{M-eq:halves} are $X_a = c_B^2hS_a$. They are bounded by a multiple of $h$, so the cap does not act for small $h$. One step from $z = (x, v)$ with the midpoint $y$ leads to $z' = (x', v')$ with
+\begin{equation}\label{eq:v-kick}
+\begin{gathered}
+x' = x + hv + \tfrac h2r,\qquad v' = c\,(v + r) + (1 - c^2)^{1/2}\xi,\\
+r = c_Bh^{1/2}\zbar_0 + hs - \tfrac14c_B^2h\,(S_1 + S_2)v - \tfrac1{32}c_B^4h^2(S_1 - S_2)^2v,
+\end{gathered}
+\end{equation}
+where $\zbar_0$, $s$ and $S_a$ are taken at $y$. Let $P_hu(z) = \E u(z')$. Taylor's theorem in $h^{1/2}$ gives for $u\in\Smooth$ and $\theta>0$
+\begin{equation}\label{eq:v-expand}
+\begin{gathered}
+P_hu = u + h\Lang_\Gamma u + h^{3/2}\mathcal Qu + O(h^2e^{\theta V}),\\
+\mathcal Qu = c_B^3\,\E\bigl[\tfrac16(\zbar_0\cdot\nabla_v)^3u - \tfrac14\bigl((S_1 + S_2)v\cdot\nabla_v\bigr)(\zbar_0\cdot\nabla_v)u\bigr],
+\end{gathered}
+\end{equation}
+where the derivatives act on $u$ alone. All terms that are linear in $\zbar_0$ have mean zero. At the order $h$ the kick contributes $s\cdot\nabla_vu + \gamma_B\bigl(\nabla_v\cdot(\Sigma_0\nabla_vu) - (\Sigma_0 v)\cdot\nabla_vu\bigr)$, because $c_B^2 = 2B\gamma_B$.
+
+\emph{Step~2 (Stretched polynomial weight and drift).} Let $V\ge0$ be the energy from \cref{sec:f-price-poisson}. For $\theta>0$ let
+\begin{equation}\label{eq:v-weight}
+w_h = (1 + hV)^{\theta/h},\qquad e^{\frac\theta2\min\{V, 1/h\}}\le w_h\le e^{\theta V} .
+\end{equation}
+For every small $\theta$ there are $c_1, C_1>0$ such that for all small $h$
+\begin{equation}\label{eq:v-drift}
+P_hw_h\le(1 - c_1h)\,w_h + C_1h .
+\end{equation}
+To see this, let $\vartheta = \theta/(1 + hV(z))$. Since $\log w_h$ is a concave function of $V$, $w_h(z')/w_h(z)$ is at most $\exp(\vartheta(V(z') - V(z)))$. By \eqref{eq:v-kick} $\abs r\le C(h^{1/2} + h(1 + V)^{1/2})$, and the mean of $r$ differs from $h(s(x) - \gamma_B\Sigma_0(y)v)$ by at most $Ch^2(1 + V)^{1/2}$. Since $h^{1/2}(1 + V)^{1/2}$ and $h(1 + V)$ are at most $2(1 + hV)$, the noise of the batch changes $\vartheta V$ by at most $C\theta$, and the mean square of this change is at most $C\vartheta\theta h(1 + V)$. The mean of $V(z') - V(z)$ is $h$ times \eqref{eq:v-decay} with the friction $\Gamma(y)$, up to $Ch + Ch^2(1 + V)$, and the integral over the Gaussian vector $\xi$ gives terms of the same orders. For small $\theta$ and $h$ it follows that
+\[
+\E e^{\vartheta(V(z') - V(z))}\le e^{\vartheta h(C - \nu V(z))} .
+\]
+For large $V$ the exponent is at most $-c_1h$, and for bounded $V$ the weight $w_h$ is bounded. This proves \eqref{eq:v-drift}, and \lean{CovaDrift.drift} contains the details. By induction $\E w_h(z_k)\le W = e^{\theta V(z)} + C_1/c_1$ for the state $z_k$ after $k$ steps from $z$, and every stationary distribution $\mu_h$ satisfies $\E_{\mu_h}w_h\le C_1/c_1$.
+
+For a function $u$ let $u^h = u$ where $hV\le1$ and $u^h = 0$ elsewhere. For every $u\in\Smooth$ and every small $\theta$ we have for small $h$
+\begin{equation}\label{eq:v-cut}
+\bigl\lvert P_hu^h - u^h - h(\Lang_\Gamma u)^h - h^{3/2}(\mathcal Qu)^h\bigr\rvert\le Ch^2w_h .
+\end{equation}
+Where $hV\le1$, this is \eqref{eq:v-expand} with $\frac\theta2$ in place of $\theta$, because $e^{\theta V/2}\le w_h$ there and the truncation changes $P_hu$ only by an exponentially small amount. Where $hV>1$, only $P_hu^h$ remains. It is at most $Ce^{\theta/(4h)}$, and $w_h\ge e^{\theta/(2h)}$ there. A function $F$ that grows at most polynomially satisfies $\abs{F - F^h}\le Ch^2w_h$. Since $\theta$ is arbitrary, $w_h^{1/2}$ can replace $w_h$ in these bounds.
+
+\emph{Step~3 (Martingale error of time averages).} Let $\mathsf p = 1$ in general and $\mathsf p = 2$ under the condition in~(iii). In the second case $\mathcal Q = 0$, because $\E[\zbar_0\otimes\zbar_0\otimes\zbar_0]$ and $\E[S_a\otimes\zbar_0]$ are both equal to $\frac1{B^2N}\sum_i\zeta_{0,i}\otimes\zeta_{0,i}\otimes\zeta_{0,i}$. Let $F = f - \E_\pi f$ and $G = \nabla_v\phi\cdot\Gamma\nabla_v\phi$, and let $\phi_1\in\Smooth$ solve $\Lang_\Gamma\phi_1 = G - \E_\rho G$. We apply \eqref{eq:v-cut} to $\phi$, $\phi^2$ and $\phi_1$, and use $\Lang_\Gamma\phi^2 = 2\phi\,\Lang_\Gamma\phi + 2G$ and $G^h\le\E_\rho G + (\Lang_\Gamma\phi_1)^h$. This gives
+\begin{equation}\label{eq:v-variance}
+\begin{gathered}
+P_h\phi^h - \phi^h = hF + q,\qquad\abs q\le Ch^{1 + \mathsf p/2}w_h^{1/2},\\
+P_h(\phi^h)^2 - (P_h\phi^h)^2\le2h\,\E_\rho G + 2(P_h\phi_1^h - \phi_1^h) + Ch^{1 + \mathsf p/2}w_h .
+\end{gathered}
+\end{equation}
+Let $\mathcal M = \sum_{k=1}^K\bigl(\phi^h(z_{k + 1}) - (P_h\phi^h)(z_k)\bigr)$. The sum of the first line along the run is
+\begin{equation}\label{eq:v-sum}
+\frac1K\sum_{k=1}^KF(x_k) = \frac1T\Bigl[\phi^h(z_{K + 1}) - \phi^h(z_1) - \mathcal M - \sum_{k=1}^Kq(z_k)\Bigr] .
+\end{equation}
+The terms of $\mathcal M$ are uncorrelated, so the second line gives $\E\mathcal M^2\le2T\,\E_\rho G + CW + CTh^{\mathsf p/2}W$. The other terms in the brackets have $L^2$ norms of at most $CW^{1/2}$ and $CTh^{\mathsf p/2}W^{1/2}$. Therefore
+\[
+e_K(f)\le\Bigl(\frac{2\,\E_\rho G}T\Bigr)^{1/2} + CW\Bigl(\frac1T + h^{\mathsf p/2}\Bigr) .
+\]
+This is~(i) and the second claim in~(iii), because $V\le C(1 + \abs z^2)$ and $\theta$ is arbitrary.
+
+\emph{Step~4 (Stationary distributions and $O(h^{1/2})$ bias).} By \eqref{eq:v-drift} the averages of the distributions of $z_1, \dots, z_k$ are tight for $k\to\infty$, and $P_h$ maps bounded continuous functions to continuous functions. So a subsequence of the averages converges to a stationary distribution. Now let $\mu_h$ be any stationary distribution, and let $\phi_2\in\Smooth$ solve $\Lang_\Gamma\phi_2 = \mathcal Q\phi - \E_\rho\mathcal Q\phi$. The functions $P_hu^h - u^h$ have mean zero under $\mu_h$, and with \eqref{eq:v-cut} for $u = \phi$ and $u = \phi_2$ we get $\E_{\mu_h}F = -h^{1/2}\,\E_\rho\mathcal Q\phi + O(h)$. Integration by parts in $v$ turns the second term of $\mathcal Q\phi$ into a third derivative, so
+\[
+\E_\rho\mathcal Q\phi = \Bigl(\frac16 - \frac12\Bigr)\frac{c_B^3}{B^2}\,\E_\rho\Bigl[\frac1N\sum_i(\zeta_{0,i}\cdot\nabla_v)^3\phi\Bigr],\qquad\frac{c_B^3}{B^2} = \frac{(2\gamma_B)^{3/2}}{B^{1/2}} .
+\]
+This is \eqref{eq:v-bias}. Finally let $\gamma>0$. If all observations of a batch are the same, then the velocity is not damped, and the kick is a Lipschitz function of the midpoint with a constant of at most $Ch^{1/2}$. We use such a batch twice. As in \cref{sec:s-smooth} the two refresh vectors give the distributions after two steps from all starts in a ball a common part, and with \eqref{eq:v-drift} there is exactly one stationary distribution \citep{hairerMattingly_2011}.
+\end{proof}
+
+The parts of the theorem are \lean{CovaMain.algo}, \lean{CovaStat.exists\_law}, \lean{CovaUniq.unique\_law} and \lean{CovaMain.bias}.
+
+\subsection{The Smallest Cost}\label{sec:f-price-value}
+
+\begin{proof}[Proof of \cref{prop:f-value}]
+Let $F = f - \E_\pi f$ and $u = \nabla_v\phi$. We multiply $\Lang_\Gamma\phi = F$ by a function $\psi\in\Smooth$ of $x$ alone, by $\phi$, and by $v\cdot X$ for a field $X$ with components in $\Smooth$, and integrate under $\rho$. The operator $v\cdot\nabla_x + s\cdot\nabla_v$ is antisymmetric under $\rho$, and we integrate the other terms by parts in $v$. With $(\nabla X\,v)_i = \sum_jv_j\,\partial_{x_j}X_i$ the results are
+\begin{equation}\label{eq:v-tests}
+\begin{gathered}
+\E_\pi[F\psi] = -\E_\rho[u\cdot\nabla\psi],\qquad\E_\rho[\phi F] = -\E_\rho[u\cdot\Gamma u],\\
+\E_\rho[\phi\,(\nabla\cdot X + s\cdot X)] = -\E_\rho[u\cdot(\Gamma X + \nabla X\,v)] .
+\end{gathered}
+\end{equation}
+
+(ii) For smooth $\psi$ with compact support the first identity and the Cauchy-Schwarz inequality give $\Cov_\pi(f, \psi)^2\le\E_\rho[u\cdot\Sigma_0 u]\,\E_\pi[\nabla\psi\cdot\Sigma_0^{-1}\nabla\psi]$. So $\mathcal V_{\Sigma_0}(f)\le\E_\rho[u\cdot\Sigma_0 u]<\infty$, and the first inequality in \eqref{eq:v-two} follows from $\Gamma\succeq\gamma_B\Sigma_0$. For the second inequality let $X$ satisfy \eqref{eq:v-field}, and put $Y = \nabla X\,v$ and $d = u - X$. The second and the third identity give $\E_\rho[u\cdot\Gamma u] = \E_\rho[u\cdot(\Gamma X + Y)]$. Since $2d\cdot Y\le g_0\abs d^2 + g_0^{-1}\abs Y^2\le d\cdot\Gamma d + g_0^{-1}\abs Y^2$, we have
+\[
+2u\cdot(\Gamma X + Y)\le u\cdot\Gamma u + X\cdot\Gamma X + 2X\cdot Y + g_0^{-1}\abs Y^2 .
+\]
+Under $\rho$ the mean of $X\cdot Y$ is zero and the mean of $\abs Y^2$ is $\E_\pi\abs{\nabla X}^2$. Taking means, we obtain the second inequality.
+
+(i) For every field with \eqref{eq:v-field} integration by parts gives $\Cov_\pi(f, \psi) = -\E_\pi[X\cdot\nabla\psi]$, and the Cauchy-Schwarz inequality gives $\mathcal V\le\E_\pi[X\cdot\Sigma_0 X]$ for $\mathcal V = \mathcal V_{\Sigma_0}(f)$. It remains to find fields that come close to $\mathcal V$. For smooth functions $u$ and $w$ of $x$ with compact support let $\langle u, w\rangle = \E_\pi[\nabla u\cdot\Sigma_0^{-1}\nabla w]$, so that $\Cov_\pi(f, u)^2\le\mathcal V\langle u, u\rangle$. Let $\delta>0$. There is such a function $\psi_0$ with
+\[
+\Cov_\pi(f, \psi_0) = -\langle\psi_0, \psi_0\rangle,\qquad\mathcal V - \delta\le\langle\psi_0, \psi_0\rangle\le\mathcal V .
+\]
+It is a multiple of a function whose quotient is at least $\mathcal V - \delta$, or zero if $\mathcal V\le\delta$. We insert $\psi_0 + \lambda u$ with $\lambda\in\R$ into the inequality for the squared covariance. Since $a^2\le\mathcal Vb$ implies $-2a\le\mathcal V + b$ for numbers $a$ and $b$, we get
+\[
+0\le\mathcal V - \langle\psi_0, \psi_0\rangle + 2\lambda\bigl(\Cov_\pi(f, u) + \langle u, \psi_0\rangle\bigr) + \lambda^2\langle u, u\rangle\qquad\text{for all }\lambda\in\R .
+\]
+The discriminant of this polynomial cannot be positive, and therefore
+\begin{equation}\label{eq:v-defect}
+\bigl(\Cov_\pi(f, u) + \langle u, \psi_0\rangle\bigr)^2\le\delta\,\langle u, u\rangle .
+\end{equation}
+The field $X_0 = \Sigma_0^{-1}\nabla\psi_0$ is smooth with compact support. For $f_0 = \nabla\cdot X_0 + s\cdot X_0$ integration by parts gives $\E_\pi f_0 = 0$ and $\Cov_\pi(f_0, u) = -\langle u, \psi_0\rangle$, so the left side of \eqref{eq:v-defect} is $\Cov_\pi(f - f_0, u)^2$. There is a function $w\in\Smooth$ of $x$ alone with $\Delta w + s\cdot\nabla w = f - f_0 - \E_\pi f$. The proof of \cref{lem:s-poisson} gives it with the simpler chain $x^+ = x + hs(x) + (2h)^{1/2}\xi$, because $f$ and its derivatives grow at most exponentially (\lean{DuoSpace.both\_exist}). Then $\Cov_\pi(f - f_0, u) = -\E_\pi[\nabla w\cdot\nabla u]$, and with $\Sigma_0\succeq g_1I_D$ \eqref{eq:v-defect} becomes $\E_\pi[\nabla w\cdot\nabla u]^2\le\frac\delta{g_1}\E_\pi\abs{\nabla u}^2$. By approximation this holds for $u = w$, so $\E_\pi\abs{\nabla w}^2\le\delta/g_1$. The field $X = X_0 + \nabla w$ satisfies \eqref{eq:v-field}. Let $\Lambda$ be a bound for the eigenvalues of $\Sigma_0$. For every $\nu>0$
+\[
+\E_\pi[X\cdot\Sigma_0 X]\le(1 + \nu)\,\mathcal V + (1 + \nu^{-1})\frac{\Lambda\delta}{g_1},
+\]
+and this is as close to $\mathcal V$ as we like for small $\nu$ and then small $\delta$.
+
+(iii) By~(i) there is a field with $\E_\pi[X\cdot\Sigma_0 X]\le\mathcal V + \frac\eta4$. For $\gamma = 0$ we have $\Gamma = \gamma_B\Sigma_0$ and can take $g_0 = \gamma_Bg_1$. So~(ii) gives $\E_\rho[u\cdot\Gamma u]\le\gamma_B\bigl(\mathcal V + \frac\eta4 + \E_\pi\abs{\nabla X}^2/(g_1\gamma_B^2)\bigr)$, which is at most $\gamma_B(\mathcal V + \frac\eta2)$ for $\gamma_B\ge\bar\gamma$. By \cref{thm:f-averages}(i) $T^{1/2}e_K(f)$ is at most $(2\,\E_\rho[u\cdot\Gamma u])^{1/2} + C(T^{-1/2} + (hT)^{1/2})$. We square this and multiply by $\frac Bh$.
+\end{proof}
+
+The parts are \lean{OptField.glb}, \lean{OptConst.friction} with \lean{CovaMain.field}, and \lean{OptAll.upper}.
+
+\subsection{The Lower Bound}\label{sec:f-price-optimal}
+
+The lower bound uses the information in the oracle replies as in \cref{sec:s-price}. For the upper bound we repeat the proof for averages with Gaussian errors, which have no bound, and with constants that are the same for all posteriors $\pi_t$. The decisive point is that the average along the run follows the change of the posterior to first order in $t$. The parts are \lean{InfoTypical.information\_bound\_typical}, \lean{LamMain.attained} and \lean{LamMain.minimax}.
+
+\begin{proof}[Proof of \cref{thm:f-optimal}]
+Let $\mathcal V = \mathcal V_{\Sigma_0}(f)$ and $a(t) = \E_{\pi_t}f$. Since $\psi$ is bounded, $a$ has the continuous derivative $a'(t) = -\Cov_{\pi_t}(f, \psi)$.
+
+\emph{Step~1 (Information in the oracle replies).} Let $\beta_k = \frac h{2B\gamma_B}b_k$, so that the algorithm has $\sum_k\beta_k = \mathsf M$. With $g = A^{-1}\nabla\psi$ we have $\abs g^2 = J$, and the oracle reply \eqref{eq:v-answer} is
+\[
+-\nabla L(x_k) + \beta_k^{-1/2}A(x_k)\bigl(\xi_k - t\beta_k^{1/2}g(x_k)\bigr) .
+\]
+A change of $t$ thus acts like a shift of $\xi_k$. For the run with $t = 0$ let $R_j = -\sum_{k\le j}\beta_k^{1/2}g(x_k)\cdot\xi_k$, $Q_j = \sum_{k\le j}\beta_kJ(x_k)$ and $\Lambda_j(t) = \exp(tR_j - \frac12t^2Q_j)$. For all numbers $c_1$ and $c_2$ and all functions $\Phi\ge0$ of the start and the first $j$ oracle replies, induction on $j$ gives
+\begin{equation}\label{eq:v-law}
+\E_t\Phi = \E_0[\Lambda_j(t)\Phi],\qquad\E_0\bigl[\bigl(c_1 + c_2(R_j - tQ_j)\bigr)^2\Lambda_j(t)\bigr] = c_1^2 + c_2^2\,\E_tQ_j,
+\end{equation}
+because the weight turns the distribution of $\xi_k$ into $\Normal(-t\beta_k^{1/2}g(x_k), I_D)$. Let $q$ be continuously differentiable with $q(\pm\tau) = 0$ and $\int_{-\tau}^\tau q^2\,\dd t = 1$, and let $\hat f_j$ be a function of the start and the first $j$ oracle replies. For a fixed start and fixed $\xi_1, \dots, \xi_j$ the derivative of $(\hat f_j - a)\,q^2\Lambda_j$ with respect to $t$ has the integral zero over $[-\tau, \tau]$. We take the mean of this identity, use the Cauchy-Schwarz inequality with the weight $\Lambda_j(t)$ and then \eqref{eq:v-law}. The result is the van Trees inequality \citep{gillLevit_1995}
+\begin{equation}\label{eq:v-trees}
+\Bigl(\int_{-\tau}^\tau a'q^2\,\dd t\Bigr)^2\le\int_{-\tau}^\tau q^2\,\E_t\bigl(\hat f_j - a(t)\bigr)^2\,\dd t\,\int_{-\tau}^\tau\bigl(4q'^2 + q^2\,\E_tQ_j\bigr)\,\dd t .
+\end{equation}
+An estimate that uses all oracle replies is a limit of such estimates, so \eqref{eq:v-trees} also holds for $\hat f$ with the information $Q = \sum_k\beta_kJ(x_k)$ of all oracle replies (\lean{InfoRun.Method.bayes}). For $q(t) = \tau^{-1/2}\cos\frac{\cpi t}{2\tau}$ the last factor is at most $\sup_t\E_tQ + \cpi^2/\tau^2$.
+
+\emph{Step~2 (The local asymptotic lower bound).} If $\mathcal V\le\eta$, there is nothing to prove for~(ii), and we take any $\psi$. Otherwise we choose $\psi$ with $\Cov_\pi(f, \psi)^2\ge(\mathcal V - \frac\eta4)\,\E_\pi J$ and put $\tau = \mathsf c\,\mathsf M^{-1/2}$ and $\bar Q = (1 + \eta)\,\mathsf M\,\E_\pi J$. Suppose first that $\E_tQ\le\bar Q$ for $\abs t\le\tau$. The left side of \eqref{eq:v-trees} tends to $\Cov_\pi(f, \psi)^2$ for $\mathsf M\to\infty$, and the last factor is at most $\bar Q\,(1 + \cpi^2/(\mathsf c^2\,\E_\pi J))$. If $\mathsf c$ and then $\mathsf M$ are large, the largest error for $\abs t\le\tau$ is therefore at least $(\mathcal V - \frac\eta2)/((1 + \eta)\mathsf M)$. Condition \eqref{eq:v-follow} concerns only the run with $t = 0$, and it allows exceptions. We compare the method with a second one that stops before the query with which its information would exceed $\bar Q$ and then returns $a(0)$. The information of the second method is at most $\bar Q$ in every run. For every $t$ its mean squared error exceeds that of the first method by at most
+\[
+(a(0) - a(t))^2\,\Prob_t(Q>\bar Q)\le\frac{C\mathsf c^2}{\mathsf M}\,\Prob_t(Q>\bar Q) .
+\]
+For the second method $\Lambda_j(t)^2 = \Lambda_j(2t)\,e^{t^2Q_j}\le\Lambda_j(2t)\,e^{t^2\bar Q}$. With \eqref{eq:v-law} and the Cauchy-Schwarz inequality this gives
+\[
+\Prob_t(Q>\bar Q)^2\le e^{t^2\bar Q}\,\Prob_0(Q>\bar Q)\le e^{2\mathsf c^2\E_\pi J}\,p\qquad\text{for }\abs t\le\tau .
+\]
+We choose $p$ so small that the two errors differ by at most $\eta/(4\mathsf M)$. Then~(ii) holds for all $\mathsf M$ above some number, because $1 + \eta\le2$.
+
+\emph{Step~3 (One step with Gaussian errors under tilted posteriors $\pi_t$).} Now let $\gamma = 0$, and let the algorithm run at the posterior $\pi_t$ with $\abs t\le1$. Below, $C$ does not depend on $t$. Let $\varsigma$ be the largest norm of the $B$ standard Gaussian vectors of a batch. The change of the velocity in one step is $r = r_+ + r_-$ with
+\[
+r_+ = h\bigl(s - t\nabla\psi\bigr)(y) - (I - \hat K)v,\qquad r_- = \frac{c_Bh^{1/2}}B\,A(y)\sum_{j=1}^B\xi_j .
+\]
+The first part is an even function of the Gaussian vectors and the second part an odd one. Since the cap keeps $\hat K$ between $0$ and $I$, there is $l>0$ with
+\begin{equation}\label{eq:v-parity}
+\begin{gathered}
+\abs{r_+}\le C\min\bigl\{h(1 + \varsigma^2), 1\bigr\}(1 + V)^{1/2},\qquad\abs{r_-}\le Ch^{1/2}\varsigma,\qquad\E e^{l\varsigma^2}<\infty .
+\end{gathered}
+\end{equation}
+Products with an odd number of factors $r_-$ have mean zero. The expansion of one step therefore has no term of order $h^{3/2}$, and for $u\in\Smooth$ and $\theta>0$
+\begin{equation}\label{eq:v-normal}
+P_{t, h}u = u + h(\Lang_\Gamma u + t\mathcal Hu) + O(h^2e^{\theta V}),\qquad\mathcal Hu = -\nabla\psi\cdot\nabla_vu .
+\end{equation}
+The drift \eqref{eq:v-drift} holds with the same constants for all $\abs t\le1$. Its proof needs the minimum in \eqref{eq:v-parity}. With it, $\abs{V(z') - V(z)}$ is at most $C(1 + \varsigma^2)(1 + hV)$, whereas $h(1 + \varsigma^2)$ alone would lead to $\varsigma^4$, which has no exponential moments. The calculations are \lean{LamNorm.kicks}, \lean{LamDrift.drift} and \lean{LamStep.expand}.
+
+\emph{Step~4 (Tracking tilted posteriors and concluding the upper bound).} Let $\Lang_\Gamma\phi = f - \E_\pi f$. We repeat the argument for \eqref{eq:v-sum} with \eqref{eq:v-normal}. The sum along the run now contains the average of $\Lang_\Gamma\phi + t\mathcal H\phi$. The same argument with $\mathcal H\phi$ in place of $f$ shows that the average of $\mathcal H\phi$ is close to $\E_\rho\mathcal H\phi$. The variance of one step does not depend on $t$ to leading order, because $\mathcal Hu^2 = 2u\mathcal Hu$. By the first identity in \eqref{eq:v-tests}
+\[
+\E_\rho\mathcal H\phi = -\E_\rho[\nabla_v\phi\cdot\nabla\psi] = \Cov_\pi(f, \psi) = -a'(0) .
+\]
+So the average along the run and the mean $a(t)$ change by the same amount to first order in $t$. For every $\epsilon>0$ the result is, for all small $\abs t$ and $h$ and all $K$,
+\begin{equation}\label{eq:v-tilted}
+\begin{aligned}
+\bigl(\E_t(\bar f_K - a(t))^2\bigr)^{1/2}\le{}&\Bigl(\frac{2\,\E_\rho[\nabla_v\phi\cdot\Gamma\nabla_v\phi]}T\Bigr)^{1/2} + \epsilon\abs t\\
+&+ CW\Bigl(\frac1T + h + t^2 + \frac{\abs t}{\sqrt T} + \Bigl(\frac{\abs t}T\Bigr)^{1/2}\Bigr),
+\end{aligned}
+\end{equation}
+where $W$ depends only on the distribution of the start. The two parts of this argument are \lean{LamKit.main} and \lean{LamLocal.mean\_near}.
+
+\emph{The upper bound.} Let $\abs t\le\mathsf c\,\mathsf M^{-1/2}$ with $\mathsf M = T/(2\gamma_B)$. If $h\le\delta$, $T\ge\frac1\delta$ and $h^2T\le\delta$ with a small $\delta$, then all terms on the right side of \eqref{eq:v-tilted} except for the first one are small compared with $\mathsf M^{-1/2}$. The square of the first term is $\E_\rho[\nabla_v\phi\cdot\Sigma_0\nabla_v\phi]/\mathsf M$. As in the proof of \cref{prop:f-value}(iii) it is at most $(\mathcal V + \frac\eta2)/\mathsf M$ for $\gamma_B\ge\bar\gamma$, where $\bar\gamma$ depends on $\pi$, $f$, $\Sigma_0$ and $\eta$ alone. This proves the bound in~(i).
+
+\emph{The points follow the posterior.} The function $J$ is smooth with compact support. By \eqref{eq:v-tilted} with $J$ in place of $f$ and $t = 0$ the average of $J(x_1), \dots, J(x_K)$ has a mean squared distance of at most $C/\mathsf M$ from $\E_\pi J$. The algorithm evaluates the gradients at the midpoints $y_k$, and without a refresh $x_{k + 1} = y_k + \frac h2v_{k + 1}$. Since $J$ is Lipschitz and the means of $\abs{v_k}$ are bounded, the sum in \eqref{eq:v-follow} differs from $B\sum_kJ(x_k)$ by at most $ChKB$ in the mean. By Markov's inequality the probability in \eqref{eq:v-follow} is at most $C(\mathsf M^{-1} + h)$, which is below $p$ if $\delta$ is small.
+\end{proof}
+
+Taken together, \cref{prop:f-value,thm:f-optimal} confirm that directional friction extends its minimax efficiency from linear means (\cref{M-fig:price}) to general nonlinear expectations on non-Gaussian posteriors, and explain why second moments along principal axes cost no more than half as much as posterior means.

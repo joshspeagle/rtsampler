@@ -1,0 +1,81 @@
+\section{A Start at the Mode}\label{sec:s-mode}
+
+\RoleHead This section proves the cold-start overshoot and Metropolis-stalling mechanism of \cref{M-sec:warm-up}, supplying the exact radial flow behind \cref{M-fig:coldstart} and the acceptance-cliff profile in \cref{fig:s-acceptance-cliff}.
+
+\IntuitionHead A Metropolis-adjusted ray tracer started at the Gaussian mode gets trapped outside the typical set because its first trajectory leaves the origin radially in a straight line along the score with identically zero energy error, so it is always accepted and overshoots the typical shell to radius $\vartheta\sqrt D$ whenever $\vartheta > 1$ (reaching $\frac{\cpi}{2}\sqrt D$ for a quarter turn). From any outer shell above the typical radius, subsequent trajectories curve inward so that the midpoint curvature variable decreases strictly, creating a positive $O(Dh^2)$ energy error that collapses Metropolis acceptance to zero whenever $Dh^2 \to \infty$, whereas an unadjusted chain accepts those inward-curving moves and contracts rapidly onto the typical shell.
+
+\MirrorHead Starting at the typical shell ($r_0 = 1$) versus starting at the mode ($r_0 = 0$) exhibits a striking equilibrium mirror: on the typical shell, exact-gradient trajectories conserve radius and achieve high Metropolis acceptance (\cref{sec:s-test}), whereas from the mode the exact same dynamics turn Metropolis adjustment into a hard barrier at $r_0 = \cpi/2$ while unadjusted trajectories relax monotonically to $r = 1$ via the invariant $U(R) = Re^{-R}$ (extended to version~B and far-tail starts in \cref{sec:f-equilibrium}).
+
+\ArchitectureHead \Cref{prop:s-start} states the mode-start Metropolis stall (part~i) and unadjusted radial convergence (part~ii) displayed in \cref{M-fig:coldstart}. \Cref{thm:s-mode} derives both from the noiseless planar flow \eqref{eq:s-shell-flow} in four steps: (1)~straight-line zero-error motion from $x = 0$; (2)~the exact $O(Dh^2)$ energy-error limit \eqref{eq:s-shell-energy}; (3)~the hardest step, proving strict non-return $m_\vartheta < r^2$ for outer starts via the Riccati comparison identity \eqref{eq:s-no-return}; and (4)~monotone global convergence $\mathsf T^n(r^2) \to 1$ under $U(R) = Re^{-R}$ for $\vartheta < \cpi/\sqrt2$.
+
+\leancorr{\leanfile{RTS/Paper/RayTracer/StartAtMode.lean}}{\lean{RayStartAtMode.start\_at\_mode}, \lean{ShelMode.stuck}, \lean{ShelWarm.warm\_mode}, \lean{RadiusFlow.no\_return}}{Lean uses a general symmetric-step energy expansion (\lean{ShelSign.list}, \lean{ShelList.rand}) in \Cref{thm:s-mode}(ii) rather than the closed-form hyperbolic identity \eqref{eq:s-shell-energy} (\texttt{proofs/README.md})}
+
+\begin{proposition}[A start at the mode]\label{prop:s-start}
+Let $\pi = \Normal(0, I)$, let the scores be exact, and start every trajectory with a full refresh. Let $D\to\infty$, $h\to0$, $h\sqrt D\to\infty$ and $Kh\to\vartheta>0$, and let the chain start at $x = 0$.
+\begin{enumerate}[label=(\roman*)]
+\item With Metropolis adjustment, the first trajectory ends at distance $Kh\sqrt D$ from the mode and is always accepted. If $\vartheta>1$, then for every $n$ the probability that the chain is still at this point after $n$ further trajectories converges to one.
+\item Without Metropolis adjustment and for $\vartheta<\cpi/\sqrt2$, there is for every $\epsilon>0$ a number $n_0$ such that for every $n\ge n_0$ the position after $n$ trajectories satisfies $\bigl\lvert\abs x/\sqrt D - 1\bigr\rvert\le\epsilon$ with probability converging to one.
+\end{enumerate}
+\end{proposition}
+
+The chains of \cref{M-fig:coldstart}b make quarter turns, and $\vartheta = \cpi/2$ satisfies the conditions of both parts. The steps of \cref{M-thm:test}(ii) satisfy $h\sqrt D\to\infty$, because they are of order $D^{-1/4}$. While the analytic radial overshoot curves of \eqref{eq:s-shell-flow} appear in \cref{M-fig:coldstart}a, \cref{fig:s-acceptance-cliff} isolates the resulting Metropolis acceptance cliff as a function of starting radius $r_0 = \abs{x_0}/\sqrt D$.
+
+\begin{figure}[htbp]
+\centering
+\suppfig[0.94\textwidth]{supp_acceptance_cliff.pdf}
+\caption{Analytic Metropolis acceptance probability at $D = 1{,}000$ as a function of initial radius $r_0 = \abs{x_0}/\sqrt D$ for quarter-turn trajectories under \Cref{prop:s-start,thm:s-mode}, complementing the radial overshoot trajectories in \Cref{M-fig:coldstart}a. Curves use step sizes $h = c\,D^{-1/4}$ across a sequential blue ramp: $c = 0.5$ (light-blue dashed), $c = 1.0$ (solid blue), and the equilibrium-optimal prefactor $c = 1.386$ (dark-navy dash-dot). Inside or on the typical shell ($r_0 \le 1$, vertical black dashed line), acceptance equals $1$; beyond $r_0 = 1$, positive $O(Dh^2)$ energy error drives acceptance steeply down, collapsing to near zero at the mode-start overshoot radius $r_0 = \cpi/2 \approx 1.57$ (vertical dark-gray dotted line) whenever $c \ge 1$.}
+\label{fig:s-acceptance-cliff}
+\end{figure}
+
+For $r\ge0$ let $(m_t, q_t)$ be the solution of
+\begin{equation}\label{eq:s-shell-flow}
+\dot m = 2qm,\qquad\dot q = 1 - m,\qquad(m_0, q_0) = (r^2, 0),
+\end{equation}
+and for a duration $\vartheta>0$ let $\mathsf T(r^2) = m_\vartheta + q_\vartheta^2$.
+
+\begin{theorem}[Starts at any distance]\label{thm:s-mode}
+Let $\pi = \Normal(0, I)$, and let trajectories with exact scores begin with a full refresh.
+\begin{enumerate}[label=(\roman*)]
+\item A trajectory from $x = 0$ ends at distance $Kh\sqrt D$ from the mode, and its energy error is zero.
+\item Let $D\to\infty$, $h\to0$, $Kh\to\vartheta>0$ and $\abs x/\sqrt D\to r\ge0$. Then the end $x_K$ and the energy error $\DeltaE$ of the trajectory from $x$ satisfy
+\[
+\frac{\abs{x_K}^2}D\to\mathsf T(r^2)\qquad\text{and}\qquad\frac{\DeltaE}{Dh^2}\to\frac{r^2 - m_\vartheta}{12}\qquad\text{in probability.}
+\]
+\item If $r>1$, then $m_\vartheta\le r^2$. The inequality is strict if $\vartheta<\cpi/\sqrt2$ or if $r = \vartheta$.
+\item If $\vartheta<\cpi/\sqrt2$, then $\mathsf T^n(r^2)\to1$ as $n\to\infty$ for every $r\ge0$.
+\end{enumerate}
+\end{theorem}
+
+\Cref{prop:s-start} follows. With Metropolis adjustment, the first trajectory from the mode is accepted by (i) and ends at a point $x$ with $\abs x/\sqrt D = Kh\to\vartheta$. For $\vartheta>1$ the limit of $\DeltaE/(Dh^2)$ for the next trajectories is positive by (ii) and (iii). Since $Dh^2\to\infty$, their acceptance rate $\mathsf a = \E\min\{1, e^{-\DeltaE}\}$ tends to zero. A rejected trajectory returns to $x$, so the chain is still there after $n$ further trajectories with probability at least $(1 - \mathsf a)^n\to1$. Without adjustment, (ii) and induction show that $\abs x^2/D$ after $n$ trajectories converges to $\mathsf T^n(0)$ in probability, and (iv) gives the claim.
+
+\begin{proof}
+(i) Let $x = au$ with $a\ge0$. The score at the midpoint $y$ is $-y$, which is parallel to $u$, and the turn does not change $u$. So every step moves the state along a straight line. By \eqref{eq:s-turn} its normalizer satisfies $\log\zh = -\cD h\abs y/\sqrt D$ with $\abs y = a + \frac12h\sqrt D$. So $(D - 1)\log\zh = -h\sqrt D(a + \frac12h\sqrt D)$, and this is the negative of the change $\frac12(a + h\sqrt D)^2 - \frac12a^2$ of $L$.
+
+(ii) Let $\hat h = \cD^{1/2}h$, $R = \abs x^2/(D - 1)$ and $Q = x\cdot u/\sqrt{D - 1}$. The vector of the turn is $w = -\cD hy/\sqrt D$, so $\abs w^2 = \hat h^2\abs y^2/(D - 1)$ and $u\cdot w = -\hat hy\cdot u/\sqrt{D - 1}$. The calculation before \eqref{eq:s-planar-map} is therefore exact in these units, and a step acts on $(R, Q)$ as the map $F_{\hat h}$ with $\gn = \gr = 0$. On bounded sets this map differs from a step of size $\hat h$ along the flow \eqref{eq:s-planar-flow} by at most $C\hat h^2$. For $m = R - Q^2$ this flow is \eqref{eq:s-shell-flow}. At the start $\E Q^2 = R/D\to0$. Hence $\abs{x_K}^2/D$ converges to $m_\vartheta + q_\vartheta^2$ in probability.
+
+For the energy error of a step let $P$ be the value of $R$ at its midpoint and $\tau = \hat h\sqrt P = \abs w$. By \cref{lem:s-turn}(i) the cosine between the direction and $y$ is $\tanh(\beta + \frac\tau2)$ before the turn and $\tanh(\beta - \frac\tau2)$ after it with some $\beta$, and $\log\zh = \log\cosh(\beta - \frac\tau2) - \log\cosh(\beta + \frac\tau2)$. The change of $L$ is $\frac12h\sqrt D\,y\cdot(u + u')$. So the energy error divided by $D - 1$ is
+\begin{equation}\label{eq:s-shell-energy}
+\tfrac\tau2\bigl[\tanh(\beta + \tfrac\tau2) + \tanh(\beta - \tfrac\tau2)\bigr] + \log\frac{\cosh(\beta - \frac\tau2)}{\cosh(\beta + \frac\tau2)} = -\tfrac16\tau^3\tanh\beta\,(1 - \tanh^2\beta) + O(\tau^5) .
+\end{equation}
+The function on the left is odd in $\tau$, and the terms of first order cancel. Let $q = \sqrt P\tanh\beta$ and $m = P(1 - \tanh^2\beta)$, which are the values of $Q$ and $R - Q^2$ in the middle of the turn. The right side is $-\frac16\hat h^3qm + O(\hat h^5)$. We add up the steps and use $2qm = \dot m$ and $(D - 1)\hat h^2 = Dh^2$. The sum converges, and $\DeltaE/(Dh^2)\to-\frac16\int_0^\vartheta q_tm_t\dd t = \frac1{12}(r^2 - m_\vartheta)$.
+
+(iii) Along \eqref{eq:s-shell-flow} $m + q^2 - \log m$ keeps its value $r^2 - \log r^2$. With $\log(m/r^2)\le m/r^2 - 1$ this gives
+\[
+r^2q_t^2 = r^2\bigl(r^2 - m_t + \log(m_t/r^2)\bigr)\le(r^2 - 1)(r^2 - m_t) .
+\]
+So $m_\vartheta\le r^2$ for $r>1$, and $m_\vartheta = r^2$ is possible only with $q_\vartheta = 0$. We exclude this in two cases, which cover all $\vartheta>1$ with $r = \vartheta$ because $\cpi/\sqrt2>2$.
+
+Let $0<T<\cpi/\sqrt2$ and $q_T = 0$. We show that $r = 1$. Choose $\mu$ with $\sqrt2<\mu<\cpi/T$, and let $\mathsf c_t = \mu\cot(\mu t + \frac12(\cpi - \mu T))$, which is finite on $[0, T]$ and satisfies $\dot{\mathsf c} = -\mu^2 - \mathsf c^2$. The derivative $\mathsf y = \dot q = 1 - m$ satisfies $\dot{\mathsf y} = -2q + 2q\mathsf y$, and hence
+\begin{equation}\label{eq:s-no-return}
+\frac{\dd}{\dd t}\Bigl(\mathsf cq^2 - q\mathsf y + \tfrac23q^3\Bigr) = (2 - \mu^2)q^2 - (\mathsf y - \mathsf cq)^2\le0 .
+\end{equation}
+The function in parentheses vanishes at $0$ and at $T$, so its derivative is zero on $[0, T]$. This gives $q = 0$, then $\mathsf y = 0$ and $m = 1$ on $[0, T]$, so $r = 1$ (\lean{RadiusFlow.no\_return}).
+
+Let $r = \vartheta\ge2$, and suppose that $(m_\vartheta, q_\vartheta) = (r^2, 0)$. The derivative $\dot q = 1 - r^2$ is negative at both ends of $[0, \vartheta]$, so $q$ has a negative minimum and a positive maximum inside. At both $m = 1$, and by the conserved quantity both have absolute value $q_* = (r^2 - \log r^2 - 1)^{1/2}$. Since $\dot q\le1$, $q$ needs at least the time $2q_*$ to rise from the minimum to the maximum. If the maximum comes first, it needs at least the time $q_*$ to rise from $q_0 = 0$ to the maximum and again $q_*$ from the minimum to $q_\vartheta = 0$. So $4q_*^2\le\vartheta^2$, which is $3\vartheta^2 - 8\log\vartheta - 4\le0$. The left side increases for $\vartheta\ge2$ and is larger than $2$ at $\vartheta = 2$.
+
+(iv) Let $U(R) = Re^{-R}$. The conserved quantity in (iii) shows that $m_te^{-(m_t + q_t^2)}$ is constant, also for $r = 0$. Therefore
+\[
+U(\mathsf T(r^2)) = U(r^2) + q_\vartheta^2e^{-\mathsf T(r^2)} .
+\]
+By (iii) $q_\vartheta\ne0$ for $r\ne1$, so $U$ increases strictly along the numbers $R_n = \mathsf T^n(r^2)$ until they reach one. In particular $U(R_n)\ge U(R_1)>0$ for $n\ge1$, and the $R_n$ stay in a compact subset $\mathcal R$ of $(0, \infty)$. For $\epsilon>0$ the increase $U(\mathsf T(R)) - U(R)$ has a positive minimum over all $R\in\mathcal R$ with $\abs{R - 1}\ge\epsilon$, because $\mathsf T$ is continuous. Since $U$ is bounded, some $R_n$ satisfies $\abs{R_n - 1}<\epsilon$. The function $U$ has its only maximum at one and does not decrease along the $R_n$, so all later $R_n$ are close to one as well if $\epsilon$ is small. The machine-checked versions of the two parts of \cref{prop:s-start} are \lean{ShelMode.stuck} and \lean{ShelWarm.warm\_mode}, and \lean{RTS.Paper.RayTracer.start\_at\_mode} states them in the form of this section.
+\end{proof}

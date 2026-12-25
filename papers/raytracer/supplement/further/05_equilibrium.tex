@@ -1,0 +1,80 @@
+\section{Starts Outside Equilibrium}\label{sec:f-equilibrium}
+
+\RoleHead This section extends the mode-start analysis of \cref{sec:s-mode} and \cref{M-sec:warm-up} to version~A/B mixtures, far-tail starts, warm starts with bounded density ratio, and symmetric internal refreshes inside Metropolis-adjusted trajectories.
+
+\IntuitionHead Whether Metropolis adjustment stalls outside equilibrium depends on the sign of the leading discretization energy error because outward-to-inward trajectories from large radii and inward-to-outward trajectories from small radii shift the squared radius in opposite directions. Version~A rejects moves coming inward from outer shells (and stalls completely in the far tail), whereas version~B flips the sign of the error and instead traps trajectories that fall inside the typical shell. Running warm-up unadjusted avoids both traps, and once the chain sits within a bounded density ratio $\beta$ of equilibrium, exact invariance and the $O(D^{-1/4})$ rejection bound carry over directly even with palindromic internal refreshes.
+
+\MirrorHead Versions~A and~B behave as exact spatial mirrors outside equilibrium: switching from $p = 1$ to $p = 0$ reverses the sign of $\bar\beta = (3p - 1)/24$, swapping outer-tail trapping for inner-core trapping, while unadjusted warm-up followed by palindromic internal refreshes bridges non-equilibrium starts smoothly into the equilibrium theory of \cref{sec:s-test}.
+
+\ArchitectureHead Two subsections cover non-equilibrium starts and warm-start adjustment: (1)~the first tabulates the quarter-turn radial map $\mathsf T$ and proves \Cref{prop:f-off-shell} (version-A/B off-shell energy error) and \Cref{prop:f-far} (asymptotic far-tail acceptance); and (2)~the second proves \Cref{prop:f-warm} by lifting step-and-refresh adjointness onto the extended $(\text{state}, \log U)$ measure $\hat\rho$.
+
+\leancorr{\leanfile{RTS/HighDim/ExactGradients/}, \leanfile{RTS/Adjusted/}}{\lean{ShelList.rand}, \lean{FarMix.up}, \lean{FarMix.low}, \lean{TestedPathDependentErrors.invariant\_with\_refreshes}, \lean{AccTeleMain.chain}}{Lean uses the general symmetric-step expansion in \Cref{prop:f-off-shell}; the eight distances \eqref{eq:f-distances} and slope $-0.606$ are verified numerically in \texttt{checks/equilibrium.py} (\texttt{proofs/README.md})}
+
+\subsection{The Map of the Distances}
+
+By \cref{thm:s-mode}(ii) an unadjusted trajectory of duration $\vartheta$ maps distance $r\sqrt D$ from the mode to $\mathsf T(r^2)^{1/2}\sqrt D$ in high dimensions, where $\mathsf T(r^2) = m_\vartheta + q_\vartheta^2$ for the solution of \eqref{eq:s-shell-flow}. For quarter turns and a start at the mode the distances after one to eight trajectories, divided by $\sqrt D$, are
+\begin{equation}\label{eq:f-distances}
+1.571,\quad0.823,\quad1.117,\quad0.935,\quad1.041,\quad0.976,\quad1.015,\quad0.991 .
+\end{equation}
+Close to one the map multiplies the deviation from one by $\cos(\sqrt2\,\vartheta) = -0.606$, so the distances alternate around their limit.
+
+\begin{proposition}[Other versions of the step]\label{prop:f-off-shell}
+In the setting of \cref{thm:s-mode}(ii), let every step have version~A of \cref{sec:f-versions} with probability $p$ and version~B otherwise. Then the end of the trajectory has the same limit, and
+\begin{equation}\label{eq:f-off-shell}
+\frac{\DeltaE}{Dh^2}\to\bar\beta\,(r^2 - m_\vartheta)\quad\text{in probability},\qquad\bar\beta = \frac{3p - 1}{24} .
+\end{equation}
+For $Dh^2\to\infty$ and $r^2\ne m_\vartheta$ the acceptance rate tends to zero if this limit is positive and to one if it is negative.
+\end{proposition}
+
+\begin{proof}
+The planar map of version~B follows the flow \eqref{eq:s-shell-flow} as well. The energy error of a step is $-h^3\GenRay\varphi$ to leading order with $\varphi$ from \eqref{eq:s-modifier} for version~A and with $\varphi_{\mathrm B}$ for version~B. On this target $v^\top Hv$ is constant and $\cD\abs{P_us}^2 = Dm(1 + O(\frac1D))$, so the energy errors are $-\frac1{12}Dh^3\dot m$ and $+\frac1{24}Dh^3\dot m$. In the reduced variables of the proof of \cref{thm:s-mode} the remainder is $O(Dh^4)$ uniformly in $D$. The sum over the steps with random versions converges by the law of large numbers with mean coefficient $\frac p{12} - \frac{1 - p}{24} = \bar\beta$. The last claim holds because $\DeltaE$ then tends to $\pm\infty$ in probability. The machine-checked versions are \lean{ShelMain.bbar\_coin} for the constant, \lean{ShelList.rand} for the limit \eqref{eq:f-off-shell}, and \lean{ShelChain.low} and \lean{ShelChain.high} for the acceptance rates, and \lean{ShelWarm.warm} covers unadjusted starts at the mode.
+\end{proof}
+
+With version~B alone $\bar\beta = -\frac1{24}$. A start outside the typical distance is then no problem, but a chain that has come too close to the mode cannot leave. From the mode, quarter turns lead to $1.571\sqrt D$ and then to $0.823\sqrt D$, where subsequent trajectories are rejected. The two versions have opposite signs because their discretization errors have opposite signs. For the published mixture with $p = \frac12$ the constant is $\frac1{48}$, so it behaves like version~A. For $p = \frac13$ the leading term vanishes.
+
+\begin{proposition}[Starts far from the mode]\label{prop:f-far}
+Let $D\ge2$, let $s$ have Lipschitz constant $M$, and let $\abs{s(x)}\to\infty$ as $\abs x\to\infty$. Let a trajectory with exact scores begin with a full refresh and have at least one and at most $K$ steps, with the versions as in \cref{prop:f-off-shell}, and let $\mathsf a(x)$ be its acceptance rate from $x$. As $\abs x\to\infty$,
+\[
+\limsup\mathsf a(x)\le1 - p,\qquad\liminf\mathsf a(x)\ge(1 - p)\,e^{-KMDh^2/4} .
+\]
+\end{proposition}
+
+\begin{proof}
+Let $u$ be the direction at the start, $\hat s = s(x)/\abs{s(x)}$ and $\alpha = u\cdot\hat s$, which lies strictly between $-1$ and $1$ almost surely. For large $\abs w$ a turn by $w$ aligns the direction with $w$, and \eqref{eq:s-turn} gives $\log\zh = \abs w + \log\frac{1 + \alpha}2 + o(1)$. In a first step of version~A the normalizer contributes $h\sqrt D\abs s$ to $\DeltaE$ up to a bounded term, whereas $L$ changes by $-\frac h2\sqrt D\abs s(\alpha + 1)$ up to a bounded term. So $\DeltaE$ is $\frac h2\sqrt D\abs s(1 - \alpha)$ up to a bounded term and tends to infinity, because later steps start with an aligned direction and contribute only bounded terms. In a first step of version~B the direction is aligned before the first drift, and the terms with $\abs s$ cancel. What is left is $(D-1)\log\frac{1 + \alpha}2\le0$ and an error of the trapezoidal or midpoint rule of at most $\frac14MDh^2$ in every step. The details are in \lean{FarMix.up} and \lean{FarMix.low}.
+\end{proof}
+
+With version~A and Metropolis adjustment, a chain that starts far away therefore stays at its start for arbitrarily long if the start is far enough. The distance of its distribution from $\pi$ cannot fall geometrically at a uniform rate (\lean{FarMix.fail\_target}). Consider trajectories of a fixed duration that begin with version~B with probability bounded below, and suppose that the distribution of the list of versions is invariant under reversal. A Metropolis-adjusted chain then forgets its start geometrically on every regular target for small $h$ (\lean{KergMain.fixed}, and \lean{KergMain.every} for random durations). Without Metropolis adjustment both versions do so by \cref{thm:s-weak,thm:f-versions}. This supports running warm-up unadjusted (\cref{M-sec:warm-up}).
+
+\subsection{Warm Starts and Refreshes inside a Trajectory}
+
+\begin{proposition}[Warm starts and refreshes with Metropolis adjustment]\label{prop:f-warm}
+Consider trajectories that consist of steps and of full or partial refreshes in an order that reads the same in both directions, with one Metropolis adjustment at the end. The energy error $\DeltaE$ is the sum of the energy errors of the steps, and after a rejection the sampler returns to the start and reverses the velocity.
+\begin{enumerate}[label=(\roman*)]
+\item The distribution $\rho$ is invariant for this chain under the assumptions of \cref{M-thm:test}(i).
+\item Let the assumptions of \cref{M-thm:test}(ii) hold, except that the start has a density of at most $\beta$ relative to $\rho$, and let $\varepsilon$ be the bound \eqref{M-eq:rejection}. Then every trajectory is rejected with probability at most $\beta\varepsilon$. On every event the distribution after $n$ trajectories differs from that of the unadjusted chain by at most $n\beta\varepsilon$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) We sample the uniform number $U$ of the acceptance step at the start and follow pairs $(z, w)$. At first $w = \log U$, and every step adds its energy error to $w$. The step accepts the trajectory if $w<0$ at its end. Let $\hat\rho(\dd z, \dd w) = \rho(\dd z)\,e^w\dd w$ on all pairs with $w\in\R$, and let $\chi(z, w)$ be one for $w<0$ and zero otherwise. In equilibrium the pair at the start has distribution $\chi\hat\rho$. A partial refresh with $\gr = 0$ changes nothing, and we leave it out.
+
+We first fix the errors of all scores. For a step or a refresh let $\mathcal Tf(z, w)$ be the mean of $f$ after this operation from the pair $(z, w)$, and let $\Rflip f(z, w) = f(\Rflip z, w)$. For measurable functions $f, g\ge0$ we have
+\begin{equation}\label{eq:f-adjoint}
+\int f\,\mathcal Tg\,\dd\hat\rho = \int g\,\Rflip\mathcal T\Rflip f\,\dd\hat\rho .
+\end{equation}
+For a step this follows from \cref{prop:s-trajectory}(ii) and~(iii). The step preserves $\hat\rho$, because it changes $\rho$ by the factor $e^{-\DeltaE}$ and adds $\DeltaE$ to $w$. Its inverse is the same step between two reversals, and the energy error then has the opposite sign. A refresh does not change $w$. It preserves $\rho$, and the distribution of the new direction $u'$ given $u$ has a density relative to $\Unif$ that depends only on $u\cdot u'$. For the whole trajectory let $\mathcal T = \mathcal T_1\cdots\mathcal T_n$ be the product over its operations in their order. We apply \eqref{eq:f-adjoint} to one factor after the other and see that it holds for $\mathcal T$ if we replace $\mathcal T$ on the right side by $\mathcal T^* = \mathcal T_n\cdots\mathcal T_1$.
+
+Let $g\ge0$ be a bounded function of the state. The accepted moves contribute
+\[
+\int\chi\,\mathcal T(\chi g)\,\dd\hat\rho = \int\chi g\,\Rflip\mathcal T^*\Rflip\chi\,\dd\hat\rho = \int\chi\,(g\circ\Rflip)\,\mathcal T^*\chi\,\dd\hat\rho
+\]
+to the mean of $g$ after the acceptance step, because $\Rflip$ preserves $\hat\rho$ and does not change $\chi$. After a rejection the state is $\Rflip z$, so the rejected moves contribute $\int\chi\,(g\circ\Rflip)(1 - \mathcal T\chi)\,\dd\hat\rho$. The sum is
+\[
+\int g\,\dd\rho + \int\chi\,(g\circ\Rflip)\,(\mathcal T^*\chi - \mathcal T\chi)\,\dd\hat\rho .
+\]
+We now take the mean over the errors of the scores. Since the operations read the same in both directions, $\mathcal T^*$ belongs to the same trajectory with the errors in the reversed order. These errors have the same distribution by the assumption of \cref{M-thm:test}(i), so the mean of the last integral is zero, and $\rho$ is invariant. The errors of different steps may depend on each other in this argument (\lean{TestedPathDependentErrors.invariant\_with\_refreshes}).
+
+(ii) The Metropolis-adjusted chain preserves $\rho$, so the density of its distribution relative to $\rho$ stays at most $\beta$. The probability of rejection from this distribution is at most $\beta$ times the probability from $\rho$. The latter is at most $\varepsilon$, also for trajectories with refreshes. A refresh preserves $\hat\rho$ and does not change $w$, so the argument that leads to \eqref{eq:s-one-by-one} still bounds the rejection rate of a trajectory by the sum of the rejection rates of its steps, each started from $\rho$. If all of the first $n$ trajectories are accepted, the two chains agree. The machine-checked version is \lean{AccTeleMain.chain}.
+\end{proof}
+
+\citet{riouDurandVogrinc_2022} and \citet{robnikCohnGordon_2025} use partial refreshes within Metropolis-adjusted trajectories in this way.

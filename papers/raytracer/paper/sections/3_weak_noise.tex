@@ -1,0 +1,70 @@
+\section{Weak-Noise Tempering}\label{sec:weak}
+
+When $\gamma_n \ll 1$, individual gradient kicks barely perturb a trajectory over a single oscillation, yet \cref{fig:puzzle} shows that a systematic error persists and grows with both $\sigma$ and $h$. Using a stochastic modified-equation analysis in the lineage of geometric numerical integration \citep{hairerLubichWanner_2002,zygalakis_2011,vollmer_2016}, we trace this bias to a finite-step geometric residual between cosine velocity contraction and hyperbolic turn saturation. We then prove that this residual acts as a universal temperature shift across smooth targets and contrast it with first-order heating in variable-norm samplers.
+
+\subsection{One-Step Detailed-Balance Discrepancy}\label{sec:noisy-step}
+
+An exact transition kernel leaves the equilibrium density $\rho(x, v) = \pi(x)$ (with respect to Lebesgue measure times $\mathrm{Unif}(\sqrt{D}\,\mathbb{S}^{D-1})$) unchanged. To quantify the error of a single noisy step \eqref{eq:step}, we compute the pushforward density after one step from $\rho$ and track the leading coefficient of $v \cdot s(x)$ in its log-density ratio. A nonzero coefficient measures whether trajectories moving uphill toward higher density have become over-represented or depleted relative to equilibrium.
+
+With exact scores, the three sub-steps balance identically to leading order. The initial half-drift moves $x$ by $\frac{h}{2}v$ and contributes $-\frac{h}{2}(v \cdot s)$, the hyperbolic turn focuses directions toward $s$ via $\zh^{-(D-1)}$ and contributes $+h(v \cdot s)$, and the final half-drift contributes $-\frac{h}{2}(v \cdot s)$. Their sum vanishes, which is why the noiseless symmetric splitting is second-order accurate.
+
+Isotropic gradient noise attenuates the first two contributions by unequal geometric factors. First, the turn strength satisfies $\delta \approx h\abs{\hat s}/\sqrt{D}$ with $\abs{\hat s}^2 \approx \abs{s}^2 + D\sigma^2$. Because $\tanh\delta / \delta = 1 - \frac{1}{3}\delta^2 + O(\delta^4)$ saturates sublinearly with turn angle, inflating $\abs{\hat s}$ reduces the expected turn alignment toward $s$ by the factor $1 - \frac{1}{3}\sigma^2 h^2$, removing $\frac{1}{3}\sigma^2 h^3 (v \cdot s)$ from the positive focusing term. Second, the initial half-drift moved along the pre-kick velocity $v$, of which spherical renormalization retains only the cosine fraction $(1 + \sigma^2 h^2)^{-1/2} \approx 1 - \frac{1}{2}\sigma^2 h^2$. Weakening that negative initial half-drift restores $\frac{1}{4}\sigma^2 h^3 (v \cdot s)$. Combining all three terms leaves the net geometric residual
+\begin{equation}\label{eq:one-step}
+-\frac{h}{2}\Bigl(1 - \frac{\sigma^2 h^2}{2}\Bigr) + h\Bigl(1 - \frac{\sigma^2 h^2}{3}\Bigr) - \frac{h}{2} = \Bigl(\frac{1}{4} - \frac{1}{3}\Bigr)\sigma^2 h^3 = -\frac{\sigma^2 h^3}{12}
+\end{equation}
+times $v \cdot s$ (\cref{S-sec:s-weak}). Because cosine contraction relieves only $\frac{1}{4}$ of the initial drift while hyperbolic turn saturation sacrifices $\frac{1}{3}$ of the turn focusing, the negative difference $-\frac{1}{12}$ depletes uphill trajectories slightly relative to equilibrium and therefore heats rather than cools the chain. Retaining finite-dimension terms multiplies \eqref{eq:one-step} by the exact prefactor $D/(D-1)$. Because this expansion relies only on the first two moments of $\zeta$ and the concentration $\abs{\zeta}^2 \approx D$, we expect the same leading coefficient for non-Gaussian errors whose squared norm concentrates near $D$.
+
+\subsection{Universal Tempering of the Stationary Distribution}\label{sec:stationary-law}
+
+Although \eqref{eq:one-step} is third order in $h$, a Markov chain accumulates steps indefinitely. The discrepancy $-(\sigma^2 h^3/12)\,v \cdot s$ is strictly proportional to the change in negative log posterior across the step, $\Delta L \approx h\,v \cdot \nabla L = -h\,v \cdot s$. If positions instead follow a tilted density proportional to $\pi(x)\,e^{\eta L(x)} \propto e^{-(1-\eta)L(x)}$, transporting that factor across one step supplies $+\eta h\,(v \cdot s)$ to the log-density balance. Setting $\eta = \sigma^2 h^2 / 12$ cancels \eqref{eq:one-step} pointwise, independently of position and target geometry.
+
+In statistical mechanics, a distribution proportional to $e^{-L/T}$ has temperature $T$, so weak gradient noise raises the sampling temperature from $1$ to $(1-\eta)^{-1} \approx 1 + \eta$. Including the finite-dimension factor yields
+\begin{equation}\label{eq:shift}
+\eta = \frac{D}{D-1}\,\frac{\sigma^2 h^2}{12} = \frac{D}{D-1}\,\frac{\gamma_n h}{6}.
+\end{equation}
+Unlike HMC, whose heating scales with $\gamma_n$ alone, the ray tracer's residual tempering carries an additional factor of $h/6$ because geometric fluctuation-dissipation cancels the leading $O(\gamma_n)$ term and leaves only the higher-order residual \eqref{eq:one-step}.
+
+To state the theorem rigorously, we call $\pi$ \emph{regular} if $L$ has six continuous derivatives and satisfies the coercivity bound $x \cdot \nabla L(x) \ge m\abs{x}^2 - b$ for constants $m > 0$ and $b \in \R$. We also require $\nabla^2 L$ to be bounded and locally Lipschitz with a local Lipschitz constant growing at most exponentially in $\abs{x}$. Logistic regressions with Gaussian priors and Gaussian mixtures with equal covariances are regular, whereas hierarchical models with unknown scale parameters generally fail boundedness of the Hessian.
+
+\begin{theorem}[Weak-noise tempering]\label{thm:weak}
+Let $\pi$ be regular, and let the gradient errors $\zeta$ in \eqref{eq:noise} be standard Gaussian. Run \cref{alg:raytracer} with full refreshment after trajectories of fixed duration $\vartheta = Kh$, and fix $\bar\sigma > 0$. For all sufficiently small $h$ and all $\sigma \le \bar\sigma$, the trajectory endpoints admit a unique stationary distribution $\mu$. For every measurable function $f$ of at most exponential growth,
+\begin{equation}\label{eq:weak}
+\E_\mu f = \E_\pi f + h^2 b_f + \eta\Cov_\pi(f, L) + o(h^2)
+\end{equation}
+uniformly over $\sigma \le \bar\sigma$, where $h^2 b_f$ is the leading discretization bias of the noiseless chain. Positions at any fixed intermediate fraction of a trajectory share the same $\eta$ with a time-dependent $b_f$. Rescaling all scores by $1 + \eta$ removes the $\eta$ term.
+\end{theorem}
+
+The shift $\eta\Cov_\pi(f, L)$ equals the first-order response of $\E f$ to tempering $\pi$ to $\pi^{1-\eta}$ and does not depend on trajectory duration $\vartheta$. Normalized by its posterior standard deviation, no observable shifts more than $L$ itself, whose expectation increases by $\eta\Var_\pi(L)$. For $\Normal(0, I)$ in $D$ dimensions, $\Var_\pi(L) = D/2$, so the median of $\log\pi$ drops by one when $\sigma^2 h^2 = 24/D$ (up to $D/(D-1)$). Hence $\sigma_{\mathrm{c}} \propto 1/h$, which produces the upper dashed prediction in \cref{fig:puzzle}. That curve includes the exact factor $13/16$ because the published code of \citet{behroozi_2026} randomizes each step between \eqref{eq:step} and its kick-drift-kick dual (\cref{S-sec:f-versions}).
+
+Although \cref{thm:weak} shows that multiplying scores by $1 + \eta$ removes the leading noise bias when $\sigma$ is known, we avoid detempering in practice because it reintroduces dependence on an assumed noise level and does not improve gradient efficiency once noise friction reaches order one. Discretization bias also enters at $O(h^2)$. On a high-dimensional standard Gaussian, coordinate variance behaves as $1 - h^2/6 + \sigma^2 h^2/12$, where discretization and noise cancel at $\sigma^2 = 2$ and noise dominates for $\sigma^2 > 2$.
+
+The proof of \cref{thm:weak} (\cref{S-sec:s-weak}) formalizes the two-step calculation above. A third-order expansion establishes \eqref{eq:one-step} uniformly on compact sets, and telescoping along a trajectory leaves only endpoint values of $L$. Full refreshment then guarantees $h$-independent geometric ergodicity via Harris's theorem \citep{hairerMattingly_2011} so that one-trajectory errors do not compound. To check the accuracy of the small-$h$ approximation at larger noise levels, an explicit high-dimensional expansion on $\Normal(0, I)$ yields the fourth-order noise variance shift
+\begin{equation}\label{eq:next-terms}
+\frac{\sigma^2 h^2}{12}\Bigl(1 + \frac{h^2}{20} - \frac{\sigma^2 h^2}{60}\Bigr) + O(h^6)
+\end{equation}
+(\cref{S-sec:f-normal}). The relative noise correction $-\sigma^2 h^2 / 60 = -\gamma_n h / 30$ stays below $3.3\%$ even at $\gamma_n h = 1$, well beyond the weak-noise regime.
+
+\subsection{Comparison with Variable-Norm Samplers}\label{sec:other-samplers}
+
+To explain the full scaling gap in \cref{fig:puzzle}, we compute the corresponding stationary variance inflation for three uncalibrated samplers with unconstrained velocity norm: the unadjusted Langevin algorithm \citep[ULA;][]{robertsTweedie_1996,durmusMoulines_2017} $x' = x + \frac{1}{2}h^2\hat s(x) + h\xi$ (which becomes SGLD under mini-batches \citep{wellingTeh_2011}), leapfrog HMC refreshed every quarter turn \citep{neal_2011}, and SGHMC \citep{chen_2014} with fixed friction $\gamma$ whose injected noise balances $\gamma$ without subtracting $\sigma^2$.
+
+\begin{proposition}[Variable-norm samplers]\label{prop:others}
+Let $\pi = \Normal(0, I)$ with standard Gaussian gradient errors in \eqref{eq:noise}. To leading order in $h$, the noise increases the stationary variance of every coordinate by
+\begin{equation}\label{eq:others}
+\frac{\sigma^2 h^2}{4} \text{ (Langevin)}, \qquad \frac{\cpi}{4}\,\sigma^2 h \text{ (HMC)}, \qquad \frac{\sigma^2 h}{2\gamma} \text{ (SGHMC)},
+\end{equation}
+where HMC refreshes every quarter turn and SGHMC has friction $\gamma$.
+\end{proposition}
+
+Both HMC and uncalibrated SGHMC incur variance bias proportional to $\gamma_n = \sigma^2 h / 2$, missing the extra factor of $h$ \citep[see also][for first-order noise-bias transitions beyond Gaussians]{sekkatStoltz_2023,lu_2026}. In HMC, kinetic energy accumulates linearly over the quarter-turn trajectory. In SGHMC, temperature rises until dissipation $\gamma$ matches noise injection $\gamma_n$. Unadjusted Langevin matches the $O(\sigma^2 h^2)$ order of the ray tracer with a three times larger constant, yet its diffusive exploration requires $O(1/h)$ times as many steps per effective sample. The HMC formula in \eqref{eq:others} produces the $1/\sqrt{h}$ slope in \cref{fig:puzzle}. Accounting for trajectory averaging and splitting randomization in the published code multiplies \eqref{eq:others} by $0.70$ and produces the lower dashed curve (\cref{app:protocols}).
+
+\begin{figure}[t]
+\centering
+\paperfig{weak_noise.pdf}
+\caption{Stationary bias under weak isotropic Gaussian gradient noise. Panel~(a) compares simulated shifts of $20$ expectations ($\sigma^2 = 12$, $h = 0.1$) against $\eta\Cov_\pi(f, L)$ from \cref{thm:weak}, normalized by posterior standard deviation, for five observables ($L$, $e^{-\abs{x}^2/D}$, $x_1$, $x_1^2$, $\cos x_1$) across four targets (anisotropic Gaussian circles, two-mode mixture squares, $20$-dimensional ridge diamonds, and $31$-dimensional breast-tumor logistic triangles, with an inset for $[-1.15, 1.15]\%$). Markers show noisy-minus-noiseless shifts ($\pm 1\text{ SE}$) along the dashed equality line. Panel~(b) plots excess variance on $\Normal(0, I)$ ($D = 1{,}000$) versus step size $h$ for HMC (orange squares), uncalibrated SGHMC ($\gamma = 1$, orange diamonds), Langevin (gray triangles), and the ray tracer (blue circles) against exact predictions (black dashed). Shifts in~(a) match \cref{thm:weak}, while variance bias in~(b) decays as $h^2$ at constant speed and Langevin versus $h$ for HMC and SGHMC.}
+\label{fig:weak}
+\end{figure}
+
+\Cref{fig:weak}a tests \cref{thm:weak} across four non-Gaussian and anisotropic geometries at $\eta \approx 1\%$. All $20$ simulated shifts agree with $\eta\Cov_\pi(f, L)$ within \WeakNoiseLargestDeviationShifts{} standard errors, reproducing both positive and negative signs across the clustered small-shift observables resolved in the inset as well as $L$ and $e^{-\abs{x}^2/D}$. A linear regression yields slope \WeakNoiseSlope{}, sitting two standard errors above unity. Follow-up checks doubling $h$ at fixed $\sigma h$ or doubling $\sigma$ at fixed $h$ show no higher-order drift (ratios \WeakNoiseRatioStep{} and \WeakNoiseRatioNoise{}, \cref{S-sec:s-dossiers}), confirming sampling scatter. In \cref{fig:weak}b, at the smallest step $h = 0.049$, noise adds \WeakNoiseRaySmallest{} to the variance of the ray tracer and \WeakNoiseLangevinSmallest{} for Langevin, compared with \WeakNoiseSghmcSmallest{} for SGHMC and \WeakNoiseHmcSmallest{} for HMC. Halving $h$ cuts the first two errors by four and the latter two by only two, widening the gap steadily as $h$ decreases.
+
+Because weak-noise bias remains suppressed at $O(\gamma_n h)$, shrinking mini-batches to raise $\gamma_n$ reduces per-step cost without incurring the first-order heating that derails HMC. This naturally pushes practical subsampling into the strong-noise regime $\gamma_n = O(1)$, where gradient noise decorrelates the velocity within a single oscillation and replaces explicit momentum refreshment altogether.
