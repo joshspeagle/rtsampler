@@ -5,7 +5,7 @@ This directory holds the Lean 4 and SymPy proof archive backing both companion m
 - **Paper 1 (Constant-Speed Ray Tracing MCMC):** entry index `lean/RTS/Paper/RayTracer.lean`, ledger [LEDGER_raytracer.md](LEDGER_raytracer.md) (77 statements: 12 main-paper results, 2 algorithms, 63 supplement statements).
 - **Paper 2 (Self-Tuning Matrix-Free Directional Friction):** entry index `lean/RTS/Paper/Thermostat.lean`, ledger [LEDGER_thermostat.md](LEDGER_thermostat.md) (52 statements: 11 main-paper results, 2 algorithms, 39 supplement statements).
 
-Every statement cited in prose is mapped one-to-one in its ledger, and every file imported by `lean/RTS/Paper/RayTracer.lean` and `lean/RTS/Paper/Thermostat.lean` quotes one numbered statement alongside its Lean signature.
+Every statement cited in prose maps one-to-one into its ledger, and every file imported by `lean/RTS/Paper/RayTracer.lean` or `lean/RTS/Paper/Thermostat.lean` quotes one numbered statement beside its Lean signature.
 
 ## Running the Verification Suite
 
@@ -16,11 +16,11 @@ python3 proofs/check_ledger.py
 bash proofs/check.sh
 ```
 
-`check.sh` builds `RTS` with Lake, runs the full transitive axiom audit (`audited 21726 theorems in 1663 modules: standard axioms only`), runs all 18 SymPy algebraic test suites (`proofs/sympy/`), and verifies that both ledgers match their LaTeX sources (`proofs/check_ledger.py`). The first run compiles every module and takes a few hours; subsequent runs rebuild only modified modules.
+`check.sh` builds `RTS` with Lake, checks the full dependency graph (including Mathlib) for axioms and `sorry` (`audited 21726 theorems in 1663 modules: standard axioms only`), runs all 18 SymPy algebraic test suites (`proofs/sympy/`), and verifies that both ledgers match their LaTeX sources (`proofs/check_ledger.py`). The first run compiles every module and takes a few hours; later runs rebuild only modified modules.
 
 On a new machine, install [elan](https://github.com/leanprover/elan) first. The first run downloads the pinned Lean toolchain (`lean/lean-toolchain`) and prebuilt Mathlib caches (about 8 GB) into `${RTS_LEAN_BUILD:-$HOME/.cache/rts-verify/lean}`. Set `RTS_PYTHON` if your Python environment with `sympy`, `mpmath`, `numpy`, `scipy`, and `pytest` (or `pip install ".[proofs]"`) is not `python3`.
 
-To re-check every compiled proof term independently of Lean's kernel using three external type-checkers (`nanoda`, `con-ron`, and `con-leche`, 1 to 2 hours, ~9 GB RAM):
+To re-check every compiled proof term independently of Lean's kernel with three external type-checkers (`nanoda`, `con-ron`, and `con-leche`, 1 to 2 hours, ~9 GB RAM):
 
 ```bash
 bash proofs/recheck.sh
@@ -28,10 +28,10 @@ bash proofs/recheck.sh
 
 ## Quick Verification Guide (~30 Minutes)
 
-You can audit all main-paper results without reading the 1,600+ internal modules:
+You can check all main-paper results without reading the 1,600+ internal modules:
 
-1. **Automated checks (5 minutes):** Run `python3 proofs/check_ledger.py` and `bash proofs/check.sh` to verify statement-to-ledger bijectivity, `\lean{Module.theorem}` resolution, transitive zero-`sorry` / standard-axiom soundness (`Audit.lean`), and all 18 SymPy suites.
-2. **Paper-facing wrappers (15 minutes):** Inspect only the 26 wrapper files imported by `lean/RTS/Paper/RayTracer.lean` (14 files) and `lean/RTS/Paper/Thermostat.lean` (12 files). Each file states the printed result in its module docstring, defines its mathematical objects in `section Definitions`, and proves a single final `theorem` delegating to the internal library.
+1. **Automated checks (5 minutes):** Run `python3 proofs/check_ledger.py` and `bash proofs/check.sh` to confirm that every paper statement matches its ledger entry, every `\lean{Module.theorem}` tag resolves, all proofs depend only on standard axioms with zero `sorry` (`Audit.lean`), and all 18 SymPy suites pass.
+2. **Paper-facing wrappers (15 minutes):** Read the 25 main-paper wrapper files: 13 for Paper 1 (`lean/RTS/Paper/RayTracer.lean`) and 12 for Paper 2 (`lean/RTS/Paper/Thermostat.lean`). These cover 26 rows in the paper summary tables because `AutomaticStep.lean` proves both Algorithm 2 (`alg:step`) and Theorem 7 (`thm:automatic`); 33 files are imported in total once appendix and shared-table files are included. Each wrapper quotes the printed result in its module docstring, defines its mathematical objects in `section Definitions`, and proves a final `theorem` that calls the internal library.
 3. **Core definitions & conventions (10 minutes):** Confirm that the 12 core Lean definitions below match the intended mathematics.
 
 ### Core Definitions to Inspect
@@ -54,9 +54,9 @@ You can audit all main-paper results without reading the 1,600+ internal modules
 ### High-Level Formalization Conventions
 
 - **Abstract inner product space:** Results stated on $\mathbb{R}^D$ are proved in any finite-dimensional real inner product space, using the maximum norm on $(x, v)$ pairs (equivalent to Euclidean norm up to $\sqrt{2}$).
-- **Unit-speed ray-tracer normalization:** Internal ray-tracer modules scale velocities to unit length and measure steps by arc length $\sqrt{D}\,h$; `RTS/Paper/RayTracer/Algorithm.lean` proves equivalence with the $\lvert v\rvert = \sqrt{D}$ parameterization used in the paper.
-- **Noise factor & limits:** Noise with covariance $C$ is written $K\zeta$ with any $KK^\top = C$, limits are formulated via ultrafilters rather than extracted subsequences, and continuous-time SDE limits state the limit semigroup and generator directly (since Mathlib does not include stochastic integrals).
-- **Self-contained classical steps:** Harris's theorem (with explicit constants) and Gaussian Poincaré inequalities are proved directly in Lean rather than invoked as axioms.
+- **Unit-speed ray-tracer scaling:** Internal ray-tracer modules scale velocities to unit length and measure steps by arc length $\sqrt{D}\,h$; `RTS/Paper/RayTracer/Algorithm.lean` proves equivalence with the $\lvert v\rvert = \sqrt{D}$ convention used in the paper.
+- **Noise factor & limits:** Noise with covariance $C$ is written $K\zeta$ with any $KK^\top = C$, limits use ultrafilters instead of extracted subsequences, and continuous-time SDE limits state the limit semigroup and generator directly (because Mathlib does not include stochastic integrals).
+- **Self-contained classical steps:** Harris's theorem (with explicit constants) and Gaussian Poincaré inequalities are proved directly in Lean rather than assumed as axioms.
 - **Exact symbolic constants:** Lean proves the defining equation or inequality; SymPy and interval arithmetic in `proofs/sympy/` certify numerical digits and series expansions.
 
 ## Directory Contents
@@ -68,7 +68,7 @@ You can audit all main-paper results without reading the 1,600+ internal modules
 | `lean/RTS/Paper/` | Paper-facing statement files for Paper 1 (`RayTracer/`) and Paper 2 (`Thermostat/`). |
 | `lean/RTS/<Topic>/<Group>/` | Internal proof library (1,663 `.lean` files total: 1,645 non-index modules + 18 topic index files). |
 | `lean/INDEX.md` | Topic-ordered one-line index of all non-index Lean modules. |
-| `lean/Audit.lean` | Transitive dependency audit verifying only `propext`, `Classical.choice`, `Quot.sound` and zero `sorry`. |
+| `lean/Audit.lean` | Full-graph dependency audit checking only `propext`, `Classical.choice`, `Quot.sound` and zero `sorry`. |
 | `lean/names.txt` | Tracked declaration list; `check_ledger.py` fails if any tracked declaration disappears. |
 | `lean/modules.tsv` | Map from short module keys used in `\lean{Module.theorem}` citations to paths under `lean/RTS/`. |
 | `sympy/` | 18 SymPy and interval-arithmetic test suites verifying exact algebraic expansions, coefficients, and closed forms. |

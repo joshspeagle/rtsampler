@@ -4,7 +4,7 @@
 
 This repository accompanies two companion manuscripts prepared for the *Journal of Machine Learning Research* (Speagle, 2026). It contains the installable `rtsampler` Python/JAX package (v0.2.1), the complete Lean 4 and SymPy formal proof archive (`proofs/`), self-contained experiment and figure reproduction scripts (`experiments/`), and both companion papers with their Lean-linked online supplements (`papers/`).
 
-[Install](#installation) · [Quick start](#example-a-hierarchical-model) · [Companion papers](#companion-papers) · [Lean 4 proof archive](#machine-checked-proof-archive) · [Paper reproduction](#reproducing-the-papers) · [Citation & licenses](#citation-and-licenses)
+[Install](#installation) · [Quick start](#example-a-hierarchical-model) · [Companion papers](#companion-papers) · [Lean 4 proof archive](#machine-checked-proof-archive) · [How this was built](#how-this-work-was-built-and-checked) · [Paper reproduction](#reproducing-the-papers) · [Citation & licenses](#citation-and-licenses)
 
 ---
 
@@ -28,14 +28,14 @@ See [papers/README.md](papers/README.md) for manuscript layout, build commands, 
 
 ## The `rtsampler` Package
 
-`rtsampler` draws from Bayesian posteriors with the gradients of small random batches of data, or with exact gradients. You supply a model and a batch size. The samplers choose their step size themselves, and every run reports in words whether its draws have passed all checks. The package is written in JAX.
+`rtsampler` draws from Bayesian posteriors using either mini-batch or exact gradients. You supply a model and a batch size, the samplers tune their own step size, and every run prints a plain-language diagnostic summary showing whether its draws passed every check. The package is written in JAX.
 
 | | `directional.sample` | `raytrace.sample` |
 |---|---|---|
 | Algorithm | directional thermostat (Paper 2) | self-tuned ray tracer (Paper 1) |
 | Suited to | hierarchical models, regressions, and neural networks, including $D > N$ | tall data ($N \gg D$) up to about $D \approx 1{,}000$ parameters, because whitening takes $O(D^2)$ per step |
 | Parameters | priors with standard deviations near 1 | units differing by at most a factor of about 100 for mode finding; the sampler then whitens its own coordinates |
-| Error of the variances | Theory allows $-28\%$ to $+27\%$ on Gaussian posteriors. Across 1,801 directions in eleven posteriors in Paper 2, empirical variances were $0.91$ to $1.12\times$ the true values (statistical errors included). | Each run predicts the Gaussian variance bias. With default settings it is about $+1\%$ from batch noise and at most about $1\%$ from step size. |
+| Variance accuracy | Theory allows $-28\%$ to $+27\%$ on Gaussian posteriors. Across 1,801 directions in eleven posteriors in Paper 2, empirical variances were $0.91$ to $1.12\times$ the true values (statistical errors included). | Each run predicts the Gaussian variance bias. With default settings it is about $+1\%$ from batch noise and at most about $1\%$ from step size. |
 
 If batch noise is too anisotropic for the ray tracer, `raytrace.sample` falls back to the directional thermostat automatically and states the reason.
 
@@ -196,7 +196,7 @@ second = directional.run(
 Every numbered proposition, theorem, lemma, corollary, and algorithm in both manuscripts and their unified Online Supplements is machine-checked in Lean 4 and SymPy:
 
 - **21,726 audited Lean declarations** (18,248 explicit `theorem` declarations plus generated instances/fields) across **1,663 `.lean` files** under `proofs/lean/RTS/` (1,645 non-index modules + 18 topic index files).
-- **Zero `sorry` and standard axioms only** (`propext`, `Classical.choice`, `Quot.sound`), verified transitively across the full dependency graph (including Mathlib) by [proofs/lean/Audit.lean](proofs/lean/Audit.lean).
+- **Zero `sorry` and standard axioms only** (`propext`, `Classical.choice`, `Quot.sound`), checked across the full dependency graph (including Mathlib) by [proofs/lean/Audit.lean](proofs/lean/Audit.lean).
 - **Three independent external type-checkers** (`nanoda`, `con-ron`, `con-leche`) re-verify every compiled `.olean` proof term via [proofs/recheck.sh](proofs/recheck.sh).
 - **18 SymPy symbolic and interval-arithmetic test suites** under `proofs/sympy/`.
 - **Paper-to-proof ledgers:** [LEDGER_raytracer.md](proofs/LEDGER_raytracer.md) (77 statements for Paper 1) and [LEDGER_thermostat.md](proofs/LEDGER_thermostat.md) (52 statements for Paper 2).
@@ -209,6 +209,14 @@ bash proofs/check.sh
 # Optional clean external kernel re-check (1-2 hours, ~9 GB RAM):
 bash proofs/recheck.sh
 ```
+
+---
+
+## How This Work Was Built and Checked
+
+The proofs, software, experiments, and manuscript drafts in this repository were developed with extensive AI assistance. Early exploratory work started as a summer student project, followed by prose-first drafting and blind checks separating theoretical derivations from numerical tests. Formalizing the theory in Lean 4 caught subtle missing hypotheses that prose review missed and made every proof step mechanically checkable.
+
+A proof checker still cannot tell whether a formal Lean statement matches the English claim printed in a paper, and it does not cover heuristics that sit outside the theorems. For that reason, every numbered result in both manuscripts maps directly to one paper-facing Lean wrapper file (`25` unique main-paper wrappers covering `26` summary-table rows, because `AutomaticStep.lean` proves both Algorithm 2 and Theorem 7) and to a short list of `12` core definitions. **[proofs/README.md](proofs/README.md)** walks through how a human referee can check all of them in roughly 30 minutes, alongside `bash proofs/check.sh` and the external type-checkers in `bash proofs/recheck.sh`.
 
 ---
 
