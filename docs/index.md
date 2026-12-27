@@ -13,24 +13,24 @@
 
 <div class="rts-grid">
   <div class="rts-card rts-card-accent-ray">
-    <h3><a href="concepts/index.md">Concepts &amp; Physics</a></h3>
+    <h3><a href="concepts/">Concepts &amp; Physics</a></h3>
     <p>Build geometric and statistical intuition for constant-speed ray tracing, implicit noise friction, split-batch directional damping, and the six mirror pairs linking both papers.</p>
-    <p><a href="concepts/ray-tracing-physics.md">Paper 1 Physics</a> · <a href="concepts/directional-thermostat.md">Paper 2 Thermostat</a></p>
+    <p><a href="concepts/ray-tracing-physics/">Paper 1 Physics</a> · <a href="concepts/directional-thermostat/">Paper 2 Thermostat</a></p>
   </div>
   <div class="rts-card rts-card-accent-amber">
-    <h3><a href="proofs/explorer.md">Proof Archive &amp; Explorer</a></h3>
+    <h3><a href="proofs/explorer/">Proof Archive &amp; Explorer</a></h3>
     <p>Search all 129 formalized statements, inspect the 16-topic Lean 4 import graph, or follow the 30-minute audit guide for referees.</p>
-    <p><a href="proofs/index.md">Archive Overview</a> · <a href="proofs/audit-guide.md">Audit Guide</a></p>
+    <p><a href="proofs/">Archive Overview</a> · <a href="proofs/audit-guide/">Audit Guide</a></p>
   </div>
   <div class="rts-card rts-card-accent-thermo">
-    <h3><a href="guide/quickstart.md">User Guide</a></h3>
+    <h3><a href="guide/quickstart/">User Guide</a></h3>
     <p>Install <code>rtsampler</code>, choose between <code>directional.sample</code> and <code>raytrace.sample</code>, read diagnostic summaries, and reproduce paper figures.</p>
-    <p><a href="guide/install.md">Install</a> · <a href="guide/choosing-a-sampler.md">Choosing a Sampler</a></p>
+    <p><a href="guide/install/">Install</a> · <a href="guide/choosing-a-sampler/">Choosing a Sampler</a></p>
   </div>
   <div class="rts-card rts-card-accent-ray">
-    <h3><a href="api/index.md">API Reference</a></h3>
+    <h3><a href="api/">API Reference</a></h3>
     <p>Look up signatures, array shapes, defaults, and closed-form Gaussian laws across samplers, models, diagnostics, and utilities.</p>
-    <p><a href="api/samplers.md">Samplers</a> · <a href="api/diagnostics-and-laws.md">Diagnostics &amp; Laws</a></p>
+    <p><a href="api/samplers/">Samplers</a> · <a href="api/diagnostics-and-laws/">Diagnostics &amp; Laws</a></p>
   </div>
 </div>
 

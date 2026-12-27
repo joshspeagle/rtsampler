@@ -34,27 +34,27 @@ You can verify all main-paper claims without reading 1,600+ internal proof modul
 
 <div class="rts-grid">
   <div class="rts-card rts-card-accent-amber">
-    <h3><a href="audit-guide.md">30-Minute Audit Guide</a></h3>
+    <h3><a href="audit-guide/">30-Minute Audit Guide</a></h3>
     <p>Follow the three-step referee workflow: automated checks, 25 main-paper wrappers, and 12 core definitions.</p>
   </div>
   <div class="rts-card rts-card-accent-ray">
-    <h3><a href="explorer.md">Interactive Proof Explorer</a></h3>
+    <h3><a href="explorer/">Interactive Proof Explorer</a></h3>
     <p>Search and filter all 129 statements and click nodes in the 16-topic Lean import dependency graph.</p>
   </div>
   <div class="rts-card rts-card-accent-ray">
-    <h3><a href="paper1/index.md">Paper 1 Wrappers (Ray Tracer)</a></h3>
+    <h3><a href="paper1/">Paper 1 Wrappers (Ray Tracer)</a></h3>
     <p>Inspect all 13 main-paper wrappers and links to the 77-statement Paper 1 ledger.</p>
   </div>
   <div class="rts-card rts-card-accent-thermo">
-    <h3><a href="paper2/index.md">Paper 2 Wrappers (Thermostat)</a></h3>
+    <h3><a href="paper2/">Paper 2 Wrappers (Thermostat)</a></h3>
     <p>Inspect all 12 main-paper wrappers (including <code>AutomaticStep.lean</code> for Alg. 2 and Thm. 7) and the 52-statement Paper 2 ledger.</p>
   </div>
   <div class="rts-card rts-card-accent-amber">
-    <h3><a href="core-definitions.md">Core Definitions (12)</a></h3>
+    <h3><a href="core-definitions/">Core Definitions (12)</a></h3>
     <p>Audit the 12 foundational Lean definitions connecting mathematical notation to formalized code.</p>
   </div>
   <div class="rts-card rts-card-accent-thermo">
-    <h3><a href="sympy-suites.md">SymPy Test Suites (18)</a></h3>
+    <h3><a href="sympy-suites/">SymPy Test Suites (18)</a></h3>
     <p>Browse the 18 symbolic and interval-arithmetic suites verifying exact expansions and constants.</p>
   </div>
 </div>

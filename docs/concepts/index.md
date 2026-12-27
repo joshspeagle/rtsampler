@@ -32,14 +32,14 @@ Six structural mirror correspondences (**M1** through **M6**) connect every core
 
 <div class="rts-grid">
   <div class="rts-card rts-card-accent-ray">
-    <h3><a href="ray-tracing-physics.md">Constant-Speed Ray Tracing Physics</a></h3>
+    <h3><a href="ray-tracing-physics/">Constant-Speed Ray Tracing Physics</a></h3>
     <p>Covers spherical Liouville focusing, eikonal optics, the hyperbolic turn, weak-noise tempering, strong-noise Langevin mixing, optimal partial refresh, directional temperatures, and subspace collapse.</p>
-    <p><a href="../proofs/paper1/index.md">Paper 1 Lean Wrappers</a></p>
+    <p><a href="../proofs/paper1/">Paper 1 Lean Wrappers</a></p>
   </div>
   <div class="rts-card rts-card-accent-thermo">
-    <h3><a href="directional-thermostat.md">Directional Thermostat &amp; Split Batches</a></h3>
+    <h3><a href="directional-thermostat/">Directional Thermostat &amp; Split Batches</a></h3>
     <p>Covers scalar-friction failure, the noise-aligned thermometer, two-half fluctuation cancellation, pre-kick skewness protection, matrix-free Gram solves, automatic step calibration, and empirical benchmarks.</p>
-    <p><a href="../proofs/paper2/index.md">Paper 2 Lean Wrappers</a></p>
+    <p><a href="../proofs/paper2/">Paper 2 Lean Wrappers</a></p>
   </div>
 </div>
 
