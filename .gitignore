@@ -34,11 +34,12 @@ coverage.xml
 .mypy_cache/
 .ruff_cache/
 
-# Virtual environments and notebooks
+# Virtual environments, docs builds, and notebooks
 .venv/
 venv/
 env/
 ENV/
+site/
 .ipynb_checkpoints/
 
 # LaTeX auxiliary and build artifacts

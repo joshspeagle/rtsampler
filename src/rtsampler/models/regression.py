@@ -14,9 +14,11 @@ batch, so that a large data set is in memory once.
 
 Typical usage example:
 
-  model = regression.logistic(features, labels, prior_scale=2.0)
-  start = jax.random.normal(key, (model.dim,))  # A draw from the prior.
-  coefficients = regression.parameters(start, prior_scale=2.0)["coefficients"]
+```python
+model = regression.logistic(features, labels, prior_scale=2.0)
+start = jax.random.normal(key, (model.dim,))  # A draw from the prior.
+coefficients = regression.parameters(start, prior_scale=2.0)["coefficients"]
+```
 """
 
 from collections.abc import Callable

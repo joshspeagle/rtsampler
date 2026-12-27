@@ -24,6 +24,7 @@ experiments = [
     "statsmodels>=0.14",
 ]
 proofs = ["mpmath>=1.3", "pytest>=9.0", "sympy>=1.13"]
+docs = ["mkdocs-material>=9.6", "mkdocstrings[python]>=0.29"]
 
 [tool.setuptools.dynamic]
 version = { attr = "rtsampler.__version__" }

@@ -1,0 +1,146 @@
+site_name: rtsampler
+site_description: >-
+  Self-tuning constant-speed and directional-friction MCMC samplers with
+  machine-checked Lean 4 proofs and reproducible experiments
+site_url: https://joshspeagle.com/rtsampler/
+repo_url: https://github.com/joshspeagle/rtsampler
+repo_name: joshspeagle/rtsampler
+edit_uri: edit/main/docs/
+
+exclude_docs: |
+  assets/vendor/katex/README.md
+
+theme:
+  name: material
+  logo: assets/brand/mark.svg
+  favicon: assets/brand/favicon.svg
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            docstring_options:
+              warn_unknown_params: false
+              warn_missing_types: false
+            show_source: false
+            show_root_heading: true
+            show_symbol_type_heading: true
+            members_order: source
+            separate_signature: true
+
+hooks:
+  - scripts/docs/mkdocs_hooks.py
+
+markdown_extensions:
+  - admonition
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.arithmatex:
+      generic: true
+  - tables
+  - toc:
+      permalink: true
+
+extra_javascript:
+  - assets/vendor/katex/katex.min.js
+  - assets/vendor/katex/contrib/auto-render.min.js
+  - javascripts/katex.js
+  - javascripts/explainers.js
+  - javascripts/proof-explorer.js
+
+extra_css:
+  - assets/vendor/katex/katex.min.css
+  - stylesheets/rtsampler.css
+
+nav:
+  - Home: index.md
+  - Concepts:
+      - Overview: concepts/index.md
+      - Constant-Speed Ray Tracing Physics: concepts/ray-tracing-physics.md
+      - Directional Thermostat & Split Batches: concepts/directional-thermostat.md
+  - Proof Explorer:
+      - Archive Overview: proofs/index.md
+      - 30-Minute Audit Guide: proofs/audit-guide.md
+      - Interactive Explorer: proofs/explorer.md
+      - Core Definitions (12): proofs/core-definitions.md
+      - SymPy Suites (18): proofs/sympy-suites.md
+      - Paper 1 Wrappers (Ray Tracer):
+          - Index: proofs/paper1/index.md
+          - Alg. 1 (Algorithm): proofs/paper1/algorithm.md
+          - Prop. 1 (One Step): proofs/paper1/step.md
+          - Thm. 2 (Weak Noise): proofs/paper1/weak-noise.md
+          - Prop. 3 (Other Samplers): proofs/paper1/other-samplers.md
+          - Thm. 4 (Strong Noise): proofs/paper1/strong-noise.md
+          - Prop. 5 (Times): proofs/paper1/times.md
+          - Prop. 6 (Refreshes): proofs/paper1/refreshes.md
+          - Thm. 7 (Floor): proofs/paper1/floor.md
+          - Prop. 8 (Temperatures): proofs/paper1/temperatures.md
+          - Thm. 9 (Collapse): proofs/paper1/collapse.md
+          - Prop. 10 (Noise by Position): proofs/paper1/noise-by-position.md
+          - Thm. 11 (Exact-Gradient Test): proofs/paper1/test.md
+          - Prop. 12 (Mini-Batch Test): proofs/paper1/batch-test.md
+      - Paper 2 Wrappers (Thermostat):
+          - Index: proofs/paper2/index.md
+          - Alg. 1 (Algorithm): proofs/paper2/algorithm.md
+          - Prop. 1 (One Friction): proofs/paper2/one-friction.md
+          - Prop. 2 (Refresh): proofs/paper2/refresh.md
+          - Prop. 3 (Two Halves): proofs/paper2/halves.md
+          - Thm. 4 (Second-Order Bias): proofs/paper2/bias.md
+          - Prop. 5 (Shuffled Epochs): proofs/paper2/epochs.md
+          - Thm. 6 (Step Rule): proofs/paper2/step-rule.md
+          - Alg. 2 & Thm. 7 (Automatic Step): proofs/paper2/automatic-step.md
+          - Thm. 8 (Many Data): proofs/paper2/many-data.md
+          - Thm. 9 (Lower Bound): proofs/paper2/price.md
+          - Thm. 10 (Cost): proofs/paper2/cost.md
+          - Thm. 11 (Bias Coefficient): proofs/paper2/coefficient.md
+  - User Guide:
+      - Installation: guide/install.md
+      - Quickstart: guide/quickstart.md
+      - Choosing a Sampler: guide/choosing-a-sampler.md
+      - Diagnostics & Troubleshooting: guide/diagnostics.md
+      - Reproducing the Papers: guide/reproducing-papers.md
+  - API Reference:
+      - Overview: api/index.md
+      - Samplers (directional, raytrace, adjusted, baselines): api/samplers.md
+      - Core, Chains, Steps & Models: api/core-and-models.md
+      - Diagnostics, Laws & Utilities: api/diagnostics-and-laws.md
+  - Reference:
+      - Shared Notation: reference/notation.md
+      - Glossary: reference/glossary.md
+      - Defaults & Tuning Constants: reference/defaults.md
+      - Papers, Licenses & Citing: reference/papers-and-citing.md

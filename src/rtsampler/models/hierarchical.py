@@ -25,9 +25,11 @@ a batch therefore hardly depends on the number of groups or levels.
 
 Typical usage example:
 
-  model = hierarchical.logistic(features, groups, labels)
-  start = jax.random.normal(key, (model.dim,))  # A draw from the prior.
-  named = hierarchical.parameters(start, n_features=4, n_groups=100)
+```python
+model = hierarchical.logistic(features, groups, labels)
+start = jax.random.normal(key, (model.dim,))  # A draw from the prior.
+named = hierarchical.parameters(start, n_features=4, n_groups=100)
+```
 """
 
 from collections.abc import Callable, Sequence

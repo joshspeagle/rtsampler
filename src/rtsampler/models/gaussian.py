@@ -7,8 +7,10 @@ with exact gradients only has a single datum with the error zero.
 
 Typical usage example:
 
-  errors = gaussian.score_errors(key, 1000, covariance)
-  model = gaussian.gaussian(precision, errors)
+```python
+errors = gaussian.score_errors(key, 1000, covariance)
+model = gaussian.gaussian(precision, errors)
+```
 """
 
 from typing import Any

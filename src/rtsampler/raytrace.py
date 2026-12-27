@@ -18,9 +18,11 @@ the bulk of the posterior.
 
 Typical usage example:
 
-  result = raytrace.sample(model, key, n_steps=20_000, batch_size=100)
-  print(result)
-  result.draws  # Shape (4, 20000, D).
+```python
+result = raytrace.sample(model, key, n_steps=20_000, batch_size=100)
+print(result)
+result.draws  # Shape (4, 20000, D).
+```
 
 The new coordinates need a D x D matrix and D^2 operations per step. For more
 than about a thousand parameters `directional.sample` is the better choice.

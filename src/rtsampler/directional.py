@@ -10,9 +10,11 @@ and no preconditioning are needed.
 
 Typical usage example:
 
-  result = directional.sample(model, key, n_steps=20_000, batch_size=16)
-  print(result)
-  result.draws  # Shape (4, 20000, D).
+```python
+result = directional.sample(model, key, n_steps=20_000, batch_size=16)
+print(result)
+result.draws  # Shape (4, 20000, D).
+```
 
 `warm_up` and `run` are the two parts of `sample`. The step size, the friction
 and the states that `warm_up` returns can be used for other samplers too. With

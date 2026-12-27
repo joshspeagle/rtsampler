@@ -22,11 +22,13 @@ precision if JAX has it enabled.
 
 Typical usage example:
 
-  widths = (50, 50, 1)
-  model = networks.dense(features, responses, widths)
-  start = jax.random.normal(key, (model.dim,))  # A draw from the prior.
-  named = networks.parameters(start, features.shape[1], widths)
-  outputs = networks.predict(named, new_features)
+```python
+widths = (50, 50, 1)
+model = networks.dense(features, responses, widths)
+start = jax.random.normal(key, (model.dim,))  # A draw from the prior.
+named = networks.parameters(start, features.shape[1], widths)
+outputs = networks.predict(named, new_features)
+```
 """
 
 from collections.abc import Callable, Sequence

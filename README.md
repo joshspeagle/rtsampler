@@ -4,7 +4,7 @@
 
 This repository accompanies two companion manuscripts prepared for the *Journal of Machine Learning Research* (Speagle, 2026). It contains the installable `rtsampler` Python/JAX package (v0.2.1), the complete Lean 4 and SymPy formal proof archive (`proofs/`), self-contained experiment and figure reproduction scripts (`experiments/`), and both companion papers with their Lean-linked online supplements (`papers/`).
 
-[Install](#installation) · [Quick start](#example-a-hierarchical-model) · [Companion papers](#companion-papers) · [Lean 4 proof archive](#machine-checked-proof-archive) · [How this was built](#how-this-work-was-built-and-checked) · [Paper reproduction](#reproducing-the-papers) · [Citation & licenses](#citation-and-licenses)
+[Docs & Proof Explorer](https://joshspeagle.com/rtsampler/) · [Install](#installation) · [Quick start](#example-a-hierarchical-model) · [Companion papers](#companion-papers) · [Lean 4 proof archive](#machine-checked-proof-archive) · [How this was built](#how-this-work-was-built-and-checked) · [Paper reproduction](#reproducing-the-papers) · [Citation & licenses](#citation-and-licenses)
 
 ---
 

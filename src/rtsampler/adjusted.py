@@ -8,8 +8,10 @@ the package, and all need the 64-bit mode of JAX.
 
 Typical usage example:
 
-  result = adjusted.sample_nuts(model, key, n_steps=1000)
-  print(result)
+```python
+result = adjusted.sample_nuts(model, key, n_steps=1000)
+print(result)
+```
 
 `sample_nuts` needs the package NumPyro, which `rtsampler` does not install.
 """
