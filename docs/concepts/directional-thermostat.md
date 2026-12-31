@@ -16,7 +16,7 @@ along any unit vector $u \in \mathbb{R}^D$. Scalar thermostats such as SGHMC, SG
 
 $$S = (1 - \theta)I_D + \theta\,\frac{\Sigma}{\bar{\sigma}^2}, \qquad \theta = \frac{h\bar{\sigma}^2}{2\gamma} \in (0, 1].$$
 
-Because $\operatorname{tr}(S) = D$ identically, global kinetic temperature stays pinned at one while individual axes overheat or freeze in proportion to their noise share. To see this silent failure on a real posterior, read the two panels below: both axes are logarithmic, the horizontal axis orders all 1,170 principal axes of Amazon Access by directional mini-batch noise relative to average noise, and the vertical axis shows sampled variance divided by true variance (the shaded gray band marks $[0.716, 1.267]$ around the dashed target at 1).
+Because $\operatorname{tr}(S) = D$ identically, the average variance stays at one while individual axes overheat or freeze in proportion to their noise share. Global kinetic temperature takes the same value for every $\Sigma$, which tends to one as $h \to 0$, so it does not reveal the distortion. To see this silent failure on a real posterior, read the two panels below: both axes are logarithmic, the horizontal axis orders all 1,170 principal axes of Amazon Access by directional mini-batch noise relative to average noise, and the vertical axis shows sampled variance divided by true variance (the shaded gray band marks $[0.716, 1.267]$ around the dashed target at 1).
 
 <figure class="rts-figure">
   <img src="../../assets/figures/paper2/average.png" alt="Two-panel scatter plot of sampled-to-true variance ratios versus relative directional noise across 1,170 principal axes on Amazon Access comparing SGNHT against directional friction.">
@@ -29,7 +29,7 @@ The analytic 2D comparison below clarifies how $T$ and $\hat{T}$ behave. In each
 
 <figure class="rts-figure">
   <img src="../../assets/figures/paper2/scalar_vs_directional.png" alt="Three-panel analytic covariance ellipse comparison on a 2D standard Gaussian with noise only along axis one, comparing no friction, scalar friction, and directional friction.">
-  <figcaption>Analytic stationary covariance ellipses on $\mathcal{N}(0, I_2)$ under Proposition 1 with pure axis-1 noise $\Sigma/\bar{\sigma}^2 = \operatorname{diag}(2, 0)$ and $h\bar{\sigma}^2/(2\gamma_r) = 1$, overlaid on the target circle (black dashed). Omitting noise friction (panel (a), gray) inflates axis 1 to variance 3. Scalar friction at $\theta = 1/2$ (panel (b), orange) restores global $T = 1.00$ while distorting variances to $(3/2, 1/2)$ and raising the thermometer to $\hat{T} = 1.50$. Directional friction (panel (c), blue) matches the target on both axes ($T = \hat{T} = 1.00$).</figcaption>
+  <figcaption>Analytic stationary covariance ellipses on $\mathcal{N}(0, I_2)$ under Proposition 1 with pure axis-1 noise $\Sigma/\bar{\sigma}^2 = \operatorname{diag}(2, 0)$ and $h\bar{\sigma}^2/(2\gamma_r) = 1$ as $h \to 0$, overlaid on the target circle (black dashed). Omitting noise friction (panel (a), gray) inflates axis 1 to variance 3. Scalar friction at $\theta = 1/2$ (panel (b), orange) restores global $T = 1.00$ while distorting variances to $(3/2, 1/2)$ and raising the thermometer to $\hat{T} = 1.50$. Directional friction (panel (c), blue) matches the target on both axes ($T = \hat{T} = 1.00$).</figcaption>
 </figure>
 
 ### Interactive Comparison: Scalar Distortion vs. Directional Calibration
@@ -38,7 +38,7 @@ The interactive figure below computes the exact Proposition 1 covariance matrix 
 
 - **`Isotropic (1:1)`** sets ratio 1 and $\theta = 0.50$, so scalar friction matches the target on every axis.
 - **`Paper 2 Example (1:0, θ = 0.5)`** puts all noise on coordinate 1 at $\theta = 0.50$, reproducing the analytic distortion $(1.50, 0.50)$ with average $1.00$.
-- **`Severe Anisotropy (15:1)`** sets ratio 15 and $\theta = 0.75$, stretching the hot axis to about 1.66 and compressing the quiet axis to about 0.34 while global temperature still reads 1.00.
+- **`Severe Anisotropy (15:1)`** sets ratio 15 and $\theta = 0.75$, stretching the hot axis to about 1.66 and compressing the quiet axis to about 0.34 while the global average still reads 1.00.
 
 Adjust **`Noise variance ratio Σ₁₁ / Σ₂₂`** and **`Noise-heat share θ = hσ̄²/(2γ)`** to see how both anisotropy and batch-heat fraction amplify the hidden spread.
 
@@ -58,7 +58,7 @@ Because $X_1$ and $X_2$ are conditionally independent with mean $Z$, their squar
 
 $$\mathbb{E}\!\left[\Bigl(I_D - \tfrac{1}{4}(X_1 + X_2)\Bigr)^2\right] = \Bigl(I_D - \tfrac{1}{2}Z\Bigr)^2 + \tfrac{1}{16}\,\mathbb{E}\!\left[(X_1 - X_2)^2\right].$$
 
-Subtracting $\frac{1}{32}(X_1 - X_2)^2$ inside the damping operator cancels the $+\frac{1}{16}\mathbb{E}[(X_1 - X_2)^2]$ term at leading order and leaves only $O(z^3)$ residuals. Clipping every eigenvalue of $X_1$ and $X_2$ above $c = 3/2$ to form $\hat{X}_1$ and $\hat{X}_2$ ensures non-reversing damping (every eigenvalue of the damping operator lies in $[1/4, 1]$) before the kick ([Alg. 1: Algorithm](../proofs/paper2/algorithm.md)):
+Subtracting $\frac{1}{32}(X_1 - X_2)^2$ inside the damping operator cancels the $+\frac{1}{16}\mathbb{E}[(X_1 - X_2)^2]$ term at leading order. The remainder is of third order in $X_1$ and $X_2$, which is $O(h^6)$ for a fixed error distribution. Clipping every eigenvalue of $X_1$ and $X_2$ above $c = 3/2$ to form $\hat{X}_1$ and $\hat{X}_2$ ensures non-reversing damping (every eigenvalue of the damping operator lies in $[1/4, 1]$) before the kick ([Alg. 1: Algorithm](../proofs/paper2/algorithm.md)):
 
 $$v^+ = \Bigl(I_D - \tfrac{1}{4}(\hat{X}_1 + \hat{X}_2) - \tfrac{1}{32}(\hat{X}_1 - \hat{X}_2)^2\Bigr)v + h\,\bar{g}(y).$$
 

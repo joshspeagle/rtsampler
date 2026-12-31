@@ -8,7 +8,7 @@
 
 \ArchitectureHead The proof proceeds in five steps: (1)~bound the capped friction action \eqref{eq:g-damp}; (2)~build a rational cross-term energy $V$ \eqref{eq:g-energy} and stretched polynomial weight $w_h = (1 + hV)^{\theta/h}$ satisfying the uniform drift \eqref{eq:g-drift} (the key step replacing exponential weights); (3)~deduce unique stationarity and exponentially small tail mass \eqref{eq:g-tail}; (4)~integrate the truncated Poisson telescoping identity \eqref{eq:g-cut} for the $O(h^2)$ bias; and (5)~bound the exit probability from the untapered ball for part~(ii) and check linear regression (\cref{cor:f-regression}).
 
-\leancorr{\leanfile{RTS/Accuracy/Growth/GrowSlow.lean}, \leanfile{GrowRuns.lean}, \leanfile{GrowRegression.lean}}{\lean{GrowSlow.tail}, \lean{GrowRuns.runs}, \lean{GrowRuns.regression\_runs}, \lean{GrowRegression.regression\_large}}{}
+\leancorr{\leanfile{RTS/Accuracy/GrowingNoise/SlowGrowthNoise.lean}, \leanfile{SmallBatchRuns.lean}, \leanfile{BayesianRegression.lean}}{\lean{GrowSlow.tail}, \lean{GrowRuns.runs}, \lean{GrowRuns.regression\_runs}, \lean{GrowRegression.regression\_large}}{}
 
 \subsection{Statement}
 

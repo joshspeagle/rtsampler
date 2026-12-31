@@ -4,11 +4,11 @@
 
 \IntuitionHead On a high-dimensional standard Gaussian target, rotational symmetry collapses the macroscopic state onto just two numbers, the squared radius and its radial velocity, which track a deterministic planar orbit that settles onto a slightly inflated shell because gradient noise gently pushes the radius outward at order $\gn h$. Once a global Lyapunov construction traps the chain within $O(D^{-1/2})$ of that shell uniformly across step sizes, zooming in on those tiny fluctuations turns the nonlinear sphere dynamics into two decoupled damped linear oscillators whose autocorrelation times follow directly from elementary $2\times 2$ matrix algebra.
 
-\MirrorHead This proof presents two complementary scales of the exact same Markov chain: viewed macroscopically, the radius obeys a deterministic nonlinear relaxation to a single inflated equilibrium shell; viewed at the $D^{-1/2}$ fluctuation scale, the radial shell and any single coordinate decouple into linear kinetic Langevin oscillators whose friction dependence moves in opposite directions ($2\gamma$ for $x_1$ versus $\gamma + 1/\gamma$ for $x_1^2$, driving the refresh trade-off of \cref{sec:s-refreshes}).
+\MirrorHead This proof presents two complementary scales of the exact same Markov chain: viewed macroscopically, the radius obeys a deterministic nonlinear relaxation to a single inflated equilibrium shell; viewed at the $D^{-1/2}$ fluctuation scale, the radial shell and any single coordinate decouple into linear kinetic Langevin oscillators whose times depend on the friction in opposite directions for $\gamma < 1$ ($2\gamma$ for $x_1$ versus $\gamma + 1/\gamma$ for $x_1^2$, driving the refresh trade-off of \cref{sec:s-refreshes}).
 
 \ArchitectureHead The proof splits into two halves matching parts~(i) and~(ii) of \cref{thm:s-times}: (1)~for radial concentration, \Cref{lem:s-near} bounds one-step noise around the deterministic planar map $F_h$, and the hardest step patches three local Lyapunov regimes (near the fixed point in \Cref{lem:s-fixed-point}, bounded radii in \Cref{lem:s-bounded-radius}, and large radii in \Cref{lem:s-large-radius}) into one global drift function $\mathsf W$ (\Cref{prop:s-one-function}); (2)~for autocorrelation times, \Cref{lem:s-linear} extracts the 4D linear fluctuation recursion as $D\to\infty$ and \Cref{lem:s-enlarged} establishes uniform geometric ergodicity via Harris's theorem so lag covariances pass cleanly to the limit.
 
-\leancorr{\leanfile{RTS/Paper/RayTracer/Times.lean}, \leanfile{RTS/Paper/RayTracer/TimesLimit.lean}}{\lean{RayTimes.times}, \lean{StepUUniform.uniform\_one}, \lean{RayTimesLimit.all\_times}}{Lean uses separate coordinate and radial limit theorems (\lean{RayCoordinateLimit.coordinates}, \lean{RadiusOscDim.fixed\_step}) and an exponential radial drift weight in \Cref{lem:s-enlarged}, whereas the text merges both blocks via \Cref{lem:s-linear} (\texttt{proofs/README.md})}
+\leancorr{\leanfile{RTS/Paper/RayTracer/Times.lean}, \leanfile{RTS/Paper/RayTracer/TimesLimit.lean}}{\lean{RayTimes.times}, \lean{StepUUniform.uniform\_one}, \lean{RayTimesLimit.all\_times}}{Lean uses separate coordinate and radial limit theorems (\lean{RayCoordinateLimit.coordinates}, \lean{RadiusOscDim.fixed\_step}) and an exponential radial drift weight in \Cref{lem:s-enlarged}, whereas the text merges both blocks via \Cref{lem:s-linear}}
 
 \subsection{The Full Statement and One Step}
 
@@ -49,7 +49,7 @@ For small $h$ we have $\mathsf K = m + \gn Q + O(h)$, and $F_h$ is a step of the
 In the proof of part~(i) $C$ and $c$ are positive numbers that depend only on $\gn$, $\gr$ and an exponent. The words ``small $h$'' and ``large $D$'' refer to bounds that depend only on $\gn$ and $\gr$ and not on the exponent. The index $1$ denotes the state after one step.
 
 \begin{lemma}[One step at the scale $h/D$]\label{lem:s-near}
-Let $M\ge1$. For small $h$, from every state with $\abs Y\le M$ and for every $k\ge1$
+Let $M\ge1$. For small $h$ and large $D$, from every state with $\abs Y\le M$ and for every $k\ge1$
 \[
 \bigl\lvert\E z_1 - F_h(z)\bigr\rvert\le C\frac hD,\qquad\E\abs{z_1 - F_h(z)}^{2k}\le C\Bigl(\frac hD\Bigr)^k,
 \]
@@ -94,7 +94,7 @@ Let $\epsilon = \gamma_n/(5 + \frac12\gamma^2)$ and
 \[
 \mathsf V(R, Q) = -(R - Q^2)e^{-R} + \epsilon Q(R - 1)e^{-2R},\qquad\mathsf D(R, Q) = \gamma_nQ^2e^{-R} + \tfrac\epsilon2(R - 1)^2e^{-2R} .
 \]
-Then $\abs{\mathsf V}\le2$ for $Q^2\le R$, and $\dot{\mathsf V}\le-\mathsf D$ along the flow \eqref{eq:s-planar-flow}. Let $\mathsf V_c = \chi(M_2 - R)\mathsf V$ with $M_2\ge0$ and a smooth nondecreasing $\chi$ that vanishes on $(-\infty, 0]$ and is one on $[1, \infty)$. For small $h$, with constants that also depend on $M_2$, $\E\mathsf V_c(z_1)\le\mathsf V_c(z) + Ch$ at every state, and $\E\mathsf V_c(z_1)\le\mathsf V_c(z) - h\mathsf D(z) + Ch^2 + Ch/D$ if $R<M_2 - 1$.
+Then $\abs{\mathsf V}\le2$ for $Q^2\le R$, and $\dot{\mathsf V}\le-\mathsf D$ along the flow \eqref{eq:s-planar-flow}. Let $\mathsf V_c = \chi(M_2 - R)\mathsf V$ with $M_2\ge0$ and a smooth nondecreasing $\chi$ that vanishes on $(-\infty, 0]$ and is one on $[1, \infty)$. For small $h$ and large $D$, with constants that also depend on $M_2$, $\E\mathsf V_c(z_1)\le\mathsf V_c(z) + Ch$ at every state, and $\E\mathsf V_c(z_1)\le\mathsf V_c(z) - h\mathsf D(z) + Ch^2 + Ch/D$ if $R<M_2 - 1$.
 \end{lemma}
 
 \begin{proof}
@@ -287,4 +287,4 @@ h\,\tau_h(\mathsf q_i)\to2\bigl[-A_i^{-1}\bigr]_{11} = \frac{2\gamma}{\varkappa_
 which is $\gamma$ for $\abs x^2$ and $2\gamma$ for $x_1$. For two jointly Gaussian variables with mean zero and correlation $r$ the squares have correlation $r^2$. So for $x_1^2$ we need $h\sum_kr_k^2$ with the autocorrelations $r_k$ of $\mathsf q_2$. This is the first entry of $P_h = h\sum_{k\ge0}J^kbb^\top(J^k)^\top$ with $b = \Sigma e_1/\Sigma_{11}\to e_1$, and $P_h - JP_hJ^\top = hbb^\top$. As $h\to0$, $P_h$ tends to the solution of $A_2P + PA_2^\top = -e_1e_1^\top$, and its first entry is $(1 + \gamma^2)/(2\gamma)$. Twice this number is $\gamma + 1/\gamma$. The machine-checked version is \lean{RTS.Paper.RayTracer.times}.
 \end{proof}
 
-These exact autocorrelation times $2\gamma$, $\gamma + 1/\gamma$, and $\gamma$ are the dashed theoretical curves confirmed across four orders of magnitude of noise friction in \cref{M-fig:strong}a.
+These exact autocorrelation times $2\gamma$, $\gamma + 1/\gamma$, and $\gamma$ are the dashed theoretical curves confirmed across nearly two decades of noise friction in \cref{M-fig:strong}a.

@@ -8,7 +8,7 @@
 
 \ArchitectureHead The section has three steps: (1)~bound the posterior-averaged error covariance of leverage-weighted control variates (\cref{prop:f-leverage}); (2)~analyze the balanced kick with posterior-averaged friction under general affine position-dependent noise (\cref{thm:f-control}, the core dynamical invariance and martingale-variance step); and (3)~combine both results to establish the $O(D_{\rm eff})$ cost bound (\cref{prop:f-reference}).
 
-\leancorr{\leanfile{RTS/Cost/CostRegression.lean}, \leanfile{CostChain.lean}, \leanfile{BigCostAnyRef.lean}}{\lean{CostRegression.cv\_le}, \lean{CostRegression.choose\_lev}, \lean{CostChain.Chain.balance}, \lean{BigCostAnyRef.control}, \lean{BigCostAnyRef.leverage}}{The Lean theorems allow a separate reference point for each observation}
+\leancorr{\leanfile{RTS/Cost/CostLaw/LeverageRegression.lean}, \leanfile{CurvatureOfBatchChain.lean}, \leanfile{RTS/LargeData/CostLargeData/ControlVariateCostRate.lean}}{\lean{CostRegression.cv\_le}, \lean{CostRegression.choose\_lev}, \lean{CostChain.Chain.balance}, \lean{BigCostAnyRef.control}, \lean{BigCostAnyRef.leverage}}{The Lean theorems allow a separate reference point for each observation}
 
 \subsection{Leverages}
 

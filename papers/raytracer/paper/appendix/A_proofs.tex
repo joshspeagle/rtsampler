@@ -13,15 +13,15 @@ Complete proofs of all twelve numbered statements appear in Part~II of the Onlin
 ]
   \node[tech] (t1) {Reversibility \&\\Volume Jacobian};
   \node[tech,right=of t1] (t2) {Small-Step\\Perturbation};
-  \node[tech,right=of t2] (t3) {High-$D$ Radial\\Recursions};
+  \node[tech,right=of t2] (t3) {Linear \& Radial\\Recursions};
   \node[tech,right=of t3] (t4) {Coupling \&\\Diffusions};
   \node[tech,right=of t4] (t5) {Concentration \&\\Information};
 
-  \node[stmt,below=5.5mm of t1] (s1) {\cref{prop:step}\\\cref{thm:test}(i)\\\cref{prop:batch-test}};
+  \node[stmt,below=5.5mm of t1] (s1) {\cref{prop:step}\\\cref{thm:test}(i)};
   \node[stmt,below=5.5mm of t2] (s2) {\cref{thm:weak}\\\cref{prop:position}(ii)};
-  \node[stmt,below=5.5mm of t3] (s3) {\cref{prop:others}\\\cref{prop:times}\\\cref{prop:refreshes}\\\cref{prop:temperatures}};
+  \node[stmt,below=5.5mm of t3] (s3) {\cref{prop:others}\\\cref{prop:times}\\\cref{prop:refreshes}\\\cref{prop:temperatures}\\Cold start\\(\cref{sec:warm-up})};
   \node[stmt,below=5.5mm of t4] (s4) {\cref{thm:strong}\\\cref{thm:collapse}\\\cref{prop:position}(i)};
-  \node[stmt,below=5.5mm of t5] (s5) {\cref{thm:floor}\\\cref{thm:test}(ii)\\Cold start (\cref{sec:warm-up})};
+  \node[stmt,below=5.5mm of t5] (s5) {\cref{thm:floor}\\\cref{thm:test}(ii)\\\cref{prop:batch-test}};
 
   \draw[arr] (t1) -- (s1);
   \draw[arr] (t2) -- (s2);
@@ -34,9 +34,9 @@ Complete proofs of all twelve numbered statements appear in Part~II of the Onlin
 \end{figure}
 
 \begin{itemize}[leftmargin=1.4em,itemsep=2pt]
-\item \textbf{Reversibility and volume (\cref{S-sec:s-step,S-sec:s-test,S-sec:s-batch-test}):} exact integration of the constant-score ODE gives time-reversibility and spherical Jacobian $\zh^{-(D-1)}$ (\cref{prop:step}). This structure yields exact Metropolis invariance under time-reversal-invariant noise (\cref{thm:test}(i)) and the exponential acceptance penalty behind the $D/4$-pass barrier (\cref{prop:batch-test}).
-\item \textbf{Small-step perturbation (\cref{S-sec:s-weak,S-sec:s-position}):} expanding one-step weights to $O(h^3)$ and pairing endpoint telescoping with Harris geometric ergodicity yields \cref{thm:weak}, while stationary cubic moment equations for SGHMC yield \eqref{eq:skewness} (\cref{prop:position}(ii)).
-\item \textbf{High-$D$ radial recursions (\cref{S-sec:s-others,S-sec:s-times,S-sec:s-refreshes,S-sec:s-temperatures}):} exact linear solves give \cref{prop:others}, and linearizing the planar $(\abs{x}^2/D, x\cdot v/D)$ recursion around $1 + \gamma_n h/6$ yields \cref{prop:times,prop:refreshes,prop:temperatures}.
+\item \textbf{Reversibility and volume (\cref{S-sec:s-step,S-sec:s-test}):} exact integration of the constant-score ODE gives time-reversibility and spherical Jacobian $\zh^{-(D-1)}$ (\cref{prop:step}). This structure yields exact Metropolis invariance under time-reversal-invariant noise (\cref{thm:test}(i)).
+\item \textbf{Small-step perturbation (\cref{S-sec:s-weak,S-sec:s-position}):} expanding the mean energy weight of one step to $O(h^3)$ and telescoping it along a trajectory gives the error of one trajectory. Exchanging the two trajectory ends by time reversal turns this error into the stationary bias, and Harris geometric ergodicity makes the expansion uniform (\cref{thm:weak}). Stationary cubic moment equations for SGHMC yield \eqref{eq:skewness} (\cref{prop:position}(ii)).
+\item \textbf{Linear and radial recursions (\cref{S-sec:s-others,S-sec:s-times,S-sec:s-refreshes,S-sec:s-temperatures,S-sec:s-mode}):} exact linear solves give \cref{prop:others}. For the ray tracer in high dimensions, a global drift function keeps $(\abs{x}^2/D, x\cdot v/D)$ near its fixed point $(1 + \gamma_n h/6 + O(h^2), 0)$. The limiting linear recursions of the radius and of single coordinates then yield \cref{prop:times,prop:temperatures}, and minimizing the resulting costs yields \cref{prop:refreshes}. Without noise the planar flow of the same two numbers shows that trajectories after a start at the mode are rejected with probability tending to one (\cref{S-sec:s-mode}).
 \item \textbf{Coupling and diffusions (\cref{S-sec:s-strong,S-sec:s-collapse,S-sec:s-position}):} synchronous coupling to an intermediate Ornstein-Uhlenbeck splitting proves \cref{thm:strong}, while fixed-$D$ small-step spherical diffusion limits yield collapse onto $\mathcal{C}$ (\cref{thm:collapse}) and state-dependent invariance (\cref{prop:position}(i)).
-\item \textbf{Concentration and information (\cref{S-sec:s-floor,S-sec:s-test,S-sec:s-mode}):} spherical concentration for odd step discrepancies gives $D^{-1/4}$ scaling (\cref{thm:test}(ii)), straight-line mode starts yield permanent rejection (\cref{S-sec:s-mode}), and sequential Cram\'er-Rao bounds paired with trajectory telescoping prove \cref{thm:floor}.
+\item \textbf{Concentration and information (\cref{S-sec:s-floor,S-sec:s-test,S-sec:s-batch-test}):} spherical concentration for odd step discrepancies gives $D^{-1/4}$ scaling (\cref{thm:test}(ii)). A sequential Cram\'er-Rao (van Trees) bound proves \cref{thm:floor}(i), and telescoping the linear coordinate recursion proves \cref{thm:floor}(ii). For \cref{prop:batch-test}, a Gaussian change of mean bounds the acceptance probability of every balanced test, and Sokal's inequality for reversible chains turns small mean squared jumps into long autocorrelation times.
 \end{itemize}

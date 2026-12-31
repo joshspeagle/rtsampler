@@ -8,7 +8,7 @@
 
 \ArchitectureHead Three propositions cover the three boundaries: (1)~\Cref{prop:f-sghmc} telescopes SGHMC steps and bounds state moments via a quadratic Lyapunov form to prove attainment of $\sigma_1^2$; (2)~\Cref{prop:f-laws} generalizes the sequential van~Trees proof of \Cref{sec:s-floor} to arbitrary smooth error densities with Fisher information $\mathcal I$; and (3)~\Cref{prop:f-finite-data} proves the finite-dataset linear-Gaussian lower bound and one-pass exact recovery.
 
-\leancorr{\leanfile{RTS/Cost/}}{\lean{SghmcLongRun.long\_run}, \lean{FloorForErrorDistributions.floor\_for\_errors}, \lean{CostGrad.gradient\_floor}, \lean{CostGrad.one\_pass}}{None (checked numerically in \texttt{checks/cost\_further.py})}
+\leancorr{\leanfile{RTS/Cost/}}{\lean{SghmcLongRun.long\_run}, \lean{FloorForErrorDistributions.floor\_for\_errors}, \lean{CostGrad.gradient\_floor}, \lean{CostGrad.one\_pass}}{In \Cref{prop:f-sghmc}, Lean proves that there is exactly one stationary distribution for Gaussian errors in the whole stable range and for general errors at small $h$ (checked numerically in \texttt{checks/cost\_further.py})}
 
 \subsection{SGHMC with a Known Noise Level}
 

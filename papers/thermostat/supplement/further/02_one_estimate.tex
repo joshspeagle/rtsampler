@@ -8,7 +8,7 @@
 
 \ArchitectureHead The proof has three steps: (1)~derive the exact velocity-variance excess matrix $\mathcal H = \E[\hat P(h^2\zbar\zbar^\top - \hat Z)\hat P]$ using independence of the batch mean and sample covariance under Gaussian noise; (2)~compute the exact Wishart third-moment bound \eqref{eq:f-third} via Gaussian sixth moments (the main technical calculation); and (3)~expand $\hat P$ around $(I + \frac14 Z)^{-1}$ to obtain matching upper and lower bounds in terms of $\ell(a)$ \eqref{eq:f-heat}.
 
-\leancorr{\leanfile{RTS/Algorithm/MidpointOrder.lean}}{\lean{MidpointOrder.excess\_exact}, \lean{MidpointOrder.price}, \lean{MidpointOrder.price\_inst}}{}
+\leancorr{\leanfile{RTS/Cost/CostLaw/EstimatedCovarianceExcess.lean}}{\lean{MidpointOrder.excess\_exact}, \lean{MidpointOrder.price}, \lean{MidpointOrder.price\_inst}}{}
 
 \begin{proposition}[Heat from one estimate]\label{prop:f-estimate}
 Let the errors of the $B\ge2$ estimates in a batch be independent realizations from $\Normal(0, \Sigma_1)$, let $\zbar$ be their mean, let $\hat Z$ be the estimate \eqref{M-eq:one-estimate}, and let $\hat P = (I + \frac14\hat Z)^{-1}$. Let $\hat Z$ replace $Z$ in the balanced kick \eqref{M-eq:midpoint}. If the velocity after the first half of the push by the score has the distribution $\Normal(0, I_D)$ and is independent of the batch, then its second moments before the second half of the push are $I + \mathcal H$ with $\mathcal H = \E[\hat P(h^2\zbar\zbar^\top - \hat Z)\hat P]$. For $a\in\R^D$ let

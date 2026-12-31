@@ -15,7 +15,7 @@ Throughout this section we write $m = \xstar$, $K$ for the run length $n$, and $
 \subsection{The Variance of an Average}\label{sec:s-cost-average}
 
 \begin{proof}[Proof of \cref{M-thm:cost}(i)]
-Let the target be $\Normal(m, H^{-1})$ with errors that do not depend on the position, and let $h^2\lambda_{\max}(H)\le0.16$. We use the notation of \cref{M-app:rule} and write $\mathsf s_k = (x_k - m, v_k)\in\R^{2D}$ for the state after $k$ steps. Let $w\ne0$, $u = H^{-1}w$ and $A = \E\hat K$, and let $z_* = (a_*, b_*)$ with
+Let the target be $\Normal(m, H^{-1})$ with errors that do not depend on the position, and let $h^2\lambda_{\max}(H)\le0.16$. We use the results of \cref{M-app:rule} in the notation of \cref{tab:s-rule-notation} and write $\mathsf s_k = (x_k - m, v_k)\in\R^{2D}$ for the state after $k$ steps. Let $w\ne0$, $u = H^{-1}w$ and $A = \E\hat K$, and let $z_* = (a_*, b_*)$ with
 \begin{equation}\label{eq:c-star}
 e_* = \frac uh,\qquad b_* = \frac1{1 + c}\Bigl(e_* + Ae_* - \frac h2w\Bigr),\qquad a_* = \frac2h(e_* - cb_*) .
 \end{equation}

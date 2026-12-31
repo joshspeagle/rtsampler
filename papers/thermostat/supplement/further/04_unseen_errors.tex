@@ -8,7 +8,7 @@
 
 \ArchitectureHead The proof has three steps on a one-dimensional standard Gaussian target: (1)~solve the linear second-moment fixed point in closed form for any batch-local damping factor $k \in [0, 1]$ (\cref{prop:f-unseen}(i), \eqref{eq:f-variance}); (2)~construct a sparse three-point error distribution that vanishes across all $R$ warm-up batches with probability at least $1 - \epsilon$ while inflating stationary variance by a fixed factor (part~(ii)); and (3)~tune the atom scale to prove minimax optimality of the $h^{1 + 2\delta}$ heavy-tail rate (part~(iii), matching the upper bound \eqref{eq:f-heavy}).
 
-\leancorr{\leanfile{RTS/StepSize/HeavyTail.lean}, \leanfile{UnseenErrorsInRuns.lean}}{\lean{HeavyTail.variance}, \lean{UnseenErrorsInRuns.unseen\_errors}, \lean{HeavyTail.rate}}{}
+\leancorr{\leanfile{RTS/Directional/StepRule/HeavyTailedScores.lean}, \leanfile{UnseenErrorsInRuns.lean}}{\lean{HeavyTail.variance}, \lean{UnseenErrorsInRuns.unseen\_errors}, \lean{HeavyTail.rate}}{}
 
 \begin{proposition}[Friction computed from the batch]\label{prop:f-unseen}
 Let $D = 1$, $\pi = \Normal(m, 1)$, $0<h<\sqrt2$ and $0\le c<1$. Consider the step \eqref{eq:s-step} with a number $k\in[0, 1]$ in place of $\hat K$ that is computed from the batch.
