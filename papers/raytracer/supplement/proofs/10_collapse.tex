@@ -1,6 +1,6 @@
 \section{Noise in a Subspace}\label{sec:s-collapse}
 
-\RoleHead This section proves \cref{M-thm:collapse}, establishing irreversible subspace collapse when gradient noise is rank-deficient without velocity refreshes, and also proves the general fixed-dimension small-step diffusion limit (\Cref{lem:s-small-steps}) reused in \cref{sec:s-position}.
+\RoleHead This section proves \cref{M-thm:collapse}, establishing subspace collapse under strong rank-deficient gradient noise without velocity refreshes when at least four directions are noisy, and also proves the general fixed-dimension small-step diffusion limit (\Cref{lem:s-small-steps}) reused in \cref{sec:s-position}.
 
 \IntuitionHead When gradient noise acts exclusively inside a lower-dimensional subspace without velocity refreshes, the chain drains kinetic energy out of the quiet directions and freezes them because every noisy kick adds length inside the noisy subspace while spherical renormalization shrinks the quiet velocity components toward zero. Once the quiet velocity and quiet score both vanish, the dynamics can no longer leave that lower-dimensional slice and instead reduce to a smaller, hotter constant-speed ray tracer whose remaining kinetic energy overheats the noisy coordinates. When at least four directions receive strong enough noise, a single weighted alignment function drifts strictly upward everywhere outside the collapsed slice, forcing every stationary limit onto it.
 
@@ -8,7 +8,7 @@
 
 \ArchitectureHead Two pieces prove \cref{M-thm:collapse}: (1)~\Cref{lem:s-small-steps} establishes the fixed-$D$ small-step Stratonovich diffusion limit with generator $\mathcal A$ for general position-dependent noise matrices $G(x)$ (and proves exact $\rho$-invariance for scalar $G(x) = g(x)I$, reused in \cref{sec:s-position}); and (2)~the second subsection proves invariance of the collapsed slice $\mathcal C$, rescales the restricted step into a $k$-dimensional ray tracer at temperature $(D-1)/(k-1)$, and executes the hardest step by cancelling the quiet score from the generator of the weighted alignment observable $\omega\abs{u_{\NoisySub}}^2$.
 
-\leancorr{\leanfile{RTS/Paper/RayTracer/Collapse.lean}, \leanfile{RTS/Paper/RayTracer/Process.lean}}{\lean{RayCollapse.collapse}, \lean{AnisoCollapse.man\_invariant}, \lean{AnisoLimitCollapse.data\_law}, \lean{AnisoLimitCollapse.carried}}{In \Cref{lem:s-small-steps}, Lean constructs the limit semigroup directly from the discrete chains without stochastic integrals (\lean{AnisoSemigroup.rate}, \lean{AnisoProcess.forward}) and verifies invariance in part~(iii) via a Metropolis-adjusted spherical turn (\lean{AnisoMetro.balance}) (\texttt{proofs/README.md})}
+\leancorr{\leanfile{RTS/Paper/RayTracer/Collapse.lean}, \leanfile{RTS/Paper/RayTracer/Process.lean}}{\lean{RayCollapse.collapse}, \lean{AnisoCollapse.man\_invariant}, \lean{AnisoLimitCollapse.data\_law}, \lean{AnisoLimitCollapse.carried}}{In \Cref{lem:s-small-steps}, Lean constructs the limit semigroup directly from the discrete chains without stochastic integrals (\lean{AnisoSemigroup.rate}, \lean{AnisoProcess.forward}) and verifies invariance in part~(iii) via a Metropolis-adjusted spherical turn (\lean{AnisoMetro.balance})}
 
 \subsection{Small Steps at a Fixed Dimension}
 

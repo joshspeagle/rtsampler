@@ -21,8 +21,8 @@ Establishing $O(h^2)$ weak error on practical Bayesian posteriors requires movin
 \toprule
 Model & Parameters & Conditions \\
 \midrule
-Generalized linear models & coefficients & Gaussian, Student-$t$, logistic, softmax, or Poisson likelihood, or convex negative log-likelihood (\cref{app:bias})\\\addlinespace[2pt]
-Neural networks (any depth/width, including weight sharing) & weights and biases & smooth activation (tanh, sigmoid, softplus, swish) with Gaussian, Student-$t$, logistic, or softmax likelihood\\\addlinespace[2pt]
+Generalized linear models & coefficients & Gaussian, Student-$t$, logistic, softmax, or Poisson likelihood, or another smooth convex loss of at most exponential growth (\cref{app:bias})\\\addlinespace[2pt]
+Neural networks (any depth/width, weight sharing within a layer) & weights and biases & smooth activation (tanh, sigmoid, softplus, swish) with Gaussian, Student-$t$, logistic, or softmax likelihood\\\addlinespace[2pt]
 Hierarchical models, non-centered & coefficients, standardized effects, log-scales & same likelihoods as neural networks\\\addlinespace[2pt]
 Hierarchical linear, centered & coefficients, effects, log-scales & known observation noise and data informing every group effect\\\addlinespace[2pt]
 Unknown noise levels & log noise scales added & Gaussian likelihood with linear, non-centered hierarchical, or network mean\\
@@ -68,7 +68,7 @@ At next order, the bias coefficient $b_f$ decomposes into the exact-gradient dis
 A standard alternative to independent mini-batch sampling traverses a fresh random permutation of all $N$ observations each epoch \citep{gurbuzbalaban_2021,mishchenko_2020,franzese_2022,paulin_2025,shawWhalley_2025}. Because every observation appears exactly once per $N/B$ steps, the batch score errors sum to zero across each pass, $\sum_{k=1}^{N/B}\zbar_k = 0$. This deterministic constraint creates an exact physical mirror flip relative to independent batches. With independent batches, successive kicks are uncorrelated, so kinetic energy accumulates linearly across steps and requires directional friction to reach $O(h^2)$ bias. With shuffled epochs, negative correlation across steps cancels later kicks against earlier ones whenever the epoch duration $\tau = hN/B$ is shorter than the trajectory's position autocorrelation time. Almost no net heat accumulates over a short epoch, so adding directional friction removes energy that was never deposited, over-cooling the chain back to $O(h)$ bias. Conversely, once $\tau$ exceeds the decorrelation time at large $N/B$, the particle has moved across the posterior before compensating observations arrive, breaking negative-correlation cancellation and restoring independent-batch heating.
 
 \begin{proposition}[Shuffled-epoch duality]\label{prop:epochs}
-Suppose $L$ and per-observation gradient errors satisfy the bounded-derivative conditions of \cref{app:bias}. Let each epoch traverse the $N$ observations in an independent random permutation, fix $\gamma_r > 0$ and $N/B$, and let $h \to 0$.
+Suppose $L$ and per-observation gradient errors satisfy the bounded-derivative conditions of \cref{app:bias}. Let each epoch traverse the $N$ observations in an independent random permutation, fix $\gamma_r > 0$ and $N/B$, and let $h \to 0$. In parts~(i) and~(ii) the stationary distribution is that of the states at the ends of the epochs. The stated orders also hold for the states after each step within an epoch.
 \begin{enumerate}[label=(\roman*)]
 \item Under the undamped kick $v^+ = v + h\,\bar g(y)$, the stationary bias of every smooth $f$ as in \cref{thm:bias} is $O(h^2)$.
 \item Under the directional kick \eqref{eq:kick}, the stationary bias is $O(h)$ in general. For $\pi = \Normal(0, I_D)$ with position-independent errors, the stationary variance along any unit vector $u \in \R^D$ satisfies

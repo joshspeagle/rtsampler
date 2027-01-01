@@ -34,11 +34,11 @@ c(w) + 0.707\,c_{\gamma_r}(w) \le \cost(w) \le 1.361\,c(w) + c_{\gamma_r}(w).
 \[
 c(w) - C\sqrt{N} \le \cost(w) \le 1.361\,c(w) + C\sqrt{N}.
 \]
-Setting $\sigma_n^2 = \cost(w)\,w^\top H^{-1} w / (nB)$, for $M_0 N \le n \le M_{\max} N$ the average $w \cdot \bar x_n$ lies, with probability at least $1 - \delta$, within $\delta \sigma_n$ of a random variable whose MSE for $w \cdot x_\star$ is at most $(1 + \delta)\sigma_n^2$. If $L$ is convex, the posterior mean and covariance replace $x_\star$ and $H^{-1}$.
+Setting $\sigma_n^2 = \cost(w)\,w^\top H^{-1} w / (nB)$, for $M_0 N \le n \le M_{\max} N$ the average $w \cdot \bar x_n$ lies, with probability at least $1 - \delta$, within $\delta \sigma_n$ of a random variable whose MSE for $w \cdot x_\star$ is at most $(1 + \delta)\sigma_n^2$. If $L$ is convex, the posterior mean and covariance replace $x_\star$ and $H^{-1}$ in this last statement.
 \end{enumerate}
 \end{theorem}
 
-The $1.361$ factor bounds finite-step half-batch friction fluctuations and converges to $1$ as $h \to 0$ (Online Supplement, \cref{S-sec:s-cost}). For a unit eigenvector $w$ of $H$, the dynamical refresh penalty satisfies $c_{\gamma_r}(w) \approx (2\gamma_r B/h)\Var_\pi(w \cdot x)$ and grows as $1/h$ along wide axes, quantifying why keeping $h$ near its calibrated limit (\cref{sec:step}) minimizes cost. Relative to the statistical floor $c(w) \asymp N$, this refresh penalty vanishes as $O(\sqrt{B/N})$, adding at most $2.2\sqrt{B/N}$ passes at $\gamma_r = 0.7$ when a single axis sets $h$.
+The $1.361$ factor bounds finite-step half-batch friction fluctuations and converges to $1$ as $h \to 0$ (Online Supplement, \cref{S-sec:s-cost}). For a unit eigenvector $w$ of $H$, the dynamical refresh penalty satisfies $c_{\gamma_r}(w) \approx (2\gamma_r B/h)\Var_\pi(w \cdot x)$ and grows as $1/h$ along wide axes, quantifying why keeping $h$ near its calibrated limit (\cref{sec:step}) minimizes cost. On a well-specified posterior ($c(w) \approx N$), an axis of posterior precision $\lambda$ that alone sets $h$ through $h^2 N\lambda/B = 0.4$ pays about $2.2\sqrt{B/(N\lambda)}$ extra passes at $\gamma_r = 0.7$. Unit-scale priors give $\lambda \ge 1$, so relative to the statistical floor this refresh penalty vanishes as $O(\sqrt{B/N})$.
 
 \begin{figure}[t]
 \centering

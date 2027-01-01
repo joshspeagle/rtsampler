@@ -8,7 +8,7 @@
 
 \ArchitectureHead The section has two parts: (1)~extend the super- and sub-invariant quadratic-form bounds of \cref{M-app:rule} to an arbitrary symmetric batch-local $\hat K$ and prove refresh-free martingale gradient cost (\cref{thm:f-noise}); and (2)~combine two-copy geometric contraction (\cref{lem:s-rate}) with a split cutoff summation over lags to bound the integrated autocorrelation time (\cref{prop:f-memory}).
 
-\leancorr{\leanfile{RTS/StepSize/NfxForm.lean}, \leanfile{NfxCost.lean}, \leanfile{RateFromCutMean.lean}}{\lean{NfxForm.general\_limit}, \lean{NfxForm.limit\_matrix}, \lean{NfxCost.average}, \lean{RateFromCutMean.memory}}{}
+\leancorr{\leanfile{RTS/Directional/NoiseLimit/NoiseLimitMatrix.lean}, \leanfile{NoiseLimitCostPrinted.lean}, \leanfile{RTS/LargeData/GaussianRates/RateFromCutMean.lean}}{\lean{NfxForm.general\_limit}, \lean{NfxForm.limit\_matrix}, \lean{NfxCost.average}, \lean{RateFromCutMean.memory}}{}
 
 \subsection{A Criterion for Every Damping Matrix}
 
@@ -34,17 +34,17 @@ w\cdot H^{-1}\Sigma_1H^{-1}w - \frac C{\sqrt K}\le KB\,\Var(w\cdot\bar y_K)\le a
 \end{enumerate}
 \end{theorem}
 
-The number $\beta$ measures the fluctuations of the friction. If all values of $\hat Z$ are positive semidefinite with eigenvalues of at most $\beta$, then \eqref{eq:f-zeta} holds because $\hat Z^2\preceq\beta\hat Z$. For Gaussian errors and the usual estimate \eqref{M-eq:one-estimate}, \cref{lem:s-spread} gives $\beta = \frac1{B - 1}(\lambda_{\max}(Z) + \tr Z)$. With small batches in high dimensions the trace of $Z$ thus has to be bounded. As an example let $h^2\lambda_{\max}(H)\le0.16$, and let no eigenvalue of an estimate exceed $0.4$. Then $\beta = 0.4$ and $q = 0.56$, and every variance is between $0.86$ and $1.14$ times its posterior value. The two factors have different origins. The lower one stems from the refresh, which acts at the ends of the steps, and it is also present with full gradients. The upper one stems from the estimate alone.
+The number $\beta$ measures the fluctuations of the friction. If all values of $\hat Z$ are positive semidefinite with eigenvalues of at most $\beta$, then \eqref{eq:f-zeta} holds because $\hat Z^2\preceq\beta\hat Z$. For errors with the fourth moments of a Gaussian vector and the usual estimate \eqref{M-eq:one-estimate}, \cref{lem:s-spread} gives $\beta = \frac1{B - 1}(\lambda_{\max}(Z) + \tr Z)$. With small batches in high dimensions the trace of $Z$ thus has to be bounded. As an example let $h^2\lambda_{\max}(H)\le0.16$, and let no eigenvalue of an estimate exceed $0.4$. Then $\beta = 0.4$ and $q = 0.56$, and every variance is between $0.86$ and $1.14$ times its posterior value. The two factors have different origins. The lower one stems from the refresh, which acts at the ends of the steps, and it is also present with full gradients. The upper one stems from the estimate alone.
 
 The first condition in \eqref{eq:f-criterion} also explains the friction of the two halves. A friction may fluctuate if its mean contains the heat $W$ of the fluctuation in addition to the noise $Z$, up to the factor $(1 - \frac q4)^{-1}$. The correction with $(\hat X_1 - \hat X_2)^2$ provides this part, and the proof in \cref{M-app:rule} shows how well it does so when eigenvalues exceed the cap. By part~(iii) an effective sample of a run without a refresh costs between one and $a$ times the number $c(w)$ in \eqref{M-eq:price}.
 
 \begin{proof}
-We take $m = 0$ and use the notation of \cref{M-app:rule}. The first condition in \eqref{eq:f-criterion} shows that $R\succeq0$ and $W\preceq(1 - \frac q4)R$. So $Q = R + h^2H$ satisfies $0\preceq Q\preceq qI$, and \eqref{M-eq:a-G} holds with the same proof. With \eqref{M-eq:a-map} and $I\preceq V\preceq(1 - \frac q4)^{-1}I$ we get
+We take $m = 0$ and use the notation of \cref{tab:s-rule-notation} for the quantities of \cref{M-app:rule}. The first condition in \eqref{eq:f-criterion} shows that $R\succeq0$ and $W\preceq(1 - \frac q4)R$. So $Q = R + h^2H$ satisfies $0\preceq Q\preceq qI$, and \eqref{M-eq:a-G} holds with the same proof. With \eqref{M-eq:a-map} and $I\preceq V\preceq(1 - \frac q4)^{-1}I$ we get
 \begin{align*}
 \mathcal U(aG)&\le aG + \Bigl(Z + \frac a{1 - q/4}W - aR\Bigr)[e] - (1 - c^2)\bigl(aV[b] - \abs b^2\bigr)\le aG,\\
 \mathcal U(a'G)&\ge a'G + \bigl(Z - a'(R - W)\bigr)[e] + (1 - c^2)\bigl(\abs b^2 - a'V[b]\bigr)\ge a'G .
 \end{align*}
-The subsection on convergence in \cref{M-app:rule} uses only these two inequalities, $W\preceq(1 - \frac q4)R$ and $c<1$. With $aG$ in place of $F$ and $a'$ in place of $\tau'$ it proves part~(i). In part~(ii) we have $R = Z$ and $W = \frac14\E[(\hat Z - Z)^2]\preceq\frac\beta4Z$. Then $\frac W{1 - q/4}\preceq\frac\beta{4 - q}Z$, and \eqref{eq:f-criterion} holds because $1 + \frac{a\beta}{4 - q} = a$ and $a'\le1$.
+The proof of convergence in \cref{M-app:rule} uses only these two inequalities, $W\preceq(1 - \frac q4)R$ and $c<1$. With $aG$ in place of $F$ and $a'$ in place of $\tau'$ it proves part~(i). In part~(ii) we have $R = Z$ and $W = \frac14\E[(\hat Z - Z)^2]\preceq\frac\beta4Z$. Then $\frac W{1 - q/4}\preceq\frac\beta{4 - q}Z$, and \eqref{eq:f-criterion} holds because $1 + \frac{a\beta}{4 - q} = a$ and $a'\le1$.
 
 For part~(iii) let $\ell_k(z)$ and $u_k(z)$ be the first and the second moment of $z\cdot(x_k, v_k)$. The start gives $\ell_k = 0$ for all $k$ and $u_0\le G$. The first inequality above also holds for $c = 1$, so $u_{k + 1} = \mathcal Uu_k$ and induction give $u_k\le aG$ for all $k$. Let $e = H^{-1}w$ and
 \[

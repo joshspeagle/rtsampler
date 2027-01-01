@@ -5,7 +5,7 @@
 
 \IntuitionHead Safe step sizes form a single interval starting at zero because batch noise eigenvalues grow quadratically with the step size while the refresh budget grows only linearly at small steps and saturates. Allowing a one-third slack in the step-rule thresholds still traps every directional position variance and every directional velocity variance inside fixed universal intervals, while opening a statistical gap that makes finite-sample warm-up overshoot exponentially rare for homogeneous batches and controlled by the probability of missing rare outlier batches otherwise.
 
-\MirrorHead \emph{Cross-paper and within-paper mirror (M4, \cref{tab:s-cross-paper}).} Paper~1 \citep{speagle_2026raytracer} proves the collapse extreme: without directional friction, quiet subspaces freeze irreversibly whenever $D > N$. Here, split-batch directional friction traps every axis simultaneously inside a dimension-free spectral band. Within Paper~2, \cref{thm:s-automatic}(iii) mirrors \cref{sec:f-unseen}: homogeneous batches concentrate exponentially in the warm-up budget $R$, whereas rare extreme-leverage batches create an unavoidable evasion probability governed solely by whether an outlier appears in the warm-up.
+\MirrorHead \emph{Cross-paper and within-paper mirror (M4, \cref{tab:s-cross-paper}).} Paper~1 \citep{speagle_2026raytracer} proves the collapse extreme: without directional friction, noiseless subspaces, which exist whenever $D > N$, freeze irreversibly under strong noise. Here, split-batch directional friction traps every axis simultaneously inside a dimension-free spectral band. Within Paper~2, \cref{thm:s-automatic}(iii) mirrors \cref{sec:f-unseen}: homogeneous batches concentrate exponentially in the warm-up budget $R$, whereas rare extreme-leverage batches create an unavoidable evasion probability governed solely by whether an outlier appears in the warm-up.
 
 \ArchitectureHead The proof has three steps: (1)~use concavity of $\tanh$ to verify monotonicity of the step constraints and apply the monotone covariance sandwich of \cref{M-app:rule} at the relaxed threshold $h_+$ to prove part~(i) (\cref{fig:s-matrix-sandwich}); (2)~combine an exact randomized power-iteration tail bound (\cref{lem:s-power}) with one-sided Bernstein and Chebyshev inequalities for nonnegative averages (\cref{lem:s-low}, the main probabilistic step) to control warm-up overshoot in parts~(ii)--(iii); and (3)~bound overly conservative step selection in part~(iv).
 
@@ -104,7 +104,7 @@ By \eqref{eq:s-excess} the last two conditions in \eqref{M-eq:rule} imply \eqref
 
 Suppose that the first condition in \eqref{M-eq:safe} is not an equality at $h_+$, and that \eqref{eq:s-touch} does not hold for any unit vector $w$. Then the left side of \eqref{eq:s-touch} is smaller than the right side for every unit vector $w$. Both sides are continuous functions of the step and of $w$, and the unit sphere is compact. So the strict inequalities also hold at all slightly larger steps, which contradicts the definition of $h_+$.
 
-(i) Let $h\le h_+$ and $h^2\lambda_{\max}(H)\le\frac12$. In \cref{M-app:rule} we can take $g = \frac12$, and the first condition in \eqref{M-eq:safe} gives
+(i) Let $h\le h_+$ and $h^2\lambda_{\max}(H)\le\frac12$. In \cref{M-app:rule}, with the letters of \cref{tab:s-rule-notation}, we can take $g = \frac12$, and the first condition in \eqref{M-eq:safe} gives
 \[
 \E\hat X_1\preceq\tfrac12\E[X_1 + X_2]\preceq h^2\,\E\bar\lambda\,I\preceq\tfrac8{15}I,
 \]

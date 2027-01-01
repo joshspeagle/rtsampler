@@ -15,7 +15,7 @@ Two complementary geometric views explain why the prefactor $c_D = D/(D-1)$ pres
 - **Spherical Liouville focusing:** Because speed cannot slow in the tails, the flow compresses velocity directions toward high-density regions on the sphere. The spherical divergence equals $-\frac{D-1}{D}(v \cdot s)$, so multiplying by $c_D$ cancels the spatial density term $\pi(v \cdot s)$ pointwise.
 - **Eikonal geometric optics:** Parameterizing by arc length $\mathrm{d}\tau = \sqrt{D}\,\mathrm{d}t$ with unit direction $\hat{v} = v/\sqrt{D}$ and refractive index $n(x) = \pi(x)^{1/(D-1)}$ yields $\frac{\mathrm{d}}{\mathrm{d}\tau}(n(x)\hat{v}) = \nabla n(x)$. Trajectories refract like light rays bending into denser regions of $\pi$.
 
-The discrete drift-kick-drift step evaluates one exact or noisy score $g = \hat{s}(y)$ at the midpoint $y = x + \frac{h}{2}v$. Under constant $g$, integrating the velocity equation over step size $h$ yields the closed-form hyperbolic turn $\mathcal{K}_h(v; g)$, with unit vector $u = v/\sqrt{D}$, score direction $e = g/|g|$, and dimensionless turn angle $\delta = \sqrt{D}\,h\,|g|/(D-1)$:
+The discrete drift-kick-drift step evaluates one exact or noisy score $g = \hat{s}(y)$ at the midpoint $y = x + \frac{h}{2}v$. Under constant $g$, integrating the velocity equation over step size $h$ yields the closed-form hyperbolic turn $\mathcal{K}_h(v; g)$, with unit vector $u = v/\sqrt{D}$, score direction $e = g/|g|$, and dimensionless turn strength $\delta = \sqrt{D}\,h\,|g|/(D-1)$:
 
 $$\mathcal{K}_h(v; g) = \sqrt{D}\,\frac{u + \bigl[\sinh\delta + (\cosh\delta - 1)(u \cdot e)\bigr]e}{z_h}, \qquad z_h = \cosh\delta + (u \cdot e)\sinh\delta.$$
 
@@ -25,7 +25,7 @@ To read the schematic below, compare the arrow lengths in panel (a) against the 
 
 <figure class="rts-figure">
   <img src="../../assets/figures/paper1/ray_geometry.png" alt="Two-panel schematic comparing an HMC velocity kick against the constant-speed hyperbolic turn and showing angular compression on the velocity sphere.">
-  <figcaption>Geometric mechanics of one constant-speed turn. Panel (a) contrasts an HMC push $v + hg$ (orange arrow, leaving the circle $|v| = \sqrt{D}$) with the ray-tracer turn $v' = \mathcal{K}_h(v; g)$ (blue arrow), which removes the radial component via $I_D - vv^\top/D$ and rotates $v$ by angle $\delta$. Panel (b) maps 24 uniform pre-kick directions (outer gray ticks) onto post-kick directions (inner blue ticks) for $D = 3$, showing angular bunching toward $e = g/|g|$ and the exact phase-space volume factor $z_h^{-(D-1)}$ (shaded blue band).</figcaption>
+  <figcaption>Geometric mechanics of one constant-speed turn. Panel (a) contrasts an HMC push $v + hg$ (orange arrow, leaving the circle $|v| = \sqrt{D}$) with the ray-tracer turn $v' = \mathcal{K}_h(v; g)$ (blue arrow), which removes the radial component via $I_D - vv^\top/D$ and rotates $v$ along the sphere with turn strength $\delta$ (the rotation angle is at most $\delta$). Panel (b) maps 24 uniform pre-kick directions (outer gray ticks) onto post-kick directions (inner blue ticks) for $D = 3$, showing angular bunching toward $e = g/|g|$ and the exact phase-space volume factor $z_h^{-(D-1)}$ (shaded blue band).</figcaption>
 </figure>
 
 The discrete step is time-reversible under momentum flip and satisfies the exact Jacobian formula for any measurable score map $\hat{s}$ ([Prop. 1: One Step](../proofs/paper1/step.md), [Alg. 1: Algorithm](../proofs/paper1/algorithm.md)).
@@ -80,7 +80,7 @@ To read the two panels below, panel (a) plots simulated shifts against theoretic
 
 When $\gamma_n = O(1)$ while $D \to \infty$ and $h \to 0$, ensemble equivalence (the uniform distribution on the sphere $|v| = \sqrt{D}$ matching independent $\mathcal{N}(0, 1)$ coordinates in finite marginals) turns isotropic gradient noise into an implicit underdamped kinetic Langevin heat bath with total friction $\gamma = \gamma_r + \gamma_n$ ([Thm. 4: Strong Noise](../proofs/paper1/strong-noise.md)). On a standard Gaussian target, linear means and squared coordinates exhibit exact limiting integrated autocorrelation times in integration time $t = nh$ ([Prop. 5: Times](../proofs/paper1/times.md)):
 
-$$\tau(x_1) = 2\gamma, \qquad \tau(x_1^2) = \gamma + \frac{1}{\gamma}, \qquad \tau(|x|^2) = \frac{1}{2}\Bigl(\gamma + \frac{1}{\gamma}\Bigr).$$
+$$\tau(x_1) = 2\gamma, \qquad \tau(x_1^2) = \gamma + \frac{1}{\gamma}, \qquad \tau(|x|^2) = \gamma.$$
 
 To read both panels below, note the log-log axes plotting integrated autocorrelation time $\tau$ against noise friction $\gamma_n$ with zero explicit refreshment ($\gamma_r = 0$). Smaller $\tau$ means faster mixing per unit integration time; the vertical gray line in panel (a) marks $\gamma_n = 1$, and the insets display marginal densities of $x_1$.
 
@@ -113,7 +113,7 @@ To read the two panels below, panel (a) plots sampled temperature $T$ against no
   <figcaption>Anisotropic Gaussian noise on $\mathcal{N}(0, I_{2000})$ ($\gamma_n = 1$, $h = 0.02$). Panel (a) shows directional temperature $T$ against noise share $C$: without refreshment (filled blue circles), temperatures follow $T = C$ from 0 to 4.99(2) while the average stays at 1.0034(6), and equal partial refreshment ($\gamma_r = \gamma_n$, open circles) only reduces the range to 0.4981(6) through 3.018(13). Panel (b) contrasts a noisy coordinate (blue) exceeding the $\pm 1$ SD band against a noiseless coordinate (orange) that freezes at zero.</figcaption>
 </figure>
 
-When $D > N$, the $N$ per-observation gradients span a proper noisy subspace $\mathcal{S} \subset \mathbb{R}^D$ of dimension $k < D$, leaving the orthogonal complement $\mathcal{S}^\perp$ strictly noiseless. Without refreshment ($\gamma_r = 0$), every kick adds velocity strictly inside $\mathcal{S}$, and restoring $|v| = \sqrt{D}$ shrinks $v_\perp$ proportionally at every step. The velocity share $|v_\perp|^2 / |v|^2$ decays irreversibly toward zero, confining motion to $\mathcal{S}$, freezing $x_\perp$ at a stationary point, and overheating the $k$ active axes to temperature $(D - 1)/(k - 1)$ ([Thm. 9: Collapse](../proofs/paper1/collapse.md)).
+When $D > N$, the $N$ per-observation gradients span a proper noisy subspace $\mathcal{S} \subset \mathbb{R}^D$ of dimension $k < D$, leaving the orthogonal complement $\mathcal{S}^\perp$ strictly noiseless. Without refreshment ($\gamma_r = 0$), every kick adds velocity strictly inside $\mathcal{S}$, and restoring $|v| = \sqrt{D}$ shrinks $v_\perp$ proportionally at every step. With at least four noisy directions, a bounded score inside $\mathcal{S}$, and strong enough noise, the velocity share $|v_\perp|^2 / |v|^2$ goes to zero in the small-step limit, confining motion to $\mathcal{S}$, freezing $x_\perp$ at a stationary point, and overheating the $k$ active axes to temperature $(D - 1)/(k - 1)$ ([Thm. 9: Collapse](../proofs/paper1/collapse.md)).
 
 To read the figure below, panel (a) traces one kick-and-renormalize cycle with horizontal share bars reporting $|v_\perp|^2/|v|^2$, and panel (b) plots that velocity share on a logarithmic vertical axis against integration time $t = nh$ across 32 replicate chains.
 

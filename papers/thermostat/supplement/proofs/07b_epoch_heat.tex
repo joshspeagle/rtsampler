@@ -3,7 +3,7 @@
 It remains to prove \cref{M-prop:epochs}(iii), where the number of steps per epoch grows as $h\to0$. For a Gaussian target and errors that do not depend on the position the chain is linear, and we can follow its second moments exactly. We first do this for epochs of any length and then let $h\to0$.
 
 \begin{proposition}[Excess variance with shuffled epochs]\label{prop:s-epoch-heat}
-Let $\pi = \Normal(0, I_D)$ and $0<h<2$, let the errors not depend on the position, and consider the undamped kick. Let $u$ be a unit vector, $c = e^{-\gamma h}$, $g_i = (M^iw)_1$ for $i\ge0$ and $r_d = \sum_ig_ig_{i+d}/\sum_ig_i^2$ with
+Let $\pi = \Normal(0, I_D)$, $\gamma>0$ and $0<h<2$, let the errors not depend on the position, and consider the undamped kick. Let $u$ be a unit vector, $c = e^{-\gamma h}$, $g_i = (M^iw)_1$ for $i\ge0$ and $r_d = \sum_ig_ig_{i+d}/\sum_ig_i^2$ with
 \[
 M = \begin{pmatrix}1 - \frac12h^2&h - \frac14h^3\\-ch&c(1 - \frac12h^2)\end{pmatrix},\qquad w = \begin{pmatrix}\frac12h^2\\ch\end{pmatrix} .
 \]

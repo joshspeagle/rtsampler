@@ -8,7 +8,7 @@
 
 \ArchitectureHead \Cref{thm:s-test} proves exact invariance under involution-symmetric random fields (part~i), the $O(\sqrt D\,Kh^3)$ rejection bound under Frobenius-Lipschitz Hessians (part~ii), and explicit constants for ridge-sum posteriors including Gaussian and logistic models (part~iii). The proof of part~(ii) spans the four subsections below, with the hardest step isolated in \eqref{eq:s-key}, where the spherical divergence identity bounds the mean-square directional Hessian variation across the sphere.
 
-\leancorr{\leanfile{RTS/Paper/RayTracer/Test.lean}}{\lean{RayTest.test}, \lean{ReversedInputs.ray\_tracer}, \lean{AccMainClass.acceptance}, \lean{RidgeLinearTerm.rejection}}{Lean proves the Gaussian Poincar\'e inequality internally (\lean{AccSphereGauss.gauss\_poincare}) rather than citing it (\texttt{proofs/README.md})}
+\leancorr{\leanfile{RTS/Paper/RayTracer/Test.lean}}{\lean{RayTest.test}, \lean{ReversedInputs.ray\_tracer}, \lean{AccMainClass.acceptance}, \lean{RidgeLinearTerm.rejection}}{Lean proves the Gaussian Poincar\'e inequality internally (\lean{AccSphereGauss.gauss\_poincare}) rather than citing it}
 
 \begin{theorem}[Metropolis adjustment with exact gradients, full version]\label{thm:s-test}\mbox{}
 \begin{enumerate}[label=(\roman*)]

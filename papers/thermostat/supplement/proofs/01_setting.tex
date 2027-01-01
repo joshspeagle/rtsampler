@@ -99,7 +99,7 @@ Although this paper and supplement stand on their own, they build directly on Pa
 
 \begin{enumerate}[label=\arabic*.]
 \item \textbf{From the constant-speed sphere to free-velocity kinetic Langevin dynamics.} Paper~1 proves that when mini-batch noise is isotropic with per-step variance $\sigma^2$, projection onto the constant-speed sphere automatically turns orthogonal gradient errors into scalar implicit friction $\gn = \sigma^2 h / 2$ with zero lag. In the strong-noise limit, constant-speed dynamics converges to kinetic Langevin dynamics with equilibrium $\rho = \pi \otimes \Normal(0, I_D)$ and total scalar friction $\gr + \gn$. Paper~2 therefore starts directly in this free-velocity kinetic Langevin setting.
-\item \textbf{Why releasing $\abs{v} = \sqrt{D}$ enables directional friction.} Constraining $\abs{v} = \sqrt{D}$ couples all $D$ coordinates through one global normalizer. Paper~1 proves that any scalar energy control calibrates only the average temperature across directions: under anisotropic noise, individual coordinate temperatures distort as $T_i = (\gr + \gn C_i)/(\gr + \gn)$, and under rank-deficient noise ($D > N$), quiet directions freeze irreversibly (subspace collapse). Releasing the single global speed constraint into free Gaussian velocities $v \sim \Normal(0, I_D)$ allows friction to act independently along each direction through the local matrix operator $\Gamma(y) = \gr I_D + \frac{h}{2B}\Sigma_1(y)$, estimated matrix-free from two half-batches without $O(D^2)$ storage.
+\item \textbf{Why releasing $\abs{v} = \sqrt{D}$ enables directional friction.} Constraining $\abs{v} = \sqrt{D}$ couples all $D$ coordinates through one global normalizer. Paper~1 proves that any scalar energy control calibrates only the average temperature across directions: under anisotropic noise, individual coordinate temperatures distort as $T_i = (\gr + \gn C_i)/(\gr + \gn)$, and under rank-deficient noise ($D > N$), quiet directions freeze irreversibly when the noise is strong enough (subspace collapse). Releasing the single global speed constraint into free Gaussian velocities $v \sim \Normal(0, I_D)$ allows friction to act independently along each direction through the local matrix operator $\Gamma(y) = \gr I_D + \frac{h}{2B}\Sigma_1(y)$, estimated matrix-free from two half-batches without $O(D^2)$ storage.
 \item \textbf{Symbol correspondence across papers.} Paper~1's single-observation score scatter matrix $J = \frac{1}{N}\Sigma_1(\xstar)$ at the mode $\xstar$ maps to $\Sigma_1(y) = \frac{1}{N}\sum_{i=1}^N \zeta_i(y)\zeta_i(y)^\top$ here; Paper~1's scalar noise friction $\gn = \sigma^2 h / 2$ generalizes to the kick-noise matrix $Z(y) = (h^2/B)\Sigma_1(y)$ and total friction matrix $\Gamma(y) = \gr I_D + \frac{h}{2B}\Sigma_1(y)$; and Paper~1's constant-speed generator $\GenRay$ on $\PhaseSpace = \R^D \times \sqrt{D}\Sph$ corresponds to the kinetic Langevin generator $\Lang$ on $\R^D \times \R^D$.
 \end{enumerate}
 
@@ -117,7 +117,7 @@ Pair & Paper~1 (constant-speed sphere) & Paper~2 (this supplement) & Shared phys
 M1 & Geometric FDR: sphere projection turns orthogonal noise into scalar drag $\gn$ & Engineered FDR: matched directional friction turns Gaussian noise into exact partial refresh (\cref{sec:s-refresh}) & Both convert gradient noise into an Ornstein-Uhlenbeck velocity refresh: Paper~1 automatically via scalar sphere projection, Paper~2 deliberately direction by direction.\\
 M2 & Strong-noise canonical Langevin limit ($\abs{v}=\sqrt{D} \to \Normal(0, I_D)$) & Free-velocity kinetic Langevin equilibrium $\rho = \pi\otimes\Normal(0, I_D)$ (\cref{sec:s-notation}) & Equivalence of ensembles: Paper~1 proves constant-speed motion becomes kinetic Langevin at strong noise, motivating Paper~2's direct free-velocity setting.\\
 M3 & Anisotropic directional temperatures $T_i = (\gr + \gn C_i)/(\gr + \gn)$ & Scalar friction distortion $S = (1 - \theta)I + \theta\Sigma/\bar\sigma^2$ (\cref{sec:s-one-friction}) & Universal trace-only ceiling: every scalar control (constant speed, SGHMC, SGNHT) calibrates global energy while silently distorting individual directions.\\
-M4 & Irreversible subspace collapse ($T_{\NoisySub^\perp} \to 0$ when $D > N$) & Dimension-free covariance trapping $S \in [0.716, 1.267]H^{-1}$ (\cref{sec:s-automatic}) & Collapse versus containment: Paper~1 proves quiet axes freeze without directional damping; Paper~2 proves split-batch directional friction traps every axis inside a certified band.\\
+M4 & Irreversible subspace collapse ($T_{\NoisySub^\perp} \to 0$ under strong rank-deficient noise, as for $D > N$) & Dimension-free covariance trapping $S \in [0.716, 1.267]H^{-1}$ (\cref{sec:s-automatic}) & Collapse versus containment: Paper~1 proves that quiet axes can freeze without directional damping; Paper~2 proves split-batch directional friction traps every axis inside a certified band.\\
 M5 & Weak-noise residual tempering ($\eta = \gn h/6$) & Two-half fluctuation cancellation \& $O(h^2)$ generator cancellation (\cref{sec:s-halves,sec:s-bias}) & Residual finite-step heat: Paper~1 characterizes the $O(\gn h)$ geometric residual; Paper~2 cancels first-order heating and single-batch fluctuation heat to achieve $O(h^2)$ weak error.\\
 M6 & Isotropic minimax Fisher floor $\sigma_1^2$ & Anisotropic directional minimax floor $c(w)$ \& decoupling (\cref{sec:s-price,sec:s-cost}) & Same sequential van~Trees information ceiling: Paper~2 generalizes Paper~1's unit-scale scalar floor to arbitrary $(H, \Sigma_1)$ and any linear functional $w\cdot\xstar$.\\
 \bottomrule
@@ -161,12 +161,38 @@ $c(w),\, c_{\gr}(w)$ & Information floor and refresh cost & \eqref{M-eq:price}, 
 \end{tabular}
 \end{table}
 
+\Cref{M-app:rule} proves the finite-step rule with symbols that occur nowhere else in the main paper. The sections below reuse its quantities many times and abbreviate them by the shorter letters of \cref{tab:s-rule-notation}. We also write $M[e] = e\cdot Me$ for a symmetric matrix $M$. The forms $G$ and $F$, the numbers $G_+$ and $G_-$, the maps $\mathcal U$, $\mathcal P$ and $T_{\hat K}$, the vector $e$, the cap $\omega = \frac32$ and the mean-noise bound $\bar z$ keep their names.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Letters used in this supplement for the quantities of the finite-step proof in \cref{M-app:rule}.}
+\label{tab:s-rule-notation}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Supplement & \Cref{M-app:rule} & Meaning\\
+\midrule
+$z = (a, b)$ & $d = (d_x, d_v)$ & coefficients of the linear function $z\cdot(x - \xstar, v)$\\
+$c$ & $\alpha_r$ & refresh factor $e^{-\gr h}$\\
+$A,\ R$ & $A,\ \bar M$ & mean damping $\E\hat K$ and mean friction $2(I - A)$\\
+$W$ & $V_{\mathrm{fl}}$ & fluctuation $\E[(\hat K - A)^2]$ of the damping\\
+$Q,\ q$ & $Q_{\mathrm{eff}},\ \eta_0$ & $R + h^2H$ and a bound $Q\preceq qI$ with $q<4$\\
+$V$ & $U_{\mathrm{mat}}$ & $(I - \frac14Q)^{-1}$, so $G(z) = a\cdot H^{-1}a + b\cdot Vb$\\
+$C,\ U$ & $\bar C_1,\ \bar U_1$ & $\E\hat X_1$ and $\frac12\E[(\hat X_1 - C)^2]$\\
+$g$ & $\beta_{\max}$ & bound for $h^2\lambda_{\max}(H)$\\
+$t,\ r$ & $\epsilon_{\mathrm{rel}},\ \delta_{\mathrm{cap}}$ & relative and absolute heat above the cap in \eqref{M-eq:a-cut}\\
+$\tau,\ \tau'$ & $\nu_{\mathrm{up}},\ \nu_{\mathrm{lo}}$ & upper and lower factor in \eqref{M-eq:a-bounds}\\
+$\Gamma$ & $\mathcal Q_\star$ & limit of the second moments, $\tau'G\le\Gamma\le\tau G$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{How to Audit the Lean~4 Archive in 30 Minutes}\label{sec:s-audit}
 
 Every section below opens with five short signposts: a \emph{Role in the paper} anchor linking the proofs to the main-paper claim and figures, a plain-language \emph{Intuition} summary, a \emph{Mirror viewpoint} noting complementary within-paper or cross-paper perspectives (\cref{tab:s-cross-paper}), a numbered \emph{Proof architecture} roadmap, and a framed \emph{Lean correspondence} box naming the exact Lean files and theorems. Every proof in this supplement is self-contained in prose, and any mechanical algebra checked independently in Lean or SymPy is identified explicitly via \lean{Module.theorem} (where \texttt{Module} resolves through \leanfile{proofs/lean/modules.tsv}). Referees wishing to audit the machine-checked proofs need not read the \LeanModules{} internal modules or \LeanTheorems{} explicit theorems:
 \begin{enumerate}[label=\arabic*.]
 \item \textbf{Verify zero trusted axioms and ledger parity (5~minutes).} Run \texttt{python3 proofs/check\_ledger.py} and \texttt{bash proofs/check.sh} (or \texttt{bash proofs/recheck.sh} for a clean rebuild from scratch). These scripts confirm that every statement in the paper and this supplement maps to a compiled Lean theorem, that \leanfile{proofs/lean/Audit.lean} permits only Lean's three standard axioms, and that all 18 SymPy algebraic checks pass.
-\item \textbf{Inspect the paper-facing statement files (15~minutes).} Read only the statements and \texttt{section Definitions} blocks in the 12 thin entry files under \leanfile{proofs/lean/RTS/Paper/Thermostat/} (summarized in \cref{tab:s-master-index} and \cref{M-app:lean}). Each file translates the paper's objects verbatim into Lean types and invokes the internal library in a single line.
+\item \textbf{Inspect the paper-facing statement files (15~minutes).} Read only the statements and \texttt{section Definitions} blocks in the 12 entry files under \leanfile{proofs/lean/RTS/Paper/Thermostat/} (summarized in \cref{tab:s-master-index} and \cref{M-app:lean}). Each file translates the paper's objects into Lean types and derives the statement from the internal library.
 \item \textbf{Spot-check core definitions (10~minutes).} Consult \leanfile{proofs/README.md} for the 12 shared definitions (algorithm step, stationary distribution, weak error, oracle method) and for every minor hypothesis difference documented in \cref{M-app:lean}.
 \end{enumerate}
 In addition, the folder \texttt{supplement/checks/} contains 18 standalone Python scripts (\cref{sec:f-checks-index}) that numerically evaluate the inequalities, constants, and running-text calculations of every section in this supplement.

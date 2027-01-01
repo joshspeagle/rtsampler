@@ -28,7 +28,7 @@ The damping matrix of the sampler contains an additional multiple of $\Delta^2$ 
 \begin{equation}\label{eq:s-third-order}
 \bigl(A - \tfrac1{32}\Delta^2\bigr)^2 = A^2 - \tfrac1{16}\Delta^2 + \tfrac1{128}\bigl[(X_1 + X_2)\Delta^2 + \Delta^2(X_1 + X_2)\bigr] + \tfrac1{1024}\Delta^4 .
 \end{equation}
-By \cref{M-prop:halves} the mean of the first two terms on the right is $(I - \frac12Z)^2$, and the others are of third and fourth order in the estimates.
+By \cref{M-prop:halves} the mean of the first two terms on the right is $(I - \frac12Z)^2$, and the others are of third and fourth order in the estimates. They are of the order $h^6$ for a fixed distribution of the errors with finite moments.
 
 The cap $\omega = \frac32$ of \cref{M-sec:algorithm} keeps the damping matrix $\hat K$ between $\frac14I$ and $I$. To see this, let $S = \hat X_1 + \hat X_2$. Since $0\preceq\hat X_a\preceq\omega I$, we have $\hat X_a^2\preceq\omega\hat X_a$ and
 \[
@@ -75,7 +75,7 @@ Let $B\ge2$, let the errors of the $B$ gradients in a batch be independent reali
 The remainders are of third order in $Z$, because $\E\norm{\hat Z}^3\le15\bigl(\frac B{B - 1}\tr Z\bigr)^3$.
 \end{proposition}
 
-In both published kicks the fluctuations of $\hat Z$ thus add $\frac12(\E\hat Z^2 - Z^2)$, which is twice as much as in the third line of \eqref{M-eq:ladder}. \Cref{lem:s-spread} gives the size of this matrix.
+For Gaussian errors the fluctuations of $\hat Z$ thus add $\frac12(\E\hat Z^2 - Z^2)$ in both published kicks, which is twice as much as in the third line of \eqref{M-eq:ladder}. \Cref{lem:s-spread} gives the size of this matrix.
 
 \begin{proof}
 All three velocities have the form $v^+ = \mathsf Mv + h\mathsf N\zbar$, where the symmetric matrices $\mathsf M$ and $\mathsf N$ are functions of $\hat Z$. Let $u$ be a unit vector. The velocity $v$ is independent of the batch and has the mean zero and the covariance matrix $I$, so $\E(u\cdot v^+)^2 = \E\abs{\mathsf Mu}^2 + h^2\,\E(\mathsf Nu\cdot\zbar)^2$. For Gaussian errors the vector $\zbar$ is independent of the differences $\zeta_j - \zbar$ and therefore of $\hat Z$. With $h^2\,\E[\zbar\zbar^\top] = Z$ we get

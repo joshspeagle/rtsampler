@@ -8,7 +8,7 @@
 
 \ArchitectureHead The proof unfolds in three parts: (1)~\Cref{sec:s-weights} (\Cref{lem:s-averages,lem:s-exact-step,lem:s-noisy-step,lem:s-weights}) expands the mean energy weight $\E e^{-\DeltaE_k}$ to third order and sums it along a trajectory; (2)~\Cref{sec:s-balance} (\Cref{lem:s-exchange,lem:s-identity}) uses time-reversal exchange to convert the weight defect into an exact stationary bias identity; and (3)~\Cref{sec:s-forget} (\Cref{lem:s-drift,lem:s-two-facts,lem:s-minor}) supplies the hardest technical step, proving uniform geometric ergodicity via Harris's theorem with constants independent of the step size and noise level.
 
-\leancorr{\leanfile{RTS/Paper/RayTracer/WeakNoise.lean}}{\lean{RayWeakNoise.weak\_noise}, \lean{ClasPaper.records}, \lean{ClasMain.const\_every}}{Lean derives the third-order exact energy error via composition expansion (\lean{ShadowThird.energy\_DKD\_third}), propagates the reversed density directly in \Cref{lem:s-noisy-step}, proves Harris's theorem with explicit constants (\lean{BiasHarris.ergodic}), and uses dominated convergence in \Cref{thm:s-weak}(iii) (\texttt{proofs/README.md})}
+\leancorr{\leanfile{RTS/Paper/RayTracer/WeakNoise.lean}}{\lean{RayWeakNoise.weak\_noise}, \lean{ClasPaper.records}, \lean{ClasMain.const\_every}}{Lean derives the third-order exact energy error via composition expansion (\lean{ShadowThird.energy\_DKD\_third}), propagates the reversed density directly in \Cref{lem:s-noisy-step}, proves Harris's theorem with explicit constants (\lean{BiasHarris.ergodic}), and uses dominated convergence in \Cref{thm:s-weak}(iii)}
 
 \subsection{The Full Statement}
 

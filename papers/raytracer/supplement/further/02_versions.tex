@@ -8,7 +8,7 @@
 
 \ArchitectureHead Three subsections derive the step-variant results: (1)~\Cref{thm:f-versions} extends \Cref{thm:s-weak} to randomized version~A/B steps by tracking each turn's length $\lambda_e$ and trailing drift balance $\Delta_e$ (the hard step in \eqref{eq:f-one-turn}); (2)~\Cref{sec:f-lines} converts \Cref{thm:f-versions} and the discrete HMC second-moment recursion into the two zero-parameter curves of \Cref{M-fig:puzzle}; and (3)~\Cref{prop:f-durations} averages the Harris drift and telescoping identity of \Cref{sec:s-weak} over random durations.
 
-\leancorr{\leanfile{RTS/Bias/RandomLength/RandomVersionsOfTheStep.lean}, \leanfile{RTS/Bias/RandomLength/}}{\lean{RandomVersionsOfTheStep.random\_versions}, \lean{ClasMain.lens\_temper}}{Lean handles version~B via the general composition expansion and groups each step with any preceding half-turn (\lean{NmixLocal.dg\_local}); the median approximations in \Cref{sec:f-lines} are verified numerically in \texttt{checks/versions.py} (\texttt{proofs/README.md})}
+\leancorr{\leanfile{RTS/Bias/NoisySchemes/RandomVersionsOfTheStep.lean}, \leanfile{RTS/Bias/EveryLength/BiasEveryLength.lean}}{\lean{RandomVersionsOfTheStep.random\_versions}, \lean{ClasMain.lens\_temper}}{Lean handles version~B via the general composition expansion and groups each step with any preceding half-turn (\lean{NmixLocal.dg\_local}); the median approximations in \Cref{sec:f-lines} are verified numerically in \texttt{checks/versions.py}}
 
 \subsection{A Random Choice of the Version}
 

@@ -8,7 +8,7 @@
 
 \ArchitectureHead The proof proceeds in three steps: (1)~construct a twisted quadratic coupling distance $\mathcal D$ that contracts geometrically in $L^2$ for constant noise and in exponentially weighted $L^1$ for position-dependent noise (\cref{thm:f-speed}, the main coupling step); (2)~bound the one-step weak error from the target $\rho$ at order $h^3$ using only local Lipschitz constants (\cref{lem:f-onestep}); and (3)~telescope the one-step error along the contracting semigroup to obtain the explicit $O(h^2)$ stationary bias and total accuracy bounds (\cref{thm:f-bias}).
 
-\leancorr{\leanfile{RTS/Accuracy/ExplicitBias/BiasAtGivenStep.lean}, \leanfile{NearStep.lean}, \leanfile{ExplicitBiasLowFriction.lean}}{\lean{BiasAtGivenStep.speed}, \lean{BiasAtGivenStep.bias}, \lean{NearStep.one\_step}, \lean{NearLow.low\_gen}}{}
+\leancorr{\leanfile{RTS/Accuracy/ExplicitBias/BiasAtGivenStep.lean}, \leanfile{StepAgainstTarget.lean}, \leanfile{ExplicitBiasLowFriction.lean}}{\lean{BiasAtGivenStep.speed}, \lean{BiasAtGivenStep.bias}, \lean{NearStep.one\_step}, \lean{NearLow.low\_gen}}{}
 
 \subsection{Statements}
 
@@ -16,7 +16,7 @@ In this section $L$ is twice continuously differentiable with $\lambda I_D\prece
 \begin{equation}\label{eq:e-step}
 5h\sqrt\Lambda\le1 - c .
 \end{equation}
-This requires $\gamma>5\sqrt\Lambda$, and then it holds for every $h\le\frac1{5\sqrt\Lambda} - \frac1\gamma$. Such a friction is much larger than the default of \cref{M-alg:thermostat}, and the bounds of this section therefore do not apply to the friction that the paper recommends. Using a twisted quadratic coupling form, the machine-checked theorem \lean{NearLow.low\_gen} in \leanfile{RTS/Accuracy/ExplicitBias/ExplicitBiasLowFriction.lean} establishes the analogous explicit bound with modified constants for every $\gamma>\sqrt\Lambda - \sqrt\lambda$.
+This requires $\gamma>5\sqrt\Lambda$, and then it holds for every $h\le\frac1{5\sqrt\Lambda} - \frac1\gamma$. Such a friction is much larger than the default of \cref{M-alg:thermostat}, and the bounds of this section therefore do not apply to the friction that the paper recommends. Using a twisted quadratic coupling form, the machine-checked theorem \lean{NearLow.low\_gen} in \leanfile{RTS/Accuracy/ExplicitBias/ExplicitBiasLowFriction.lean} establishes the analogous explicit bound with modified constants for every $\gamma>\sqrt\Lambda - \sqrt\lambda$ and all small $h$.
 
 \begin{theorem}[Speed of convergence]\label{thm:f-speed}
 Let \eqref{eq:e-step} hold.

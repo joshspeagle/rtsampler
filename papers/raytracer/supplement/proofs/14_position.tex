@@ -1,6 +1,6 @@
 \section{Noise That Depends on the Position}\label{sec:s-position}
 
-\RoleHead This section proves \cref{M-prop:position}, showing that constant-speed dynamics stay unbiased under smoothly varying isotropic noise while constant-friction SGHMC develops $O(\beta)$ skewness, directly grounding the robustness boundary tested in \cref{M-fig:robust}b--c.
+\RoleHead This section proves \cref{M-prop:position}, showing that constant-speed dynamics stay unbiased in the small-step limit under smoothly varying isotropic noise while constant-friction SGHMC develops $O(\beta)$ skewness, directly grounding the robustness boundary tested in \cref{M-fig:robust}b--c.
 
 \IntuitionHead When isotropic gradient noise changes smoothly with position, the constant-speed sampler remains completely unbiased in the small-step limit because the noise enters purely as spherical Brownian diffusion on the velocity direction at fixed position, leaving the uniform velocity distribution invariant at every location without creating any spatial drift. By contrast, SGHMC with a constant scalar friction matched only to the average noise level overheats regions of higher noise and underheats quieter regions, pushing stationary probability mass toward the noisy tail and creating skewness proportional to the log-noise slope.
 

@@ -30,12 +30,12 @@ Here $y \in \R^D$ is the midpoint and $\hat s(y) \in \R^D$ is either the exact s
 \begin{equation}\label{eq:turn}
 \mathcal{K}_h(v; g) = \sqrt{D}\;\frac{u + \bigl[\sinh\delta + (\cosh\delta - 1)(u\cdot e)\bigr]e}{\zh}, \qquad \zh = \cosh\delta + (u\cdot e)\sinh\delta.
 \end{equation}
-In \eqref{eq:turn}, $\delta = \sqrt{D}\,h\,\abs{g}/(D-1)$ is the dimensionless turn angle and $\zh > 0$ is the scalar normalizer restoring $\abs{v'} = \sqrt{D}$. Checking both asymptotic limits clarifies the discrete geometry (\cref{fig:ray-geometry}). As $h \to 0$, expanding \eqref{eq:turn} matches an HMC kick $v + \frac{D}{D-1}hg$ renormalized to radius $\sqrt{D}$ through second order in $h$. In the opposite extreme $\abs{g} \to \infty$, $\mathcal{K}_h(v; g)$ saturates smoothly toward $\sqrt{D}\,e$ with $\abs{v'} = \sqrt{D}$ intact. An extreme gradient can rotate a trajectory abruptly, yet the velocity can never diverge.
+In \eqref{eq:turn}, $\delta = \sqrt{D}\,h\,\abs{g}/(D-1)$ is the dimensionless turn strength (the velocity rotates by an angle of at most $\delta$) and $\zh > 0$ is the scalar normalizer restoring $\abs{v'} = \sqrt{D}$. Checking both asymptotic limits clarifies the discrete geometry (\cref{fig:ray-geometry}). As $h \to 0$, \eqref{eq:turn} matches an HMC kick $v + \frac{D}{D-1}hg$ renormalized to radius $\sqrt{D}$ to first order in $h$. The two maps differ at order $h^2$ unless $g$ is parallel or orthogonal to $v$. In the opposite extreme $\abs{g} \to \infty$, $\mathcal{K}_h(v; g)$ saturates smoothly toward $\sqrt{D}\,e$ with $\abs{v'} = \sqrt{D}$ intact. An extreme gradient can rotate a trajectory abruptly, yet the velocity can never diverge.
 
 \begin{figure}[t]
 \centering
 \paperfig{ray_geometry.pdf}
-\caption{Geometric mechanics of the constant-speed turn \eqref{eq:turn}. Panel~(a) contrasts how HMC and the ray tracer respond to one push $hg$ (gray arrow) from velocity $v$ (black arrow) on the sphere $\abs{v} = \sqrt{D}$: HMC forms $v + hg$ (orange arrow, lengthening past the sphere), whereas the ray tracer removes the radial component via $I - vv^\top/D$ (dotted gray arrow) and rotates $v$ along the sphere by angle $\delta$ to $v' = \mathcal{K}_h(v; g)$ (blue arrow). Panel~(b) illustrates angular focusing for $D = 3$ ($\delta = 0.65$), mapping $24$ uniform pre-kick directions (outer gray ticks) onto compressed post-kick directions (inner blue ticks) bunched toward $e = g/\abs{g}$ and scaling phase-space volume by $\zh^{-(D-1)}$ (shaded blue ribbon) in exact agreement with \eqref{eq:liouville} and \eqref{eq:eikonal}.}
+\caption{Geometric mechanics of the constant-speed turn \eqref{eq:turn}. Panel~(a) contrasts how HMC and the ray tracer respond to one push $hg$ (gray arrow) from velocity $v$ (black arrow) on the sphere $\abs{v} = \sqrt{D}$: HMC forms $v + hg$ (orange arrow, lengthening past the sphere), whereas the ray tracer removes the radial component via $I - vv^\top/D$ (dotted gray arrow) and rotates $v$ along the sphere with turn strength $\delta$ to $v' = \mathcal{K}_h(v; g)$ (blue arrow). Panel~(b) illustrates angular focusing for $D = 3$ ($\delta = 0.65$), mapping $24$ uniform pre-kick directions (outer gray ticks) onto compressed post-kick directions (inner blue ticks) bunched toward $e = g/\abs{g}$ and scaling phase-space volume by $\zh^{-(D-1)}$ (shaded blue ribbon) in exact agreement with \eqref{eq:liouville} and \eqref{eq:eikonal}.}
 \label{fig:ray-geometry}
 \end{figure}
 
@@ -84,7 +84,7 @@ At constant speed, radial energy growth is blocked. The tangential component of 
 \begin{equation}\label{eq:noise-friction}
 \gamma_n = \frac{\sigma^2 h}{2},
 \end{equation}
-which we term the \emph{noise friction} (\cref{S-sec:s-step}).
+which we term the \emph{noise friction}. At finite $D$ the small-step rate is $\frac{D}{D-1}\gamma_n$ (\cref{S-sec:s-step}).
 
 This single trigonometric identity establishes a \emph{geometric fluctuation-dissipation relation}. Explicit thermostats such as SGHMC and SGNHT must bolt a linear damping term $-\gamma v$ onto stochastic forcing $\sqrt{2\gamma}\dd W_t$ and tune or adapt $\gamma$ to match $\sigma^2$. Under constant speed, the exact same quantity $\gamma_n = \sigma^2 h / 2$ simultaneously measures the heating rate of unconstrained momentum and the angular contraction rate of spherical renormalization. Because every noisy kick supplies its own restoring cosine drag within the same step, isotropic gradient noise satisfies fluctuation-dissipation geometrically at zero lag for any unknown $\sigma$.
 

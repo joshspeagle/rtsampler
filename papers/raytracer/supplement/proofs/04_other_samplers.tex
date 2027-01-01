@@ -13,7 +13,7 @@
 Because velocity length is unconstrained in HMC and SGHMC, we denote the momentum vector by $p$ throughout this section.
 
 \begin{theorem}[Other samplers, full version]\label{thm:s-others}
-Let $\hat s(y) = -y + \sigma\zeta$ with a fresh $\zeta\sim\Normal(0, I)$ in every step. In each of the following cases there is exactly one stationary distribution, and it is a centered Gaussian distribution in which the coordinates are independent.
+Let $\hat s(y) = -y + \sigma\zeta$ with a fresh $\zeta\sim\Normal(0, I)$ in every step. Under the condition on $h$ stated in each case there is exactly one stationary distribution, and it is a centered Gaussian distribution. The coordinates of $x$ are independent under it, and in~(iii) the pairs $(x_i, p_i)$ of different coordinates are independent.
 \begin{enumerate}[label=(\roman*)]
 \item For the Langevin step $x' = x + \frac12h^2\hat s(x) + h\xi$ with $\xi\sim\Normal(0, I)$ and $0<h<2$, the variance of a coordinate is $(4 + \sigma^2h^2)/(4 - h^2)$.
 \item Let HMC make $K$ leapfrog steps $y = x + \frac h2p$, $p' = p + h\hat s(y)$, $x' = y + \frac h2p'$ with $0<h<2$ after each refresh $p\sim\Normal(0, I)$. Let $\Theta = 2K\arcsin(h/2)$ and $\chi_h = (1 - h^2/4)^{1/2}$. If $\sin\Theta\ne0$, the variance of a coordinate at the trajectory ends is

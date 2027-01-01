@@ -1,6 +1,6 @@
 \section{The Size of the Bias and One Parameter Among Many}\label{sec:s-many}
 
-\RoleHead This section proves the global and dimension-free bounds on the second-order bias coefficient $b_f$ summarized in \cref{M-sec:cancellation} (\cref{thm:s-size,prop:many,thm:s-weak}), explaining why the $O(h^2)$ bias of \cref{M-alg:thermostat} does not grow with parameter dimension $D$ on weakly coupled models.
+\RoleHead This section proves the global and dimension-free bounds on the second-order bias coefficient $b_f$ summarized in \cref{M-sec:cancellation} (\cref{thm:s-size,prop:many,thm:s-weak}), showing that the coefficient of $h^2$ in the bias of \cref{M-alg:thermostat} does not grow with parameter dimension $D$ on weakly coupled models. The remainder $O(h^3)$ and the range of step sizes in the expansion may still depend on $D$.
 
 \IntuitionHead A formal second-order bias rate matters in high dimensions only when its leading coefficient stays bounded as the parameter count grows. Integrating by parts in velocity isolates the sampler's third-order error field against the velocity gradient of the Poisson solution, because velocity refreshes act directly on the kinetic coordinates. On strongly log-concave targets, energy duality bounds that gradient globally by the posterior standard deviation of the test function, and coupling two copies of an auxiliary chain bounds each single coordinate independently of dimension whenever parameters interact weakly.
 
@@ -221,4 +221,4 @@ The prior drops out of the errors, which are $\zeta_i = Nr_i - \sum_lr_l$. So $\
 \]
 The conditions on the noise thus hold with $c_2 = 2Nqk/B$ and $c_4 = 8N^2qk^2/B^2$. \Cref{prop:many} applies if $\lambda>\frac14q(k - 1)$ and $\gamma^2\ge4\lambda + \frac q2$. Its bound contains the number of covariates per observation, the number of observations per parameter and the ratio $N/B$. It does not contain $D$.
 
-Taken together, \cref{thm:s-size,prop:many} show why the second-order weak bias verified in \cref{M-fig:order} remains controlled in high-dimensional sparse regressions (\cref{M-fig:bands}) without inflating with the ambient parameter dimension.
+Taken together, \cref{thm:s-size,prop:many} bound the leading coefficient of the second-order weak bias verified in \cref{M-fig:order}, and in sparse regressions this bound does not depend on the ambient parameter dimension.

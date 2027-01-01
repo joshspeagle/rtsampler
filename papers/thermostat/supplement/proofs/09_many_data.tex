@@ -207,7 +207,7 @@ except on an event with a probability of at most $\frac CN$. Outside of this eve
 
 \subsection{The Reference Chain}\label{sec:s-data-reference}
 
-The reference chain is \cref{M-alg:thermostat} for a Gaussian target with errors that do not depend on the position. We use the notation of \cref{M-app:rule}. In particular $z = (a, b)\in\R^{2D}$ contains the coefficients of a linear function of the state, $e = \frac h2a + cb$, $V = (I - \frac14Q)^{-1}$ and $\mathcal Pf(z) = \E f(T_{\hat K}z)$. The matrices $\hat X_1$ and $Z$ belong to the errors $\zeta_i(q_0)$, and $\hat r(h)$ is the average excess of the two halves over the cap, as in \cref{sec:s-automatic}. Its mean is $\E\max\{h^2\lambda_1 - \frac32, 0\}$.
+The reference chain is \cref{M-alg:thermostat} for a Gaussian target with errors that do not depend on the position. We use the results of \cref{M-app:rule} in the notation of \cref{tab:s-rule-notation}. In particular $z = (a, b)\in\R^{2D}$ contains the coefficients of a linear function of the state, $e = \frac h2a + cb$, $V = (I - \frac14Q)^{-1}$ and $\mathcal Pf(z) = \E f(T_{\hat K}z)$. The matrices $\hat X_1$ and $Z$ belong to the errors $\zeta_i(q_0)$, and $\hat r(h)$ is the average excess of the two halves over the cap, as in \cref{sec:s-automatic}. Its mean is $\E\max\{h^2\lambda_1 - \frac32, 0\}$.
 
 The third condition of the rule compares $\E\hat r(h)$ with $\tanh(\gamma h/2)$, because it requires that the refresh alone removes the heat above the cap. Here $\tanh(\gamma h/2)$ is only of order $\frac1N$. By \eqref{eq:d-full} the batches supply friction in every direction, and this friction can remove the heat as well. Let $\bar z\le\frac32$ and $g\le0.16$ be numbers with $\E\hat X_1\preceq\bar zI$ and $h^2\lambda_{\max}(H)\le g$, let $q = \frac{19}{16}\bar z + g$ and $G_+ = \frac{361}{256}(1 - \frac q4)^{-1} - 1$ as in \cref{M-app:rule}, and let $\tau\ge1$ satisfy
 \begin{equation}\label{eq:d-tau}
@@ -417,4 +417,4 @@ For the second claim let $G(u) = \E\max\{0, -y\,a\cdot u\}$. This function is co
 
 The negative log posterior does not have to be convex for \eqref{M-eq:regular}. An example is the location of a Cauchy distribution with $L_i(x) = \log(1 + (x - a_i)^2)$ on $\R$, where one half of the observations are $a_i = \frac12$ and the other half are $a_i = -\frac12$. Here $m = 0$, $\nabla L_i(0) = \mp\frac45$ and $H = \frac{24}{25}N$, and the first three derivatives of the $L_i$ are bounded.
 
-Together, \cref{thm:s-data,prop:s-logistic} explain why non-Gaussian regular posteriors such as Forest Covertype and simulated logistic regressions remain cleanly inside the certified calibration band in \cref{M-fig:bands} while achieving $O(1)$-pass mixing in \cref{M-fig:price}.
+\Cref{thm:s-data,prop:s-logistic} are consistent with \cref{M-fig:bands,M-fig:price}, where the logistic regressions stay inside the calibration band and cost about one data pass per effective sample.

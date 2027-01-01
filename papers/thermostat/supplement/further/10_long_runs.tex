@@ -8,7 +8,7 @@
 
 \ArchitectureHead The proof has four steps using the setting of \cref{sec:s-data}: (1)~augment the eighth-moment Lyapunov energy of \cref{sec:s-data-long} with the safeguard return to prove global drift \eqref{eq:l-drift}; (2)~forget the initial state and bound the safeguard trigger probability over a $j$-step window \eqref{eq:l-exit}; (3)~couple the final $O(N\log(1/\epsilon))$ steps with the reference chain via \cref{thm:s-data}(ii); and (4)~establish unique stationarity by one-step minorization onto the point mass at $(q_0, 0)$.
 
-\leancorr{\leanfile{RTS/ManyData/BigLongEver.lean}, \leanfile{BigLongStat.lean}}{\lean{BigLongEver.always}, \lean{BigLongStat.stat}}{}
+\leancorr{\leanfile{RTS/LargeData/LongRuns/SafeguardTheorem.lean}, \leanfile{SafeguardStationaryLaw.lean}}{\lean{BigLongEver.always}, \lean{BigLongStat.stat}}{}
 
 We use the setting and constant conventions of \cref{sec:s-data}. A step with the \emph{safeguard} of radius $\varrho$ ends at $(q_0, 0)$ whenever its own midpoint or the next midpoint lies at distance greater than $\varrho$ from $q_0$, leaving all other steps unchanged.
 
