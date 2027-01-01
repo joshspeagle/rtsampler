@@ -11,11 +11,11 @@ The methods are those of `InfoDesign`: `N` independent points from a law `ν`, o
 * `design_limit`: if `E_ν ⟨F, ∇ψ⟩ = E_π ⟨∇w, ∇ψ⟩`, then the mean squared error is at most `(σ₁² E_ν |F|² + η) / N` for all `|ε| ≤ c / √N` and all
   large `N`.
 * `design_typical`: independent points with the law `ν` satisfy the condition of `InfoMain.information_bound_typical` for `ν` in place of `π`.
-* `attained`: with `ν = π` and `F = ∇w` the points follow the target, so that the hypotheses of `InfoMain.information_bound` and of
+* `attained`: with `ν = π` and `F = ∇w` the points follow the target, so that the hypotheses of
   `InfoMain.information_bound_typical` hold, and the mean squared error is at most `(σ₁² E_π |∇w|² + η) / N`.
 * `sharp`: both bounds for the same method. The hypotheses of the information bound can hold, and its value cannot be improved.
 * `better`: with the density of the points proportional to `|∇w| π` the mean squared error is at most `(σ₁² (E_π |∇w|)² + η) / N`, and
-  `(E_π |∇w|)² ≤ E_π |∇w|²` (`mean_sq_le`). This law of the points depends on `f`.
+  `(E_π |∇w|)² ≤ E_π |∇w|²`. This law of the points depends on `f`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
@@ -51,12 +51,6 @@ theorem mean_ge {μ : Measure E} [IsProbabilityMeasure μ] {g ψ : E → ℝ} {C
     _ = exp (2 * (|ε| * C)) * (exp (-(|ε| * C)) * ∫ x, g x ∂μ) := by
         rw [← mul_assoc, ← exp_add, mul_comm]; congr 2; ring
     _ ≤ _ := by gcongr
-
-/-- `(E g)² ≤ E g²`. -/
-theorem mean_sq_le {μ : Measure E} [IsProbabilityMeasure μ] {g : E → ℝ} (g2 : MemLp g 2 μ) : (∫ x, g x ∂μ) ^ 2 ≤ ∫ x, g x ^ 2 ∂μ := by
-  have c := HypoBoch.center g2
-  have n : 0 ≤ ∫ x, (g x - ∫ y, g y ∂μ) ^ 2 ∂μ := integral_nonneg fun x => sq_nonneg _
-  linarith
 
 variable {L ψ f w : E → ℝ} {s : E → E} {a σ₁ : ℝ}
 
@@ -198,7 +192,8 @@ theorem design_typical {ν : Measure E} [IsProbabilityMeasure ν] {O : Family E}
 
 /-- **The information bound is attained.** Let `ψ` be smooth with compact support, `c > 0` and `η > 0`. For every large `N` there is a method that
 spends `N` data at independent points with the law `π` and has a mean squared error of at most `(σ₁² E_π |∇w|² + η) / N` for all `|ε| ≤ c / √N`. It
-satisfies the conditions of `information_bound` and of `information_bound_typical` on the points with `κ = η`. -/
+satisfies the condition of `information_bound_typical` on the points with `κ = η`, and its mean information at these `ε` is at most `(1 + η) N` times
+the mean under `π_ε`. -/
 theorem attained (T : Target L s) (hw : Pos w) (e : ∀ x, OverStep.gen s w x = f x - a) (σ0 : 0 < σ₁) (cψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
     (sψ : HasCompactSupport ψ) (c1 : ContDiff ℝ 1 ψ) {c η p : ℝ} (hc : 0 < c) (hη : 0 < η) (hp : 0 < p)
     (J0 : 0 < ∫ x, info (fun _ => σ₁ • (1 : E →L[ℝ] E)) ψ x ∂volume.tilted fun x => -L x) :

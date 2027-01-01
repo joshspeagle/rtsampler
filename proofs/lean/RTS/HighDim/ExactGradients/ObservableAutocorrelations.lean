@@ -4,11 +4,11 @@ import RTS.Dynamics.LinearLangevin.LinearChainCorrelations
 import RTS.Dynamics.GaussianEnergy.HmcEnergyLimit
 
 /-!
-# Autocorrelations of scalar observables (paper: `thm:limit-chain`(iii), `thm:unadjusted`)
+# Scalar autoregressions with normal noise (paper: `thm:limit-chain`(iii), `thm:unadjusted`)
 
-`lag_corr`: if a scalar observable of stationary chains converges, as a process, to the autoregression `z' = ρ z + w` with normal
-noise, and its eighth moments are bounded, then its autocorrelation at lag `n` tends to `ρ^n`, and the autocorrelation of its
-square tends to `ρ^{2n}`.
+The autoregression `z' = ρ z + w` with the noise `N(0, b)` has the stationary law `N(0, V)` if `ρ² V + b = V` (`gl_stat`).
+`lag_corr`: if a scalar observable of stationary chains converges, as a process, to this autoregression, and its eighth moments are
+bounded, then its autocorrelation at lag `n` tends to `ρ^n`, and the autocorrelation of its square tends to `ρ^{2n}`.
 -/
 
 open MeasureTheory Measure ProbabilityTheory Filter Topology
@@ -152,7 +152,7 @@ theorem gl_eighth {V : ℝ} (hV : 0 ≤ V) : ∃ B : ℝ, 0 ≤ B ∧ ∫⁻ x, 
   simp only [mul_pow]
   rw [← ofReal_integral_eq_lintegral_ofReal (I.const_mul _) (.of_forall fun x => by positivity), integral_const_mul]
 
-/-! ### The limit of the autocorrelations -/
+/-! ### The law at a fixed time -/
 
 variable {S Ω : ℕ → Type*} [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSpace (Ω i)] {Φ : ∀ i, S i × Ω i → S i}
     {N : ∀ i, Measure (Ω i)}

@@ -5,8 +5,7 @@ import RTS.Cost.CostLaw.RandomRecursionAverages
 
 `CostLinear.Rec.cost_add` has the error `c (√k + 1)`, because it bounds the mean of the product of the running sum and a linear
 function of the last state by the Cauchy-Schwarz inequality. This mean satisfies a recursion of its own (`cross`), which
-contracts. So it is bounded along the run (`cross_bound`), and the error of the second moment is at most `c` (`cost_add`). After
-division by the number of points the cost of an effective sample has an error of at most `C / k` (`to_average`).
+contracts. So it is bounded along the run (`cross_bound`), and the error of the second moment is at most `c` (`cost_add`).
 -/
 
 open Real Finset Filter Topology MeasureTheory ProbabilityTheory
@@ -324,15 +323,5 @@ theorem cost_add (S : Rec p st T r C' ψ m) {G Γ : E × E → ℝ} (cG : Contin
   have Mk : M k = ∫ x, fn m z w x ^ 2 ∂μ k := by rw [hM]
   rw [a, ← Mk, abs_le]
   constructor <;> linarith [b.1, b.2, c.1, c.2, U k (y - z)]
-
-/-- From the sum of `k` points to the average, in units of the cost, as in `CostLinear.to_average`. -/
-theorem to_average {Y r V B C' : ℝ} (V0 : 0 < V) (B0 : 0 ≤ B) {k : ℕ} (hk : 0 < k) (hY : |Y - k * r| ≤ C') :
-    |(k * B) * ((k : ℝ)⁻¹ ^ 2 * Y) / V - B * r / V| ≤ B * C' / V / k := by
-  have k0 : (0:ℝ) < k := by exact_mod_cast hk
-  have e1 : (k * B) * ((k : ℝ)⁻¹ ^ 2 * Y) / V - B * r / V = B / (k * V) * (Y - k * r) := by field_simp
-  have f0 : 0 ≤ B / (k * V) := by positivity
-  rw [e1, abs_mul, abs_of_nonneg f0]
-  calc _ ≤ B / (k * V) * C' := mul_le_mul_of_nonneg_left hY f0
-    _ = _ := by field_simp
 
 end RTS.RvDRate

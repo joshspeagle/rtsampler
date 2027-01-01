@@ -5,9 +5,9 @@ import RTS.Optimality.LowerBound.LocalMinimax
 
 For a law `μ` and a bounded function `ψ` let `μ_ε ∝ exp (-ε ψ) μ`. The mean of an integrable function `f` under `μ_ε` is a continuously
 differentiable function of `ε` with the derivative `-Cov_{μ_ε} (f, ψ)` (`hasDerivAt_mean`, `slope_eq`). With `μ = π ∝ exp (-L)` the law
-`μ_ε` is `π_ε ∝ exp (-L - ε ψ)` (`tilt_tilt`), and its score is `s - ε ∇ψ` (`score_tilt`).
+`μ_ε` is `π_ε ∝ exp (-L - ε ψ)` (`tilt_tilt`).
 
-The module `InfoDirection` applies the local minimax bound to these means.
+The module `InfoTypical` applies the local minimax bound to these means.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
@@ -147,14 +147,5 @@ theorem tilt_tilt {L ψ : E → ℝ} (iL : Integrable fun x => exp (-L x)) (ε :
     tilt (volume.tilted fun x => -L x) ψ ε = volume.tilted fun x => -(L x + ε * ψ x) := by
   rw [tilt, tilted_tilted iL]
   congr 1; ext x; simp; ring
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The score of the tilted target is `s - ε ∇ψ`. -/
-theorem score_tilt {L ψ : E → ℝ} (dL : Differentiable ℝ L) (dψ : Differentiable ℝ ψ) (ε : ℝ) (x : E) :
-    -gradient (fun x => L x + ε * ψ x) x = -gradient L x - ε • gradient ψ x := by
-  have h := (dL x).hasGradientAt.hasFDerivAt.add ((dψ x).hasGradientAt.hasFDerivAt.const_smul ε)
-  have k : HasGradientAt (fun x => L x + ε * ψ x) (gradient L x + ε • gradient ψ x) x := by
-    rw [hasGradientAt_iff_hasFDerivAt, map_add, map_smulₛₗ, conj_trivial]; exact h
-  rw [k.gradient]; abel
 
 end RTS.InfoTilt

@@ -3,8 +3,7 @@ import Mathlib
 /-!
 # Core of the sequential Cramér-Rao bound (paper: `prop:cramer-rao`)
 
-The likelihood-ratio inequality and its limit, with the chi-square expansion as the hypothesis
-`hI`. `ChiSquare` proves that expansion for an adaptive run.
+`likelihood_ratio_bound` is the likelihood-ratio inequality.
 -/
 
 open MeasureTheory Filter Topology
@@ -61,20 +60,5 @@ theorem likelihood_ratio_bound {T L : Ω → ℝ} (hT : MemLp T 2 P) (hL : MemLp
   have := discrim_le_zero hquad
   unfold discrim at this
   nlinarith
-
-/-- `prop:cramer-rao`(ii): if the record shifts by exactly `t` under a shift `t` of the location,
-and `t⁻² (E L_t² - 1) → I`, then `1 ≤ Var T · I`. The paper has `I = I₀ + E N_grad / σ₁²`. -/
-theorem cramer_rao {T : Ω → ℝ} {L : ℝ → Ω → ℝ} {I : ℝ} (hT : MemLp T 2 P)
-    (hL : ∀ t, MemLp (L t) 2 P) (hL1 : ∀ t, ∫ ω, L t ω ∂P = 1)
-    (hshift : ∀ t, ∫ ω, T ω * L t ω ∂P - ∫ ω, T ω ∂P = t)
-    (hI : Tendsto (fun t => (∫ ω, L t ω ^ 2 ∂P - 1) / t ^ 2) (𝓝[≠] 0) (𝓝 I)) :
-    1 ≤ (∫ ω, (T ω - ∫ ω, T ω ∂P) ^ 2 ∂P) * I := by
-  refine ge_of_tendsto (hI.const_mul _) ?_
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  have ht : t ≠ 0 := ht
-  have h := likelihood_ratio_bound hT (hL t) (hL1 t)
-  rw [hshift] at h
-  rw [← mul_div_assoc, le_div_iff₀ (by positivity)]
-  linarith
 
 end RTS

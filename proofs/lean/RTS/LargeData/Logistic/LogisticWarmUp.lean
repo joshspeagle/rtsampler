@@ -1,17 +1,14 @@
-import RTS.LargeData.Logistic.ConvexLossStatements
+import RTS.LargeData.Logistic.LogisticIndependentData
+import RTS.LargeData.Window.StationaryCovPosterior
 import RTS.LargeData.Window.LargeDataWarmUp
 
 /-!
-# The step from the warm-up for a convex loss and for logistic regression (paper: `thm:large-data`(iii), `prop:ld-logistic`)
+# The Hessian for the warm-up in logistic regression (paper: `thm:large-data`(iii), `prop:ld-logistic`)
 
-`BigWarm.main` shows that the step `ĥ` of the warm-up works for large data sets. Here the loss is convex, so the second moments are also compared with the covariance of the
-posterior. For logistic regression the matrix of the power iteration is the Hessian of the loss at the start `q₀`.
+For logistic regression the matrix of the power iteration is the Hessian of the loss at the start `q₀`.
 
-* `Works`: a step `ĥ` works.
-* `convex_warm`: the theorem for every convex loss.
 * `hess_deriv`: the matrix `N • hess a τ q` is the derivative of the gradient of the logistic loss at `q`.
 * `hess_facts`: this matrix is symmetric and positive definite, and its eigenvalues are at most `N (A² + A)`.
-* `warm`: logistic regression. `iid_warm`: logistic regression with independent data.
 -/
 
 open MeasureTheory Measure Real Finset Set ProbabilityTheory
@@ -82,85 +79,5 @@ theorem hess_facts {ι : Type*} [Fintype ι] [Nonempty ι] {a : ι → E} {y : �
     have h3 : τ * ‖x‖ ^ 2 ≤ Fintype.card ι * A * ‖x‖ ^ 2 := mul_le_mul_of_nonneg_right (D.τA.trans (le_mul_of_one_le_left A0 N1)) (sq_nonneg _)
     calc _ ≤ Fintype.card ι * (A ^ 2 * ‖x‖ ^ 2) + Fintype.card ι * A * ‖x‖ ^ 2 := add_le_add h2 h3
       _ = _ := by ring
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-variable {J : Type*} [Fintype J] [DecidableEq J]
-
-/-- **The step `s` works** for the loss `L` with the gradients `g` and `N` data. It is at least `β₀ / N`. For every step `h` between `β₀ / N` and `s` the run of the algorithm that
-starts at `q₀` with a standard normal velocity is close to a stationary law after `T₀ N` to `T N` steps. The mean of this law is the mode. Its second moments are between 0.841 and
-1.146 times `(N H)⁻¹`, and up to `ε` between the same factors times the covariance of the posterior. -/
-def Works {ι : Type*} [Fintype ι] [MeasurableSpace (J → ι)] (L : E → ℝ) (g : ι → E → E) (m : E) (H : E →L[ℝ] E) (q₀ : E) (ν : Measure ((J → ι) × (J → ι)))
-    [IsProbabilityMeasure ν] (γ β₀ ε T₀ T s : ℝ) : Prop :=
-  β₀ ≤ Fintype.card ι * s ∧ ∀ h, β₀ ≤ Fintype.card ι * h → h ≤ s →
-    Win g m H q₀ ν h γ ((dirac q₀).prod (stdGaussian E)) 0.841 1.146 ε T₀ T ∧ Cov (post L) g m H q₀ ν h γ (0.841 - ε) (1.146 + ε)
-
-variable [Nontrivial E]
-
-/-- **The warm-up for large data sets with a convex loss.** The warm-up draws `R` batches at `q₀` and takes ten steps of power iteration with the matrix `H₀`. Its step works
-except with probability `exp (-c R)`. -/
-theorem convex_warm (hJ : 2 ≤ Fintype.card J) {κ l ς r γ₀ γ₁ C₀ Λ : ℝ} (γ0 : 0 < γ₀) : ∃ β₀ c : ℝ, 0 < β₀ ∧ 0 < c ∧ ∀ ε : ℝ, 0 < ε → ∃ T₀ : ℝ, 0 < T₀ ∧
-    ∀ T : ℝ, ∃ N₀ : ℕ, ∀ {ι : Type u} [Fintype ι] [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))], N₀ ≤ Fintype.card ι →
-    ∀ {g : ι → E → E} {m : E} {H : E →L[ℝ] E}, Data g m H κ l ς r → ∀ {L : E → ℝ}, (∀ x, HasGradientAt L (∑ i, g i x) x) → ConvexOn ℝ univ L →
-    ∀ q₀, √(Fintype.card ι) * ‖q₀ - m‖ ≤ C₀ → ∀ (ν : Measure ((J → ι) × (J → ι))) [IsProbabilityMeasure ν], (∀ b, ν.real {b} = pp (pr (unif ι)) b) →
-    ∀ γ, γ₀ ≤ γ → γ ≤ γ₁ → ∀ H₀ : E →L[ℝ] E, (∀ x y, ⟪H₀ x, y⟫ = ⟪x, H₀ y⟫) → (∀ x, x ≠ 0 → 0 < ⟪H₀ x, x⟫) →
-    (∀ x, ⟪H₀ x, x⟫ ≤ Fintype.card ι * Λ * ‖x‖ ^ 2) → ∀ R : ℕ,
-      (WarmUp.draws R ν E).real {ω | ¬Works L g m H q₀ ν γ β₀ ε T₀ T (WarmUp.step (fun i => err g i q₀) H₀ γ ω)} ≤ exp (-(c * R)) := by
-  obtain ⟨β₀, c, β0, c0, h1⟩ := BigWarm.main.{u} (E := E) (J := J) (κ := κ) (l := l) (ς := ς) (r := r) (γ₁ := γ₁) (C₀ := C₀) (Λ := Λ) hJ γ0
-  refine ⟨β₀, c, β0, c0, fun ε ε0 => ?_⟩
-  obtain ⟨T₀, T0, h2⟩ := h1 ε ε0
-  refine ⟨T₀, T0, fun T => ?_⟩
-  obtain ⟨N₁, h3⟩ := h2 T
-  obtain ⟨N₂, h4⟩ := cov_of_win.{u} (E := E) (J := J) κ l ς r 2 ε0
-  refine ⟨max (max N₁ N₂) 1, fun {ι} _ _ _ hN {g m H} D {L} hL cv q₀ hq ν _ hν γ g1 g2 H₀ s0 p0 b0 R => ?_⟩
-  simp only [max_le_iff] at hN
-  obtain ⟨⟨n1, n2⟩, n3⟩ := hN
-  have ne : Nonempty ι := Fintype.card_pos_iff.1 n3
-  refine (measureReal_mono fun ω hω => ?_).trans (h3 n1 D q₀ hq ν hν γ g1 g2 H₀ s0 p0 b0 R)
-  exact fun ⟨w1, w2⟩ => hω ⟨w1, fun h h5 h6 => ⟨w2 h h5 h6, h4 n2 D hL cv (by norm_num) (by norm_num) (by norm_num) (w2 h h5 h6)⟩⟩
-
-/-- **Logistic regression with the step from the warm-up.** The matrix of the power iteration is the Hessian of the loss at the start `q₀`, see `hess_deriv`. For all data sets with at least `N₀`
-data that satisfy `Design` with the same constants, the step of the warm-up works except with probability `exp (-c R)`. -/
-theorem warm (hJ : 2 ≤ Fintype.card J) {A lam γ₀ γ₁ C₀ : ℝ} (γ0 : 0 < γ₀) : ∃ β₀ c : ℝ, 0 < β₀ ∧ 0 < c ∧ ∀ ε : ℝ, 0 < ε → ∃ T₀ : ℝ, 0 < T₀ ∧
-    ∀ T : ℝ, ∃ N₀ : ℕ, ∀ {ι : Type u} [Fintype ι] [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))], N₀ ≤ Fintype.card ι →
-    ∀ {a : ι → E} {y : ι → ℝ} {τ : ℝ} {m : E}, Design a y τ m A lam →
-    ∀ q₀, √(Fintype.card ι) * ‖q₀ - m‖ ≤ C₀ → ∀ (ν : Measure ((J → ι) × (J → ι))) [IsProbabilityMeasure ν], (∀ b, ν.real {b} = pp (pr (unif ι)) b) →
-    ∀ γ, γ₀ ≤ γ → γ ≤ γ₁ → ∀ R : ℕ,
-      (WarmUp.draws R ν E).real {ω | ¬Works (nll a y τ) (grad a y τ) m (hess a τ m) q₀ ν γ β₀ ε T₀ T
-        (WarmUp.step (fun i => err (grad a y τ) i q₀) ((Fintype.card ι : ℝ) • hess a τ q₀) γ ω)} ≤ exp (-(c * R)) := by
-  obtain ⟨β₀, c, β0, c0, h1⟩ := convex_warm.{u} (E := E) hJ (κ := 2 * A ^ 4) (l := low A lam) (ς := low A lam / 4) (r := 1) (γ₁ := γ₁) (C₀ := C₀) (Λ := A ^ 2 + A) γ0
-  refine ⟨β₀, c, β0, c0, fun ε ε0 => ?_⟩
-  obtain ⟨T₀, T0, h2⟩ := h1 ε ε0
-  refine ⟨T₀, T0, fun T => ?_⟩
-  obtain ⟨N₁, h3⟩ := h2 T
-  refine ⟨max N₁ (max ⌈4 * A ^ 4 / low A lam⌉₊ 1), fun {ι} _ _ _ hN {a y τ m} D q₀ hq ν _ hν γ g1 g2 R => ?_⟩
-  simp only [max_le_iff] at hN
-  obtain ⟨n1, n2, n3⟩ := hN
-  have ne : Nonempty ι := Fintype.card_pos_iff.1 n3
-  obtain ⟨s0, p0, b0⟩ := hess_facts D q₀
-  exact h3 n1 (data D ((Nat.le_ceil _).trans (by exact_mod_cast n2))) (nll_grad a y τ) (nll_convex D.label D.τ0) q₀ hq ν hν γ g1 g2 _ s0 p0 b0 R
-
-/-- **Logistic regression with independent data and the step from the warm-up.** The assumptions on the law of the data are those of `iid_main`. Almost surely for all large `N`
-the posterior of the first `N` data has a mode `m`, and from every start `q₀` within `C₀ / √N` of the mode the step of the warm-up works except with probability `exp (-c R)`. -/
-theorem iid_warm {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q] {X : ℕ → Ω → E × ℝ} {ρ : Measure (E × ℝ)} [IsProbabilityMeasure ρ] {A : ℝ}
-    (P : BigLogitIid.Pop ρ A) (mX : ∀ i, Measurable (X i)) (ind : iIndepFun X Q) (law : ∀ i, Q.map (X i) = ρ) (hJ : 2 ≤ Fintype.card J) {τ₁ γ₀ γ₁ C₀ : ℝ} (γ0 : 0 < γ₀) :
-    ∃ β₀ c : ℝ, 0 < β₀ ∧ 0 < c ∧ ∀ ε : ℝ, 0 < ε → ∃ T₀ : ℝ, 0 < T₀ ∧ ∀ T : ℝ, ∀ᵐ ω ∂Q, ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → ∀ τ, 0 ≤ τ → τ ≤ τ₁ →
-      ∃ m, (∀ θ, nll (fts X ω N) (lbs X ω N) τ m ≤ nll (fts X ω N) (lbs X ω N) τ θ) ∧
-        ∀ q₀, √N * ‖q₀ - m‖ ≤ C₀ → ∀ (ν : Measure ((J → Fin N) × (J → Fin N))) [IsProbabilityMeasure ν], (∀ b, ν.real {b} = pp (pr (unif (Fin N))) b) →
-        ∀ γ, γ₀ ≤ γ → γ ≤ γ₁ → ∀ R : ℕ,
-          (WarmUp.draws R ν E).real {ω' | ¬Works (nll (fts X ω N) (lbs X ω N) τ) (grad (fts X ω N) (lbs X ω N) τ) m (hess (fts X ω N) τ m) q₀ ν γ β₀ ε T₀ T
-            (WarmUp.step (fun i => err (grad (fts X ω N) (lbs X ω N) τ) i q₀) ((N : ℝ) • hess (fts X ω N) τ q₀) γ ω')} ≤ exp (-(c * R)) := by
-  obtain ⟨A', lam, -, hd⟩ := BigLogitIid.design P mX ind law τ₁
-  obtain ⟨β₀, c, β0, c0, h1⟩ := warm.{0} (E := E) hJ (A := A') (lam := lam) (γ₁ := γ₁) (C₀ := C₀) γ0
-  refine ⟨β₀, c, β0, c0, fun ε ε0 => ?_⟩
-  obtain ⟨T₀, T0, h2⟩ := h1 ε ε0
-  refine ⟨T₀, T0, fun T => ?_⟩
-  obtain ⟨N₁, h3⟩ := h2 T
-  filter_upwards [hd] with ω hω
-  obtain ⟨N₂, h4⟩ := hω
-  refine ⟨max N₁ N₂, fun N hN τ τ0 hτ => ?_⟩
-  obtain ⟨m, D⟩ := h4 N ((le_max_right _ _).trans hN) τ τ0 hτ
-  have h5 := h3 (ι := Fin N) (by rw [Fintype.card_fin]; exact (le_max_left _ _).trans hN) D
-  simp only [Fintype.card_fin] at h5
-  exact ⟨m, D.mode, h5⟩
 
 end RTS.BigLogit

@@ -147,7 +147,6 @@ theorem HB.lint (h : HB f v) (g0 : ∀ ζ, 0 ≤ g ζ) (hg : ∀ ζ, g ζ ≤ f 
   refine (lintegral_mono fun ζ => ENNReal.ofReal_le_ofReal (hg ζ)).trans ?_
   rw [← ofReal_integral_eq_lintegral_ofReal h.1 (.of_forall fun ζ => (g0 ζ).trans (hg ζ))]
   exact ENNReal.ofReal_le_ofReal (h.2.trans vw)
-theorem HB.congr (h : HB f v) (hf : ∀ ζ, f ζ = g ζ) : HB g v := by rw [← funext hf]; exact h
 end HB
 
 /-- The first moment of `|ζ|²/D`. -/

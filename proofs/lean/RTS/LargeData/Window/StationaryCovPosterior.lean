@@ -32,15 +32,6 @@ def Cov {ι : Type*} [Fintype ι] [MeasurableSpace (J → ι)] (P : Measure E) (
   ∀ μs : Measure (E × E), IsProbabilityMeasure μs → Pg ν (fun i => err g i q₀) ((Fintype.card ι : ℝ) • H) m h γ ∘ₘ μs = μs →
     ∀ u, a' * Var[fun x => ⟪u, x⟫; P] ≤ ∫ o, ⟪u, o.1 - m⟫ ^ 2 ∂μs ∧ ∫ o, ⟪u, o.1 - m⟫ ^ 2 ∂μs ≤ a * Var[fun x => ⟪u, x⟫; P]
 
-/-- The upper factor in `Win` may be enlarged. -/
-theorem win_mono {ι : Type*} [Fintype ι] [MeasurableSpace (J → ι)] {g : ι → E → E} {m : E} {H : E →L[ℝ] E} {q₀ : E} {ν : Measure ((J → ι) × (J → ι))}
-    [IsProbabilityMeasure ν] {h γ : ℝ} {μ : Measure (E × E)} {l a' a b ε T₀ T : ℝ} (l0 : 0 ≤ l) (low : ∀ x, l * ‖x‖ ^ 2 ≤ ⟪H x, x⟫) (ab : a ≤ b)
-    (W : Win g m H q₀ ν h γ μ a' a ε T₀ T) : Win g m H q₀ ν h γ μ a' b ε T₀ T := by
-  obtain ⟨μs, h1, h2, h3, h4, ⟨I, hI, h5⟩, h6⟩ := W
-  refine ⟨μs, h1, h2, h3, h4, ⟨I, hI, fun y => ⟨(h5 y).1, (h5 y).2.trans (mul_le_mul_of_nonneg_right ab ?_)⟩⟩, h6⟩
-  have h7 := (mul_nonneg l0 (sq_nonneg ‖I y‖)).trans (low (I y))
-  rwa [hI] at h7
-
 /-- **The stationary law and the posterior.** For a convex loss and at least `N₀` data the factors relative to the covariance of the posterior are those relative to
 `(N H)⁻¹` up to `ε`. -/
 theorem cov_of_win (κ l ς r B : ℝ) {ε : ℝ} (ε0 : 0 < ε) : ∃ N₀ : ℕ, ∀ {ι : Type u} [Fintype ι] [Nonempty ι] [MeasurableSpace (J → ι)], N₀ ≤ Fintype.card ι →

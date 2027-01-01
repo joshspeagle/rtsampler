@@ -8,7 +8,7 @@ The ray tracer `rayP` with noisy scores and partial refreshes and the reference 
 input. The numbers `k` of the inequality for one step (`LngDefs.Num.Step`) are a hypothesis here.
 
 * `long_of`: the mean of `min 1 gap` after `n` steps is at most `κ (cA (1/D + h²) + cB p · n h · (1/D + h²)^p)`, for every `n` and `p ≥ 1`.
-* `Obs`: the test functions, `|f(x) - f(y)| ≤ min{1, |x - y|/√D}`. The mean of such a function over the coordinates is an example (`coord_mean`).
+* `Obs`: the test functions, `|f(x) - f(y)| ≤ min{1, |x - y|/√D}`.
 * `near_of`: the means of a test function under the two chains.
 * `stat_of`: from the start `π ⊗ Unif` the mean of a test function stays close to its mean under `π`.
 -/
@@ -49,37 +49,6 @@ local notation "dd" => (Module.finrank ℝ E : ℝ)
 structure Obs [MeasurableSpace E] (f : E → ℝ) : Prop where
   meas : Measurable f
   lip : ∀ x y, |f x - f y| ≤ min 1 (‖x - y‖ / √dd)
-
-/-- An average over the coordinates of a function of one variable is a test function. -/
-theorem coord_mean {ι : Type*} [Fintype ι] [Nonempty ι] {g : ℝ → ℝ} (h : ∀ a b, |g a - g b| ≤ min 1 |a - b|) :
-    Obs (E := EuclideanSpace ℝ ι) fun x => (∑ i, g (x i)) / Fintype.card ι := by
-  have n0 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  have cg : Continuous g := by
-    refine (LipschitzWith.of_dist_le_mul (K := 1) fun a b => ?_).continuous
-    rw [Real.dist_eq, Real.dist_eq, NNReal.coe_one, one_mul]; exact (h a b).trans (min_le_right _ _)
-  refine ⟨(Continuous.div_const (continuous_finsetSum _ fun i _ => cg.comp (by fun_prop)) _).measurable, fun x y => ?_⟩
-  have e : (∑ i, g (x i)) / Fintype.card ι - (∑ i, g (y i)) / Fintype.card ι = (∑ i, (g (x i) - g (y i))) / Fintype.card ι := by
-    rw [Finset.sum_sub_distrib]; ring
-  have a : |∑ i, (g (x i) - g (y i))| ≤ ∑ i, |g (x i) - g (y i)| := Finset.abs_sum_le_sum_abs _ _
-  rw [e, abs_div, abs_of_pos n0, finrank_euclideanSpace, div_le_iff₀ n0]
-  refine le_trans a ?_
-  rcases le_total 1 (‖x - y‖ / √(Fintype.card ι : ℝ)) with c | c
-  · rw [min_eq_left c]
-    refine (Finset.sum_le_sum fun i _ => (h _ _).trans (min_le_left _ _)).trans (le_of_eq ?_)
-    simp
-  · rw [min_eq_right c]
-    have q : (∑ i, |g (x i) - g (y i)|) ^ 2 ≤ Fintype.card ι * ‖x - y‖ ^ 2 := by
-      refine (sq_sum_le_card_mul_sum_sq (s := Finset.univ)).trans ?_
-      rw [Finset.card_univ, EuclideanSpace.norm_sq_eq]
-      gcongr with i
-      exact (h _ _).trans (min_le_right _ _)
-    have r : ‖x - y‖ / √(Fintype.card ι : ℝ) * Fintype.card ι = √(Fintype.card ι : ℝ) * ‖x - y‖ := by
-      have := sqrt_pos.mpr n0
-      field_simp
-      rw [sq_sqrt n0.le]
-    rw [r]
-    refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
-    rw [mul_pow, sq_sqrt n0.le]; exact q
 
 section obs
 variable [MeasurableSpace E] {f : E → ℝ}

@@ -1,6 +1,5 @@
 import RTS.Collapse.LimitProcess.UniformPreservingKick
 import RTS.Collapse.LimitProcess.GeneratorCovarianceForm
-import RTS.Collapse.LimitProcess.DirectionalThermostatLimit
 
 /-!
 # A scheme that preserves `π ⊗ Unif` exactly (paper: `thm:aniso`(iii), `prop:directional`(ii))

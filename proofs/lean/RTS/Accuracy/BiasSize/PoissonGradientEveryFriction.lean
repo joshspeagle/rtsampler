@@ -10,7 +10,6 @@ target `π`. With `C² = (2 + max (γ² - 2 η) 0 / lam) / γ²`:
 * `dual`: `E [φ (v · Hess ψ v + s · ∇ψ + γ v · ∇ψ)] = 0` for every `ψ(x)` in the class.
 * `main`: `E |∇_v φ|² ≤ C² Var_π f`, and `E φ² ≤ (1 + γ² C²) C² Var_π f` if `E φ = 0`.
 * `space_grad`: the same on the whole space. `space_poinc`: for `Hess L ≥ m > 0` the constant `lam = m` is allowed.
-* `space_low`: for `Hess L ≥ m > 0` one has `C² = max (2 / γ²) (1 / m)`.
 There is no condition on the friction and no upper bound for `Hess L`.
 -/
 
@@ -528,21 +527,6 @@ theorem Cg_sq {η lam γ : ℝ} (l0 : 0 < lam) : Cg η lam γ ^ 2 = (2 + max (γ
 
 theorem Cg_nonneg {η lam γ : ℝ} (γ0 : 0 < γ) : 0 ≤ Cg η lam γ := div_nonneg (sqrt_nonneg _) γ0.le
 
-/-- For `η = lam = m` the constant is `max (√2 / γ) (1 / √m)`. -/
-theorem Cg_low {m γ : ℝ} (m0 : 0 < m) (γ0 : 0 < γ) : Cg m m γ = max (√2 / γ) (1 / √m) := by
-  rcases le_total (2 * m) (γ ^ 2) with a | a
-  · have e : √(2 + max (γ ^ 2 - 2 * m) 0 / m) = γ / √m := by
-      rw [max_eq_left (by linarith), show 2 + (γ ^ 2 - 2 * m) / m = (γ / √m) ^ 2 by rw [div_pow, sq_sqrt m0.le]; field_simp; ring]
-      exact sqrt_sq (by positivity)
-    have k : √2 / γ ≤ 1 / √m := by
-      rw [div_le_div_iff₀ γ0 (sqrt_pos.mpr m0), one_mul, ← sqrt_mul (by norm_num)]
-      exact sqrt_le_iff.mpr ⟨γ0.le, a⟩
-    rw [Cg, e, max_eq_right k]; field_simp
-  · have k : 1 / √m ≤ √2 / γ := by
-      rw [div_le_div_iff₀ (sqrt_pos.mpr m0) γ0, one_mul, ← sqrt_mul (by norm_num)]
-      exact le_sqrt_of_sq_le a
-    rw [Cg, max_eq_right (by linarith : γ ^ 2 - 2 * m ≤ 0), max_eq_left k]; simp
-
 /-! ### The whole space -/
 
 section space
@@ -602,20 +586,6 @@ theorem space_poinc (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = 
     (fun g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero])
     (fun x => by rw [neg_neg]; exact (hs.smooth.differentiable (by simp)).differentiableAt.hasFDerivAt) hs.smooth
     (solv_space hU gr hs α0 inw) m0 (fun x w => by simpa using lo x w) hg).trans_eq (by rw [div_eq_inv_mul])
-
-/-- **The bounds for `Hess L ≥ m > 0`** at every friction `γ > 0`, with the constant `max (√2 / γ) (1 / √m)`. -/
-theorem space_low (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (m0 : 0 < m)
-    (lo : ∀ x w, m * ‖w‖ ^ 2 ≤ -⟪fderiv ℝ s x w, w⟫) (γ0 : 0 < γ) {φ : E × E → ℝ}
-    (h : Test (fun z : E × E => ‖z‖ ^ 2) {0} φ) {f : E → ℝ} {c : ℝ} (e : ∀ z, gen s γ φ z = f z.1 - c) :
-    ∫ z, ‖gv φ z‖ ^ 2 ∂(volume.tilted fun x => -U x).prod (stdGaussian E) ≤
-        max (√2 / γ) (1 / √m) ^ 2 * ∫ x, (f x - ∫ y, f y ∂volume.tilted fun x => -U x) ^ 2 ∂(volume.tilted fun x => -U x) ∧
-      (∫ z, φ z ∂(volume.tilted fun x => -U x).prod (stdGaussian E) = 0 →
-        ∫ z, φ z ^ 2 ∂(volume.tilted fun x => -U x).prod (stdGaussian E) ≤
-          (1 + γ ^ 2 * max (√2 / γ) (1 / √m) ^ 2) * max (√2 / γ) (1 / √m) ^ 2 *
-            ∫ x, (f x - ∫ y, f y ∂volume.tilted fun x => -U x) ^ 2 ∂(volume.tilted fun x => -U x)) := by
-  obtain ⟨α, ζ, α0, inw⟩ := low_inward hs gr hU m0 lo
-  rw [← Cg_low m0 γ0]
-  exact space_grad hU gr hs α0 inw lo m0 (fun g hg => space_poinc hU gr hs m0 lo hg) γ0 h e
 
 end space
 

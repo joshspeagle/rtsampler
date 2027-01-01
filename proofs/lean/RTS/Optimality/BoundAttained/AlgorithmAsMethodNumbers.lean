@@ -42,8 +42,6 @@ variable {J : Type v} [Fintype J]
 /-- The number of the question for the datum `l` of the batch of step `i`. The data of a batch are numbered by `J ⊕ J`, one `J` for each half. -/
 noncomputable def pos (i : ℕ) (l : J ⊕ J) : ℕ := i * Fintype.card (J ⊕ J) + Fintype.equivFin (J ⊕ J) l
 
-theorem pos_ge (i : ℕ) (l : J ⊕ J) : i * Fintype.card (J ⊕ J) ≤ pos i l := Nat.le_add_right _ _
-
 theorem pos_lt (i : ℕ) (l : J ⊕ J) : pos i l < (i + 1) * Fintype.card (J ⊕ J) := by
   have h := (Fintype.equivFin (J ⊕ J) l).isLt
   rw [pos, Nat.add_mul, Nat.one_mul]; omega

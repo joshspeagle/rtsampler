@@ -5,7 +5,8 @@ import RTS.LargeData.CostLargeData.CostInPasses
 /-!
 # All parts for the step of the warm-up (paper: `cor:ld-cost`)
 
-`BigCostWarm.main` gives the cost law and the error of the average from the mode for the step of the warm-up. Here the number of passes through the data and the error from the posterior mean are added.
+For the step of the warm-up this file has the cost law, the number of passes through the data, and the
+error of the average from the mode and from the posterior mean.
 
 * `Parts`: the cost law with the numbers `1.361` and `0.707`, the cost of finitely many positions, the number of passes, and the error of the average of the algorithm from the mode and, for a convex loss, from the posterior mean.
 * `main`: except with a probability that is exponentially small in the number of batches, `Parts` holds for every step up to the step of the warm-up.

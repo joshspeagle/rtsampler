@@ -10,8 +10,6 @@ of `𝒞(ϑ)` and of `𝒞(ϑ)²`, where `𝒞` solves `𝒞'' + γ 𝒞' + 𝒞
 
 * `drawCost`: the cost of a draw, divided by `σ₁²`.
 * `one_le_cost`: a draw of `x₁` costs at least `1`, by the Cauchy-Schwarz inequality.
-* `quarter_turn`: the limit of weak noise. For `γ = 0` the correlation is `cos ϑ`, and quarter turns cost `π/4` times as much as
-  the best partial refresh.
 
 The best refresh time and the bound `π/4` for every refresh time are in `RTS/Paper/RayTracer/FullRefreshes.lean`.
 -/
@@ -57,13 +55,5 @@ theorem one_le_cost {γ ϑ : ℝ} (hγ : 0 < γ) (h0 : 0 < ϑ) : 2 * γ * (1 - C
   have k2 := le_of_mul_le_mul_left k (mul_pos m0 h0)
   calc 2 * γ * (1 - C γ ϑ) = ϑ * (2 * γ * m) := by rw [← em]; ring
     _ ≤ ϑ * (1 + C γ ϑ) := by gcongr
-
-/-- **Quarter turns without noise.** For the correlation `cos ϑ` of the limit `γ → 0` a draw after the time `ϑ = π/2` costs
-`π/4` times the cost `1/γ` with the best partial refresh. -/
-theorem quarter_turn (γ : ℝ) : drawCost γ (π / 2) (cos (π / 2)) = π / 4 * (1 / γ) ∧ drawCost γ (π / 2) (cos (π / 2) ^ 2) = π / 4 * (1 / γ) := by
-  have h : drawCost γ (π / 2) 0 = π / 4 * (1 / γ) := by
-    rw [drawCost_eq γ (π / 2) (by simp)]; simp only [add_zero, sub_zero, div_one, mul_one]; ring
-  rw [cos_pi_div_two]
-  exact ⟨h, by rw [zero_pow two_ne_zero]; exact h⟩
 
 end RTS.CostAtEveryRefreshTime

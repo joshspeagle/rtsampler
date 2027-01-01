@@ -1,11 +1,11 @@
 import RTS.Directional.MiniBatchBias.MiniBatchTheorem
 
 /-!
-# The targets of the bias theorem on a torus and on the whole space (paper: `thm:minibatch`)
+# The targets of the bias theorem on the whole space (paper: `thm:minibatch`)
 
-`Good` collects the conditions on the target. `good_torus`: they hold if the potential is smooth and periodic with respect to a lattice.
+`Good` collects the conditions on the target.
 `good_space`: they hold if the score is smooth with bounded derivatives and points inward at large distances. `Good.solvable` solves the
-Poisson equation (`poisson_torus`, `poisson_space`).
+Poisson equation (`poisson_space`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -72,105 +72,6 @@ theorem Good.solvable {N : E × E → ℝ} {Γ : Set E} {r : E → E} {m : Measu
     ⟨by infer_instance, P.int, fun φ hφ => int_gen Q P H0 hφ γ⟩
   obtain ⟨φ, t, e⟩ := solve Y hρ (test_swap hc h2 hg)
   exact ⟨φ, test_swap hc h1 t, e⟩
-
-section torus
-variable {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ E)
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-theorem fract_meas [NormedSpace ℝ E] [FiniteDimensional ℝ E] (b : Module.Basis ι ℝ E) : Measurable (ZSpan.fract b) := by
-  have e : ZSpan.fract b = fun x => ∑ i, Int.fract (b.repr x i) • b i := funext fun x => by
-    conv_lhs => rw [← b.sum_repr (ZSpan.fract b x)]
-    simp only [ZSpan.repr_fract_apply]
-  rw [e]
-  refine Finset.measurable_sum _ fun i _ => ?_
-  have c : Continuous fun x => b.repr x i := (b.coord i).continuous_of_finiteDimensional
-  exact (measurable_fract.comp c.measurable).smul_const _
-
-omit [MeasurableSpace E] [BorelSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-theorem fract_le [NormedSpace ℝ E] (b : Module.Basis ι ℝ E) (x : E) : ‖ZSpan.fract b x‖ ≤ ∑ i, ‖b i‖ :=
-  ZSpan.norm_fract_le b x
-
-theorem good_torus (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ ∞ s)
-    (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (pU : ∀ g ∈ lat b, ∀ x, U (x + g) = U x) :
-    Good (fun z : E × E => ‖z.2‖ ^ 2) (lat b) (ZSpan.fract b) (volume.restrict (ZSpan.fundamentalDomain b)) U s γ := by
-  have ps : ∀ g ∈ lat b, ∀ x, s (x + g) = s x := fun g hg x => by
-    refine ext_inner_right ℝ fun w => ?_
-    have := congrArg (fun L : E →L[ℝ] ℝ => L w) (per_fderiv pU g hg x)
-    beta_reduce at this
-    rw [gr, gr] at this; linarith
-  have bd : ∀ i, ∃ A, 0 ≤ A ∧ ∀ x, ‖iteratedFDeriv ℝ i s x‖ ≤ A := fun i =>
-    per_bdd b (hs.continuous_iteratedFDeriv (m := i) (by exact_mod_cast le_top)) fun g hg x => by
-      rw [← iteratedFDeriv_comp_add_right]; congr 1; exact funext fun y => ps g hg y
-  choose S S0 hS using bd
-  obtain ⟨A, A0, hA⟩ := per_bdd b hs.continuous ps
-  obtain ⟨A', A'0, hA'⟩ := per_bdd b hU.continuous pU
-  have ev : ∀ z : E × E, Vq 0 (fun _ : E => (0 : ℝ)) z = ‖z.2‖ ^ 2 := fun z => by simp [Vq]
-  have fin : IsFiniteMeasure ((volume : Measure E).restrict (ZSpan.fundamentalDomain b)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact (ZSpan.fundamentalDomain_isBounded b).measure_lt_top⟩
-  have B0 := base_cell (E := E) b
-  have iU : Integrable (fun x => exp (-U x)) (volume.restrict (ZSpan.fundamentalDomain b)) :=
-    Integrable.of_bound (by have := hU.continuous; fun_prop) (exp A') (.of_forall fun x => by
-      rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-      have := (abs_le.mp (hA' x)).1
-      exact exp_le_exp.mpr (by linarith))
-  have T : Space (lat b) (ZSpan.fract b) (volume.restrict (ZSpan.fundamentalDomain b)) U s (fun _ => 0) (fun _ => 0) S
-      γ 0 γ (A ^ 2 / γ) 0 (1 + A ^ 2) := by
-    refine ⟨⟨hγ, le_rfl, hγ, by positivity, le_rfl, by positivity, fun _ => le_rfl, continuous_const, fun x d => by simp,
-      fun z => ?_, fun z => ?_, fun z => ?_, fun z => ?_⟩, ⟨hs, fun i _ => hS i⟩, ps, fun g _ z => by simp [Vq],
-      fun Q => ?_, ⟨fract_meas b, fun x => ?_, fun g hg x => ZSpan.fract_add_ZSpan b x hg⟩, B0, hU, gr, pU, iU, ?_⟩
-    · rw [ev]; nlinarith [sq_nonneg ‖z.2‖, sq_nonneg A, mul_nonneg (sq_nonneg A) (sq_nonneg ‖z.2‖)]
-    · rw [ev]
-      have : ‖s z.1‖ ^ 2 ≤ A ^ 2 := by gcongr; exact hA _
-      nlinarith [sq_nonneg ‖z.2‖, mul_nonneg (sq_nonneg A) (sq_nonneg ‖z.2‖)]
-    · rw [ev]
-      have : 0 ≤ (1 + A ^ 2) * (1 + ‖z.2‖ ^ 2) := by positivity
-      simpa using this
-    · rw [ev]
-      simp only [zero_smul, add_zero, inner_zero_right, inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq]
-      have x1 := real_inner_le_norm z.2 (s z.1)
-      have x2 : ‖z.2‖ * ‖s z.1‖ ≤ ‖z.2‖ * A := by gcongr; exact hA _
-      have x3 : 2 * (‖z.2‖ * A) ≤ γ * ‖z.2‖ ^ 2 + A ^ 2 / γ := by
-        have : γ * ‖z.2‖ ^ 2 + A ^ 2 / γ - 2 * (‖z.2‖ * A) = (γ * ‖z.2‖ - A) ^ 2 / γ := by field_simp; ring
-        have := this ▸ (by positivity : 0 ≤ (γ * ‖z.2‖ - A) ^ 2 / γ)
-        linarith
-      linarith
-    · refine ⟨2 * ∑ i, ‖b i‖ + 2 * (1 + |Q|), fun z z' hz hz' => ?_⟩
-      rw [ev] at hz hz'
-      have vb : ∀ v : E, ‖v‖ ^ 2 ≤ Q → ‖v‖ ≤ 1 + |Q| := fun v hv => by
-        nlinarith [le_abs_self Q, abs_nonneg Q, norm_nonneg v, sq_nonneg (‖v‖ - 1)]
-      have p1 : 0 ≤ ∑ i, ‖b i‖ := sum_nonneg fun _ _ => norm_nonneg _
-      refine ⟨-(ZSpan.floor b z'.1 : E) + (ZSpan.floor b z.1 : E),
-        add_mem (neg_mem (ZSpan.floor b z'.1).2) (ZSpan.floor b z.1).2, ?_⟩
-      have e : z' + (-(ZSpan.floor b z'.1 : E) + (ZSpan.floor b z.1 : E), 0) - z =
-          (ZSpan.fract b z'.1 - ZSpan.fract b z.1, z'.2 - z.2) := by
-        refine Prod.ext ?_ ?_
-        · simp only [Prod.fst_add, Prod.fst_sub, ZSpan.fract_apply]; abel
-        · simp only [Prod.snd_add, Prod.snd_sub, add_zero]
-      rw [e, Prod.norm_def]
-      have q := abs_nonneg Q
-      refine max_le ?_ ?_
-      · exact (norm_sub_le _ _).trans (by linarith [fract_le b z.1, fract_le b z'.1])
-      · exact (norm_sub_le _ _).trans (by linarith [vb _ hz, vb _ hz'])
-    · have : ZSpan.fract b x - x = -(ZSpan.floor b x : E) := by rw [ZSpan.fract_apply]; abel
-      rw [this]; exact neg_mem (ZSpan.floor b x).2
-    · refine ⟨1 / 4, by norm_num, ?_⟩
-      simp only [ev]
-      have : NeZero ((volume : Measure E).restrict (ZSpan.fundamentalDomain b)) := ⟨B0.ne⟩
-      have := isProbabilityMeasure_tilted iU
-      have g : Integrable (fun v : E => exp (1 / 4 * ‖v‖ ^ 2)) (stdGaussian E) :=
-        ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (.of_forall fun _ => (exp_pos _).le)).mpr (by
-          rw [NoiseMoments.lintegral_exp_sq (by norm_num)]; exact ENNReal.ofReal_lt_top)⟩
-      exact g.comp_snd _
-  exact ⟨_, _, _, _, _, _, _, _, 1, T, one_pos, fun z => by rw [ev]; linarith, fun z => by rw [ev]; linarith⟩
-
-/-- **The Poisson equation on a torus.** -/
-theorem poisson_torus (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ ∞ s)
-    (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (pU : ∀ g ∈ lat b, ∀ x, U (x + g) = U x) :
-    Solvable (fun z : E × E => ‖z.2‖ ^ 2) (lat b)
-      ((volume.restrict (ZSpan.fundamentalDomain b)).tilted fun x => -U x) s γ :=
-  (good_torus b hγ hU hs gr pU).solvable
-
-end torus
 
 section space
 

@@ -4,10 +4,11 @@ import RTS.Directional.StepRule.FourthMomentConstant
 /-!
 # Scores with heavy tails (paper: `prop:heavy-tails`, `prop:no-rule`, `alg:directional`)
 
-`tail` bounds what a cut removes by a moment of order `1 + δ`. With finite moments of order `2 + 2 δ` of the scores, `heavy_limit`
-gives a lower and an upper bound for every stationary variance of the algorithm. `variance` is the exact stationary variance in
-one dimension for a random factor, and `no_rule` shows that every factor that is computed from the batch alone has the wrong
-variance for some scores with the same covariance.
+`tail` bounds what a cut removes by a moment of order `1 + δ`, and `exc_tail` is this bound for the mean excess of the algorithm. With
+finite moments of order `2 + 2 δ` of the scores, `heavy_limit` gives a lower and an upper bound for every stationary variance of the
+algorithm. `variance` is the exact stationary variance in one dimension for a random factor, and `no_rule` shows that every factor that is
+computed from the batch alone has the wrong variance for some scores with the same covariance. `rate` shows that the order in `heavy_limit`
+is the best possible, and `quarter` is an example in numbers.
 -/
 
 open Real Finset Filter Topology MeasureTheory
@@ -15,7 +16,7 @@ open scoped RealInnerProductSpace
 
 namespace RTS.HeavyTail
 
-/-! ### The tail of the estimate -/
+/-! ### The size of the estimate -/
 
 /-- The constant `δ^δ / (1 + δ)^(1 + δ)`. It is `1` at `δ = 0` and `1/4` at `δ = 1`. -/
 noncomputable def cd (δ : ℝ) : ℝ := δ ^ δ / (1 + δ) ^ (1 + δ)
@@ -23,8 +24,6 @@ noncomputable def cd (δ : ℝ) : ℝ := δ ^ δ / (1 + δ) ^ (1 + δ)
 theorem cd_nonneg {δ : ℝ} (δ0 : 0 ≤ δ) : 0 ≤ cd δ := by unfold cd; positivity
 
 theorem cd_zero : cd 0 = 1 := by simp [cd]
-
-theorem cd_one : cd 1 = 1 / 4 := by unfold cd; norm_num
 
 /-- **What a cut removes**, from a moment of order `1 + δ`. -/
 theorem tail {δ ω z : ℝ} (δ0 : 0 ≤ δ) (ω0 : 0 < ω) (z0 : 0 ≤ z) : z - min z ω ≤ cd δ * z ^ (1 + δ) / ω ^ δ := by
@@ -94,36 +93,6 @@ open AlgoTwo CutSharp BatchVar CutRule NoiseLimit
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 variable {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} {R : Ω → E →L[ℝ] E} {v : Ω → E} {ω h δ : ℝ}
-
-/-- **The share of the noise that the cut removes**, from moments of order `1 + δ` of the estimate. For `δ = 1` this is
-`Half.share`. -/
-theorem share_tail (T : Half μ R v h) (ω0 : 0 < ω) (δ0 : 0 ≤ δ) {σ : ℝ}
-    (mom : ∀ e, ∑ a, μ a * ⟪diag (eb (R a)) (fun i => ev (R a) i ^ (1 + δ)) e, e⟫ ≤ σ * ∑ a, μ a * ⟪R a e, e⟫)
-        (hs : cd δ * σ < ω ^ δ) (e : E) :
-    ∑ a, μ a * ⟪R a e, e⟫ ≤ (1 - cd δ * σ / ω ^ δ)⁻¹ * ⟪Cm μ R ω e, e⟫ + 0 * ‖e‖ ^ 2 := by
-  have p : 0 < ω ^ δ := rpow_pos_of_pos ω0 δ
-  have r : 0 < 1 - cd δ * σ / ω ^ δ := by rw [sub_pos, div_lt_one p]; exact hs
-  have k : ∀ a, μ a * ⟪R a e, e⟫ ≤ μ a * ⟪cutm ω (R a) e, e⟫ +
-      cd δ / ω ^ δ * (μ a * ⟪diag (eb (R a)) (fun i => ev (R a) i ^ (1 + δ)) e, e⟫) := fun a => by
-    have : ⟪R a e, e⟫ ≤ ⟪cutm ω (R a) e, e⟫ + cd δ / ω ^ δ * ⟪diag (eb (R a)) (fun i => ev (R a) i ^ (1 + δ)) e, e⟫ := by
-      rw [← spec (T.sym a) e, cutm, diag_form, diag_form, diag_form, mul_sum, ← sum_add_distrib]
-      refine sum_le_sum fun i _ => ?_
-      have := mul_le_mul_of_nonneg_right (tail δ0 ω0 (ev_nonneg (T.sym a) (T.nn a) i)) (sq_nonneg ⟪eb (R a) i, e⟫)
-      calc _ = (ev (R a) i - min (ev (R a) i) ω) * ⟪eb (R a) i, e⟫ ^ 2 + min (ev (R a) i) ω * ⟪eb (R a) i, e⟫ ^ 2 := by ring
-        _ ≤ cd δ * ev (R a) i ^ (1 + δ) / ω ^ δ * ⟪eb (R a) i, e⟫ ^ 2 + min (ev (R a) i) ω * ⟪eb (R a) i, e⟫ ^ 2 := by linarith
-        _ = _ := by ring
-    calc _ ≤ μ a * (⟪cutm ω (R a) e, e⟫ + cd δ / ω ^ δ * ⟪diag (eb (R a)) (fun i => ev (R a) i ^ (1 + δ)) e, e⟫) :=
-          mul_le_mul_of_nonneg_left this (T.p0 a)
-      _ = _ := by ring
-  have s := sum_le_sum fun a (_ : a ∈ univ) => k a
-  rw [sum_add_distrib, ← mul_sum] at s
-  have k2 := mul_le_mul_of_nonneg_left (mom e) (div_nonneg (cd_nonneg δ0) p.le)
-  have k3 : ⟪Cm μ R ω e, e⟫ = ∑ a, μ a * ⟪cutm ω (R a) e, e⟫ := by
-    rw [Cm_apply, sum_inner]; exact sum_congr rfl fun a _ => by rw [real_inner_smul_left]
-  rw [zero_mul, add_zero, ← div_eq_inv_mul, le_div_iff₀ r, k3]
-  have k4 : (∑ a, μ a * ⟪R a e, e⟫) * (1 - cd δ * σ / ω ^ δ) = ∑ a, μ a * ⟪R a e, e⟫ - cd δ / ω ^ δ *
-      (σ * ∑ a, μ a * ⟪R a e, e⟫) := by ring
-  rw [k4]; linarith
 
 omit [FiniteDimensional ℝ E] in
 /-- The mean excess over the cut, from a moment of order `1 + δ` of a bound `Λ` for the largest eigenvalue. -/
@@ -229,125 +198,10 @@ theorem heavy_limit (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, 
   have f := mul_le_mul c d t0 (s0.trans c)
   exact max_le_max le_rfl (by linarith)
 
-/-! ### What the printed quantities certify -/
+/-! ### The excess over the cut -/
 
 /-- The amount by which the largest eigenvalue of an estimate exceeds the cut. The algorithm prints its running mean. -/
 noncomputable def exc (ω : ℝ) (R : E →L[ℝ] E) : ℝ := ⨆ i, (ev R i - min (ev R i) ω)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-theorem exc_nonneg (R : E →L[ℝ] E) : 0 ≤ exc ω R := Real.iSup_nonneg fun _ => sub_nonneg.mpr (min_le_left _ _)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-theorem exc_top {R : E →L[ℝ] E} (sR : ∀ x y, ⟪R x, y⟫ = ⟪x, R y⟫) (x : E) : ⟪R x, x⟫ ≤ (ω + exc ω R) * ‖x‖ ^ 2 := by
-  rw [← spec sR x]
-  refine diag_le _ (fun i => ?_) x
-  have a : ev R i - min (ev R i) ω ≤ exc ω R := le_ciSup (f := fun i => ev R i - min (ev R i) ω) (Set.finite_range _).bddAbove i
-  linarith [min_le_right (ev R i) ω]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- It is at most the sum of all that the cut removes. -/
-theorem exc_le (R : E →L[ℝ] E) : exc ω R ≤ rem ω R := by
-  refine Real.iSup_le (fun i => ?_) (rem_nonneg R)
-  exact single_le_sum (f := fun i => ev R i - min (ev R i) ω) (fun i _ => sub_nonneg.mpr (min_le_left _ _)) (mem_univ i)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The sum of the eigenvalues is the trace. -/
-theorem ev_sum {R : E →L[ℝ] E} (sR : ∀ x y, ⟪R x, y⟫ = ⟪x, R y⟫) {n : Type*} [Fintype n] (b : OrthonormalBasis n ℝ E) :
-    ∑ i, ev R i = ∑ j, ⟪R (b j), b j⟫ := by
-  have k : ∀ j, ⟪R (b j), b j⟫ = ∑ i, ev R i * ⟪eb R i, b j⟫ ^ 2 := fun j => by rw [← spec sR (b j), diag_form]
-  simp only [k]
-  rw [sum_comm]
-  refine sum_congr rfl fun i _ => ?_
-  rw [← mul_sum, b.sum_sq_inner_left, (eb R).orthonormal.1 i, one_pow, mul_one]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **What the share of the cut certifies.** `R a` are symmetric estimates with the mean `Z`, the cut is `ω`, and `ℓ` is the share
-of the sum of all eigenvalues that the cut removes in the mean. In every direction the noise that the factor misses is at most `ℓ
-tr Z`. The mean excess of the largest eigenvalue is a smaller bound. -/
-theorem printed (p0 : ∀ a, 0 ≤ μ a) (sR : ∀ a x y, ⟪R a x, y⟫ = ⟪x, R a y⟫) {Z : E →L[ℝ] E} (hZ : ∀ e, ⟪Z e, e⟫ = ∑ a,
-    μ a * ⟪R a e, e⟫)
-    {n : Type*} [Fintype n] (b : OrthonormalBasis n ℝ E) (tp : 0 < ∑ j, ⟪Z (b j), b j⟫) (e : E) :
-    ⟪Z e, e⟫ ≤ ∑ a, μ a * ⟪cutm ω (R a) e, e⟫ + (∑ a, μ a * exc ω (R a)) * ‖e‖ ^ 2 ∧
-      ∑ a, μ a * exc ω (R a) ≤ (∑ a, μ a * rem ω (R a)) / (∑ a, μ a * ∑ i, ev (R a) i) * ∑ j, ⟪Z (b j), b j⟫ := by
-  constructor
-  · rw [hZ, sum_mul, ← sum_add_distrib]
-    refine sum_le_sum fun a _ => ?_
-    have := mul_le_mul_of_nonneg_left (excess (sR a) (exc_nonneg (ω := ω) (R a)) (exc_top (sR a)) e) (p0 a)
-    linarith
-  · have t : ∑ a, μ a * ∑ i, ev (R a) i = ∑ j, ⟪Z (b j), b j⟫ := by
-      simp only [hZ, fun a => ev_sum (sR a) b, mul_sum]; exact sum_comm
-    rw [t, div_mul_cancel₀ _ tp.ne']
-    exact sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (exc_le (R a)) (p0 a)
-
-/-- **The certificate of the algorithm.** The step size is set by the step rule. `L` is the mean of the printed excess of the
-largest eigenvalue of a half estimate over the cut `3/2`. Every stationary variance is at most `max 1.146 (1 + 0.354 L coth (γ h /
-2))` times its value under the target. -/
-theorem certificate (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J) {γ : ℝ}
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (hγ : 0 < γ)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2)
-    (hr : ∑ b : (J → ι) × (J → ι), pp (pr w) b * lmax (pool (fun β : J → ι => Rb ξ h β) b) ≤ 0.4) :
-    ∃ I : E →L[ℝ] E, (∀ x, H (I x) = x) ∧ ∃ Γ : E × E → ℝ,
-      (∀ y, 0.841 * ⟪y, I y⟫ ≤ Γ (y, 0) ∧ Γ (y, 0) ≤ max 1.146 (1 + 0.354 * (∑ β : J → ι, pr w β * exc (3 / 2) (Rb ξ h β)) *
-        ((1 + exp (-γ * h)) / (1 - exp (-γ * h)))) * ⟪y, I y⟫) ∧
-      ∀ X : Measure (E × E), Fin2 m X → ∃ C ρ, 0 ≤ C ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ k y,
-        |∫ x, ⟪y, x.1 - m⟫ ^ 2 ∂law2 J w ξ (3 / 2) H m h γ X k - Γ (y, 0)| ≤ C * ρ ^ k * ⟪y, I y⟫ :=
-  half_num (half_batch w0 w1 hξ hN) sH posH h0 hγ hH ((half_batch w0 w1 hξ hN).rule_mean hr) (fun β => exc_nonneg _)
-    fun β => exc_top ((half_batch (h := h) w0 w1 hξ hN).sym β)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The largest eigenvalue is at most the trace. -/
-theorem lmax_trace {R : E →L[ℝ] E} (sR : ∀ x y, ⟪R x, y⟫ = ⟪x, R y⟫) (nR : ∀ x, 0 ≤ ⟪R x, x⟫) {n : Type*} [Fintype n]
-    (b : OrthonormalBasis n ℝ E) : lmax R ≤ ∑ j, ⟪R (b j), b j⟫ := by
-  rw [← ev_sum sR b]
-  exact Real.iSup_le (fun i => single_le_sum (f := ev R) (fun i _ => ev_nonneg sR nR i) (mem_univ i)) (sum_nonneg fun i _ =>
-      ev_nonneg sR nR i)
-
-/-- **The step rule can be met for all scores.** It holds as soon as the total kick noise is at most `z`, so for every small `h`.
--/
-theorem rule_holds (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J) {z : ℝ}
-    (ht : h ^ 2 / (2 * Fintype.card J) * tr w ξ ≤ z) :
-    ∑ b : (J → ι) × (J → ι), pp (pr w) b * lmax (pool (fun β : J → ι => Rb ξ h β) b) ≤ z := by
-  have T := half_batch (h := h) w0 w1 hξ hN
-  let b := stdOrthonormalBasis ℝ E
-  have k : ∀ a : (J → ι) × (J → ι), pp (pr w) a * lmax (pool (fun β : J → ι => Rb ξ h β) a) ≤
-      ∑ j, pp (pr w) a * ⟪pool (fun β : J → ι => Rb ξ h β) a (b j), b j⟫ := fun a => by
-    rw [← mul_sum]
-    exact mul_le_mul_of_nonneg_left (lmax_trace (T.pool_sym a) (fun x => by rw [pool_form]; linarith [T.nn a.1 x, T.nn a.2 x]) b)
-      (mul_nonneg (T.p0 a.1) (T.p0 a.2))
-  refine (sum_le_sum fun a _ => k a).trans ?_
-  rw [sum_comm]
-  have e : ∀ j, ∑ a : (J → ι) × (J → ι), pp (pr w) a * ⟪pool (fun β : J → ι => Rb ξ h β) a (b j), b j⟫ =
-      h ^ 2 / (2 * Fintype.card J) * ⟪Cv w ξ (b j), b j⟫ := fun j => by
-    rw [T.pool_mean, half_cov w0 w1 hξ hN, real_inner_smul_left]
-  simp only [e, ← mul_sum]
-  rw [← KappaGauss.tr_sum b]
-  exact ht
-
-/-- **An example with tails of any weight.** The scores are `0` or `± M` with variance one, and every hypothesis of `certificate`
-holds for the step `2/5` and halves of two draws. -/
-theorem example_tails {M : ℝ} (hM : 1 ≤ M) :
-    let w : Fin 3 → ℝ := ![1 - 1 / M ^ 2, 1 / M ^ 2 / 2, 1 / M ^ 2 / 2]
-    let ξ : Fin 3 → ℝ := ![0, M, -M]
-    (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 ∧ ∑ i, w i • ξ i = 0 ∧ tr w ξ = 1 ∧
-      (∀ x : ℝ, (2 / 5) ^ 2 * ⟪ContinuousLinearMap.id ℝ ℝ x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) ∧
-      ∑ b : (Fin 2 → Fin 3) × (Fin 2 → Fin 3), pp (pr w) b * lmax (pool (fun β : Fin 2 → Fin 3 => Rb ξ (2 / 5) β) b) ≤ 0.4 := by
-  intro w ξ
-  have M0 : 0 < M ^ 2 := by positivity
-  have M1 : 1 / M ^ 2 ≤ 1 := by rw [div_le_one M0]; nlinarith
-  have M2 : 0 ≤ 1 / M ^ 2 := by positivity
-  have w0 : ∀ i, 0 ≤ w i := fun i => by
-    fin_cases i
-    · change 0 ≤ 1 - 1 / M ^ 2; linarith
-    · change 0 ≤ 1 / M ^ 2 / 2; linarith
-    · change 0 ≤ 1 / M ^ 2 / 2; linarith
-  have w1 : ∑ i, w i = 1 := by simp [w, Fin.sum_univ_three]; ring
-  have hξ : ∑ i, w i • ξ i = 0 := by simp [w, ξ, Fin.sum_univ_three]
-  have t : tr w ξ = 1 := by
-    have : tr w ξ = 1 / M ^ 2 * M ^ 2 := by simp [tr, w, ξ, Fin.sum_univ_three]; ring
-    rw [this, one_div_mul_cancel M0.ne']
-  refine ⟨w0, w1, hξ, t, fun x => ?_, rule_holds w0 w1 hξ (by simp) (by rw [t]; norm_num)⟩
-  change (2 / 5) ^ 2 * ⟪x, x⟫ ≤ _
-  rw [real_inner_self_eq_norm_sq]; norm_num
 
 end moments
 
@@ -1000,123 +854,7 @@ theorem both {V₀ V e : ℝ} (e0 : 0 ≤ e) (hV : (1 + e) * V₀ ≤ V) : e / (
 
 end rule
 
-/-! ### The power of the batch size -/
-
-section jump
-
-open BatchVar
-
-variable {ι J : Type*} [Fintype ι] [Fintype J] [DecidableEq J] {w : ι → ℝ}
-
-/-- The variance of a sum of independent draws is at most the sum of the second moments. -/
-theorem sum_var (w1 : ∑ i, w i = 1) (T : ι → ℝ) :
-    Ex w (fun β : J → ι => (∑ j, T (β j) - Fintype.card J * ∑ x, w x * T x) ^ 2) ≤ Fintype.card J * ∑ x, w x * T x ^ 2 := by
-  obtain ⟨μ, hμ⟩ : ∃ μ, μ = ∑ x, w x * T x := ⟨_, rfl⟩
-  rw [← hμ]
-  have a : ∀ β : J → ι, (∑ j, T (β j) - Fintype.card J * μ) ^ 2 = ∑ i, ∑ j, (T (β i) - μ) * (T (β j) - μ) := fun β => by
-    have : ∑ j, T (β j) - Fintype.card J * μ = ∑ j, (T (β j) - μ) := by
-      rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul]
-    rw [this, sq, sum_mul_sum]
-  simp only [a, Ex_sum]
-  have z : ∑ x, w x * (T x - μ) = 0 := by
-    simp only [mul_sub, sum_sub_distrib]; rw [← sum_mul, w1, one_mul, ← hμ, sub_self]
-  have o : ∀ i j : J, Ex w (fun β : J → ι => (T (β i) - μ) * (T (β j) - μ)) =
-      if i = j then ∑ x, w x * (T x - μ) ^ 2 else 0 := fun i j => by
-    split_ifs with k
-    · subst k
-      rw [← Ex_single w1 i fun x => (T x - μ) ^ 2]
-      congr 1; funext β; ring
-    · rw [Ex_pair w1 k fun x y => (T x - μ) * (T y - μ)]
-      have : ∀ x, ∑ y, w y * ((T x - μ) * (T y - μ)) = (T x - μ) * ∑ y, w y * (T y - μ) := fun x => by
-        rw [mul_sum]; exact sum_congr rfl fun y _ => by ring
-      simp only [this, z, mul_zero, sum_const_zero]
-  simp only [o, sum_ite_eq, mem_univ, if_true, sum_const, card_univ, nsmul_eq_mul]
-  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
-  have v : ∑ x, w x * (T x - μ) ^ 2 = ∑ x, w x * T x ^ 2 - μ ^ 2 := by
-    have : ∀ x, w x * (T x - μ) ^ 2 = w x * T x ^ 2 - 2 * μ * (w x * T x) + μ ^ 2 * w x := fun x => by ring
-    simp only [this, sum_add_distrib, sum_sub_distrib, ← mul_sum]
-    rw [w1, ← hμ]; ring
-  rw [v]; linarith [sq_nonneg μ]
-
-/-- **One large term.** The excess of a sum of independent nonnegative terms over `ω` is at most the sum of their moments of order
-`1 + δ`, divided by `ω^δ`, when the mean of the sum is at most `ω / 2`. -/
-theorem jump (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) {Y : ι → ℝ} (Y0 : ∀ i, 0 ≤ Y i) {ω δ : ℝ} (ω0 : 0 < ω) (δ0 : 0 ≤ δ)
-    (δ1 : δ ≤ 1) (half : Fintype.card J * ∑ x, w x * Y x ≤ ω / 2) :
-    Ex w (fun β : J → ι => ∑ j, Y (β j) - min (∑ j, Y (β j)) ω) ≤ Fintype.card J * ((∑ x, w x * Y x ^ (1 + δ)) / ω ^ δ) := by
-  have p : 0 < ω ^ δ := rpow_pos_of_pos ω0 δ
-  obtain ⟨T, hT⟩ : ∃ T : ι → ℝ, T = fun x => if Y x ≤ ω then Y x else 0 := ⟨_, rfl⟩
-  obtain ⟨R, hR⟩ : ∃ R : ι → ℝ, R = fun x => if Y x ≤ ω then 0 else Y x := ⟨_, rfl⟩
-  have TR : ∀ x, Y x = T x + R x := fun x => by rw [hT, hR]; dsimp only; split_ifs <;> ring
-  have R0 : ∀ x, 0 ≤ R x := fun x => by rw [hR]; dsimp only; split_ifs; exacts [le_rfl, Y0 x]
-  have TY : ∀ x, T x ≤ Y x := fun x => by linarith [TR x, R0 x]
-  obtain ⟨μ, hμ⟩ : ∃ μ, μ = Fintype.card J * ∑ x, w x * T x := ⟨_, rfl⟩
-  have μ1 : μ ≤ ω / 2 := by
-    rw [hμ]
-    refine le_trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)) half
-    exact sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (TY x) (w0 x)
-  have key : ∀ β : J → ι, ∑ j, Y (β j) - min (∑ j, Y (β j)) ω ≤
-      1 / (2 * ω) * (∑ j, T (β j) - μ) ^ 2 + ∑ j, R (β j) := fun β => by
-    have e : ∑ j, Y (β j) = ∑ j, T (β j) + ∑ j, R (β j) := by rw [← sum_add_distrib]; exact sum_congr rfl fun j _ => TR _
-    have r0 : 0 ≤ ∑ j, R (β j) := sum_nonneg fun j _ => R0 _
-    rw [e]
-    obtain ⟨s, hs⟩ : ∃ s, s = ∑ j, T (β j) := ⟨_, rfl⟩
-    obtain ⟨r, hr⟩ : ∃ r, r = ∑ j, R (β j) := ⟨_, rfl⟩
-    rw [← hs, ← hr]; rw [← hr] at r0
-    have q0 : 0 ≤ 1 / (2 * ω) * (s - μ) ^ 2 := by positivity
-    have q : s - ω ≤ 1 / (2 * ω) * (s - μ) ^ 2 := by
-      rw [one_div, ← div_eq_inv_mul, le_div_iff₀ (by positivity)]
-      rcases le_total s ω with k | k
-      · nlinarith [sq_nonneg (s - μ)]
-      · have a : (s - ω) * (2 * ω) ≤ (s - ω) * (4 * (ω - μ)) := mul_le_mul_of_nonneg_left (by linarith) (by linarith)
-        nlinarith [sq_nonneg (s - ω - (ω - μ))]
-    rcases le_total (s + r) ω with k | k
-    · rw [min_eq_left k]; linarith
-    · rw [min_eq_right k]; linarith
-  have loc : ∀ x, 1 / (2 * ω) * T x ^ 2 + R x ≤ Y x ^ (1 + δ) / ω ^ δ := fun x => by
-    obtain ⟨y, hy⟩ : ∃ y, y = Y x := ⟨_, rfl⟩
-    have y0 : 0 ≤ y := by rw [hy]; exact Y0 x
-    have pw : y ^ (1 + δ) = y * y ^ δ := by rw [rpow_add_of_nonneg y0 zero_le_one δ0, rpow_one]
-    rw [hT, hR]; dsimp only
-    rw [← hy, pw, le_div_iff₀ p]
-    split_ifs with k
-    · have a : y * ω ^ δ ≤ ω * y ^ δ := by
-        have b : y ^ (1 - δ) ≤ ω ^ (1 - δ) := rpow_le_rpow y0 k (by linarith)
-        have c : y = y ^ (1 - δ) * y ^ δ := by
-          rw [← rpow_add_of_nonneg y0 (by linarith) δ0, sub_add_cancel, rpow_one]
-        have d : ω = ω ^ (1 - δ) * ω ^ δ := by rw [← rpow_add ω0, sub_add_cancel, rpow_one]
-        calc y * ω ^ δ = y ^ (1 - δ) * (y ^ δ * ω ^ δ) := by rw [← mul_assoc, ← c]
-          _ ≤ ω ^ (1 - δ) * (y ^ δ * ω ^ δ) := mul_le_mul_of_nonneg_right b (by positivity)
-          _ = ω ^ (1 - δ) * ω ^ δ * y ^ δ := by ring
-          _ = ω * y ^ δ := by rw [← d]
-      have b := mul_le_mul_of_nonneg_left a y0
-      have c : 0 ≤ y * (ω * y ^ δ) := by positivity
-      have e : (1 / (2 * ω) * y ^ 2 + 0) * ω ^ δ = 1 / (2 * ω) * (y * (y * ω ^ δ)) := by ring
-      rw [e]
-      calc _ ≤ 1 / (2 * ω) * (y * (ω * y ^ δ)) := mul_le_mul_of_nonneg_left b (by positivity)
-        _ = 1 / 2 * (y * y ^ δ) := by field_simp
-        _ ≤ y * y ^ δ := by linarith [mul_nonneg y0 (rpow_nonneg y0 δ)]
-    · have a : ω ^ δ ≤ y ^ δ := rpow_le_rpow ω0.le (not_le.mp k).le δ0
-      have := mul_le_mul_of_nonneg_left a y0
-      calc _ = y * ω ^ δ := by ring
-        _ ≤ _ := this
-  have E := Ex_mono (w := w) w0 key
-  rw [Ex_add, Ex_mul, Ex_sum] at E
-  have V := sum_var (J := J) w1 T
-  rw [← hμ] at V
-  simp only [fun j : J => Ex_single w1 j R, sum_const, card_univ, nsmul_eq_mul] at E
-  have V' := mul_le_mul_of_nonneg_left V (by positivity : 0 ≤ 1 / (2 * ω))
-  refine E.trans ((add_le_add V' le_rfl).trans ?_)
-  have f : 1 / (2 * ω) * (Fintype.card J * ∑ x, w x * T x ^ 2) + Fintype.card J * ∑ x, w x * R x =
-      Fintype.card J * ∑ x, w x * (1 / (2 * ω) * T x ^ 2 + R x) := by
-    have : ∀ x, w x * (1 / (2 * ω) * T x ^ 2 + R x) = 1 / (2 * ω) * (w x * T x ^ 2) + w x * R x := fun x => by ring
-    simp only [this, sum_add_distrib, ← mul_sum]; ring
-  rw [f]
-  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
-  rw [sum_div]
-  refine sum_le_sum fun x _ => (mul_le_mul_of_nonneg_left (loc x) (w0 x)).trans (le_of_eq ?_)
-  ring
-
-end jump
+/-! ### The mean excess and the moments of the scores -/
 
 section paper
 
@@ -1148,93 +886,6 @@ theorem exc_tail (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hN : 2 ≤ Finty
   calc _ = cd δ / ω ^ δ * ∑ β : J → ι, pr w β * La ξ h β ^ (1 + δ) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (La_moment (J := J) (ξ := ξ) (h := h) w0 w1 hN δ0) p
     _ = _ := by ring
-
-/-- The excess of the bound `La` when the total noise is small. -/
-theorem La_jump (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hN : 2 ≤ Fintype.card J) (ω0 : 0 < ω) (δ0 : 0 ≤ δ) (δ1 : δ ≤ 1)
-    (ht : h ^ 2 / (2 * (Fintype.card J - 1)) * tr w ξ ≤ ω / 2) :
-    ∑ β : J → ι, pr w β * (La ξ h β - min (La ξ h β) ω) ≤ Fintype.card J / ω ^ δ *
-      (h ^ 2 / (2 * Fintype.card J * (Fintype.card J - 1))) ^ (1 + δ) * ∑ x, w x * (‖ξ x‖ ^ 2) ^ (1 + δ) := by
-  have N2 : (2 : ℝ) ≤ Fintype.card J := by exact_mod_cast hN
-  have n0 : 0 < (Fintype.card J : ℝ) := by linarith
-  have n1 : 0 < (Fintype.card J : ℝ) - 1 := by linarith
-  obtain ⟨a, ha⟩ : ∃ a, a = h ^ 2 / (2 * Fintype.card J * (Fintype.card J - 1) : ℝ) := ⟨_, rfl⟩
-  have a0 : 0 ≤ a := by rw [ha]; positivity
-  have e : ∀ β : J → ι, La ξ h β = ∑ j, a * ‖ξ (β j)‖ ^ 2 := fun β => by
-    unfold La; rw [← mul_sum, ← mul_sum, ha]; field_simp
-  have k := jump (J := J) (Y := fun x => a * ‖ξ x‖ ^ 2) w0 w1 (fun x => by positivity) ω0 δ0 δ1 (by
-    refine le_trans (le_of_eq ?_) ht
-    have : ∀ x, w x * (a * ‖ξ x‖ ^ 2) = a * (w x * ‖ξ x‖ ^ 2) := fun x => by ring
-    simp only [this, ← mul_sum]
-    rw [tr, ha]; field_simp)
-  simp only [e]
-  refine k.trans (le_of_eq ?_)
-  have : ∀ x, w x * (a * ‖ξ x‖ ^ 2) ^ (1 + δ) = a ^ (1 + δ) * (w x * (‖ξ x‖ ^ 2) ^ (1 + δ)) := fun x => by
-    rw [mul_rpow a0 (by positivity)]; ring
-  simp only [this, ← mul_sum]
-  rw [← ha]; ring
-
-/-- **The mean excess with the best power of the batch size**, for `0 ≤ δ ≤ 1` and a small total noise. -/
-theorem exc_sharp (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hN : 2 ≤ Fintype.card J) (ω0 : 0 < ω) (δ0 : 0 ≤ δ) (δ1 : δ ≤ 1)
-    (ht : h ^ 2 / (2 * (Fintype.card J - 1)) * tr w ξ ≤ ω / 2) :
-    ∑ β : J → ι, pr w β * exc ω (Rb ξ h β) ≤ Fintype.card J / ω ^ δ *
-      (h ^ 2 / (2 * Fintype.card J * (Fintype.card J - 1))) ^ (1 + δ) * ∑ x, w x * (‖ξ x‖ ^ 2) ^ (1 + δ) :=
-  (sum_le_sum fun β _ => mul_le_mul_of_nonneg_left (exc_La hN β) (pr_nonneg w0 β)).trans (La_jump w0 w1 hN ω0 δ0 δ1 ht)
-
-variable [MeasurableSpace E] [BorelSpace E] {H : E →L[ℝ] E} {m : E}
-
-/-- **Every bound for the mean excess gives a bound for the variances.** -/
-theorem heavy_gen (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J) {γ L : ℝ}
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (hγ : 0 < γ)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) (hz : ∀ e, ⟪(h ^ 2 / (2 * Fintype.card J) : ℝ) • Cv w ξ e, e⟫ ≤ 0.4 * ‖e‖ ^ 2)
-    (hL : ∑ β : J → ι, pr w β * exc (3 / 2) (Rb ξ h β) ≤ L) :
-    ∃ I : E →L[ℝ] E, (∀ x, H (I x) = x) ∧ ∃ Γ : E × E → ℝ,
-      (∀ y, 0.841 * ⟪y, I y⟫ ≤ Γ (y, 0) ∧ Γ (y, 0) ≤ max 1.146 (1 + 0.354 * L * (1 + 2 / (γ * h))) * ⟪y, I y⟫) ∧
-      ∀ X : Measure (E × E), Fin2 m X → ∃ C ρ, 0 ≤ C ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ k y,
-        |∫ x, ⟪y, x.1 - m⟫ ^ 2 ∂law2 J w ξ (3 / 2) H m h γ X k - Γ (y, 0)| ≤ C * ρ ^ k * ⟪y, I y⟫ := by
-  have T := half_batch (J := J) (h := h) w0 w1 hξ hN
-  obtain ⟨I, h1, Γ, h2, h3⟩ := algo2_limit (m := m) w0 w1 hξ hN sH posH h0 hγ hH hz (l := fun β => exc (3 / 2) (Rb ξ h β))
-    (fun β => exc_nonneg _) fun β => exc_top (T.sym β)
-  refine ⟨I, h1, Γ, fun y => ⟨(h2 y).1, (h2 y).2.trans (mul_le_mul_of_nonneg_right ?_ (inv_form posH h1 y))⟩, h3⟩
-  have gh : 0 < γ * h := mul_pos hγ h0
-  have e1 : exp (-(γ * h)) < 1 := exp_lt_one_iff.mpr (by linarith)
-  rw [show -γ * h = -(γ * h) by ring]
-  have s0 : 0 ≤ ∑ β : J → ι, pr w β * exc (3 / 2) (Rb ξ h β) := sum_nonneg fun β _ => mul_nonneg (pr_nonneg w0 β) (exc_nonneg _)
-  have t0 : 0 ≤ (1 + exp (-(γ * h))) / (1 - exp (-(γ * h))) := div_nonneg (by positivity) (by linarith)
-  have f := mul_le_mul hL (coth_le gh) t0 (s0.trans hL)
-  exact max_le_max le_rfl (by linarith)
-
-/-- **Bounds with the best power of the batch size.** The total noise is small and `0 ≤ δ ≤ 1`. The noise that the cut misses adds
-at most a term of order `Mδ h^(1 + 2 δ) / (γ B^(1 + 2 δ))`, which is the order of the loss in `rate`. -/
-theorem heavy_sharp (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (δ0 : 0 ≤ δ) (δ1 : δ ≤ 1) {γ : ℝ}
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (hγ : 0 < γ)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) (hz : ∀ e, ⟪(h ^ 2 / (2 * Fintype.card J) : ℝ) • Cv w ξ e, e⟫ ≤ 0.4 * ‖e‖ ^ 2)
-    (ht : h ^ 2 / (2 * (Fintype.card J - 1)) * tr w ξ ≤ 3 / 4) :
-    ∃ I : E →L[ℝ] E, (∀ x, H (I x) = x) ∧ ∃ Γ : E × E → ℝ,
-      (∀ y, 0.841 * ⟪y, I y⟫ ≤ Γ (y, 0) ∧ Γ (y, 0) ≤
-        max 1.146 (1 + 0.354 * (Fintype.card J / (3 / 2) ^ δ * (h ^ 2 / (2 * Fintype.card J * (Fintype.card J - 1))) ^ (1 + δ) *
-          ∑ x, w x * (‖ξ x‖ ^ 2) ^ (1 + δ)) * (1 + 2 / (γ * h))) * ⟪y, I y⟫) ∧
-      ∀ X : Measure (E × E), Fin2 m X → ∃ C ρ, 0 ≤ C ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ k y,
-        |∫ x, ⟪y, x.1 - m⟫ ^ 2 ∂law2 J w ξ (3 / 2) H m h γ X k - Γ (y, 0)| ≤ C * ρ ^ k * ⟪y, I y⟫ :=
-  heavy_gen w0 w1 hξ hN sH posH h0 hγ hH hz (exc_sharp w0 w1 hN (by norm_num) δ0 δ1 (by linarith))
-
-/-- **The relative form.** If the moments of order `1 + δ` of the half estimates are controlled by the noise in every direction,
-the bounds do not depend on the refresh. -/
-theorem heavy_rel (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J) (δ0 : 0 ≤ δ)
-    {γ σ : ℝ} (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (hγ : 0 < γ)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) (hz : ∀ e, ⟪(h ^ 2 / (2 * Fintype.card J) : ℝ) • Cv w ξ e, e⟫ ≤ 0.4 * ‖e‖ ^ 2)
-    (σ0 : 0 ≤ σ) (mom : ∀ e, ∑ β : J → ι, pr w β * ⟪diag (eb (Rb ξ h β)) (fun i => ev (Rb ξ h β) i ^ (1 + δ)) e, e⟫ ≤
-      σ * ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫) (hs : cd δ * σ < (3 / 2) ^ δ) :
-    ∃ I : E →L[ℝ] E, (∀ x, H (I x) = x) ∧ ∃ Γ : E × E → ℝ,
-      (∀ y, 0.841 * ⟪y, I y⟫ ≤ Γ (y, 0) ∧ Γ (y, 0) ≤ 1.146 * (1 - cd δ * σ / (3 / 2) ^ δ)⁻¹ * ⟪y, I y⟫) ∧
-      ∀ X : Measure (E × E), Fin2 m X → ∃ C ρ, 0 ≤ C ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ k y,
-        |∫ x, ⟪y, x.1 - m⟫ ^ 2 ∂law2 J w ξ (3 / 2) H m h γ X k - Γ (y, 0)| ≤ C * ρ ^ k * ⟪y, I y⟫ := by
-  have T := half_batch (J := J) (h := h) w0 w1 hξ hN
-  have p : (0 : ℝ) < (3 / 2) ^ δ := rpow_pos_of_pos (by norm_num) δ
-  have c0 : 0 ≤ cd δ * σ / (3 / 2) ^ δ := div_nonneg (mul_nonneg (cd_nonneg δ0) σ0) p.le
-  have c1 : cd δ * σ / (3 / 2) ^ δ < 1 := (div_lt_one p).mpr hs
-  exact half_rel T sH posH h0 hγ hH (fun e => by rw [half_cov w0 w1 hξ hN]; exact hz e)
-    ((one_le_inv₀ (by linarith)).mpr (by linarith)) (share_tail T (by norm_num) δ0 mom hs)
 
 end paper
 
@@ -1296,32 +947,5 @@ theorem algo_factor {x y : ℝ} (x0 : 0 ≤ x) (x1 : x ≤ 3 / 2) (y0 : 0 ≤ y)
     mul_nonneg x0 (sub_nonneg.mpr x1), mul_nonneg y0 (sub_nonneg.mpr y1)]
 
 end numbers
-
-/-- **The numbers of the step rule for nearly Gaussian scores.** Gaussian scores have `κ = 1 + 2 λ_max(Σ₁) / tr Σ₁`, which is
-above one, so `CutSharp.rule_num` does not cover them. This version allows `κ ≤ 6/5`, which holds when `tr Σ₁ ≥ 10 λ_max(Σ₁)`.
-The half batch has at least eight draws. -/
-theorem rule_num_gauss {J : Type*} [Fintype J] {κ : ℝ} (hN : 8 ≤ Fintype.card J) (κ1 : κ ≤ 6 / 5) :
-    0.4 + StepRule.zeta J κ 0.8 < 6 ∧ 1.146 * (1 - (0.4 + StepRule.zeta J κ 0.8) / 6)⁻¹ ≤ 1.49 := by
-  have N8 : (8 : ℝ) ≤ Fintype.card J := by exact_mod_cast hN
-  have a : StepRule.zeta J κ 0.8 ≤ 0.96 := by
-    unfold StepRule.zeta
-    obtain ⟨N, hN'⟩ : ∃ N : ℝ, N = Fintype.card J := ⟨_, rfl⟩
-    rw [← hN'] at N8 ⊢
-    have p : 0 ≤ 1 - 1 / N := by rw [sub_nonneg, div_le_one (by linarith)]; linarith
-    have q : κ * (1 - 1 / N) ≤ 6 / 5 * (1 - 1 / N) := mul_le_mul_of_nonneg_right κ1 p
-    have r : 1 / (N - 1) ≤ 6 / 5 * (1 / N) := by
-      rw [mul_one_div, div_le_div_iff₀ (by linarith) (by linarith)]; linarith
-    linarith
-  refine ⟨by linarith, ?_⟩
-  have b : 0.7733 ≤ 1 - (0.4 + StepRule.zeta J κ 0.8) / 6 := by linarith
-  have c := inv_anti₀ (by norm_num) b
-  calc _ ≤ 1.146 * (0.7733 : ℝ)⁻¹ := mul_le_mul_of_nonneg_left c (by norm_num)
-    _ ≤ 1.49 := by norm_num
-
-/-- Gaussian scores satisfy the condition of `rule_num_gauss` when the total noise is at least ten times the largest
-eigenvalue. -/
-theorem gauss_kappa {l t : ℝ} (t0 : 0 < t) (h : 10 * l ≤ t) : 1 + 2 * l / t ≤ 6 / 5 := by
-  have : 2 * l / t ≤ 1 / 5 := by rw [div_le_iff₀ t0]; linarith
-  linarith
 
 end RTS.HeavyTail

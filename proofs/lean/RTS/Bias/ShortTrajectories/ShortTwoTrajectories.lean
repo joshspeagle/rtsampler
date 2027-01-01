@@ -5,7 +5,7 @@ import RTS.Bias.RadialTargets.DoeblinFromShape
 # Two short trajectories spread the mass (paper: `thm:clean-general`, regular targets)
 
 `X x u` is close to `x + u`, and the differences of `X` are close to the differences of `x + u`. Then the law after two steps with independent uniform
-directions dominates a fixed multiple of the uniform law on a ball, uniformly over all such `X` and over all starts near the origin (`two`).
+directions dominates a fixed multiple of the uniform law on a ball, uniformly over all such `X` and over all starts near the origin (`two_maps`).
 
 The two directions are written as `ξ/|ξ|` and `Q_{|ξ|} w` with a Gaussian `ξ`, a uniform `w` and a reflection `Q_r` that depends on `r` (`rep`). For `w`
 near a fixed direction the sum `ξ/|ξ| + Q_{|ξ|} w` is a map of `ξ` whose derivative at one point is the identity (`near_id`).
@@ -372,12 +372,6 @@ theorem two_maps (hD : 2 ≤ Module.finrank ℝ E) : ∃ κ r : ℝ, 0 < κ ∧ 
     _ = ∫⁻ _ in {w : Dir E | ‖(w : E) - nb‖ ≤ η / 16}, cg * m⁻¹ * ν₀ A ∂unif E := by rw [setLIntegral_const]; ring
     _ ≤ ∫⁻ w in {w : Dir E | ‖(w : E) - nb‖ ≤ η / 16}, ∫⁻ ξ, A.indicator 1 (F ξ w) ∂stdGaussian E ∂unif E := setLIntegral_mono' mcap fun w hw => key w hw
     _ ≤ _ := setLIntegral_le_lintegral _ _
-
-/-- The case of one map. -/
-theorem two (hD : 2 ≤ Module.finrank ℝ E) : ∃ κ r : ℝ, 0 < κ ∧ κ ≤ 1 / 8 ∧ 0 < r ∧ r ≤ 1 ∧ ∃ ν : Measure E, ν univ ≠ 0 ∧ ν univ ≠ ⊤ ∧
-    ∀ X : E → Dir E → E, Str X κ → ∀ x, ‖x‖ ≤ r → ∀ A, MeasurableSet A → ν A ≤ ∫⁻ u, ∫⁻ u', A.indicator 1 (X (X x u) u') ∂unif E ∂unif E := by
-  obtain ⟨κ, r, κ0, κ1, r0, r1, ν, ν0, νt, H⟩ := two_maps (E := E) hD
-  exact ⟨κ, r, κ0, κ1, r0, r1, ν, ν0, νt, fun X hX => H X X hX hX⟩
 
 end law
 

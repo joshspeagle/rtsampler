@@ -4,7 +4,8 @@ import RTS.Bias.ShortTrajectories.ShortDoeblin
 # A Doeblin condition for short trajectories with noise (paper: `res:tempering`, `res:state-noise`, `thm:gauss`)
 
 A step with noise is a step of a random map. If the maps have the properties `Short` with common constants on an event of probability at least `g`, then a fixed number of
-steps has a common part. The proof is that of `GapSteer.doeblin`, with one factor `g` for each step.
+steps has a common part. The chain first moves inwards, then two steps bring it close to the origin, and two more steps spread its mass over a ball
+(`GapTwo.two_maps`). Each step gives one factor `g`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory

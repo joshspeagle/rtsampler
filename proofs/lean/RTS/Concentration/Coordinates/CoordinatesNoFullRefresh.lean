@@ -6,8 +6,7 @@ import RTS.Concentration.Coordinates.LimitChainToLangevin
 
 The target is `N(0, I_D)` and the gradient noise is `σ K ζ` with `K Kᵀ = C`, `tr C = D` and `‖C‖ ≤ c`. States are `(x / √D, u)`.
 
-* `sampler_step`: the chain is the DKD step of the sampler followed by the partial refresh.
-* `scalars`: existence of a stationary law, concentration of the midpoint scalars with a rate, bounded second moments of the
+* `concentrates`: existence of a stationary law, concentration of the midpoint scalars with a rate, bounded second moments of the
   coordinates, and stability of the limit chain.
 * `coordinates`: as `D → ∞`, finitely many coordinates over finitely many steps converge in law to independent stationary copies
   of `e:limitchain`, each with its own noise factor.
@@ -23,36 +22,6 @@ namespace RTS.CoordNoisy
 
 open Sampler NoisyStep StepMoments StepDrift CoordNoise CoordProb CoordPath CoordWeak CoordInput CoordDrift CoordConcentration
   LimitLinear CoordStable CoordStep CoordMoment CoordChain
-
-section sampler
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {h σ d κ ν : ℝ}
-
-/-- **The chain is the sampler.** One DKD step of arc `h √D` on `N(0, I_D)` with the noisy gradient `-y + σ K ζ`, in the
-variables `(x / √D, u)`, followed by the partial refresh `u ↦ (u + ν ξ)/|u + ν ξ|`, is `stepK`. Here `d = √D`. -/
-theorem sampler_step (hd : 1 < d) (hκ : κ = d ^ 2 / (d ^ 2 - 1)) (K : E →L[ℝ] E) (X : E) (u : Dir E) (ζ ξ : E) :
-    let z := Sampler.run (fun (ζ : E) (y : E) => (d ^ 2 - 1)⁻¹ • (-y + σ • K ζ)) ((DKD (h * d)).map fun m => (m, ζ)) (d • X, u)
-    stepK h σ d κ ν K ((X, u), (ζ, ξ)) = (d⁻¹ • z.1, nrm z.2 ((z.2 : E) + ν • ξ)) := by
-  have d0 : d ≠ 0 := by positivity
-  have d1 : d ^ 2 - 1 ≠ 0 := by nlinarith
-  have e1 : d • X + (h * d / 2) • (u : E) = d • mid h X u := by
-    rw [mid, smul_add, smul_smul]; congr 2; ring
-  have e2 : (h * d) • ((d ^ 2 - 1)⁻¹ • (-(d • mid h X u) + σ • K ζ)) = (κ * h) • (-mid h X u + (σ / d) • K ζ) := by
-    rw [hκ]
-    simp only [smul_add, smul_neg, smul_smul]
-    congr 2
-    · congr 1; field_simp
-    · field_simp
-  have e3 : KK ((h * d) • ((d ^ 2 - 1)⁻¹ • (-(d • mid h X u) + σ • K ζ))) u = dirK h σ d κ X u (K ζ) := by rw [e2, dirK]
-  simp only [DKD, List.map_cons, List.map_nil, Sampler.run, act, e1, e3]
-  rw [stepK, step]
-  refine Prod.ext ?_ rfl
-  change mid h X u + (h / 2) • (dirK h σ d κ X u (K ζ) : E) = d⁻¹ • (d • mid h X u + (h * d / 2) • (dirK h σ d κ X u (K ζ) : E))
-  rw [smul_add, smul_smul, smul_smul, inv_mul_cancel₀ d0, one_smul]
-  congr 2
-  field_simp
-
-end sampler
 
 /-! ### Statements for all large dimensions -/
 

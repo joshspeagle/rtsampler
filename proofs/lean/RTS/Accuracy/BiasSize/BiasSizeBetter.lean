@@ -7,7 +7,7 @@ import RTS.Accuracy.ErrorOfAverages.AverageConstants
 The bounds of the module `HypoSize` hold with the constant `C = Cd η lam γ` of the module `DuoConst`,
 `C² = (1 + max (γ² - η) 0 / lam) / γ²`. For `Hess U ≥ m > 0` it is `max (1 / γ) (1 / √m)`.
 * `target_grad`: the bounds for `E |∇_v φ|²` and `E φ²` for a target that satisfies `HypoSize.Target`, and `root` for the square root.
-* `space_size`, `space_size_low`: the bias coefficients of every batch of `thm:minibatch` on the whole space.
+* `space_size`: the bias coefficients of every batch of `thm:minibatch` on the whole space.
 * `algo_size`, `algo_size_low`: the bias coefficients of Algorithm 2.
 * `bounded_size`, `logistic_size`: bounded scores with a Gaussian prior, and logistic regression.
 -/
@@ -68,12 +68,6 @@ theorem space_size (T : Target U s η lam) (γ0 : 0 < γ) (B : BatchP ({0} : Set
   refine ⟨b₀, _, o₀, o, ?_, ?_⟩
   · rw [sub_sub_cancel_left, abs_neg]; exact k.1
   · rw [q, ← neg_add', abs_neg]; exact k.2
-
-/-- **The size of the bias coefficient for `Hess U ≥ m > 0`**, for every batch and every friction. -/
-theorem space_size_low (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (m0 : 0 < m)
-    (lo : ∀ x w, m * ‖w‖ ^ 2 ≤ -⟪fderiv ℝ s x w, w⟫) (γ0 : 0 < γ) (B : BatchP ({0} : Set E) n Sh ν Kh M' h₀ R) :
-    SizeB U s n Sh ν Kh γ (max (1 / γ) (1 / √m)) := by
-  rw [← Cd_low m0 γ0]; exact space_size (target_low hU gr hs m0 lo) γ0 B
 
 end space
 

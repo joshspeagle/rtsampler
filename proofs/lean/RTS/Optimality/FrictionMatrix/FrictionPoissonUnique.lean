@@ -31,8 +31,6 @@ noncomputable def adjL : (F →L[ℝ] E) →L[ℝ] (E →L[ℝ] F) :=
       map_smul' := fun r A => by simp } 1 fun A => by
     rw [one_mul]; exact (LinearIsometryEquiv.norm_map ContinuousLinearMap.adjoint A).le
 
-theorem adjL_apply (A : F →L[ℝ] E) : adjL A = ContinuousLinearMap.adjoint A := rfl
-
 /-- The derivatives of the friction matrix are bounded. -/
 theorem bd_fr {Q : E → F →L[ℝ] E} (hQ : BD Q) : BD (fr Q) := hQ.bil (hQ.clm adjL) (ContinuousLinearMap.compL ℝ E F E)
 

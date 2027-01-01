@@ -9,8 +9,7 @@ the comparison holds everywhere. The run of the algorithm and the run with the p
 `T N` steps only with a probability of the order `1 / N`, and otherwise the two chains stay close along the whole path.
 
 * `path`: all positions up to the time `T N` at once, and each velocity, with the order `1 / N` of the probability, for `N ≥ N₀`;
-* `main`: the same for every `N`, with one number `M`, as in the paper;
-* `close`: the same for a given precision `ε`, also for the averages of the positions.
+* `main`: the same for every `N`, with one number `M`, as in the paper.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -203,58 +202,5 @@ theorem main (hN : 2 ≤ Fintype.card J) {κ l ς r β₀ β₁ γ₁ T C₀ : �
       calc (Fintype.card ι : ℝ) * ε ^ j ≤ Fintype.card ι * 1 := by gcongr; exact pow_le_one₀ ε0.le ε1
         _ ≤ _ := by linarith
     exact ⟨measureReal_le_one.trans (p 4), fun k _ => measureReal_le_one.trans (p 2)⟩
-
-/-- **The same for a given precision `ε`**, and for the averages of the positions. The number `N₀` depends on `ε`, on `T` and on the constants in the assumptions, and not on the
-data set. -/
-theorem close (hN : 2 ≤ Fintype.card J) {κ l ς r β₀ β₁ γ₁ T C₀ ε : ℝ} (β0 : 0 < β₀) (ε0 : 0 < ε) : ∃ N₀ : ℕ, ∀ {ι : Type u} [Fintype ι]
-    [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))], N₀ ≤ Fintype.card ι → ∀ {g : ι → E → E} {m : E} {H : E →L[ℝ] E}, Data g m H κ l ς r →
-    ∀ q₀, √(Fintype.card ι) * ‖q₀ - m‖ ≤ C₀ → ∀ (ν : Measure ((J → ι) × (J → ι))) [IsProbabilityMeasure ν], (∀ b, ν.real {b} = pp (pr (unif ι)) b) →
-    ∀ h γ, β₀ ≤ Fintype.card ι * h → Fintype.card ι * h ≤ β₁ → 0 < γ → γ ≤ γ₁ → ∀ (μ : Measure (E × E)) [IsProbabilityMeasure μ],
-    ∫⁻ z, ENNReal.ofReal ((√(Fintype.card ι) * ‖mid h z - m‖) ^ 4 + ‖z.2‖ ^ 4) ∂μ ≤ ENNReal.ofReal C₀ → ∀ k : ℕ, k ≤ T * Fintype.card ι →
-      (paths μ ν).real {o | ε ≤ √(Fintype.card ι) * ‖(run (alg g h γ) o.1 o.2 k).1 - (run (ref g H m q₀ h γ) o.1 o.2 k).1‖} ≤ ε ∧
-      (paths μ ν).real {o | ε ≤ ‖(run (alg g h γ) o.1 o.2 k).2 - (run (ref g H m q₀ h γ) o.1 o.2 k).2‖} ≤ ε ∧
-      (paths μ ν).real {o | ε ≤ √(Fintype.card ι) *
-        ‖(k : ℝ)⁻¹ • ∑ j ∈ range k, ((run (alg g h γ) o.1 o.2 (j + 1)).1 - (run (ref g H m q₀ h γ) o.1 o.2 (j + 1)).1)‖} ≤ ε := by
-  obtain ⟨M, N₀, M0, N₀0, main⟩ := path.{u} (E := E) (J := J) (κ := κ) (l := l) (ς := ς) (r := r) (β₁ := β₁) (γ₁ := γ₁) (T := T) (C₀ := C₀) hN β0
-  obtain ⟨η, hη⟩ : ∃ η, η = min ε 1 := ⟨_, rfl⟩
-  have η0 : 0 < η := by rw [hη]; positivity
-  have η1 : η ≤ 1 := hη ▸ min_le_right _ _
-  have ηε : η ≤ ε := hη ▸ min_le_left _ _
-  refine ⟨max N₀ ⌈M / (ε * η ^ 4)⌉₊, ?_⟩
-  intro ι _ _ _ hc g m H dat q₀ hq ν _ hν h γ h0 h1 γ0 γ1 μ _ hμ k hk
-  obtain ⟨p1, p2⟩ := main ((le_max_left _ _).trans hc) dat q₀ hq ν hν h γ h0 h1 γ0 γ1 μ hμ η η0 η1
-  have n0 : 0 < Fintype.card ι := N₀0.trans_le ((le_max_left _ _).trans hc)
-  have n1 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast n0
-  have big : M / (ε * η ^ 4) ≤ Fintype.card ι := (Nat.le_ceil _).trans (by exact_mod_cast (le_max_right _ _).trans hc)
-  rw [div_le_iff₀ (by positivity)] at big
-  have s1 : M / (Fintype.card ι * η ^ 4) ≤ ε := by rw [div_le_iff₀ (by positivity)]; linarith
-  have s2 : M / (Fintype.card ι * η ^ 2) ≤ ε := by
-    refine le_trans (div_le_div_of_nonneg_left M0 (by positivity) ?_) s1
-    gcongr ?_ * ?_
-    exact pow_le_pow_of_le_one η0.le η1 (by norm_num)
-  refine ⟨le_trans (measureReal_mono fun o ho => ?_) (p1.trans s1), le_trans (measureReal_mono fun o ho => ?_) ((p2 k hk).trans s2),
-    le_trans (measureReal_mono fun o ho => ?_) (p1.trans s1)⟩
-  · exact ⟨k, hk, ηε.trans ho⟩
-  · exact ηε.trans ho
-  -- an average is at most the largest distance
-  have ho' : ε ≤ √(Fintype.card ι) * ‖(k : ℝ)⁻¹ • ∑ j ∈ range k, ((run (alg g h γ) o.1 o.2 (j + 1)).1 - (run (ref g H m q₀ h γ) o.1 o.2 (j + 1)).1)‖ := ho
-  by_contra no
-  have a : ∀ j ∈ range k, √(Fintype.card ι) * ‖(run (alg g h γ) o.1 o.2 (j + 1)).1 - (run (ref g H m q₀ h γ) o.1 o.2 (j + 1)).1‖ < η := fun j hj => by
-    by_contra x
-    refine no ⟨j + 1, le_trans ?_ hk, not_lt.mp x⟩
-    exact_mod_cast mem_range.mp hj
-  rcases Nat.eq_zero_or_pos k with k0 | k0
-  · subst k0
-    simp only [range_zero, sum_empty, smul_zero, norm_zero, mul_zero] at ho'
-    linarith
-  have k1 : (0 : ℝ) < k := by exact_mod_cast k0
-  have b := sum_lt_sum_of_nonempty (nonempty_range_iff.mpr k0.ne') a
-  rw [sum_const, card_range, nsmul_eq_mul, ← mul_sum] at b
-  have d := norm_sum_le (range k) fun j => (run (alg g h γ) o.1 o.2 (j + 1)).1 - (run (ref g H m q₀ h γ) o.1 o.2 (j + 1)).1
-  rw [norm_smul, norm_inv, norm_natCast, ← mul_assoc, mul_comm _ (k : ℝ)⁻¹, mul_assoc] at ho'
-  have f := (mul_le_mul_of_nonneg_left d (Real.sqrt_nonneg (Fintype.card ι))).trans_lt b
-  have f' := mul_lt_mul_of_pos_left f (inv_pos.mpr k1)
-  rw [inv_mul_cancel_left₀ k1.ne'] at f'
-  linarith
 
 end RTS.BigAlgo

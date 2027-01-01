@@ -3,8 +3,8 @@ import RTS.Accuracy.Contraction.ContractionAutocorrelation
 /-!
 # Autocorrelations from a bound after `k` steps (paper: `prop:gauss-rate`)
 
-`RateEss.acov_sq` bounds the autocovariances when two copies come closer in every step. Here the mean square difference of the observable is bounded only
-after `k` steps, from two independent draws of the stationary law (`acov_pow`). `ess_pow` sums the bounds.
+`acov_pow` bounds the autocovariances when the mean square difference of the observable for two copies is bounded after `k` steps, from two independent
+draws of the stationary law. `ess_pow` sums the bounds.
 -/
 
 open Finset Real MeasureTheory Measure ProbabilityTheory

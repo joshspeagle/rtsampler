@@ -14,7 +14,8 @@ import RTS.Dynamics.LinearLangevin.LinearChainCorrelations
 * `free_correlation`: for the chain without errors the autocorrelation of the position at the lag `k` is `(M^k)₀₀`, and that of its square is
   `((M^k)₀₀)²`, where `M` is the matrix of one step.
 * `draw_times`: the integrated autocorrelation times of the chain without errors, in units of the duration, converge to `2 γ / lam` for the
-  position and to `γ / lam + 1 / γ` for its square. `drawTime_max`: `drawTime γ κ` is the largest of them over all precisions `lam ≥ 1/κ`.
+  position and to `γ / lam + 1 / γ` for its square. `drawTime_max`: `drawTime γ κ` is the largest of them over all
+  precisions `lam ≥ 1/κ`.
 -/
 
 open MeasureTheory ProbabilityTheory Finset Filter Topology Matrix

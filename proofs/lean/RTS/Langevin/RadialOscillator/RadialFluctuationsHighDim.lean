@@ -11,7 +11,6 @@ infinity, with the moment bounds of the concentration theorem. For them:
 
 * `fixed_step`: the pair `((|x|² - E|x|²)/√D, x·u)`, read at any finite set of steps, converges in distribution to the
   stationary chain `z' = J z + N g` with normal noise (`RadiusOscLaw.JJ`, `RadiusOscLaw.NN`).
-* `fixed_corr`: the autocorrelation of `|x|²` at lag `n` converges to that of the first component of the limit chain.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Matrix
@@ -126,15 +125,7 @@ noncomputable def radAt (h σ d κ ν m : ℝ) (μ : Measure (E × Dir E)) [IsPr
     ProbabilityMeasure (Fin n → F2) :=
   atK (Φ := fun p : (E × Dir E) × (E × E) => step h σ d κ ν p.1 p.2) measurable_step (zz_meas d m) (NL E) μ k
 
-/-- The autocorrelation of `|x|²` along the chain at lag `n`. -/
-noncomputable def radCorr (h σ d κ ν : ℝ) (μ : Measure (E × Dir E)) (n : ℕ) : ℝ :=
-  corr (μ.prod (seqL (NL E))) (fun p => ‖p.1.1‖ ^ 2) fun p =>
-    ‖(run (fun q : (E × Dir E) × (E × E) => step h σ d κ ν q.1 q.2) p.1 p.2 n).1‖ ^ 2
-
 end chain
-
-theorem atS_atK {r m : ℕ} (A N : Matrix (Fin 2) (Fin 2) ℝ) (b : Matrix (Fin 2) (Fin r) ℝ) (k : Fin m → ℕ) :
-    atS A N b k = atK (G_meas (opL A)) measurable_id (gk N) (gk b) k := rfl
 
 variable {h σ T R : ℝ} {E : ℕ → Type} [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)]
   [∀ i, FiniteDimensional ℝ (E i)] [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)] {d κ ν : ℕ → ℝ}
@@ -202,32 +193,7 @@ theorem fixed_step (c : HDim h σ T R E d κ ν μ) (hA : ∀ i j, Tendsto (fun 
       (𝓝 (atS (JJ h σ T R) (NN h σ T R) b k)) :=
   atK_lim (fun _ => measurable_step) (fun _ => zz_meas _ _) _ _ (c.path c.center hA st) k
 
-/-! ### The autocorrelations of the squared radius -/
-
-/-- The first component of a normal vector. -/
-theorem gk_fst {r : ℕ} (b : Matrix (Fin 2) (Fin r) ℝ) (h0 : 0 ≤ (b * bᵀ) 0 0) : (gk b).map (fun z : F2 => z 0) =
-    gl ((b * bᵀ) 0 0) := by
-  have m : Measurable fun z : F2 => z 0 := by fun_prop
-  haveI : IsProbabilityMeasure ((gk b).map fun z : F2 => z 0) :=
-      (Measure.isProbabilityMeasure_map_iff m.aemeasurable).mpr inferInstance
-  refine Measure.ext_of_charFun (funext fun u => ?_)
-  have h := gk_cf b (WithLp.toLp 2 ![u, 0])
-  rw [charFun_apply] at h
-  rw [gl_cf h0, charFun_apply, integral_map m.aemeasurable (by fun_prop)]
-  have e : ∀ z : F2, (⟪z, (WithLp.toLp 2 ![u, 0] : F2)⟫ : ℝ) = ⟪z 0, u⟫ := fun z => by
-    rw [PiLp.inner_apply, Fin.sum_univ_two]; simp
-  simp only [e] at h
-  rw [h]
-  congr 2
-  simp [qd]; ring
-
-theorem gl_fourth {V : ℝ} (hV : 0 ≤ V) : ∃ B : ℝ, 0 ≤ B ∧ ∫⁻ x, ENNReal.ofReal (x ^ 4) ∂gl V ≤ ENNReal.ofReal B := by
-  have m : Measurable fun x : ℝ => √V * x := by fun_prop
-  have I := HMCLimit.integrable_pow 4
-  refine ⟨√V ^ 4 * ∫ x, x ^ 4 ∂gaussianReal 0 1, by positivity, ?_⟩
-  rw [gl_eq hV, lintegral_map (by fun_prop) m]
-  simp only [mul_pow]
-  rw [← ofReal_integral_eq_lintegral_ofReal (I.const_mul _) (.of_forall fun x => by positivity), integral_const_mul]
+/-! ### The first component at two times -/
 
 /-- The joint law of the first component at two times. -/
 theorem fdd_two {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] {Φ : S × Ω → S} {N : Measure Ω} {μ : Measure S}
@@ -236,80 +202,5 @@ theorem fdd_two {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] {Φ : S 
     (fdd hΦ ma N μ n).map (fun z : Fin (n + 1) → F2 => (z 0 0, z (Fin.last n) 0)) =
       pairL (μ.prod (seqL N)) (fun p => a p.1 0) fun p => a (run Φ p.1 p.2 n) 0 :=
   ProbabilityMeasure.toMeasure_injective (Measure.map_map cg.measurable (measurable_path hΦ ma n))
-
-/-- **The autocorrelations of `|x|²` for `D → ∞` at fixed step.** -/
-theorem fixed_corr (c : HDim h σ T R E d κ ν μ) (hA : ∀ i j, Tendsto (fun k => (JJ h σ T R ^ k) i j) atTop (𝓝 0)) {r : ℕ}
-    {b : Matrix (Fin 2) (Fin r) ℝ} (st : JJ h σ T R * (b * bᵀ) * (JJ h σ T R)ᵀ + NN h σ T R * (NN h σ T R)ᵀ = b * bᵀ)
-    (hS : 0 < (b * bᵀ) 0 0) (n : ℕ) :
-    Tendsto (fun i => radCorr h σ (d i) (κ i) (ν i) (μ i) n) atTop (𝓝 (rho (JJ h σ T R) (b * bᵀ) n)) := by
-  have hΦ : ∀ i, Measurable fun p : (E i × Dir (E i)) × (E i × E i) => step h σ (d i) (κ i) (ν i) p.1 p.2 :=
-      fun i => measurable_step
-  have cg : Continuous fun z : Fin (n + 1) → F2 => (z 0 0, z (Fin.last n) 0) := by fun_prop
-  have k := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ (c.path (m := fun _ => R) (by simp) hA st n) cg
-  rw [fdd_two (G_meas (opL (JJ h σ T R))) measurable_id n cg] at k
-  have k' : Tendsto (fun i => pairL ((μ i).prod (seqL (NL (E i)))) (fun p => zR (d i) R p.1) fun p => zR (d i) R
-      (run (fun q : (E i × Dir (E i)) × (E i × E i) => step h σ (d i) (κ i) (ν i) q.1 q.2) p.1 p.2 n)) atTop
-      (𝓝 (pairL ((gk b).prod (seqL (gk (NN h σ T R)))) (fun p => p.1 0) fun p => run (G (opL (JJ h σ T R))) p.1 p.2 n 0)) :=
-    k.congr fun i => fdd_two (hΦ i) (zz_meas _ _) n cg
-  have st0 := gk_stat st
-  have mz : Measurable fun z : F2 => z 0 := by fun_prop
-  have mg : ∀ i, Measurable fun s : E i × Dir (E i) => zR (d i) R s := fun i => zR_meas _ _
-  have q : Measurable fun y : ℝ => ENNReal.ofReal (y ^ 4) := by fun_prop
-  have mX : ∀ i, Measurable fun p : (E i × Dir (E i)) × (ℕ → E i × E i) => zR (d i) R p.1 := fun i => (mg i).comp measurable_fst
-  have mY : ∀ i, Measurable fun p : (E i × Dir (E i)) × (ℕ → E i × E i) => zR (d i) R
-      (run (fun q : (E i × Dir (E i)) × (E i × E i) => step h σ (d i) (κ i) (ν i) q.1 q.2) p.1 p.2 n) := fun i =>
-    (mg i).comp (measurable_run (hΦ i) n)
-  obtain ⟨C, C0, hC⟩ := c.four
-  obtain ⟨B, B0, hB⟩ := gl_fourth hS.le
-  -- the marginal laws of the limit
-  obtain ⟨p1, p2⟩ := pair_marg (G_meas (opL (JJ h σ T R))) st0 n mz
-  rw [gk_fst b hS.le] at p1 p2
-  obtain ⟨g1, g2, -⟩ := gl_moments hS.le
-  obtain ⟨π₀, hπ⟩ : ∃ π₀, π₀ = pairL ((gk b).prod (seqL (gk (NN h σ T R)))) (fun p => p.1 0) fun p =>
-    run (G (opL (JJ h σ T R))) p.1 p.2 n 0 := ⟨_, rfl⟩
-  have i1 : ∀ (f : ℝ → ℝ), Measurable f → ∫ z, f z.1 ∂(π₀ : Measure (ℝ × ℝ)) = ∫ y, f y ∂gl ((b * bᵀ) 0 0) := fun f hf => by
-    rw [← p1, hπ, integral_map measurable_fst.aemeasurable hf.aestronglyMeasurable]
-  have i2 : ∀ (f : ℝ → ℝ), Measurable f → ∫ z, f z.2 ∂(π₀ : Measure (ℝ × ℝ)) = ∫ y, f y ∂gl ((b * bᵀ) 0 0) := fun f hf => by
-    rw [← p2, hπ, integral_map measurable_snd.aemeasurable hf.aestronglyMeasurable]
-  have lim := RadiusCorr.corr_lim mX mY k' (B := max C B)
-    (hC.mono fun i hi => by
-      rw [(pair_lint (mX i) (mY i) q).1, (pair_marg (hΦ i) (c.stat i) n (mg i)).1, lintegral_map q (mg i)]
-      exact hi.1.trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
-    (hC.mono fun i hi => by
-      rw [(pair_lint (mX i) (mY i) q).2, (pair_marg (hΦ i) (c.stat i) n (mg i)).2, lintegral_map q (mg i)]
-      exact hi.1.trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
-    (by
-      rw [← lintegral_map (f := fun y : ℝ => ENNReal.ofReal (y ^ 4)) q measurable_fst, p1]
-      exact hB.trans (ENNReal.ofReal_le_ofReal (le_max_right _ _)))
-    (by
-      rw [← lintegral_map (f := fun y : ℝ => ENNReal.ofReal (y ^ 4)) q measurable_snd, p2]
-      exact hB.trans (ENNReal.ofReal_le_ofReal (le_max_right _ _)))
-    (by
-      rw [← hπ, i1 (fun y => y ^ 2) (by fun_prop), i1 (fun y => y) measurable_id, g1, g2]; simpa using hS)
-    (by
-      rw [← hπ, i2 (fun y => y ^ 2) (by fun_prop), i2 (fun y => y) measurable_id, g1, g2]; simpa using hS)
-  have mX' : Measurable fun p : F2 × (ℕ → F2) => p.1 0 := mz.comp measurable_fst
-  have mY' : Measurable fun p : F2 × (ℕ → F2) => run (G (opL (JJ h σ T R))) p.1 p.2 n 0 := mz.comp (measurable_run (G_meas _) n)
-  have e0 := corr_map (Q := (gk b).prod (seqL (gk (NN h σ T R)))) mX' mY'
-  have e1 := e0.trans (corr_lin st hS n)
-  rw [show corr ((pairL ((gk b).prod (seqL (gk (NN h σ T R)))) (fun p => p.1 0) fun p =>
-    run (G (opL (JJ h σ T R))) p.1 p.2 n 0 : ProbabilityMeasure (ℝ × ℝ)) : Measure (ℝ × ℝ)) Prod.fst Prod.snd = _ from e1] at lim
-  refine lim.congr' (c.int.mono fun i hi => ?_)
-  have d0 : 0 < d i := by linarith [(c.par i).d4]
-  have I1 : Integrable (fun p : (E i × Dir (E i)) × (ℕ → E i × E i) => ‖p.1.1‖ ^ 2) ((μ i).prod (seqL (NL (E i)))) :=
-      hi.comp_fst _
-  have mr := measurable_run (hΦ i) n
-  have I2 : Integrable (fun p : (E i × Dir (E i)) × (ℕ → E i × E i) =>
-      ‖(run (fun q : (E i × Dir (E i)) × (E i × E i) => step h σ (d i) (κ i) (ν i) q.1 q.2) p.1 p.2 n).1‖ ^ 2)
-      ((μ i).prod (seqL (NL (E i)))) := by
-    have h1 := run_marg (hΦ i) (c.stat i) n
-    have h2 : Integrable (fun s : E i × Dir (E i) => ‖s.1‖ ^ 2) (((μ i).prod (seqL (NL (E i)))).map fun p =>
-        run (fun q : (E i × Dir (E i)) × (E i × E i) => step h σ (d i) (κ i) (ν i) q.1 q.2) p.1 p.2 n) := by rw [h1]; exact hi
-    exact h2.comp_measurable mr
-  have a := RadiusFluct.corr_affine I1 I2 d0 (-(d i * R))
-  refine Eq.trans ?_ a
-  congr 1
-  · funext p; rw [zR]; ring
-  · funext p; rw [zR]; ring
 
 end RTS.RadiusOscDim

@@ -6,8 +6,8 @@ import RTS.Accuracy.Contraction.CleanContractionFactor
 /-!
 # The bias of the algorithm when the errors do not depend on the position (paper: `thm:explicit-bias`, setting of `thm:contraction`(i))
 
-`bias_sq` is `NearBias.bias` for a squared cost. `core` applies it to the twisted distance of `RateMixing`. The final statements are
-`additive` for errors of the scores that do not depend on the position and `exact` for the exact gradient. `D` is the dimension.
+`bias_sq` is `NearBias.bias` for a squared cost. `core` applies it to the twisted distance of `RateMixing`. The final statement is
+`additive` for errors of the scores that do not depend on the position. `D` is the dimension.
 -/
 
 open Finset Real MeasureTheory ProbabilityTheory
@@ -136,21 +136,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 variable {J : Type*} [Fintype J] [DecidableEq J] {ι : Type*} [Fintype ι] {w : ι → ℝ} [MeasurableSpace (J → ι)]
   [MeasurableSingletonClass ((J → ι) × (J → ι))] {ν : Measure ((J → ι) × (J → ι))} [IsProbabilityMeasure ν]
 variable {U : E → ℝ} {s : E → E} {Ds : E → E →L[ℝ] E} {m M M₃ h γ η : ℝ} {x₀ : E} {ζ : ι → E}
-
-omit [MeasurableSpace E] [BorelSpace E] [Nontrivial E] [FiniteDimensional ℝ E] in
-/-- The covariance of the errors is at most their mean square. -/
-theorem cov_le (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) {q : ℝ} (q0 : 0 ≤ q) (h4 : ∑ i, w i * ‖ζ i‖ ^ 4 ≤ q ^ 2) (e : E) :
-    ⟪Cv w ζ e, e⟫ ≤ q * ‖e‖ ^ 2 := by
-  have b : ∑ i, w i * ‖ζ i‖ ^ 2 ≤ q := by
-    refine (abs_le_of_sq_le_sq' ((NearOp.mean_sq w0 w1 _).trans (le_trans (le_of_eq ?_) h4)) q0).2
-    exact sum_congr rfl fun i _ => by ring
-  rw [Cv_form]
-  calc _ ≤ ∑ i, w i * ‖ζ i‖ ^ 2 * ‖e‖ ^ 2 := by
-        refine sum_le_sum fun i _ => ?_
-        rw [mul_assoc, ← mul_pow, ← sq_abs]
-        exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm _ _) 2) (w0 i)
-    _ = (∑ i, w i * ‖ζ i‖ ^ 2) * ‖e‖ ^ 2 := by rw [sum_mul]
-    _ ≤ _ := by gcongr
 
 set_option maxHeartbeats 800000 in
 /-- **The bias in the setting of the twisted distance.** The number `R` bounds the loss of the rate from the noise. -/
@@ -303,23 +288,6 @@ theorem additive (Q : Pot U s Ds m M M₃ x₀) (w0 : ∀ i, 0 ≤ w i) (w1 : �
   have t2 : 0 ≤ M₃ * Module.finrank ℝ E := mul_nonneg Q.M30 (Nat.cast_nonneg _)
   have t3 : 0 ≤ η ^ 2 * √(M * Module.finrank ℝ E) := by positivity
   have t4 : 0 ≤ η ^ 3 := by positivity
-  linarith
-
-/-- **The bias with the exact gradient.** -/
-theorem exact (Q : Pot U s Ds m M M₃ x₀) (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hN : 2 ≤ Fintype.card J)
-    (hν : ∀ b, ν.real {b} = CutSharp.pp (BatchVar.pr w) b) (h0 : 0 < h) (γ0 : 0 < γ) (geo : 25 * (h ^ 2 * M) ≤ (1 - exp (-γ * h)) ^ 2)
-    {μs : Measure (E × E)} [IsProbabilityMeasure μs] (inv : Pa ν s (fun (_ : ι) _ => 0) h γ ∘ₘ μs = μs) {f : E → ℝ}
-    (hf : ∀ x y, |f x - f y| ≤ ‖x - y‖) :
-    |∫ q, f q.1 ∂μs - ∫ x, f x ∂volume.tilted fun x => -U x| ≤
-      h ^ 2 / m * (6 * (γ * M * √(Module.finrank ℝ E)) + 21 * (M₃ * Module.finrank ℝ E)) := by
-  have c := core (ζ := fun _ => 0) (η := 0) (S2 := 0) Q w0 w1 (by simp) hN hν h0 γ0 geo (fun e => by simp [Cv_form]) le_rfl le_rfl (by simp) (by simp) (R := 1) (lx := 31 / 16) (by norm_num)
-    (by norm_num) (by norm_num) (by simp) inv hf
-  have M0 := Q.T.M0.le
-  have fr := fric (D := Module.finrank ℝ E) M0 (Nat.cast_nonneg _) h0 γ0 geo
-  have := Q.T.m0
-  refine c.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-  have t1 : 0 ≤ γ * M * √(Module.finrank ℝ E) := by positivity
-  have t2 : 0 ≤ M₃ * Module.finrank ℝ E := mul_nonneg Q.M30 (Nat.cast_nonneg _)
   linarith
 
 end RTS.NearAdd

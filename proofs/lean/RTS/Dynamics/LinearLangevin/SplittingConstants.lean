@@ -1,64 +1,15 @@
 import Mathlib
 
 /-!
-# Splitting constants, Langevin-limit cost and full-refresh autoregression
-(paper: `res:schemes`, `prop:ceiling`, `thm:records`)
+# Langevin-limit autocorrelation time and full-refresh autoregression
+(paper: `prop:ceiling`, `thm:records`)
 -/
 
 open Finset Filter Topology MeasureTheory ProbabilityTheory
 
 namespace RTS.Schemes
 
-/-- The two forms of `κ` in `res:schemes`. -/
-theorem kappa_forms {ι : Type*} (s : Finset ι) (n l Δ : ι → ℝ) :
-    12 * ∑ e ∈ s, n e ^ 2 * (l e / 3 - Δ e / 2) =
-      ∑ e ∈ s, n e ^ 2 * l e - 6 * ∑ e ∈ s, n e ^ 2 * (Δ e - l e / 2) := by
-  rw [mul_sum, mul_sum, ← sum_sub_distrib]
-  exact sum_congr rfl fun e _ => by ring
-
-/-- Drift time minus kick time on entering evaluation `e`, for drifts `d 0, …, d K` that alternate
-with kicks `l 0, …, l (K - 1)`. -/
-def lead (d l : ℕ → ℝ) (e : ℕ) : ℝ := ∑ j ∈ range (e + 1), d j - ∑ j ∈ range e, l j
-
-/-- In a palindromic step, `Δ_e - λ_e / 2` changes sign under `e ↦ K - 1 - e`. -/
-theorem lead_mirror {K : ℕ} {d l : ℕ → ℝ} (hd : ∀ j ≤ K, d (K - j) = d j)
-    (hl : ∀ j < K, l (K - 1 - j) = l j) (ht : ∑ j ∈ range (K + 1), d j = ∑ j ∈ range K, l j)
-    {e : ℕ} (he : e < K) :
-    lead d l (K - 1 - e) - l (K - 1 - e) / 2 = -(lead d l e - l e / 2) := by
-  have h1 : ∑ j ∈ range (K - 1 - e + 1), d j =
-      ∑ j ∈ range (K + 1), d j - ∑ j ∈ range (e + 1), d j := by
-    have a : ∑ j ∈ range (K - 1 - e + 1), d j = ∑ j ∈ Ico (e + 1) (K + 1), d j := by
-      rw [sum_Ico_eq_sum_range, ← sum_range_reflect]
-      refine sum_congr (by congr 1; omega) fun j hj => ?_
-      have := mem_range.mp hj
-      rw [← hd (e + 1 + j) (by omega)]; congr 1; omega
-    rw [a, sum_Ico_eq_sub _ (by omega)]
-  have h2 : ∑ j ∈ range (K - 1 - e), l j = ∑ j ∈ range K, l j - ∑ j ∈ range (e + 1), l j := by
-    have a : ∑ j ∈ range (K - 1 - e), l j = ∑ j ∈ Ico (e + 1) K, l j := by
-      rw [sum_Ico_eq_sum_range, ← sum_range_reflect]
-      refine sum_congr (by congr 1; omega) fun j hj => ?_
-      have := mem_range.mp hj
-      rw [← hl (e + 1 + j) (by omega)]; congr 1; omega
-    rw [a, sum_Ico_eq_sub _ (by omega)]
-  rw [lead, lead, h1, h2, hl e he, ht, sum_range_succ l e]; ring
-
-/-- `res:schemes`: a palindromic step has `κ = ∑ n_e² λ_e`. -/
-theorem kappa_palindromic {K : ℕ} {d l n : ℕ → ℝ} (hd : ∀ j ≤ K, d (K - j) = d j)
-    (hl : ∀ j < K, l (K - 1 - j) = l j) (hn : ∀ j < K, n (K - 1 - j) = n j)
-    (ht : ∑ j ∈ range (K + 1), d j = ∑ j ∈ range K, l j) :
-    12 * ∑ e ∈ range K, n e ^ 2 * (l e / 3 - lead d l e / 2) = ∑ e ∈ range K, n e ^ 2 * l e := by
-  have h0 : ∑ e ∈ range K, n e ^ 2 * (lead d l e - l e / 2) = 0 := by
-    have h := sum_range_reflect (fun e => n e ^ 2 * (lead d l e - l e / 2)) K
-    have h' : ∑ e ∈ range K, n (K - 1 - e) ^ 2 * (lead d l (K - 1 - e) - l (K - 1 - e) / 2) =
-        -∑ e ∈ range K, n e ^ 2 * (lead d l e - l e / 2) := by
-      rw [← sum_neg_distrib]
-      refine sum_congr rfl fun e he => ?_
-      have he := mem_range.mp he
-      rw [lead_mirror hd hl ht he, hn e he]; ring
-    linarith
-  rw [kappa_forms, h0]; ring
-
-/-! ### Cost in the Langevin limit -/
+/-! ### Autocorrelation time in the Langevin limit -/
 
 /-- `prop:ceiling`: if `x' = v`, `v' = -x - γ v` from `(1, 0)` and the solution decays, then
 `∫₀^∞ x = γ`, so the autocorrelation time `2 ∫ x` is `2 γ`. -/
@@ -75,11 +26,6 @@ theorem integral_autocorrelation {γ : ℝ} {x v : ℝ → ℝ} (hx : ∀ t, Has
   simp_rw [e]
   have := (((tendsto_const_nhds (x := γ)).sub hvl).sub (hxl.const_mul γ)).const_mul 2
   simpa using this
-
-/-- `prop:ceiling`: the cost `σ₁² τ / (2 γₙ)` with `τ = 2 γ`. -/
-theorem langevin_cost {σ2 γ γn : ℝ} (h : γn ≠ 0) :
-    σ2 * (2 * γ) / (2 * γn) = γ / γn * σ2 ∧ (γ = γn → σ2 * (2 * γ) / (2 * γn) = σ2) :=
-  ⟨by field_simp, fun e => by rw [e]; field_simp⟩
 
 /-! ### Full-refresh autoregression -/
 
@@ -132,27 +78,5 @@ theorem T_sq (ha : ∀ θ, a θ ^ 2 ≤ 1) :
       integral_const_mul, integral_const_mul, m1, m2, integral_const]
     simp; ring
   simp only [T, this, integral_mul_const]
-
-theorem T_const_mul (r : ℝ) (f : ℝ → ℝ) : T Λ a (fun x => r * f x) = fun x => r * T Λ a f x := by
-  funext x; simp only [T, integral_const_mul]
-
-/-- An eigenfunction has geometric autocovariances `E[f(X₀) f(X_k)] = rᵏ E f²`. -/
-theorem geometric {f : ℝ → ℝ} {r : ℝ} (h : T Λ a f = fun x => r * f x) (k : ℕ) (μ : Measure ℝ) :
-    ∫ x, f x * ((T Λ a)^[k] f) x ∂μ = r ^ k * ∫ x, f x ^ 2 ∂μ := by
-  have hk : (T Λ a)^[k] f = fun x => r ^ k * f x := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', ih, T_const_mul, h]
-      funext x; ring
-  rw [hk, ← integral_const_mul]
-  exact integral_congr_ae (.of_forall fun x => by ring)
-
-/-- `thm:records`: both autoregressions. -/
-theorem records (ha : ∀ θ, a θ ^ 2 ≤ 1) (k : ℕ) (μ : Measure ℝ) :
-    ∫ x, x * ((T Λ a)^[k] fun x => x) x ∂μ = (∫ θ, a θ ∂Λ) ^ k * ∫ x, x ^ 2 ∂μ ∧
-      ∫ x, (x ^ 2 - 1) * ((T Λ a)^[k] fun x => x ^ 2 - 1) x ∂μ =
-        (∫ θ, a θ ^ 2 ∂Λ) ^ k * ∫ x, (x ^ 2 - 1) ^ 2 ∂μ :=
-  ⟨geometric T_id k μ, geometric (T_sq ha) k μ⟩
 
 end RTS.Schemes

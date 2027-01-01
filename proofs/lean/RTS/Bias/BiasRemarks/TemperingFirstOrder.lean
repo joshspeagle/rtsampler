@@ -8,7 +8,6 @@ import RTS.Dynamics.PolarGaussian.GaussianDirectionMoments
 * `temper_deriv`: for a positive density `p` with `L = -log p` the mean of `f` under the law proportional to `p^{1/(1+η)}`
   has the derivative `Cov (f, L)` at `η = 0`.
 * `gauss_cov`: on `N(0, I)` with `L = |x|²/2` the covariance of `|x|²/D` and `L` is `1`, and the variance of `L` is `D/2`.
-* `gauss_shift`: the law `N(0, (1 + η) I)` shifts the mean of `L` by exactly `η D/2 = η Var L`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -142,15 +141,6 @@ theorem gauss_cov [Nontrivial E] :
   constructor
   · rw [covariance_const_mul_left, covariance_const_mul_right, covariance_self (by fun_prop), v]; field_simp
   · rw [variance_const_mul, v]; ring
-
-/-- The law `N(0, (1 + η) I)`, which is proportional to `π^{1/(1+η)}`, has the mean energy `D/2 + η D/2` (`ss:behroozi`). -/
-theorem gauss_shift {η : ℝ} (h : -1 ≤ η) : ∫ x : E, 1 / 2 * ‖x‖ ^ 2 ∂Reference.gauss E √(1 + η) =
-    (Module.finrank ℝ E : ℝ) / 2 + η * (Module.finrank ℝ E / 2) := by
-  rw [Reference.gauss, integral_map (by fun_prop) (by fun_prop)]
-  have e : ∀ x : E, 1 / 2 * ‖√(1 + η) • x‖ ^ 2 = (1 + η) / 2 * ‖x‖ ^ 2 := fun x => by
-    rw [norm_smul, mul_pow, norm_eq_abs, sq_abs, sq_sqrt (by linarith)]; ring
-  simp only [e]
-  rw [integral_const_mul, SphereMoments.norm_moments.1]; ring
 
 end gaussian
 

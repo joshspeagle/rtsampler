@@ -6,9 +6,8 @@ import RTS.Directional.MiniBatchBias.LogisticRegressionBias
 `Statement` is the theorem of the paper in one piece. For every small step the mini-batch chain and the full-gradient chain have
 one stationary law each, the Poisson equation `gen φ = f - E f` has a solution, the full-gradient chain has a bias coefficient
 `b₀`, and for EVERY solution `φ` one has `b₀ = -E T₀ φ` and the coefficient of the mini-batch chain is `b₀ - E (noise term) φ`.
-`space` and `torus` prove it for a target on the whole space and on a torus, `algo2` and `algo2_torus` for the algorithm with two
-halves and a cut. In the full-gradient chain one batch has no noise and no damping (`batch0`, `noiseTerm_zero`).
-`bounded_scores` and `logistic` for Bayesian models with bounded scores and for logistic regression.
+`space` proves it for a target on the whole space, `algo2` for the algorithm with two halves and a cut. In the full-gradient chain
+one batch has no noise and no damping (`batch0`, `noiseTerm_zero`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -183,18 +182,11 @@ theorem space (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ
   have := statement G B
   rwa [tilt_const] at this
 
-/-- **The mini-batch bias on a torus**, with one `φ` for both chains. -/
-theorem torus {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ E) (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ ∞ s)
-    (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (pU : ∀ g ∈ lat b, ∀ x, U (x + g) = U x) (B : BatchP (lat b) n Sh ν Kh M h₀ R) :
-    Statement (fun z : E × E => ‖z.2‖ ^ 2) (lat b) ((volume.restrict (ZSpan.fundamentalDomain b)).tilted fun x => -U x) s n
-      Sh ν Kh γ :=
-  statement (good_torus b hγ hU hs gr pU) B
-
 end main
 
 end core
 
-/-! ### The algorithm, bounded scores and logistic regression -/
+/-! ### The algorithm -/
 
 section final
 
@@ -219,78 +211,6 @@ theorem algo2 {w : ι → ℝ} {ξ : ι → E → E} {U : E → ℝ} {s : E → 
     (fun i g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero]) hν
   exact space hγ hU gr hs α0 inw B
 
-/-- **The bias of the algorithm on a torus.** The potential and the errors of the scores are periodic with respect to a lattice. -/
-theorem algo2_torus {κ' : Type*} [Fintype κ'] (b : Module.Basis κ' ℝ E) {w : ι → ℝ} {ξ : ι → E → E} {U : E → ℝ} {s : E → E}
-    {γ κ : ℝ} (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ ∞ s) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫)
-    (pU : ∀ g ∈ TargetLaw.lat b, ∀ x, U (x + g) = U x) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J)
-    (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∀ i, BD (ξ i)) (m0 : ∀ x, ∑ i, w i • ξ i x = 0)
-    (pξ : ∀ i, ∀ g ∈ TargetLaw.lat b, ∀ x, ξ i (x + g) = ξ i x)
-    [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] {ν : Measure ((J → ι) × (J → ι))}
-    [IsProbabilityMeasure ν] (hν : ∀ b, ν.real {b} = pp (pr w) b) :
-    Statement (fun z : E × E => ‖z.2‖ ^ 2) (TargetLaw.lat b) ((volume.restrict (ZSpan.fundamentalDomain b)).tilted fun x => -U x) s
-      (fun b x => nv (av fun i => ξ i x) b)
-      (fun (b : (J → ι) × (J → ι)) x => (1 / 2 : ℝ) • (Rb (fun i => ξ i x) 1 b.1 + Rb (fun i => ξ i x) 1 b.2)) ν
-      (Kx κ fun a x => Rb (fun i => ξ i x) 1 a) γ := by
-  obtain ⟨M, h₀, R, B⟩ := algo2_batch (TargetLaw.lat b) κ0 hN w0 w1 hξ m0 pξ hν
-  exact torus b hγ hU hs gr pU B
-
-/-- **Bounded per-datum scores and a Gaussian prior**, with one `φ` for the algorithm and the full-gradient chain. -/
-theorem bounded_scores [Nonempty ι] {l : ι → E → ℝ} {r : ι → E → E} (hl : ∀ i, ContDiff ℝ ∞ (l i)) (hr : ∀ i, BD (r i))
-    (gr : ∀ i x w, fderiv ℝ (l i) x w = -⟪r i x, w⟫) {lam γ κ : ℝ} (l0 : 0 < lam) (hγ : 0 < γ) (κ0 : 0 < κ)
-    (hN : 2 ≤ Fintype.card J)
-    [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] :
-    ∃ ν : Measure ((J → ι) × (J → ι)), IsProbabilityMeasure ν ∧
-      (∀ b, ν.real {b} = pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b) ∧
-      Statement (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -(∑ i, l i x + lam / 2 * ‖x‖ ^ 2))
-        (LogisticBias.full r lam)
-        (fun b x => nv (av fun i => err r i x) b)
-        (fun (b : (J → ι) × (J → ι)) x => (1 / 2 : ℝ) • (Rb (fun i => err r i x) 1 b.1 + Rb (fun i => err r i x) 1 b.2)) ν
-        (Kx κ fun a x => Rb (fun i => err r i x) 1 a) γ := by
-  have N0 : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  have w0 : ∀ _ : ι, 0 ≤ (Fintype.card ι : ℝ)⁻¹ := fun _ => by positivity
-  have w1 : ∑ _ : ι, (Fintype.card ι : ℝ)⁻¹ = 1 := by simp [N0]
-  have bP : BD fun x => ∑ i, r i x := BD.sum fun i _ => hr i
-  have bξ : ∀ i, BD (err r i) := fun i => ((hr i).smul _).sub bP
-  obtain ⟨S, hS⟩ := LogisticBias.force bP lam
-  obtain ⟨ζ, hζ⟩ := LogisticBias.inward bP l0
-  have pp0 : ∀ b : (J → ι) × (J → ι), 0 ≤ pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b := fun b =>
-    mul_nonneg (prod_nonneg fun j _ => w0 (b.1 j)) (prod_nonneg fun j _ => w0 (b.2 j))
-  have pr1 : ∑ β : J → ι, pr (fun _ : ι => (Fintype.card ι : ℝ)⁻¹) β = 1 := pr_sum w1
-  have pp1 : ∑ b : (J → ι) × (J → ι), pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b = 1 := by
-    simp only [pp, Fintype.sum_prod_type, ← mul_sum, pr1, mul_one]
-  obtain ⟨ν, hν, h⟩ := law_batch pp0 pp1
-  refine ⟨ν, hν, h, ?_⟩
-  refine algo2 (U := fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) hγ ?_ ?_ hS (half_pos l0) hζ κ0 hN w0 w1 bξ (fun x => ?_) h
-  · exact (ContDiff.sum fun i _ => hl i).add (contDiff_const.mul (contDiff_norm_sq ℝ))
-  · exact LogisticBias.energy_grad hl gr lam
-  · rw [← smul_sum, LogisticBias.err_sum, smul_zero]
-
-/-- **Logistic regression with a Gaussian prior**, with one `φ` for the algorithm and the full-gradient chain. By
-`LogisticBias.logistic_step` the chain is the algorithm with the batch estimates of the full score. -/
-theorem logistic [Nonempty ι] (a : ι → E) (y : ι → ℝ) {lam γ κ : ℝ} (l0 : 0 < lam) (hγ : 0 < γ) (κ0 : 0 < κ)
-    (hN : 2 ≤ Fintype.card J)
-    [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] :
-    ∃ ν : Measure ((J → ι) × (J → ι)), IsProbabilityMeasure ν ∧
-      (∀ b, ν.real {b} = pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b) ∧
-      Statement (fun z : E × E => ‖z‖ ^ 2) {0}
-        (volume.tilted fun x => -(∑ i, log (1 + exp (-(y i * ⟪a i, x⟫))) + lam / 2 * ‖x‖ ^ 2))
-        (LogisticBias.full (fun i => LogisticBias.score (a i) (y i)) lam)
-        (fun b x => nv (av fun i => err (fun i => LogisticBias.score (a i) (y i)) i x) b)
-        (fun (b : (J → ι) × (J → ι)) x => (1 / 2 : ℝ) • (Rb (fun i => err (fun i => LogisticBias.score (a i) (y i)) i x) 1 b.1 +
-          Rb (fun i => err (fun i => LogisticBias.score (a i) (y i)) i x) 1 b.2)) ν
-        (Kx κ fun b x => Rb (fun i => err (fun i => LogisticBias.score (a i) (y i)) i x) 1 b) γ :=
-  bounded_scores (l := fun i => LogisticBias.loss (a i) (y i)) (fun i => LogisticBias.loss_smooth _ _)
-    (fun i => LogisticBias.score_bd _ _) (fun i => LogisticBias.loss_grad _ _) l0 hγ κ0 hN
-
 end final
 
 end RTS.NfxBias
-
-/-! ### The same theorems in the namespaces of the algorithm and of the data model -/
-
-alias RTS.CutSharp.minibatch_space := RTS.NfxBias.space
-alias RTS.CutSharp.minibatch_torus := RTS.NfxBias.torus
-alias RTS.CutSharp.algo2_bias := RTS.NfxBias.algo2
-alias RTS.CutSharp.algo2_bias_torus := RTS.NfxBias.algo2_torus
-alias RTS.LogisticBias.bounded_scores := RTS.NfxBias.bounded_scores
-alias RTS.LogisticBias.logistic := RTS.NfxBias.logistic

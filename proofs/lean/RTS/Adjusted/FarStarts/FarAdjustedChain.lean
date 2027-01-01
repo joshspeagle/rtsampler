@@ -3,10 +3,10 @@ import RTS.Adjusted.FarStarts.FarAcceptanceRates
 /-!
 # The adjusted chain far from the mode (paper: `prop:f-far`)
 
-`posK` is one iteration of the adjusted ray tracer with a full refresh, seen in the position. It is the position part of the
-chain of `thm:exactness` (`adjusted`). `Far.of_grad` covers every potential with a Lipschitz gradient, with `τ = M h²/4`, and
-`Far.gauss` the standard normal target, with `τ = 0`. `not_geometric`: if the trajectories begin with a DKD step, no rate
-`ρ < 1` holds for almost every start.
+`posK` is one iteration of the adjusted ray tracer with a full refresh, seen in the position. `Far.of_grad` covers every
+potential with a Lipschitz gradient, with `τ = M h²/4`, and `Far.gauss` the standard normal target, with `τ = 0`. `stay`: a
+rejected trajectory leaves the position where it is. `far_stay`: if the trajectories begin with a DKD step, the chain stays
+far from the mode for `n` iterations with probability at least `ρ^n`, for every `ρ < 1`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -143,13 +143,6 @@ theorem stay_pow (hD : 2 ≤ Module.finrank ℝ E) (l : List Bool) (x : E) (n : 
           (lintegral_singleton (μ := (posK ms mL h l ^ n) x) (fun y => posK ms mL h l y {x}) x).symm
       _ ≤ _ := setLIntegral_le_lintegral _ _
 
-theorem markov_pow (hD : 2 ≤ Module.finrank ℝ E) (l : List Bool) (n : ℕ) : IsMarkovKernel (posK ms mL h l ^ n) := by
-  haveI := nontriv hD
-  haveI : IsMarkovKernel (posK ms mL h l) := ExactChain.markov_draw _ _ _ (ac_le l)
-  induction n with
-  | zero => rw [pow_zero]; exact inferInstanceAs (IsMarkovKernel (Kernel.id : Kernel E E))
-  | succ n ih => rw [pow_succ]; exact inferInstanceAs (IsMarkovKernel ((posK ms mL h l ^ n) ∘ₖ posK ms mL h l))
-
 /-- **The text after `prop:f-far`**: far from the mode a chain with a first DKD step stays for `n` iterations with probability
 at least `ρ^n`, for every `ρ < 1`. -/
 theorem far_stay (hF : Far L s M h τ) (hs : Tendsto (fun x => ‖s x‖) (cocompact E) atTop) (hD : 2 ≤ Module.finrank ℝ E)
@@ -162,89 +155,5 @@ theorem far_stay (hF : Far L s M h τ) (hs : Tendsto (fun x => ‖s x‖) (cocom
   · calc rate L s h (true :: l) x + ENNReal.ofReal ρ ≤ ENNReal.ofReal (1 - ρ) + ENNReal.ofReal ρ := by gcongr
       _ = 1 := by rw [← ENNReal.ofReal_add (by linarith) h0]; simp
   · rw [ENNReal.ofReal_of_nonpos h0.le, add_zero]; exact rate_le hD _ x
-
-/-- **The adjusted chain with a first DKD step is not geometrically ergodic.** -/
-theorem not_geometric (hF : Far L s M h τ) (hs : Tendsto (fun x => ‖s x‖) (cocompact E) atTop) (hD : 2 ≤ Module.finrank ℝ E)
-    (l : List Bool) {μ : Measure E} (hμ : (volume : Measure E) ≪ μ) (hμ' : ∀ x, μ {x} = 0) :
-    ¬∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∃ C : E → ℝ, ∀ᵐ x ∂μ, ∀ (n : ℕ) (A : Set E), MeasurableSet A →
-      |((posK ms mL h (true :: l) ^ n) x).real A - μ.real A| ≤ C x * ρ ^ n := by
-  haveI := nontriv hD
-  rintro ⟨ρ, ρ0, ρ1, C, hC⟩
-  obtain ⟨r, hr⟩ : ∃ r, r = (ρ + 1) / 2 := ⟨_, rfl⟩
-  have r0 : 0 < r := by rw [hr]; linarith
-  have r1 : r < 1 := by rw [hr]; linarith
-  have ρr : ρ < r := by rw [hr]; linarith
-  have ev := far_stay ms mL hF hs hD l r1
-  obtain ⟨K, hK, hKs⟩ := mem_cocompact.mp ev
-  have pos : (volume : Measure E) Kᶜ ≠ 0 := by
-    refine (hK.isClosed.isOpen_compl.measure_pos volume ?_).ne'
-    by_contra hne
-    have : K = univ := by rw [← compl_empty_iff]; exact not_nonempty_iff_eq_empty.mp hne
-    exact NoncompactSpace.noncompact_univ (X := E) (this ▸ hK)
-  obtain ⟨x, hx, hx'⟩ : ∃ x ∈ Kᶜ, ∀ (n : ℕ) (A : Set E), MeasurableSet A →
-      |((posK ms mL h (true :: l) ^ n) x).real A - μ.real A| ≤ C x * ρ ^ n := by
-    by_contra hne
-    push Not at hne
-    refine pos (measure_mono_null (fun y hy => ?_) (hμ (ae_iff.mp hC)))
-    obtain ⟨n, A, h1, h2⟩ := hne y hy
-    exact fun hy' => absurd (hy' n A h1) (not_le.mpr h2)
-  have hn : ∀ n : ℕ, r ^ n ≤ C x * ρ ^ n := fun n => by
-    have a := hKs hx n
-    have b := hx' n {x} (measurableSet_singleton x)
-    have z : μ.real {x} = 0 := by rw [measureReal_def, hμ' x]; rfl
-    rw [z, sub_zero, abs_of_nonneg measureReal_nonneg] at b
-    refine le_trans ?_ b
-    haveI := markov_pow ms mL hD (h := h) (true :: l) n
-    rw [measureReal_def, ← ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _), ENNReal.ofReal_pow r0.le]
-    exact a
-  have lim : Tendsto (fun n : ℕ => C x * (ρ / r) ^ n) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) ((div_lt_one r0).mpr ρr)).const_mul (C x)
-  obtain ⟨n, hn'⟩ := (lim.eventually (gt_mem_nhds one_pos)).exists
-  have := hn n
-  rw [div_pow, ← mul_div_assoc, div_lt_one (by positivity)] at hn'
-  linarith
-
-/-! ### The link to the adjusted chain of `thm:exactness` -/
-
-theorem wd_rev {l : List Bool} (hl : l.reverse = l) : (wd h l).reverse = wd h l := by
-  have : (fun b => (sb h b).reverse) = sb h := by
-    funext b; cases b <;> simp [sb, DKD, KDK]
-  rw [wd, List.reverse_flatMap, hl]
-  exact congrArg (fun f => l.flatMap f) this
-
-/-- `posK` is the position part of a full refresh followed by the adjusted chain, for palindromic lists of steps. -/
-theorem adjusted {l : List Bool} (hl : l.reverse = l) : ∃ (m : ℕ) (t : Fin m → Sub) (_ : ∀ i, t (Fin.rev i) = t i)
-    (_ : MeasurePreserving (fun ω : Fin m → Unit => ω ∘ Fin.rev) (dirac fun _ => ()) (dirac fun _ => ())),
-    (List.ofFn fun i => (t i, ())) = wd h l ∧ ∃ H : Paired (rho L) (dirac fun _ : Fin m => ())
-      (fun ω => Sampler.run (fd s) (List.ofFn fun i => (t i, ω i))) Sampler.flip (fun ω => ω ∘ Fin.rev)
-      (fun ω => energy L (fd s) (List.ofFn fun i => (t i, ω i))), ∀ (hD : Nontrivial E) (z : Phase E),
-      ((ExactChain.adjusted H ∘ₖ LargeRadialChain.refr (unif E)) z).map Prod.fst = posK ms mL h l z.1 := by
-  obtain ⟨w, hw⟩ : ∃ w, w = wd h l := ⟨_, rfl⟩
-  have rv : w.reverse = w := by rw [hw, wd_rev hl]
-  let t : Fin w.length → Sub := fun i => (w.get i).1
-  have ht : ∀ i, t (Fin.rev i) = t i := fun i => by
-    have a : (Fin.rev i).1 = w.length - 1 - i.1 := by rw [Fin.val_rev]; omega
-    have h1 : i.1 < w.reverse.length := by rw [List.length_reverse]; exact i.2
-    have b : w.reverse[i.1] = w[(Fin.rev i).1] := by rw [List.getElem_reverse]; simp only [a]
-    have c : w.reverse[i.1] = w[i.1] := by simp only [rv]
-    simp only [t, List.get_eq_getElem]
-    rw [← b, c]
-  have mr : Measurable fun ω : Fin w.length → Unit => ω ∘ Fin.rev :=
-    measurable_pi_iff.mpr fun i => measurable_pi_apply (Fin.rev i)
-  have hω : MeasurePreserving (fun ω : Fin w.length → Unit => ω ∘ Fin.rev) (dirac fun _ => ()) (dirac fun _ => ()) :=
-    ⟨mr, Measure.map_dirac' mr _⟩
-  have e0 : (List.ofFn fun i => (t i, ())) = w := by
-    refine List.ext_getElem (by simp) fun i h1 h2 => ?_
-    simp [t]
-  have H : Paired (rho L) (dirac fun _ : Fin w.length => ())
-      (fun ω => Sampler.run (fd s) (List.ofFn fun i => (t i, ω i))) Sampler.flip (fun ω => ω ∘ Fin.rev)
-      (fun ω => energy L (fd s) (List.ofFn fun i => (t i, ω i))) := ray_paired (meas_fd ms) mL ht hω
-  have e1 : ∀ p : Phase E, ac L s h l p =
-      ENNReal.ofReal (min 1 (exp (-energy L (fd s) (List.ofFn fun i => (t i, ())) p))) := fun p => by
-    rw [e0, hw]; rfl
-  have e2 : ∀ p : Phase E, (Sampler.run (fd s) (wd h l) p).1 = (Sampler.run (fd s) (List.ofFn fun i => (t i, ())) p).1 := fun p => by
-    rw [e0, hw]
-  refine ⟨w.length, t, ht, hω, e0.trans hw, H, fun hD z => ?_⟩
-  exact LargeRadialChain.position_law H (fun z => rfl) (meas_ac ms mL l) (meas_en ms l) e1 e2 z
 
 end RTS.FarChain

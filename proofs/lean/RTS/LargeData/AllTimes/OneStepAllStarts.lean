@@ -28,10 +28,6 @@ local notation "dd" => (Module.finrank ℝ E : ℝ)
 /-- The size `𝒜 = 1 + |S̃|² + |p|² + |S|²` of the state before the step. -/
 noncomputable def sA (s : E → E) (h : ℝ) (z : Phase E) (w : E × E) : ℝ := siz s w + ‖un (s (mid h z))‖ ^ 2
 
-theorem sA_eq (D0 : 0 < dd) (z : Phase E) (w : E × E) :
-    sA s h z w = 1 + ‖un (s (mid h z))‖ ^ 2 + ‖un (s w.1)‖ ^ 2 + ‖un w.2‖ ^ 2 := by
-  rw [sA, siz, ← un_sq D0 w.2, ← un_sq D0 (s w.1)]; ring
-
 theorem siz_le (z : Phase E) (w : E × E) : siz s w ≤ sA s h z w := by unfold sA; linarith [sq_nonneg ‖un (s (mid h z))‖]
 
 theorem sA_one (z : Phase E) (w : E × E) : 1 ≤ sA s h z w := (siz_one s w).trans (siz_le z w)

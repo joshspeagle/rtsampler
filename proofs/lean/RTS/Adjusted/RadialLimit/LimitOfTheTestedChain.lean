@@ -1,5 +1,5 @@
 import RTS.Adjusted.RadialLimit.JointLimitOfEnergyError
-import RTS.Adjusted.RadialLimit.AdjustedLimitStationary
+import RTS.Dynamics.GaussianEnergy.HmcEnergyLimit
 import RTS.Accuracy.ErrorOfAverages.AlgorithmAsChain
 import RTS.Paper.RayTracer.StartAtMode
 

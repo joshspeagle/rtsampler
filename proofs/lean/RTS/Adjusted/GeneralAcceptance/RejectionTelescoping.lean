@@ -11,10 +11,10 @@ trajectory of `K` DKD steps is a reversal-paired family (`paired`), which is the
 
 * `prefixes`: the trajectories of `0, 1, …, K` steps from one start with the stationary law and with one uniform number for the test. The probability that at least
   one of them is rejected is at most `K` times the rejection rate of one step.
-* `steps`: so the rejection rate of `K` steps is at most `K` times the rejection rate of one step.
 * `refreshed`: the same bound holds for a trajectory with refreshes of the direction anywhere between its steps and one test at its end.
 
-The first two follow from `1 - min{1, e^{-a - b}} ≤ (1 - min{1, e^{-a}}) + e^{-a} (1 - min{1, e^{-b}})`, the last one from the level crossing in `AccTelePath`.
+The first one follows from `1 - min{1, e^{-a - b}} ≤ (1 - min{1, e^{-a}}) + e^{-a} (1 - min{1, e^{-b}})`, the second one from the
+level crossing in `AccTelePath`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory
@@ -227,11 +227,6 @@ theorem reject_le (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : ℝ) (K
     fun z => le_ciSup (f := fun k : Fin (K + 1) => 1 - min 1 (exp (-en U s h k z))) (Set.finite_range _).bddAbove (Fin.last K)
   rw [Real.norm_of_nonneg (Real.iSup_nonneg fun k => sub_nonneg.mpr (min_le_left _ _))]
   exact ciSup_le fun k => by linarith [le_min zero_le_one (exp_pos (-en U s h k z)).le]
-
-/-- **The rejection rate of `K` steps is at most `K` times the rejection rate of one step**, for the target `e^{-U}` with a Lipschitz score, in the
-stationary law and at every step size. -/
-theorem steps (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : ℝ) (K : ℕ) : 1 - pacc U s h K ≤ K * (1 - pacc U s h 1) :=
-  (reject_le T hD h K).trans (prefixes T hD h K)
 
 /-! ### Refreshes between the steps -/
 

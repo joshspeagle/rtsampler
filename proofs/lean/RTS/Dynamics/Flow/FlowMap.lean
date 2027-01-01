@@ -377,9 +377,6 @@ noncomputable def flowHomeo (hF : LocallyLipschitz F) (t : ℝ) : Phase E ≃ₜ
   continuous_toFun := continuous_flow_right hF t
   continuous_invFun := continuous_flow_right hF (-t)
 
-theorem flowHomeo_apply (hF : LocallyLipschitz F) (t : ℝ) (z : Phase E) :
-    flowHomeo hF t z = flow F t z := rfl
-
 section measurable
 
 variable [MeasurableSpace E] [BorelSpace E]

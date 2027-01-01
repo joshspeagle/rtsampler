@@ -1,4 +1,4 @@
-import RTS.Bias.NoisyChain.StateDependentNoise
+import RTS.Bias.NoisyChain.NoiseTempers
 
 /-!
 # Every-step records (paper: `res:tempering`(i), `res:poisson`, `res:state-noise`(ii))

@@ -4,9 +4,8 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 /-!
 # The rate on normal targets from the mean of the cut estimate (paper: `lem:s-rate` and `prop:f-memory` of the mini-batch paper)
 
-The rate in `GsrMain.gauss_rate` uses the largest eigenvalue of the covariance of the errors. The lemma in the paper allows every number `z` with
-`E X̂₁ ≤ z`, where `X̂₁` is the cut estimate from the first half of the batch. `rate` is this lemma: the quadratic form that contracts, two copies of the
-algorithm, and the stationary law. `memory` is the bound for the autocorrelations when the second moments of the stationary law lie between `τ'` and `τ` times
+The lemma in the paper allows every number `z` with `E X̂₁ ≤ z`, where `X̂₁` is the cut estimate from the first half of the batch.
+`rate` is this lemma: the quadratic form that contracts, two copies of the algorithm, and the stationary law. `memory` is the bound for the autocorrelations when the second moments of the stationary law lie between `τ'` and `τ` times
 the comparison form, for any two such numbers. `cut_mean_le` and `rule_factors` give numbers `z`, `τ'` and `τ` that can be used, and `plane` is an example.
 -/
 

@@ -96,10 +96,6 @@ theorem fr_apply (Q : E → F →L[ℝ] E) (x a b : E) :
   simp only [fr, ContinuousLinearMap.comp_apply]
   rw [ContinuousLinearMap.adjoint_inner_right]
 
-/-- The friction matrix is symmetric. -/
-theorem fr_symm (Q : E → F →L[ℝ] E) (x a b : E) : ⟪a, fr Q x b⟫ = ⟪b, fr Q x a⟫ := by
-  rw [real_inner_comm, fr_apply, real_inner_comm (fr Q x a) b, fr_apply, real_inner_comm]
-
 /-- **The friction matrix is uniformly positive.** -/
 theorem fr_pos {U : E → ℝ} {s : E → E} {Q : E → F →L[ℝ] E} {R : E → E →L[ℝ] F} {S : ℕ → ℝ} {α ζ : ℝ}
     (D : Data U s Q R S α ζ) : ∃ g₀, 0 < g₀ ∧ ∀ x a, g₀ * ‖a‖ ^ 2 ≤ ‖ContinuousLinearMap.adjoint (Q x) a‖ ^ 2 := by

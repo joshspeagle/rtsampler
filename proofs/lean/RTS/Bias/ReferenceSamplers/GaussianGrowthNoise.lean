@@ -11,7 +11,7 @@ The radial profile of the benchmark is `σ²(x) = σ̄² exp(β (|x|² - D)/√(
 `euclidean`: every stationary law of a chain `x' = x + h p`, `p' = M + h σ(x') ζ` has `E |x + s p|² = ∞` for every `s`. The
 record at the middle of a drift is `s = h/2`. Here `M` is any function of the state and of further randomness, so constant
 friction, added noise and a thermostat variable are all covered.
-`sghmc`: the statement for `eq:sghmc` and the radial profile. `sgnht`: the same for a thermostat with a friction variable.
+`sghmc`: the statement for `eq:sghmc` and the radial profile.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Set
@@ -294,24 +294,6 @@ theorem sghmc [Nontrivial E] {h Γ Q₀ v β : ℝ} (hh : h ≠ 0) (hv : 0 < v) 
   · simp only [hF, pairing, Function.comp_apply, ConstFrictionChain.chain_eq, ConstFrictionChain.det, Matrix.cons_val_zero,
       Matrix.cons_val_one]
     module
-
-/-- One step of a thermostat with friction variable `ξ`, added noise of strength `A` and thermal mass `Q` on `Normal(0, I)`. -/
-noncomputable def nose (h A Q : ℝ) (σ : E → ℝ) (q : ((E × E × ℝ) × E) × E) : E × E × ℝ :=
-  let y := q.1.1.1 + h • q.1.1.2.1
-  let p := (1 - h * q.1.1.2.2) • q.1.1.2.1 - h • y + √(2 * A * h) • q.1.2 + (h * σ y) • q.2
-  (y, p, q.1.1.2.2 + h / Q * (‖p‖ ^ 2 / Module.finrank ℝ E - 1))
-
-/-- **The radial profile with a thermostat variable.** Every stationary law of SGNHT has `E |x + s p|² = ∞` for every `s`. -/
-theorem sgnht [Nontrivial E] {h A Q v β : ℝ} (hh : h ≠ 0) (hv : 0 < v) (hβ : 0 < β) {μ : Measure (E × E × ℝ)}
-    [IsProbabilityMeasure μ]
-    (st : ((μ.prod (stdGaussian E)).prod (stdGaussian E)).map (nose h A Q (radial E v β)) = μ) (s : ℝ) :
-    ∫⁻ z, ENNReal.ofReal (‖z.1 + s • z.2.1‖ ^ 2) ∂μ = ∞ := by
-  obtain ⟨b, c, hb, hc, hσ⟩ := radial_ge (E := E) hv hβ
-  have mσ := measurable_radial (E := E) v β
-  refine euclidean (Z := E × E × ℝ) (V := E) (x := fun z => z.1) (p := fun z => z.2.1) hh hb hc mσ hσ
-    (by fun_prop) (by fun_prop) (F := nose h A Q (radial E v β)) (by unfold nose; fun_prop)
-    (M := fun q => (1 - h * q.1.2.2) • q.1.2.1 - h • (q.1.1 + h • q.1.2.1) + √(2 * A * h) • q.2) (by fun_prop)
-    (fun q => rfl) (fun q => rfl) (stdGaussian E) μ st s
 
 end chain
 

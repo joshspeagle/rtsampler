@@ -3,7 +3,7 @@ import RTS.Concentration.UniformStep.KickTurnLargeRadius
 /-!
 # The Lyapunov function at large radius: geometry and real inequalities (`lem:unif-far`, used for `thm:uniform`)
 
-`LL = |Y| + C₂ ((t + 1/2)₊)²`, where `Y` is the position in the middle of the drift and `t` the cosine between `Y` and the
+The function is `|Y| + C₂ ((t + 1/2)₊)²`, where `Y` is the position in the middle of the drift and `t` the cosine between `Y` and the
 direction. -/
 
 open Real
@@ -60,8 +60,6 @@ theorem ph_lip {a b : ℝ} (ha : a ≤ 1) (hb : b ≤ 1) : |ph b - ph a| ≤ 3 *
 
 section geom
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-noncomputable def LL (C₂ : ℝ) (Y : E) (u : Dir E) : ℝ := ‖Y‖ + C₂ * ph (⟪Y, (u : E)⟫ / ‖Y‖)
 
 theorem geom {Y : E} {e₁ e₂ : Dir E} {h : ℝ} (hY : 4 ≤ ‖Y‖) (h0 : 0 < h) (h1 : h ≤ 1) :
     ‖Y + (h / 2) • (e₁ : E) + (h / 2) • (e₂ : E)‖ ≤
@@ -129,50 +127,15 @@ theorem cos_le (Y : E) (u : Dir E) : |⟪Y, (u : E)⟫ / ‖Y‖| ≤ 1 := by
   have := abs_real_inner_le_norm Y (u : E)
   rwa [unit_dir, mul_one] at this
 
-theorem LL_step {C₂ : ℝ} (hC : 0 ≤ C₂) {Y : E} {e₁ e₂ : Dir E} {h : ℝ} (hY : 4 ≤ ‖Y‖) (h0 : 0 < h) (h1 : h ≤ 1) :
-    LL C₂ (Y + (h / 2) • (e₁ : E) + (h / 2) • (e₂ : E)) e₂ ≤
-      ‖Y‖ + h / 2 * (⟪‖Y‖⁻¹ • Y, (e₁ : E)⟫ + ⟪‖Y‖⁻¹ • Y, (e₂ : E)⟫) + C₂ * ph ⟪‖Y‖⁻¹ • Y, (e₂ : E)⟫ +
-        (6 * C₂ + 1) * (h / ‖Y‖) := by
-  obtain ⟨g1, g2⟩ := geom (e₁ := e₁) (e₂ := e₂) hY h0 h1
-  have c1 := cos_le (Y + (h / 2) • (e₁ : E) + (h / 2) • (e₂ : E)) e₂
-  have c2 : ⟪‖Y‖⁻¹ • Y, (e₂ : E)⟫ ≤ 1 := by
-    have := cos_le Y e₂
-    rw [real_inner_smul_left, ← div_eq_inv_mul]; exact (le_abs_self _).trans this
-  have h3 := (le_abs_self _).trans (ph_lip c2 ((le_abs_self _).trans c1))
-  have h4 : ph (⟪Y + (h / 2) • (e₁ : E) + (h / 2) • (e₂ : E), (e₂ : E)⟫ / ‖Y + (h / 2) • (e₁ : E) + (h / 2) • (e₂ : E)‖) ≤
-      ph ⟪‖Y‖⁻¹ • Y, (e₂ : E)⟫ + 6 * (h / ‖Y‖) := by
-    have : 2 * h / ‖Y‖ = 2 * (h / ‖Y‖) := by ring
-    linarith
-  have h5 := mul_le_mul_of_nonneg_left h4 hC
-  unfold LL; linarith
-
 end geom
 
 /-! ### The increment without noise -/
 
-/-- The increment of `LL` when the cosine after the kick is `τ` and the refresh multiplies it by `ρ₀`. -/
+/-- The increment of `|Y| + C₂ ph t` when the cosine after the kick is `τ` and the refresh multiplies it by `ρ₀`. -/
 noncomputable def Bf (h ρ₀ C₂ t q τ : ℝ) : ℝ := h / 2 * (1 + ρ₀) * τ + C₂ * (ph (ρ₀ * τ) - ph t) + q
 
 section Bf
 variable {h ρ₀ C₂ t q τ x γn m : ℝ}
-
-theorem Bf_up (h0 : 0 < h) (r0 : 0 < ρ₀) (r1 : ρ₀ ≤ 1) (hC : 0 ≤ C₂) (hq : q ≤ h / 16) (t1 : 1 / 2 ≤ t) (τ1 : τ ≤ 1)
-    (hm : 0 ≤ m) (m1 : m ≤ 1 / 4) (hτ : τ ≤ t - m) (hCm : 2 * h ≤ C₂ * m) : Bf h ρ₀ C₂ t q τ ≤ -(h / 8) := by
-  have a1 : ρ₀ * τ ≤ t - m := by
-    rcases le_total 0 τ with h | h
-    · have : ρ₀ * τ ≤ 1 * τ := by gcongr
-      linarith
-    · have := mul_nonpos_of_nonneg_of_nonpos r0.le h; linarith
-  have a2 : ph (ρ₀ * τ) - ph t ≤ -m := by
-    have h2 := ph_mono a1
-    rw [ph_of_nonneg (by linarith : -(1 / 2) ≤ t - m)] at h2
-    rw [ph_of_nonneg (by linarith : -(1 / 2) ≤ t)]
-    nlinarith [mul_nonneg hm (by linarith : 0 ≤ t - 1 / 2), mul_nonneg hm (by linarith : 0 ≤ 1 / 4 - m)]
-  have a3 : h / 2 * (1 + ρ₀) * τ ≤ h := by
-    have : (1 + ρ₀) * τ ≤ 2 := by nlinarith
-    nlinarith
-  have a4 := mul_le_mul_of_nonneg_left a2 hC
-  unfold Bf; linarith
 
 theorem Bf_mid (h0 : 0 < h) (r1 : ρ₀ ≤ 1) (hr : 1 - x ≤ ρ₀) (hx : x ≤ 1 / 2) (hC : 0 ≤ C₂) (hq : q ≤ h / 16)
     (t2 : t ≤ 1 / 2) (τ0 : -1 ≤ τ) (τ1 : τ ≤ 1) (hm : 0 ≤ m) (m1 : m ≤ 1 / 9) (hxm : x ≤ m / 2)
@@ -208,42 +171,6 @@ theorem Bf_down (h0 : 0 < h) (hr : 1 - x ≤ ρ₀) (hx : x ≤ 1 / 2) (x0 : 0 �
     rw [ph_of_nonneg (by linarith)]; ring
   have a3 : (1 + ρ₀) * τ ≤ -(3 / 4) := by nlinarith
   have a4 := mul_le_mul_of_nonneg_left (by linarith [ph_nonneg t] : ph (ρ₀ * τ) - ph t ≤ x ^ 2 / 4) hC
-  have a5 := mul_le_mul_of_nonneg_left a3 (by linarith : 0 ≤ h / 2)
-  unfold Bf; linarith
-
-theorem Bf_le (h0 : 0 < h) (r0 : 0 < ρ₀) (r1 : ρ₀ ≤ 1) (hC : 0 ≤ C₂) (hq : q ≤ h / 16) (τ1 : τ ≤ 1) :
-    Bf h ρ₀ C₂ t q τ ≤ 2 * h + 9 / 4 * C₂ := by
-  have a1 : ρ₀ * τ ≤ 1 := by nlinarith
-  have a2 : ph (ρ₀ * τ) - ph t ≤ 9 / 4 := by linarith [ph_le a1, ph_nonneg t]
-  have a3 : (1 + ρ₀) * τ ≤ 2 := by nlinarith
-  have a4 := mul_le_mul_of_nonneg_left a2 hC
-  have a5 := mul_le_mul_of_nonneg_left a3 (by linarith : 0 ≤ h / 2)
-  unfold Bf; linarith
-
-/-- The increment after a large kick when the direction points away from the origin. -/
-theorem Bf_big {n g N : ℝ} (h0 : 0 < h) (r0 : 0 < ρ₀) (r1 : ρ₀ ≤ 1) (hC : 0 ≤ C₂) (hq : q ≤ h / 16) (t1 : 1 / 2 ≤ t)
-    (t2 : t ≤ 1) (τ1 : τ ≤ 1) (hn : 0 ≤ n) (hn1 : n ≤ 1 / 1024) (hg : 0 ≤ g) (gN : g ≤ N) (nN : n ≤ N)
-    (hτ : τ ≤ t - n / 16 + 5000 * g) :
-    Bf h ρ₀ C₂ t q τ ≤ 2 * h - C₂ / 8 * n + 15000 * C₂ * g + C₂ * (6 * 10 ^ 7) * N ^ 2 := by
-  have a1 : ρ₀ * τ ≤ t - n / 16 + 5000 * g := by
-    rcases le_total 0 τ with h | h
-    · have : ρ₀ * τ ≤ 1 * τ := by gcongr
-      linarith
-    · have := mul_nonpos_of_nonneg_of_nonpos r0.le h; linarith
-  have a2 : ph (ρ₀ * τ) - ph t ≤ -(n / 8) + 15000 * g + 6 * 10 ^ 7 * N ^ 2 := by
-    have h2 := ph_mono a1
-    rw [ph_of_nonneg (by linarith : -(1 / 2) ≤ t - n / 16 + 5000 * g)] at h2
-    rw [ph_of_nonneg (by linarith : -(1 / 2) ≤ t)]
-    have g2 : g ^ 2 ≤ N ^ 2 := pow_le_pow_left₀ hg gN 2
-    have n2 : n ^ 2 ≤ N ^ 2 := pow_le_pow_left₀ hn nN 2
-    have e : (t - n / 16 + 5000 * g + 1 / 2) ^ 2 - (t + 1 / 2) ^ 2 =
-        (2 * t + 1) * (-(n / 16)) + (2 * t + 1) * (5000 * g) + (-(n / 16) + 5000 * g) ^ 2 := by ring
-    have k1 : (2 * t + 1) * (-(n / 16)) ≤ -(n / 8) := by nlinarith
-    have k2 : (2 * t + 1) * (5000 * g) ≤ 15000 * g := by nlinarith
-    have k3 : (-(n / 16) + 5000 * g) ^ 2 ≤ 6 * 10 ^ 7 * N ^ 2 := by nlinarith [sq_nonneg (n / 16 + 5000 * g)]
-    linarith
-  have a3 : (1 + ρ₀) * τ ≤ 2 := by nlinarith
-  have a4 := mul_le_mul_of_nonneg_left a2 hC
   have a5 := mul_le_mul_of_nonneg_left a3 (by linarith : 0 ≤ h / 2)
   unfold Bf; linarith
 

@@ -6,7 +6,7 @@ import RTS.Concentration.FixedStep.ConditionalStepMean
 # The chain at low friction (paper: `prop:low-friction`)
 
 `Vz` is the form of `ExplCircle` as a function of the state. `mean_low` bounds its mean after a step of two coupled copies and `drift_low`
-the drift to the state at rest in the mode. `ExplLowAlgo.low_add` and `ExplLowFull.low_gen` use them for the algorithm.
+the drift to the state at rest in the mode. `ExplLowFull.low_gen` uses them for the algorithm.
 -/
 
 open Finset Real MeasureTheory Measure ProbabilityTheory

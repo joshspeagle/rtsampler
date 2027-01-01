@@ -2,12 +2,11 @@ import RTS.Dynamics.Flow.FlowInvariance
 import RTS.Dynamics.Flow.RaysStayInPlane
 
 /-!
-# The flow of a radial target (paper: `prop:radial-targets`, `prop:reduction`(i), (iii))
+# The flow of a radial target (paper: `prop:radial-targets`, `prop:reduction`(i))
 
 For `L(x) = g(|x|²)` the flow map itself satisfies the statements of `GaussianReduction` and
 `PlaneRay`: rays stay in the plane of `x(0)` and `u(0)`, `(R, q)` solves a closed system, and
-`m e^{-2cL}` is constant. The system has unique solutions, so `(R, q)` at time `t` is a function of
-`(R, q)` at time `0`.
+`m e^{-2cL}` is constant (`radial_targets`).
 -/
 
 open MeasureTheory Real Set Metric
@@ -86,58 +85,6 @@ theorem radial_targets (dg : ∀ r, HasDerivAt g (g' r) r) (hg' : LocallyLipschi
   have p3 := p2 t 0
   simp only [h0] at p3
   exact p3
-
-/-- The planar field of `(R, q)`. -/
-noncomputable def planar (c : ℝ) (g' : ℝ → ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
-  (2 * p.2, 1 - 2 * c * g' p.1 * (p.1 - p.2 ^ 2))
-
-theorem lip_planar (c : ℝ) (hg' : LocallyLipschitz g') : LocallyLipschitz (planar c g') := by
-  have h1 : ContDiff ℝ 1 fun p : ℝ × (ℝ × ℝ) =>
-      ((2 * p.2.2, 1 - 2 * c * p.1 * (p.2.1 - p.2.2 ^ 2)) : ℝ × ℝ) := by fun_prop
-  have h3 : LocallyLipschitz fun p : ℝ × ℝ => g' p.1 :=
-    hg'.comp (LipschitzWith.prod_fst (α := ℝ) (β := ℝ)).locallyLipschitz
-  have h2 : LocallyLipschitz fun p : ℝ × ℝ => ((g' p.1, p) : ℝ × (ℝ × ℝ)) :=
-    h3.prodMk LocallyLipschitz.id
-  have h4 := h1.locallyLipschitz.comp h2
-  have e : planar c g' = (fun p : ℝ × (ℝ × ℝ) => ((2 * p.2.2, 1 - 2 * c * p.1 * (p.2.1 - p.2.2 ^ 2)) : ℝ × ℝ)) ∘
-      fun p : ℝ × ℝ => ((g' p.1, p) : ℝ × (ℝ × ℝ)) := by
-    funext p; rfl
-  rw [e]; exact h4
-
-/-- Global solutions of an autonomous equation with a locally Lipschitz field on a proper space are
-determined by their value at `0`. -/
-theorem unique_global {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {P : V → V}
-    (lP : LocallyLipschitz P) {γ γ' : ℝ → V} (d : ∀ t, HasDerivAt γ (P (γ t)) t)
-    (d' : ∀ t, HasDerivAt γ' (P (γ' t)) t) (e0 : γ 0 = γ' 0) (t : ℝ) : γ t = γ' t := by
-  have cγ : Continuous γ := continuous_iff_continuousAt.mpr fun t => (d t).continuousAt
-  have cγ' : Continuous γ' := continuous_iff_continuousAt.mpr fun t => (d' t).continuousAt
-  have hT : 0 < |t| + 1 := by positivity
-  have cC : IsCompact (γ '' Icc (-(|t| + 1)) (|t| + 1) ∪ γ' '' Icc (-(|t| + 1)) (|t| + 1)) :=
-    (isCompact_Icc.image cγ).union (isCompact_Icc.image cγ')
-  obtain ⟨K, hK⟩ := (lP.locallyLipschitzOn).exists_lipschitzOnWith_of_compact cC
-  exact ODE_solution_unique_of_mem_Ioo (v := fun _ => P)
-    (s := fun _ => γ '' Icc (-(|t| + 1)) (|t| + 1) ∪ γ' '' Icc (-(|t| + 1)) (|t| + 1)) (fun _ _ => hK)
-    (⟨by linarith, hT⟩ : (0 : ℝ) ∈ Ioo (-(|t| + 1)) (|t| + 1))
-    (fun r hr => ⟨d r, Or.inl ⟨r, Ioo_subset_Icc_self hr, rfl⟩⟩)
-    (fun r hr => ⟨d' r, Or.inr ⟨r, Ioo_subset_Icc_self hr, rfl⟩⟩) e0
-    (abs_lt.mp (by linarith))
-
-/-- The reduced variables `(R, q)`. -/
-noncomputable def Rq (z : Phase E) : ℝ × ℝ := (‖z.1‖ ^ 2, ⟪z.1, (z.2 : E)⟫)
-
-/-- `prop:reduction`(iii) for the flow of a radial target: `(R, q)` at time `t` is a function of
-`(R, q)` at time `0`. The two starts may lie in different spaces. -/
-theorem reduced {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
-    (dg : ∀ r, HasDerivAt g (g' r) r) (hg' : LocallyLipschitz g') {z : Phase E} {z' : Phase E'}
-    (h0 : Rq z = Rq z') (t : ℝ) :
-    Rq (flow (fun x => c • rs g' x) t z) = Rq (flow (fun x => c • rs g' x) t z') := by
-  have h := radialRay_flow (c := c) dg hg' z
-  have h' := radialRay_flow (c := c) dg hg' z'
-  refine unique_global (lip_planar c hg') (γ := fun t => Rq (flow (fun x => c • rs g' x) t z))
-    (γ' := fun t => Rq (flow (fun x => c • rs g' x) t z'))
-    (fun t => (h.hasDerivAt_R t).prodMk (h.hasDerivAt_q t))
-    (fun t => (h'.hasDerivAt_R t).prodMk (h'.hasDerivAt_q t)) ?_ t
-  simp only [flow_zero (lip_smul c (lip_rs hg')), h0]
 
 end flow
 

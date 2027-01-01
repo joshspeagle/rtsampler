@@ -1,7 +1,7 @@
 import RTS.Cost.Subsampling.GeneralOracleBound
 
 /-!
-# A random parameter, stopping times and long runs (paper: `thm:floor`(i) and `thm:price`)
+# A random parameter and stopping times (paper: `thm:floor`(i) and `thm:price`)
 
 The parameter `θ` has a positive density `p` with finite information `Ip` for shifts along `δ`. The sampler knows the start `w`
 and the answers. For an equivariant sampler `θ` is the parameter relative to the start, and `p` is the law of that offset. -/
@@ -235,19 +235,5 @@ theorem bayes_stopping (H : Informed ν G δ Λ b I) (mp : Measurable p) (p0 : �
   refine (bayes_mse H mp p0 hI0 hI (mr n) a₀ n (hB n) mψ hψ (mT' n) (LX n)).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ (integral_nonneg fun ω => sq_nonneg _)
   linarith [mul_le_mul_of_nonneg_left (hN n) I0]
-
-/-- Runs of growing length. If `n Var` tends to `avar` and the cost per record to `crec`, then
-`avar · crec ≥ c² / I`. -/
-theorem long_run {v N : ℕ → ℝ} {c Ip I avar crec : ℝ} (h : ∀ n, 0 < n → c ^ 2 ≤ v n * (Ip + I * N n))
-    (hv : Tendsto (fun n : ℕ => n * v n) atTop (𝓝 avar)) (hN : Tendsto (fun n : ℕ => N n / n) atTop (𝓝 crec)) :
-    c ^ 2 ≤ avar * crec * I := by
-  have h0 : Tendsto (fun n : ℕ => Ip / n) atTop (𝓝 0) := tendsto_const_div_atTop_nhds_zero_nat _
-  have h1 := hv.mul (h0.add (hN.const_mul I))
-  rw [zero_add, show avar * (I * crec) = avar * crec * I by ring] at h1
-  refine ge_of_tendsto h1 ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn' : (n : ℝ) ≠ 0 := by positivity
-  refine (h n hn).trans_eq ?_
-  field_simp
 
 end RTS.CostBayes

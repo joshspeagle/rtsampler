@@ -3,7 +3,7 @@ import RTS.Optimality.LowerBound.BoundMatchesCost
 /-!
 # The constant of the lower bound at every friction (paper: `prop:optimal-constant`(ii))
 
-`OptAll.every_friction` is about covariances of errors with finitely many values. Here `Σ(x)` is any covariance of the class `OptField.Cov`.
+The covariance `Σ(x)` of the errors is any covariance of the class `OptField.Cov`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory

@@ -1,16 +1,13 @@
 import RTS.Bias.NoisySchemes.NoisyRandomStepChain
-import RTS.Bias.RandomLength.MixedSchemeDrift
 
 /-!
-# Uniform ergodicity of the chain with noisy scores and random steps (paper: `prop:noisy-scheme`(i), compare `lem:gc-drift`,
-`prop:gc-ergodic`)
+# A drift condition for the chain with noisy scores and random steps (paper: `prop:noisy-scheme`(i), compare `lem:gc-drift`)
 
 `npass`: far from the origin every kick turns the velocity towards the score, also with noise. The total deficit of the
 displacement in the direction of the score is the first deficit times a weight `lag`, plus the sum of the squared
 perturbations of the kicks. For every sequence of steps the kicks stay behind the drifts by at most one step, which bounds
 `lag` (`lag_bw`). This gives a drift condition (`drift_x`) with constants that do not depend on the number of steps and on
-the noise level. The trajectories are close to the flow in mean square and Lipschitz with a probability close to one, so that
-the minorization of `lem:gc-minor` applies (`erg_x`).
+the noise level.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory

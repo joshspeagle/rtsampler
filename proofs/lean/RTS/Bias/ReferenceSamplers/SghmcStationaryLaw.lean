@@ -2,6 +2,9 @@ import RTS.Basics.LinearChains.LinearChainLaw
 
 /-!
 # The stationary law of SGHMC (paper: `prop:sghmc`, `prop:reference`(iii), `tab:baselines`)
+
+`stationary_iff`: for `h² + 2 γ h < 4` there is exactly one stationary law. `mid_law`, `kick_law`: the laws of the position
+at the middle of a drift and at the kick points. `variants`: the variance at the middle of a drift for a fixed friction, for an assumed noise level and without added noise.
 -/
 
 open MeasureTheory ProbabilityTheory Real Matrix
@@ -21,16 +24,6 @@ noncomputable def update (h γ σ Q₀ : ℝ) (z w : Fin 2 → E) : Fin 2 → E 
 /-- The step on laws. -/
 noncomputable def law (h γ σ Q₀ : ℝ) (μ : Measure (Fin 2 → E)) : Measure (Fin 2 → E) :=
   (μ.prod (Measure.pi fun _ : Fin 2 => stdGaussian E)).map fun z => update h γ σ Q₀ z.1 z.2
-
-/-- `prop:sghmc`(i): on the mid-drift record `m = y + (h/2) p` a step is a half drift, the kick at
-the new position, and a half drift. -/
-theorem mid_record (h γ σ Q₀ : ℝ) (z w : Fin 2 → E) :
-    update h γ σ Q₀ z w 0 = (z 0 + (h / 2) • z 1) + (h / 2) • z 1 ∧
-    update h γ σ Q₀ z w 1 =
-      (1 - γ * h) • z 1 + h • (-(update h γ σ Q₀ z w 0) + σ • w 0) + √Q₀ • w 1 := by
-  constructor
-  · simp only [update, Matrix.cons_val_zero]; module
-  · simp [update]
 
 theorem transpose_two (a b c d : ℝ) : (!![a, b; c, d] : Matrix (Fin 2) (Fin 2) ℝ)ᵀ = !![a, c; b, d] := by
   ext i j; fin_cases i <;> fin_cases j <;> rfl
@@ -146,16 +139,5 @@ theorem variants (h0 : 0 < h) (hγ : 0 < γ) (g : ℝ) :
     (h ^ 2 * σ ^ 2 + 2 * (γ - g) * h) / (2 * γ * h) = 1 + (σ ^ 2 * h / 2 - g) / γ ∧
     (h ^ 2 * σ ^ 2 + 2 * γ * h) / (2 * γ * h) = 1 + σ ^ 2 * h / 2 / γ := by
   refine ⟨?_, ?_, ?_⟩ <;> field_simp <;> ring
-
-/-- `prop:sghmc`(iii): for (V1) with the exact noise level, `γ = σ² h / 2` and `Q₀ = 0`, the
-variance at the kick points is `1 + h² / (4 - h² - 2 γ h)`. -/
-theorem kick_exact (h0 : 0 < h) (hγ : 0 < γ) (hs : h ^ 2 + 2 * γ * h < 4) (he : γ = σ ^ 2 * h / 2) :
-    (h ^ 2 * σ ^ 2 + 0) * (2 - γ * h) / (γ * h * (4 - 2 * γ * h - h ^ 2)) =
-      1 + h ^ 2 / (4 - h ^ 2 - 2 * γ * h) := by
-  have hd : 0 < 4 - 2 * γ * h - h ^ 2 := by linarith
-  have hd' : 0 < 4 - h ^ 2 - 2 * γ * h := by linarith
-  have e : h ^ 2 * σ ^ 2 = 2 * γ * h := by rw [he]; ring
-  rw [e, div_eq_iff (by positivity)]
-  field_simp; ring
 
 end RTS.Sghmc

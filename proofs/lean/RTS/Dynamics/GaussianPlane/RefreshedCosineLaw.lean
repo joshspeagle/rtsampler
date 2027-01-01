@@ -4,8 +4,8 @@ import RTS.Dynamics.PolarGaussian.SphereMoments
 # The law of the refreshed cosine (paper: `prop:reduction`(iii))
 
 Let `u` be uniform on the unit sphere of a space of dimension `D ≥ 2` and let `e` be a unit vector. The cosine `ω = u·e`
-has the density proportional to `(1 - ω²)^{(D-3)/2}` on `(-1, 1)` (`law_cosine`), and for a random point `x` independent of
-`u` the cosine of the angle between `x` and `u` is independent of `x` (`law_refresh`).
+has the density proportional to `(1 - ω²)^{(D-3)/2}` on `(-1, 1)` (`law_cosine`), and the cosine of the angle
+between `x` and `u` has the same law for every `x ≠ 0` (`law_cosine_of`).
 
 In the rapidity `β = artanh ω` a kick along `e` is a translation. The Jacobian of the kick (`thm:kick`(iii)) therefore makes
 `cosh(β)^{D-1}` times the law of `β` a translation-invariant measure, which is a multiple of Lebesgue measure.
@@ -264,29 +264,6 @@ theorem law_cosine_of (hD : 2 ≤ Module.finrank ℝ E) {x : E} (hx : x ≠ 0) :
   congr 1
   funext u
   rw [real_inner_smul_right, real_inner_comm, div_eq_inv_mul]
-
-/-- **`prop:reduction`(iii), independence.** For a point `x` with any law that has no atom at the origin and an independent
-refreshed direction `u`, the point `x` and the cosine `ω = x·u/|x|` are independent, and `ω` has the law of `law_cosine`. In
-addition `x·u = √R ω` with `R = |x|²`. -/
-theorem law_refresh (hD : 2 ≤ Module.finrank ℝ E) (μ : Measure E) [SFinite μ] (h0 : μ {0} = 0) :
-    (μ.prod (unif E)).map (fun z : E × Dir E => (z.1, ⟪z.1, (z.2 : E)⟫ / ‖z.1‖)) = μ.prod (cosLaw (Module.finrank ℝ E)) ∧
-      ∀ (x : E) (u : Dir E), ⟪x, (u : E)⟫ = √(‖x‖ ^ 2) * (⟪x, (u : E)⟫ / ‖x‖) := by
-  have := cosLaw_prob hD
-  refine ⟨Measure.ext_of_lintegral _ fun f hf => ?_, fun x u => ?_⟩
-  · have m : Measurable fun z : E × Dir E => (z.1, ⟪z.1, (z.2 : E)⟫ / ‖z.1‖) := by fun_prop
-    have m2 := hf.comp m
-    simp only [Function.comp_def] at m2
-    rw [lintegral_map hf m, lintegral_prod _ m2.aemeasurable, lintegral_prod _ hf.aemeasurable]
-    have h1 : ∀ᵐ x ∂μ, x ≠ 0 := by rw [ae_iff]; simpa using h0
-    refine lintegral_congr_ae ?_
-    filter_upwards [h1] with x hx
-    have m3 : Measurable fun y : ℝ => f (x, y) := hf.comp measurable_prodMk_left
-    have m4 : Measurable fun u : Dir E => ⟪x, (u : E)⟫ / ‖x‖ := by fun_prop
-    rw [← law_cosine_of hD hx, lintegral_map m3 m4]
-  · rw [Real.sqrt_sq (norm_nonneg x)]
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · field_simp [norm_ne_zero_iff.mpr hx]
 
 end law
 

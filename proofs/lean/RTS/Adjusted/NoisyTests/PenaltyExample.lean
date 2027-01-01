@@ -3,12 +3,12 @@ import RTS.Basics.MarkovChains.SquaredJumpSharp
 import RTS.Dynamics.ProductTargets.AcceptanceOfGaussian
 
 /-!
-# An example for `prop:f-batch-tests`(ii), where the constant of the penalty test is attained
+# An example for `prop:f-batch-tests`(ii)
 
 The target puts mass `1/2` on each of `±(1, …, 1)` in `ℝ^D`, and the proposal is `x' = -x`. Every coordinate has variance one, the
 log ratio is zero, and a test with `b` datum-gradients accepts with probability `a = 2Φ(-S/2)`, `S² = 4Dσ₁²/b`. The chain has
-the expected squared jump `4a` and the asymptotic variance `(1 - a)/a` in every coordinate. At `S = S*` both bounds of
-`AnyProposal.penalty` hold with equality, for every `D`.
+the expected squared jump `4a` and the asymptotic variance `(1 - a)/a` in every coordinate. `any_rule_applies`
+applies `AnyProposal.any_rule` to it.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Finset Real
@@ -217,39 +217,6 @@ theorem jump_avar (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) (i : Fin D) :
       field_simp; ring
     rw [e] at T; exact T
 
-/-- `AnyProposal.penalty` applies to this chain, and its conclusion is an inequality between explicit numbers. -/
-theorem penalty_applies (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) :
-    ∃ w κ : ℝ, 0 < w ∧ 4 * Tuning.Phi (-w / 2) = w * Tuning.phi (w / 2) ∧ κ = 2 * w ^ 2 * Tuning.Phi (-w / 2) ∧ 0 < κ ∧
-      4 * acp D σ2 b ≤ κ * b / (D * σ2) ∧ (4 - 4 * acp D σ2 b) * (D * σ2) / κ ≤ (1 - acp D σ2 b) / acp D σ2 b * b ∧
-      4 / κ * (D * σ2) - b ≤ (4 - 4 * acp D σ2 b) * (D * σ2) / κ := by
-  have a0 := acp_pos (D := D) (σ2 := σ2) (b := b)
-  have D0 : (0 : ℝ) < D := by exact_mod_cast hD
-  obtain ⟨w, κ, w0, hw, hκ, κ0, -, H⟩ := penalty (μ := two) (q := (refl : Kernel Eu Eu)) MeasurableSet.univ (fun _ => Iff.rfl) flip
-    (measurable_sd σ2 b) (sd_swap σ2 b) (B := fun _ => b) measurable_const (fun _ => b0.le) (integrable_const _) σ0 (sd_sq σ0 b0)
-  have J := fun i => (jump_avar (D := D) hD σ0 b0 i).1
-  have mb : ∫ _, b ∂(two ⊗ₘ (refl : Kernel Eu Eu)) = b := by simp
-  rw [mb] at H
-  obtain ⟨h1, h2⟩ := H ⟨0, hD⟩ fun j => ((J _).trans (J j).symm).le
-  have h3 := h2 (var_coord _) (exists_chain (P σ2 b) two) (jump_avar hD σ0 b0 _).2
-  have eJ : (ejump (P σ2 b) two ⟨0, hD⟩).toReal = 4 * acp D σ2 b := by rw [J, ENNReal.toReal_ofReal (by positivity)]
-  change 0 < (ejump (P σ2 b) two ⟨0, hD⟩).toReal ∧ (4 - (ejump (P σ2 b) two ⟨0, hD⟩).toReal) * _ / _ ≤ _ ∧
-    _ ≤ (4 - (ejump (P σ2 b) two ⟨0, hD⟩).toReal) * _ / _ at h3
-  rw [eJ] at h3
-  change ejump (P σ2 b) two ⟨0, hD⟩ ≤ _ at h1
-  rw [J] at h1
-  exact ⟨w, κ, w0, hw, hκ, κ0, (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h1, h3.2.1, h3.2.2⟩
-
-/-- At `S = S*`, that is `b = 4Dσ₁²/S*²`, both bounds of `AnyProposal.penalty` are equalities, for every `D ≥ 1`. -/
-theorem attained (hD : 0 < D) (σ0 : 0 < σ2) {w : ℝ} (w0 : 0 < w) (hb : b = 4 * (D * σ2) / w ^ 2) :
-    acp D σ2 b = 2 * Tuning.Phi (-w / 2) ∧ 4 * acp D σ2 b = 2 * w ^ 2 * Tuning.Phi (-w / 2) * b / (D * σ2) ∧
-      (4 - 4 * acp D σ2 b) * (D * σ2) / (2 * w ^ 2 * Tuning.Phi (-w / 2)) = (1 - acp D σ2 b) / acp D σ2 b * b := by
-  have D0 : (0 : ℝ) < D := by exact_mod_cast hD
-  have p0 := Tuning.Phi_pos (-w / 2)
-  have e : acp D σ2 b = 2 * Tuning.Phi (-w / 2) := by
-    have : D * σ2 / b = (w / 2) ^ 2 := by rw [hb]; field_simp; ring
-    rw [acp, this, sqrt_sq (by positivity)]; congr 2; ring
-  refine ⟨e, ?_, ?_⟩ <;> rw [e, hb] <;> field_simp <;> ring
-
 /-! ### The rule of the penalty test as a balanced rule -/
 
 /-- `a_s(y) = min {1, e^{-y - s²/2}}`, as a function of `s²` and `y`. -/
@@ -290,7 +257,7 @@ theorem rule_sq_balance (hs : ∀ z, s z.swap = s z) (z : X × X) (w : ℝ) : An
 
 end
 
-/-- `AnyProposal.any_rule` applies to the same chain. -/
+/-- `AnyProposal.any_rule` applies to this chain. -/
 theorem any_rule_applies (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) :
     4 * acp D σ2 b ≤ 4 / 3.01 * b / (D * σ2) ∧ 3.01 * (D * σ2) - b ≤ (1 - acp D σ2 b) / acp D σ2 b * b := by
   have D0 : (0 : ℝ) < D := by exact_mod_cast hD

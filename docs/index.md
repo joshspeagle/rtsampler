@@ -19,7 +19,7 @@
   </div>
   <div class="rts-card rts-card-accent-amber">
     <h3><a href="proofs/explorer/">Proof Archive &amp; Explorer</a></h3>
-    <p>Search all 129 formalized statements, inspect the 16-topic Lean 4 import graph, or follow the 30-minute audit guide for referees.</p>
+    <p>Search all 129 formalized statements, inspect the 15-topic Lean 4 import graph, or follow the 30-minute audit guide for referees.</p>
     <p><a href="proofs/">Archive Overview</a> · <a href="proofs/audit-guide/">Audit Guide</a></p>
   </div>
   <div class="rts-card rts-card-accent-thermo">

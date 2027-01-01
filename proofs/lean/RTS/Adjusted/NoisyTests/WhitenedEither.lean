@@ -5,8 +5,7 @@ import RTS.Adjusted.NoisyTests.SequentialGaussian
 /-!
 # Either a transition or an effective sample is expensive (paper: `prop:f-batch-tests`, part (ii))
 
-If only the coordinate that moves least has variance one, the bounds for the penalty test, for every rule, for sequential rules
-and for paths read `c D σ₁² - E B ≤ avar · E B`. The larger one of `E B`, the cost of a transition, and
+If only the coordinate that moves least has variance one, the bounds read `c D σ₁² - E B ≤ avar · E B`. The larger one of `E B`, the cost of a transition, and
 `avar · E B`, the cost of an effective sample, is therefore at least `(c/2) D σ₁²`.
 -/
 
@@ -20,71 +19,6 @@ theorem either {c x E a : ℝ} (h : c * x - E ≤ a * E) : c / 2 * x ≤ max E (
   have h1 := le_max_left E (a * E)
   have h2 := le_max_right E (a * E)
   linarith
-
-section Tests
-
-open TestChain AnyProposal
-
-variable {D : ℕ}
-
-local notation "Eu" => EuclideanSpace ℝ (Fin D)
-
-variable {q : Kernel (EuclideanSpace ℝ (Fin D)) (EuclideanSpace ℝ (Fin D))} [IsMarkovKernel q]
-  {μ : Measure (EuclideanSpace ℝ (Fin D))} [IsProbabilityMeasure μ]
-  {T : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))} {Λ : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D) → ℝ}
-
-/-- The penalty test: a transition or an effective sample costs at least `(2/κ) D σ₁²`. -/
-theorem penalty (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
-    (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {s : Eu × Eu → ℝ≥0} (hs : Measurable s)
-    (hsw : ∀ z, s z.swap = s z) {B : Eu × Eu → ℝ} (mB : Measurable B) (B0 : ∀ z, 0 ≤ B z) (iB : Integrable B (μ ⊗ₘ q))
-    {σ2 : ℝ} (σ0 : 0 < σ2) (hn : ∀ z, σ2 * ‖z.2 - z.1‖ ^ 2 ≤ (s z : ℝ) ^ 2 * B z) :
-    ∃ w κ : ℝ, 0 < w ∧ 4 * Tuning.Phi (-w / 2) = w * Tuning.phi (w / 2) ∧ κ = 2 * w ^ 2 * Tuning.Phi (-w / 2) ∧ 0 < κ ∧
-    ∀ i, (∀ j, ejump (mh q _ (measurable_pen hT hs hΛ.measW)) μ i ≤ ejump (mh q _ (measurable_pen hT hs hΛ.measW)) μ j) →
-    Var[fun x : Eu => x i; μ] = 1 → ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
-      {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu}
-      (_ : ReversibleChain.Chain Q ℱ (mh q _ (measurable_pen hT hs hΛ.measW)) μ x) {avar : ℝ}
-      (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)),
-      2 / κ * (D * σ2) ≤ max (∫ z, B z ∂(μ ⊗ₘ q)) (avar * ∫ z, B z ∂(μ ⊗ₘ q)) := by
-  obtain ⟨w, κ, w0, hw, hκ, κ0, -, H⟩ := AnyProposal.penalty hT hTs hΛ hs hsw mB B0 iB σ0 hn
-  refine ⟨w, κ, w0, hw, hκ, κ0, fun i hmin hv Ω m0 Q _ ℱ x C avar hl => ?_⟩
-  obtain ⟨-, h1, h2⟩ := (H i hmin).2 hv C hl
-  rw [show 2 / κ = 4 / κ / 2 by ring]
-  exact either (h2.trans h1)
-
-/-- Every rule: a transition or an effective sample costs at least `1.505 D σ₁²`. -/
-theorem any_rule (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
-    (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {v : Eu × Eu → ℝ≥0} (hv : Measurable v)
-    (hvw : ∀ z, v z.swap = v z) {B : Eu × Eu → ℝ} (mB : Measurable B) (B0 : ∀ z, 0 ≤ B z) (iB : Integrable B (μ ⊗ₘ q))
-    {σ2 : ℝ} (σ0 : 0 < σ2) (hn : ∀ z, σ2 * ‖z.2 - z.1‖ ^ 2 ≤ (v z : ℝ) * B z)
-    {a : Eu × Eu → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) (a0 : ∀ z y, 0 ≤ a z y) (a1 : ∀ z y, a z y ≤ 1)
-    (hdb : ∀ z ∈ T, v z ≠ 0 → ∀ w, AnyRule.acc (a z) (v z) w = exp (-w) * AnyRule.acc (a z.swap) (v z) (-w)) {i : Fin D}
-    (hmin : ∀ j, ejump (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ i ≤ ejump (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ j)
-    (hv1 : Var[fun x : Eu => x i; μ] = 1) {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
-    {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu}
-    (C : ReversibleChain.Chain Q ℱ (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ x) {avar : ℝ}
-    (hl : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)) :
-    3.01 / 2 * (D * σ2) ≤ max (∫ z, B z ∂(μ ⊗ₘ q)) (avar * ∫ z, B z ∂(μ ⊗ₘ q)) := by
-  exact either ((AnyProposal.any_rule hT hTs hΛ hv hvw mB B0 iB σ0 hn ha a0 a1 hdb hmin).2.2 hv1 C hl)
-
-open SeqRule SeqPair SeqChain SeqGauss in
-/-- Sequential rules: a transition or an effective sample costs at least `(1/2) D σ₁²`. -/
-theorem sequential {U : Type*} [MeasurableSpace U] {ν : Measure U} [IsProbabilityMeasure ν]
-    (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
-    (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {v : Eu × Eu → ℝ≥0} (hv : Measurable v) (hvs : ∀ z, v z.swap = v z)
-    {σ2 : ℝ} (σ0 : 0 < σ2) (hn : ∀ z, σ2 * ‖z.2 - z.1‖ ^ 2 ≤ v z) {R : Eu × Eu → Rule U ℝ} (hR : Joint R)
-    (hRs : ∀ z, R z.swap = R z) (hb : ∀ z, v z ≠ 0 → ∀ w, Balanced (R z) ν (normal v z) w)
-    (iN : meanTerms μ q T ν R (normal v) Λ ≠ ∞) :
-    ∃ hA : Measurable (SeqChain.acc T ν R (normal v) Λ), ∀ i, (∀ j, ejump (mh q _ hA) μ i ≤ ejump (mh q _ hA) μ j) →
-    Var[fun x : Eu => x i; μ] = 1 → ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
-      {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu} (_ : ReversibleChain.Chain Q ℱ (mh q _ hA) μ x) {avar : ℝ}
-      (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)),
-      1 / 2 * (D * σ2) ≤ max (meanTerms μ q T ν R (normal v) Λ).toReal (avar * (meanTerms μ q T ν R (normal v) Λ).toReal) := by
-  obtain ⟨hA, -, -, H⟩ := SeqGauss.sequential hT hTs hΛ hv hvs σ0 hn hR hRs hb iN
-  refine ⟨hA, fun i hmin hv1 Ω m0 Q _ ℱ x C avar hl => ?_⟩
-  obtain ⟨-, h1, h2⟩ := (H i hmin).2 hv1 C hl
-  exact either (by rw [one_mul]; exact h2.trans h1)
-
-end Tests
 
 /-! ### Windows and doubling trees -/
 

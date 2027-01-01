@@ -126,34 +126,6 @@ theorem lin_moments {A : E →L[ℝ] E} (sA : ∀ x y, ⟪A x, y⟫ = ⟪x, A y�
         (‖A (stdOrthonormalBasis ℝ E i)‖ * ‖A (stdOrthonormalBasis ℝ E j)‖) ^ 2 := by rw [← sq_abs]; gcongr
     nlinarith
 
-/-- The first and third moments. -/
-theorem lin_moments' {A : E →L[ℝ] E} (sA : ∀ x y, ⟪A x, y⟫ = ⟪x, A y⟫) :
-    Integrable (fun u : E => ‖A u‖) (stdGaussian E) ∧ ∫ u, ‖A u‖ ∂stdGaussian E ≤ √(hs A) ∧
-      Integrable (fun u : E => ‖A u‖ ^ 3) (stdGaussian E) ∧ ∫ u, ‖A u‖ ^ 3 ∂stdGaussian E ≤ √3 * √(hs A) ^ 3 := by
-  obtain ⟨i2, e2, i4, e4⟩ := lin_moments sA
-  have m1 : MemLp (fun u : E => ‖A u‖) 2 (stdGaussian E) := (memLp_two_iff_integrable_sq (by fun_prop)).mpr i2
-  have m2 : MemLp (fun u : E => ‖A u‖ ^ 2) 2 (stdGaussian E) :=
-    (memLp_two_iff_integrable_sq (by fun_prop)).mpr (i4.congr (.of_forall fun u => by ring))
-  have a1 := RateEss.sq_int m1
-  have a2 := RateEss.cs2 m1 m2
-  have e42 : ∫ u : E, (‖A u‖ ^ 2) ^ 2 ∂stdGaussian E = ∫ u : E, ‖A u‖ ^ 4 ∂stdGaussian E := integral_congr_ae (.of_forall fun u => by ring)
-  have e3 : ∀ u : E, ‖A u‖ * ‖A u‖ ^ 2 = ‖A u‖ ^ 3 := fun u => by ring
-  simp only [e3] at a2
-  rw [e42, e2] at a2
-  rw [e2] at a1
-  have h0 := hs_nonneg A
-  refine ⟨m1.integrable (by norm_num), le_sqrt_of_sq_le a1, (m2.integrable_mul m1).congr (.of_forall fun u => by simp only [Pi.mul_apply]; ring), ?_⟩
-  have : √3 * √(hs A) ^ 3 = √(3 * hs A ^ 3) := by
-    rw [sqrt_mul (by norm_num)]
-    congr 1
-    rw [show hs A ^ 3 = hs A * hs A ^ 2 by ring, sqrt_mul h0, sqrt_sq h0]
-    calc √(hs A) ^ 3 = √(hs A) * √(hs A) ^ 2 := by ring
-      _ = _ := by rw [sq_sqrt h0]
-  rw [this]
-  refine le_sqrt_of_sq_le (a2.trans ?_)
-  calc _ ≤ hs A * (3 * hs A ^ 2) := by gcongr
-    _ = _ := by ring
-
 end moments
 
 section smooth

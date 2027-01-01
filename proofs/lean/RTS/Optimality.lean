@@ -34,9 +34,6 @@ import RTS.Optimality.StrongBatchNoise.StrongNoiseWeightAverages
 import RTS.Optimality.StrongBatchNoise.StrongNoiseAverages
 import RTS.Optimality.StrongBatchNoise.StrongNoiseLeadingBias
 import RTS.Optimality.StrongBatchNoise.StrongNoiseAlgorithm
-import RTS.Optimality.PositionCovariance.IsotropicErrors
-import RTS.Optimality.StrongBatchNoise.StrongNoiseOrderSharp
-import RTS.Optimality.StrongBatchNoise.StrongNoiseLogisticLaw
 import RTS.Optimality.StrongBatchNoise.StrongNoiseLogistic
 import RTS.Optimality.StrongBatchNoise.StrongNoiseCost
 import RTS.Optimality.PositionCovariance.FrictionMatricesEnergy
@@ -63,18 +60,14 @@ import RTS.Optimality.LowerBound.BoundEveryTarget
 import RTS.Optimality.LowerBound.BoundTypicalInformation
 import RTS.Optimality.LowerBound.NonCompactPerturbations
 import RTS.Optimality.LowerBound.BoundValue
-import RTS.Optimality.LowerBound.BoundValueClass
 import RTS.Optimality.LowerBound.BoundGaussianLinear
 import RTS.Optimality.LowerBound.BoundSequences
-import RTS.Optimality.LowerBound.BoundStatement
 import RTS.Optimality.LowerBound.IndependentPoints
 import RTS.Optimality.LowerBound.IndependentPointsAttain
-import RTS.Optimality.LowerBound.BestPointsOnLine
 import RTS.Optimality.LowerBound.BoundSmallestNoise
 import RTS.Optimality.LowerBound.BoundMatchesCost
 import RTS.Optimality.LowerBound.BoundConstantFriction
 import RTS.Optimality.LowerBound.BoundEveryNoiseLevel
-import RTS.Optimality.LowerBound.InformationGaussianFunctions
 import RTS.Optimality.BoundAttained.NearTargetsDefs
 import RTS.Optimality.BoundAttained.NearTargetsEnergy
 import RTS.Optimality.BoundAttained.NearTargetsWeight
@@ -89,7 +82,6 @@ import RTS.Optimality.BoundAttained.NearTargetsTruncated
 import RTS.Optimality.BoundAttained.NearTargetsSums
 import RTS.Optimality.BoundAttained.NearTargetsMean
 import RTS.Optimality.BoundAttained.RandomKickConditions
-import RTS.Optimality.BoundAttained.RandomKickInstance
 import RTS.Optimality.BoundAttained.NormalErrorKicks
 import RTS.Optimality.BoundAttained.NormalErrorKickFunction
 import RTS.Optimality.BoundAttained.NormalErrorLaw
@@ -111,8 +103,8 @@ import RTS.Optimality.BoundAttained.AttainedInstancesData
 # Optimality: the lower bound for averages on every target, and that Algorithm 2 attains it
 
 * `FrictionMatrix`: the Poisson equation with a friction matrix that depends on the position (22 files)
-* `StrongBatchNoise`: averages when the batches supply the friction (18 files)
-* `PositionCovariance`: the same for errors whose covariance depends on the position (13 files)
-* `LowerBound`: the information bound for averages on every target (24 files)
-* `BoundAttained`: the algorithm attains the information bound (31 files)
+* `StrongBatchNoise`: averages when the batches supply the friction (16 files)
+* `PositionCovariance`: the same for errors whose covariance depends on the position (12 files)
+* `LowerBound`: the information bound for averages on every target (20 files)
+* `BoundAttained`: the algorithm attains the information bound (30 files)
 -/

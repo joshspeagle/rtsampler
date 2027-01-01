@@ -643,10 +643,6 @@ noncomputable def avgG (κ : E → Dir E → Dir E) (S : E × E → E) (K : E ×
 noncomputable def genG (lam c τ : ℝ) (S : E × E → E) (K : E × E → E →L[ℝ] E) (f : E × E → ℝ) (z : E × E) : ℝ :=
   genF lam c τ (S z) (K z) f z
 
-/-- The averaged step `F_h f` with score `s(x)` and noise matrix `K(x)`. -/
-noncomputable def avg (κ : E → Dir E → Dir E) (s : E → E) (K : E → E →L[ℝ] E) (c τ h : ℝ) (f : E × E → ℝ)
-    (z : Phase E) : ℝ := ∫ ζ, f (up (step κ s K c τ h z ζ)) ∂stdGaussian E
-
 /-- The generator `𝓛` of the limit, with score `s(x)` and noise matrix `K(x)`. -/
 noncomputable def gen (lam c τ : ℝ) (s : E → E) (K : E → E →L[ℝ] E) (f : E × E → ℝ) (z : E × E) : ℝ :=
   genF lam c τ (s z.1) (K z.1) f z
@@ -763,16 +759,6 @@ theorem generator_limitG {lam : ℝ} {κ : E → Dir E → Dir E} (mκ : Measura
     rw [genG_zero lam c τ S K o1, avgG, image_eq_zero_of_notMem_tsupport o1]
     simp only [o2, integral_zero, sub_zero, zero_div, dist_self]
     exact hε
-
-/-- `thm:aniso`, the limit of the generator: `(F_h f - f) / h → 𝓛 f` uniformly on phase space, for every
-kick of shear `λ`, every continuous score, every continuous noise matrix and every `f ∈ C³` with compact
-support. -/
-theorem generator_limit {lam : ℝ} {κ : E → Dir E → Dir E} (mκ : Measurable fun p : E × Dir E => κ p.1 p.2)
-    (hκ : IsShear lam κ) {s : E → E} {K : E → E →L[ℝ] E} (hs : Continuous s) (hK : Continuous K) (c τ : ℝ)
-    {f : E × E → ℝ} (hf : ContDiff ℝ 3 f) (cf : HasCompactSupport f) :
-    TendstoUniformly (fun (h : ℝ) (z : Phase E) => (avg κ s K c τ h f z - f (up z)) / h)
-      (fun z => gen lam c τ s K f (up z)) (𝓝[>] 0) :=
-  generator_limitG mκ hκ (hs.comp continuous_fst) (hK.comp continuous_fst) c τ hf cf
 
 end step
 

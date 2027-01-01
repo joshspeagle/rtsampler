@@ -36,8 +36,6 @@ theorem le_exp_neg {u : ℝ} (hu : 0 ≤ u) : 1 - u + u ^ 2 / 2 - u ^ 3 / 6 ≤ 
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {z Z : E →L[ℝ] E}
 
-theorem apply_le (A : E →L[ℝ] E) (x : E) : ‖A x‖ ≤ ‖A‖ * ‖x‖ := A.le_opNorm x
-
 /-- A quadratic form is at most the norm of the matrix times the lengths of the two vectors. -/
 theorem inner_le (A : E →L[ℝ] E) (x y : E) : |⟪A x, y⟫| ≤ ‖A‖ * ‖x‖ * ‖y‖ :=
   (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (A.le_opNorm x) (norm_nonneg y))

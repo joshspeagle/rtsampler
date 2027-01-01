@@ -3,13 +3,12 @@ import RTS.Basics.MarkovChains.SquaredJumpSharp
 import RTS.Dynamics.Flow.RadialTargetFlow
 
 /-!
-# The series for the chain, and existence of the radial chain (paper: `res:clean-series`, `prop:reduction`)
+# The series for the chain (paper: `res:clean-series`, `prop:reduction`)
 
 `sol_of_growth` turns a solution of the Poisson equation with exponential growth, as the bias theorem of the refreshed
 chain provides it, into a `CleanSeries.Sol`. At small arcs all solutions with the same source have the same bias
 (`bias_unique`), so the series holds for every pair `(α₂, β₂)` (`series_scheme`). `chain_series` is the series for the
-bias of any laws that satisfy the bias theorem. `reduction_ray` is part (i) of `prop:reduction` for the flow, and
-`reduction_exists` constructs the chains of `RadialChain.reduction`.
+bias of any laws that satisfy the bias theorem. `reduction_ray` is part (i) of `prop:reduction` for the flow.
 -/
 
 open Real Set MeasureTheory Measure Filter Topology ProbabilityTheory
@@ -206,30 +205,5 @@ theorem reduction_ray (hD : 2 ≤ Module.finrank ℝ E) {c : ℝ} (hc : c = 1 / 
   have r : ∀ r : ℝ, 2 * c * (r / 2) = c * r := fun r => by ring
   simp only [r] at h5
   exact h5
-
-omit [Nontrivial E] in
-/-- **The chains of `RadialChain.reduction` exist**, for every start law without an atom at the origin: at the ends of
-any trajectory of drifts and exact kicks, and at the ends of the exact flow. -/
-theorem reduction_exists (hD : 2 ≤ Module.finrank ℝ E) {c : ℝ} (hc : c = 1 / ((Module.finrank ℝ E : ℝ) - 1)) (μ : Measure E)
-    [IsProbabilityMeasure μ] (h0 : μ {0} = 0) :
-    (∀ l : List Sub, ∃ (Q : Measure (ℕ → E)) (ℱ : Filtration ℕ MeasurableSpace.pi), IsProbabilityMeasure Q ∧
-      Chain Q ℱ (ends (run (fun (_ : Unit) => pull c) (l.map fun m => (m, ())))) μ (fun k ω => ω k) ∧
-      Chain Q ℱ (radK (Module.finrank ℝ E) (runR c l)) (μ.map fun y => ‖y‖ ^ 2) (fun k ω => ‖ω k‖ ^ 2) ∧
-          ∀ k, ∀ᵐ ω ∂Q, 0 < ‖ω k‖ ^ 2) ∧
-    ∀ S : ℝ, ∃ (Q : Measure (ℕ → E)) (ℱ : Filtration ℕ MeasurableSpace.pi), IsProbabilityMeasure Q ∧
-      Chain Q ℱ (ends (flow (pull c) S)) μ (fun k ω => ω k) ∧
-      Chain Q ℱ (radK (Module.finrank ℝ E) (flowR c S)) (μ.map fun y => ‖y‖ ^ 2) (fun k ω => ‖ω k‖ ^ 2) ∧
-          ∀ k, ∀ᵐ ω ∂Q, 0 < ‖ω k‖ ^ 2 := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have mg : Measurable fun p : E × Unit => pull c p.1 := by unfold pull; fun_prop
-  refine ⟨fun l => ?_, fun S => ?_⟩
-  · have := ends_markov (measurable_run' (g := fun (_ : Unit) => pull c) mg (l.map fun m => (m, ()))).1
-    have C := EssSharp.exists_chain (ends (run (fun (_ : Unit) => pull c) (l.map fun m => (m, ())))) μ
-    have R := (reduction hD hc).2.2.2.1 l C
-    exact ⟨_, _, inferInstance, C, R.1, R.2 h0⟩
-  · have := ends_markov (measurable_flow_right (pull_lip (E := E) c) S)
-    have C := EssSharp.exists_chain (ends (flow (pull c) S)) μ
-    have R := (reduction hD hc).2.2.2.2 S C
-    exact ⟨_, _, inferInstance, C, R.1, R.2 h0⟩
 
 end RTS.CleanSeriesChain

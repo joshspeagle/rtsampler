@@ -26,10 +26,6 @@ theorem ch_norm (u z : F) : ‖ch u z‖ = 1 := Complex.norm_exp_ofReal_mul_I _
 
 theorem ch_cont (u : F) : Continuous (ch u) := by unfold ch; fun_prop
 
-theorem ch_zero (z : F) : ch 0 z = 1 := by simp [ch]
-
-theorem ch_zero' (u : F) : ch u 0 = 1 := by simp [ch]
-
 theorem ch_add (u z w : F) : ch u (z + w) = ch u z * ch u w := by
   rw [ch, ch, ch, ← Complex.exp_add, inner_add_left]; push_cast; ring_nf
 

@@ -2,13 +2,12 @@ import RTS.Collapse.LimitProcess.ExactDirectionalScheme
 import RTS.Collapse.IsotropicNoise.ManifoldUniqueness
 
 /-!
-# Which laws the limit semigroup keeps (paper: `thm:aniso`(iv), `prop:directional`(ii))
+# Which laws the limit semigroup keeps (paper: `thm:aniso`(iv))
 
 `P_t` is the limit semigroup of the averaged DKD chain (`AnisoProcess.P`), `ρ = e^{-c (D-1) L} dx ⊗ Unif` a finite measure.
 
 * `keeps`: `ρ` is invariant under every `P_t` if the covariance is a multiple of the identity at every position or `D = 2 λ`.
 * `keeps_iff`: for `D ≠ 2 λ` and positive noise this happens only then.
-* `keeps_dir`: with the friction of the directional thermostat `ρ` is invariant for every noise matrix.
 -/
 
 open MeasureTheory ProbabilityTheory Real Filter Topology
@@ -19,7 +18,7 @@ set_option linter.unusedSectionVars false
 namespace RTS.AnisoLimitLaw
 
 open Sampler FlowMap FlowInvariance AnisoKick AnisoGenerator AnisoCompare AnisoScheme AnisoChains AnisoSemigroup AnisoKernel AnisoPlain
-  AnisoMetro AnisoBalance AnisoInvariance AnisoDirectional AnisoProcess
+  AnisoMetro AnisoBalance AnisoInvariance AnisoProcess
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
   [BorelSpace E]
@@ -57,19 +56,6 @@ theorem drB_shear (lam lam' c τ : ℝ) (s : E → E) (K : E → E →L[ℝ] E) 
   change ((z.2 : E), c • proj (z.2 : E) (s z.1) + (c * τ) ^ 2 • ∑ j, quad lam (z.2 : E) (K z.1 (stdOrthonormalBasis ℝ E j))) =
     ((z.2 : E), c • proj (z.2 : E) (s z.1) + (c * τ) ^ 2 • ∑ j, quad lam' (z.2 : E) (K z.1 (stdOrthonormalBasis ℝ E j)))
   rw [e4]
-
-/-- The friction of the directional thermostat turns shear `1/2` into shear `D/2`. -/
-theorem drB_dir (c τ : ℝ) (s : E → E) (K : E → E →L[ℝ] E) (z : Phase E) :
-    drB (1 / 2) c τ (dscore s K c τ) (fun p => K p.1) (up z) =
-      drB (((cod E : ℝ) + 1) / 2) c τ (fun p => s p.1) (fun p => K p.1) (up z) := by
-  have e1 := AnisoForm.sum_quad (1 / 2) (K z.1) (norm_dir z.2)
-  have e2 := AnisoForm.sum_quad (((cod E : ℝ) + 1) / 2) (K z.1) (norm_dir z.2)
-  change ((z.2 : E), c • proj (z.2 : E) (s z.1 - ((cod E : ℝ) / 2 * (c * τ ^ 2)) • cov (K z.1) z.2) +
-      (c * τ) ^ 2 • ∑ j, quad (1 / 2) (z.2 : E) (K z.1 (stdOrthonormalBasis ℝ E j))) =
-    ((z.2 : E), c • proj (z.2 : E) (s z.1) + (c * τ) ^ 2 • ∑ j, quad (((cod E : ℝ) + 1) / 2) (z.2 : E) (K z.1 (stdOrthonormalBasis ℝ E j)))
-  rw [e1, e2, sub_eq_add_neg, proj_add, ← neg_smul, proj_smul]
-  congr 1
-  module
 
 section main
 
@@ -117,58 +103,6 @@ theorem keeps_iff [IsFiniteMeasure (rho fun x => c * cod E * L x)] (hc : c * τ 
   refine (invariant_iff (β := c * cod E) hc hlam (score_diff hs) (score_fderiv hs) hK.continuous rfl).mp fun f hf cf => ?_
   exact annihilated mκ hκ c τ (hs.lip.comp lfst) (hK.comp lfst) _ h (hf.of_le (WithTop.coe_le_coe.mpr (le_top : (3 : ℕ∞) ≤ ⊤))) cf
 
-theorem ll_cov (hK : LocallyLipschitz K) : LocallyLipschitz fun p : E × E => cov (K p.1) p.2 := by
-  have h1 : LocallyLipschitz fun p : E × E => ContinuousLinearMap.adjoint (K p.1) :=
-    (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).lipschitz.locallyLipschitz.comp (hK.comp lfst)
-  have h2 : ContDiff ℝ 1 fun q : (E →L[ℝ] E) × ((E →L[ℝ] E) × E) => q.1 (q.2.1 q.2.2) :=
-    contDiff_fst.clm_apply ((contDiff_fst.comp contDiff_snd).clm_apply (contDiff_snd.comp contDiff_snd))
-  exact h2.locallyLipschitz.comp ((hK.comp lfst).prodMk (h1.prodMk LipschitzWith.prod_snd.locallyLipschitz))
-
-theorem ll_dscore (hs : Score L s) (hK : LocallyLipschitz K) (c τ : ℝ) : LocallyLipschitz (dscore s K c τ) := by
-  have h2 : ContDiff ℝ 1 fun q : E × E => q.1 - (((Module.finrank ℝ E - 1 : ℕ) : ℝ) / 2 * (c * τ ^ 2)) • q.2 :=
-    contDiff_fst.sub (contDiff_const.smul contDiff_snd)
-  exact h2.locallyLipschitz.comp ((hs.lip.comp lfst).prodMk (ll_cov hK))
-
-/-- **`prop:directional`(ii).** The limit semigroup of the directional thermostat (`AnisoDirectional.dstep`) keeps `ρ` for every
-covariance, whatever its rank and its dependence on the position. -/
-theorem keeps_dir [IsFiniteMeasure (rho fun x => c * cod E * L x)] (t : ℝ≥0) :
-    (P measurable_KK shear_KK c τ (ll_dscore hs hK c τ) (hK.comp lfst) t).Invariant (rho fun x => c * cod E * L x) :=
-  preserve (plain_reg measurable_KK shear_KK c τ (ll_dscore hs hK c τ) (hK.comp lfst)) hs hK c τ (fun _ => rfl) (drB_dir c τ s K) t
-
 end main
-
-/-! ### The hypotheses can hold -/
-
-section gauss
-
-variable [Nontrivial E]
-
-theorem score_gauss : Score (fun x : E => ‖x‖ ^ 2 / 2) fun x => -x := by
-  refine ⟨LipschitzWith.id.neg.locallyLipschitz, fun x => ?_⟩
-  have h := ((hasStrictFDerivAt_norm_sq x).hasFDerivAt).const_mul (1 / 2 : ℝ)
-  rw [hasGradientAt_iff_hasFDerivAt]
-  have e1 : (fun x : E => ‖x‖ ^ 2 / 2) = fun x => 1 / 2 * ‖x‖ ^ 2 := by funext x; ring
-  rw [e1]
-  refine h.congr_fderiv ?_
-  ext w
-  simp
-
-theorem fin_gauss {c : ℝ} (hc : 0 < c) (hD : 2 ≤ Module.finrank ℝ E) : IsFiniteMeasure (rho fun x : E => c * cod E * (‖x‖ ^ 2 / 2)) := by
-  have h1 : (0 : ℝ) < cod E := by unfold cod; exact_mod_cast (by omega : 0 < Module.finrank ℝ E - 1)
-  exact ⟨lt_top_iff_ne_top.mpr (AnisoRestrict.gauss_fin (mul_pos hc h1))⟩
-
-/-- A Gaussian target with a constant noise matrix `K`: for the exact kick in dimension `D ≥ 2` with positive noise the limit
-semigroup keeps `ρ` if and only if `K Kᵀ` is a multiple of the identity. -/
-theorem gauss_iff {c τ : ℝ} (hc : 0 < c) (hτ : τ ≠ 0) (hD : 2 ≤ Module.finrank ℝ E) (K₀ : E →L[ℝ] E) :
-    (∀ t, (P measurable_KK shear_KK c τ ((score_gauss (E := E)).lip.comp lfst) ((LocallyLipschitz.const K₀).comp lfst) t).Invariant
-      (rho fun x : E => c * cod E * (‖x‖ ^ 2 / 2))) ↔ ∃ a : ℝ, cov K₀ = a • ContinuousLinearMap.id ℝ E := by
-  have := fin_gauss (E := E) hc hD
-  have h2 : (Module.finrank ℝ E : ℝ) ≠ 2 * (1 / 2) := by
-    have : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hD
-    linarith
-  refine (keeps_iff measurable_KK shear_KK c τ score_gauss (LocallyLipschitz.const K₀) (mul_ne_zero hc.ne' hτ) h2).trans ?_
-  exact ⟨fun h => h 0, fun h _ => h⟩
-
-end gauss
 
 end RTS.AnisoLimitLaw

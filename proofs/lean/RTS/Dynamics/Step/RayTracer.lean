@@ -440,17 +440,4 @@ theorem iid_rev (K : ℕ) (P : Measure B) [IsProbabilityMeasure P] :
   rw [MeasurableEquiv.piCongrLeft_apply_apply]
   simp
 
-/-- `thm:exactness`(i) for the ray tracer: `K` DKD steps with independent batches, tested with the energy error `eq:W` and with a flip
-after a rejection, preserve `ρ₀`. -/
-theorem dkd_invariant [Nontrivial E]
-    [IsProbabilityMeasure ((volume : Measure E).withDensity fun x => ENNReal.ofReal (exp (-L x)))]
-    (h : ℝ) (K : ℕ) (P : Measure B) [IsProbabilityMeasure P] {f : Phase E → ℝ≥0∞}
-    (hf : Measurable f) :
-    let Ψ := fun ω : Fin K → B => run g (moves (DKD h) ω)
-    let a := acc (fun p : Phase E × (Fin K → B) => energy L g (moves (DKD h) p.2) p.1)
-    ∫⁻ p, (a p * f (Ψ p.2 p.1) + (1 - a p) * f (flip p.1))
-      ∂((rho L).prod (Measure.pi fun _ => P)) = ∫⁻ z, f z ∂rho L := by
-  have : IsProbabilityMeasure (rho L) := by unfold rho; infer_instance
-  exact batch_chain_invariant (paired hg hL (T := DKD h) rfl (iid_rev K P)) hf
-
 end RTS.Sampler

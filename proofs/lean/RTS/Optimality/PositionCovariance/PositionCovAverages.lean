@@ -9,8 +9,7 @@ import RTS.Optimality.FrictionMatrix.FrictionMatrixDefs
 The step is `h = e ^ 2`, the batch noise of the score is `(c / e) n_b`, and `A x` is the covariance of `n_b` at `x`. The limit has the friction
 matrix `G = γ_r + (c² / 2) A` (`CovaStep.frc`). `kit` puts the chain into the form of `StrnMean.Kit` with the generator `genM s G`, and
 `strong_of` is the theorem for a target of `thm:minibatch` with a dissipation inequality and a Poisson equation for `G`. `strong` is its case on the
-whole space, for a uniformly positive `G` with the Poisson equation `FricDefs.Solv` as a hypothesis. `strong_iso` is the case of a covariance
-`A x = q I`, also on a torus, where the friction is `γ_r + c² q / 2` and no Poisson equation has to be assumed.
+whole space, for a uniformly positive `G` with the Poisson equation `FricDefs.Solv` as a hypothesis.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -244,23 +243,5 @@ theorem strong (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s
     (fun x b => le_trans (by positivity) (lo x b)) (j := j)
   simp only [tilt_const] at H
   exact H hS g1 c0 hj
-
-/-- **The theorem for isotropic batch noise** and a target as in `MinibatchInstances.Good`, on the whole space or on a torus. -/
-theorem strong_iso {N : E × E → ℝ} {q : ℝ} (N0 : ∀ z, 0 ≤ N z) (G : Good N Γ r m U s (γr + c ^ 2 * q / 2)) (B : BatchP Γ n Sh ν Kh M h₀ R)
-    (iso : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = q • w) (g1 : 0 ≤ γr) (c0 : 0 < c) (hj : Order n Sh ν j) :
-    StrongM.{w} N Γ (m.tilted fun x => -U x) s n ν Kh c γr (fun _ => (γr + c ^ 2 * q / 2) • ContinuousLinearMap.id ℝ E) j := by
-  have fe : frc γr c (fun _ => q • ContinuousLinearMap.id ℝ E) = fun _ : E => (γr + c ^ 2 * q / 2) • ContinuousLinearMap.id ℝ E := by
-    funext x; rw [frc]; module
-  have sol := G.solvable
-  obtain ⟨g, W, S, a, κ, K, L, C, d, T, hd, q1, q2⟩ := G
-  rw [← fe]
-  refine strong_of.{w} N0 T hd q1 q2 B (fun x w => iso x w) (fun _ => le_rfl) T.conf.κ0 T.conf.K0 (fun y z => ?_) (fun x b => ?_)
-    (fun f hf => ?_) g1 c0 hj
-  · rw [fe]; exact T.conf.diss z
-  · rw [fe]
-    simp only [_root_.smul_apply, ContinuousLinearMap.id_apply, inner_smul_right, real_inner_self_eq_norm_sq]
-    exact mul_nonneg T.conf.γ0.le (sq_nonneg _)
-  · obtain ⟨ψ, t, e⟩ := sol f hf
-    exact ⟨ψ, t, fun z => by rw [fe, genM_one N0 t.1, e]⟩
 
 end RTS.CovaKit

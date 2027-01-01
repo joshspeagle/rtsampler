@@ -5,9 +5,7 @@ import RTS.Concentration.FixedStep.RotationInvariantStationary
 
 * `coord_moments`: a law on `E` that is invariant under rotations has coordinate means zero and coordinate variances `E |x|²
   / D`.
-* `unique_inv`: the only stationary law of a chain that commutes with rotations is invariant under rotations.
-* `obs_law`, `markov`: the law of `(|x|²/D, x·u/√D)` after a noisy step depends on the state only through these two numbers,
-  so they form a two-dimensional Markov chain with the transition kernel `Qk`.
+* `noise_inv`: the noise law is invariant under rotations.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -89,13 +87,7 @@ theorem coord_moments [Nontrivial E] {μ : Measure E} [IsProbabilityMeasure μ] 
   rw [variance_eq_integral (by fun_prop), m0, ← s2]
   simp
 
-/-- The only stationary law of a chain that commutes with the rotations is invariant under rotations. -/
-theorem unique_inv {X : Type*} [MeasurableSpace X] {T : Measure X → Measure X} {g : X → X} (hg : Measurable g)
-    (hT : ∀ μ : Measure X, IsProbabilityMeasure μ → T (μ.map g) = (T μ).map g) {μ : Measure X} [IsProbabilityMeasure μ]
-    (hs : T μ = μ) (hu : ∀ ν : Measure X, IsProbabilityMeasure ν → T ν = ν → ν = μ) : μ.map g = μ :=
-  hu _ ((Measure.isProbabilityMeasure_map_iff hg.aemeasurable).mpr inferInstance) (by rw [hT μ inferInstance, hs])
-
-/-! ### The reduced chain -/
+/-! ### The noise law and states with given `(|x|², x·u)` -/
 
 variable {h σ d κ ν : ℝ}
 
@@ -104,18 +96,6 @@ theorem noise_inv (g : E ≃ₗᵢ[ℝ] E) : MeasurePreserving (Prod.map g g : E
   have m := g.continuous.measurable
   refine ⟨m.prodMap m, ?_⟩
   rw [NL, ← Measure.map_prod_map _ _ m m, stdGaussian_map]
-
-/-- **The next `(|x|²/D, x·u/√D)` depends on the state only through the present one** (`lem:apx-reduced`(i),
-`ss:concentration`). -/
-theorem obs_law {s s' : E × Dir E} (hs : obs s = obs s') {f : ℝ × ℝ → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ ω, f (obs (step h σ d κ ν s ω)) ∂NL E = ∫⁻ ω, f (obs (step h σ d κ ν s' ω)) ∂NL E := by
-  obtain ⟨g, rfl⟩ := exists_rot hs
-  have m : Measurable fun ω : E × E => f (obs (step h σ d κ ν (rotS g s) ω)) :=
-    hf.comp (measurable_obs.comp (measurable_step.comp measurable_prodMk_left))
-  rw [← (noise_inv g).lintegral_comp m]
-  refine lintegral_congr fun ω => ?_
-  change _ = f (obs (step h σ d κ ν (rotS g s) (g ω.1, g ω.2)))
-  rw [step_rot, obs_rot]
 
 /-- A state with prescribed `(|x|², x·u) = (R, q)`, `q² ≤ R`, in the plane of two orthonormal vectors. -/
 noncomputable def sec (u n : Dir E) (z : ℝ × ℝ) : E × Dir E := (z.2 • (u : E) + √(z.1 - z.2 ^ 2) • (n : E), u)
@@ -133,31 +113,5 @@ theorem obs_sec {u n : Dir E} (hun : ⟪(u : E), (n : E)⟫ = 0) {z : ℝ × ℝ
   exact Prod.ext e1 e2
 
 theorem measurable_sec (u n : Dir E) : Measurable (sec u n) := by unfold sec; fun_prop
-
-/-- Transition kernel of `(|x|²/D, x·u/√D)`. -/
-noncomputable def Qk (h σ d κ ν : ℝ) (u n : Dir E) : Kernel (ℝ × ℝ) (ℝ × ℝ) where
-  toFun z := (NL E).map fun ω => obs (step h σ d κ ν (sec u n z) ω)
-  measurable' := by
-    have m : Measurable fun p : (ℝ × ℝ) × (E × E) => obs (step h σ d κ ν (sec u n p.1) p.2) :=
-      measurable_obs.comp (measurable_step.comp (((measurable_sec u n).comp measurable_fst).prodMk measurable_snd))
-    refine Measure.measurable_of_measurable_coe _ fun t ht => ?_
-    have e : ∀ z, (NL E).map (fun ω => obs (step h σ d κ ν (sec u n z) ω)) t =
-        ∫⁻ ω, t.indicator 1 (obs (step h σ d κ ν (sec u n z) ω)) ∂NL E := fun z => by
-      have mz : Measurable fun ω => obs (step h σ d κ ν (sec u n z) ω) :=
-        measurable_obs.comp (measurable_step.comp measurable_prodMk_left)
-      rw [← lintegral_indicator_one ht, lintegral_map (measurable_one.indicator ht) mz]
-    simp only [e]
-    exact ((measurable_one.indicator ht).comp m).lintegral_prod_right'
-
-/-- **`(|x|²/D, x·u/√D)` is a Markov chain**: from every state the law of its next value is `Qk` at the present value, for every
-dimension `D ≥ 2`. -/
-theorem markov {u n : Dir E} (hun : ⟪(u : E), (n : E)⟫ = 0) (s : E × Dir E) :
-    (NL E).map (fun ω => obs (step h σ d κ ν s ω)) = Qk h σ d κ ν u n (obs s) := by
-  have mm : ∀ s : E × Dir E, Measurable fun ω : E × E => obs (step h σ d κ ν s ω) := fun s =>
-    measurable_obs.comp (measurable_step.comp measurable_prodMk_left)
-  refine Measure.ext_of_lintegral _ fun f hf => ?_
-  change _ = ∫⁻ z, f z ∂((NL E).map fun ω => obs (step h σ d κ ν (sec u n (obs s)) ω))
-  rw [lintegral_map hf (mm _), lintegral_map hf (mm _)]
-  exact obs_law (obs_sec hun (obs_le s)).symm hf
 
 end RTS.TextNoiseSym

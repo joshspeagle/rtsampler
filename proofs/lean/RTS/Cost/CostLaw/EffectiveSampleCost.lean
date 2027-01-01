@@ -1,13 +1,14 @@
-import RTS.Directional.StepRule.StepRuleAverages
+import RTS.Directional.StepRule.BatchCovarianceSpread
+import RTS.Directional.StepRule.DampingWithCut
+import RTS.Directional.NoiseLimit.NoiseLimitCost
 import RTS.Cost.Subsampling.GaussianPriorBound
 
 /-!
 # The cost of one effective sample in datum-gradients (paper: the cost `c(w)` of `thm:price`)
 
 `unit J C w = ⟪C J w, J w⟫ / ⟪w, J w⟫`, with `J = H⁻¹` and the covariance `C` of the score of one datum, is the number of
-datum-gradients that one effective sample of `⟪w, x⟫` costs. `attained`: the damped sampler has this cost up to the factor of
-the covariance estimate, at every step size and batch size. `needed`: with Gaussian errors no sampler has a smaller cost in any
-direction. `worst` and `total` describe the largest cost and the mean cost over coordinates. -/
+datum-gradients that one effective sample of `⟪w, x⟫` costs. `worst` and `total` describe the largest cost and
+the mean cost over coordinates. -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
 open scoped RealInnerProductSpace ENNReal
@@ -76,168 +77,6 @@ theorem total [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] [DecidableEq �
     change _ = ⟪u i, J (C (J (u i)))⟫
     rw [← sJ, real_inner_comm]
 
-/-- In whitened coordinates, `H = 1`, the mean cost over any orthonormal basis is `tr C / D`, the number `σ₁²`. -/
-theorem mean_white [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] [DecidableEq ι] (b : OrthonormalBasis ι ℝ E) :
-    (∑ i, unit (ContinuousLinearMap.id ℝ E) C (b i)) / Fintype.card ι =
-        LinearMap.trace ℝ E C.toLinearMap / Module.finrank ℝ E := by
-  rw [total (J := ContinuousLinearMap.id ℝ E) (fun _ _ => rfl) (fun i j => by
-    change ⟪b i, b j⟫ = _
-    exact orthonormal_iff_ite.mp b.orthonormal i j) (Module.finrank_eq_card_basis b.toBasis).symm,
-        Module.finrank_eq_card_basis b.toBasis]
-  rfl
-
-/-- With isotropic noise `C = σ²` and `H = 1` the cost is `σ²` in every direction. -/
-theorem iso (σ2 : ℝ) {w : E} (hw : w ≠ 0) : unit (ContinuousLinearMap.id ℝ E) (σ2 • ContinuousLinearMap.id ℝ E) w = σ2 := by
-  have : 0 < ⟪w, w⟫ := by rw [real_inner_self_eq_norm_sq]; have := norm_pos_iff.mpr hw; positivity
-  change ⟪σ2 • w, w⟫ / ⟪w, w⟫ = σ2
-  rw [real_inner_smul_left]; field_simp
-
 end algebra
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-! ### The damped sampler -/
-
-section upper
-
-open BatchVar NoiseLimit StepRule
-
-variable {ι J : Type*} [Fintype ι] [Fintype J] [DecidableEq J]
-variable {w : ι → ℝ} {ξ : ι → E} {H : E →L[ℝ] E} {m : E} {h κ z g : ℝ}
-
-omit [Fintype ι] [DecidableEq J] [Fintype J] in
-theorem rem_eq {j C V r : ℝ} (r0 : r ≠ 0) (V0 : V ≠ 0) : j / (r * r * V) * (C * (2 * r)) = 2 * j * C / V / r := by field_simp
-
-/-- **The cost of the damped sampler.** A run of `k` steps with batches of `|J|` draws uses `k |J|` datum-gradients. The number of
-datum-gradients times the variance of the average of the midpoints, in units of the variance `⟪u, H⁻¹ u⟫` of the target, tends
-to the cost `unit` from above, up to the factor of the covariance estimate. It does not depend on the step size `h` or the batch
-size. -/
-theorem attained (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (κ0 : 0 ≤ κ) (z0 : 0 < z) (g0 : 0 ≤ g) (l : (J → ι) → ℝ) (l0 : ∀ β, 0 ≤ l β) (hl : ∀ β x, ⟪Zh ξ h β x, x⟫ ≤ l β * ‖x‖ ^ 2)
-    (hz : ∑ β : J → ι, pr w β * l β ≤ z) (hκ : ∀ e, ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ κ * tr w ξ * ⟪Cv w ξ e, e⟫)
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ g * ‖x‖ ^ 2)
-    (hq : z + g + zeta J κ z < 4) :
-    ∃ I : E →L[ℝ] E, (∀ x, H (I x) = x) ∧ ∀ X : Measure (E × E), Fin2 m X → (∀ y, ∫ x, lin m y x ∂X = 0) →
-      (∀ y, ∫ x, lin m y x ^ 2 ∂X ≤ ⟪y.1, I y.1⟫ + ‖y.2‖ ^ 2) → ∀ u, u ≠ 0 → ∃ C, ∀ k : ℕ, 0 < k →
-        unit I (Cv w ξ) u - C / √k ≤ (k * Fintype.card J) * (∫ x, ⟪u, (k : ℝ)⁻¹ • x.2⟫ ^ 2 ∂NoiseCost.law (pr w)
-          (fun β : J → ι => ContinuousLinearMap.id ℝ E -
-              (1 / 2 : ℝ) • Zh ξ h β) H (av ξ) m h (X.prod (Measure.dirac 0)) k) / ⟪u, I u⟫ ∧
-        (k * Fintype.card J) * (∫ x, ⟪u, (k : ℝ)⁻¹ • x.2⟫ ^ 2 ∂NoiseCost.law (pr w)
-          (fun β : J → ι => ContinuousLinearMap.id ℝ E -
-              (1 / 2 : ℝ) • Zh ξ h β) H (av ξ) m h (X.prod (Measure.dirac 0)) k) / ⟪u, I u⟫ ≤
-          (1 - zeta J κ z / (4 - (z + g)))⁻¹ * unit I (Cv w ξ) u + C / √k := by
-  obtain ⟨I, HI, main⟩ := average_cost (J := J) (m := m) w0 w1 hξ hN κ0 z0 g0 l l0 hl hz hκ sH posH h0 hH hq
-  refine ⟨I, HI, fun X hX hm hs u hu => ?_⟩
-  obtain ⟨C, hC⟩ := main X hX hm hs u
-  have V0 := posJ posH HI hu
-  have J0 : (0:ℝ) < Fintype.card J := by exact_mod_cast (by omega : 0 < Fintype.card J)
-  obtain ⟨V, hV⟩ : ∃ V, V = ⟪u, I u⟫ := ⟨_, rfl⟩
-  obtain ⟨σ, hσ⟩ : ∃ σ, σ = ⟪Cv w ξ (I u), I u⟫ := ⟨_, rfl⟩
-  have cv : ∑ β : J → ι, pr w β * ⟪I u, av ξ β⟫ ^ 2 = σ / Fintype.card J := by
-    have := cov (J := J) w1 hξ (by omega) 1 (I u)
-    simp only [one_mul] at this
-    rw [← this]
-    change ⟪(1 ^ 2 / Fintype.card J : ℝ) • Cv w ξ (I u), I u⟫ = _
-    rw [real_inner_smul_left, hσ]; ring
-  rw [unit, ← hV, ← hσ]
-  rw [← hV] at V0
-  refine ⟨2 * Fintype.card J * |C| / V, fun k hk => ?_⟩
-  have k0 : (0:ℝ) < k := by exact_mod_cast hk
-  have s0 : 0 < √(k:ℝ) := Real.sqrt_pos.mpr k0
-  have s1 : 1 ≤ √(k:ℝ) := by rw [Real.one_le_sqrt]; exact_mod_cast hk
-  have ss : √(k:ℝ) * √k = k := Real.mul_self_sqrt k0.le
-  have h1 := hC k
-  rw [cv] at h1
-  obtain ⟨Y, hY⟩ : ∃ Y, Y = ∫ x, ⟪u, x.2⟫ ^ 2 ∂NoiseCost.law (pr w) (fun β : J → ι => ContinuousLinearMap.id ℝ E -
-      (1 / 2 : ℝ) • Zh ξ h β) H (av ξ) m h
-    (X.prod (Measure.dirac 0)) k := ⟨_, rfl⟩
-  have e1 : ∫ x, ⟪u, (k : ℝ)⁻¹ • x.2⟫ ^ 2 ∂NoiseCost.law (pr w) (fun β : J → ι => ContinuousLinearMap.id ℝ E -
-      (1 / 2 : ℝ) • Zh ξ h β) H (av ξ) m h
-      (X.prod (Measure.dirac 0)) k = (k:ℝ)⁻¹ ^ 2 * Y := by
-    rw [hY, ← integral_const_mul]
-    exact integral_congr_ae (.of_forall fun x => by dsimp only; rw [real_inner_smul_right]; ring)
-  rw [← hY] at h1
-  rw [e1]
-  have e2 : (k * Fintype.card J : ℝ) * ((k:ℝ)⁻¹ ^ 2 * Y) / V = Fintype.card J / (k * V) * Y := by field_simp
-  have f0 : (0:ℝ) < Fintype.card J / (k * V) := by positivity
-  have rem : Fintype.card J / (k * V) * (C * (√k + 1)) ≤ 2 * Fintype.card J * |C| / V / √k := by
-    calc _ ≤ Fintype.card J / (k * V) * (|C| * (2 * √k)) := by
-          refine mul_le_mul_of_nonneg_left ?_ f0.le
-          exact mul_le_mul (le_abs_self C) (by linarith) (by linarith) (abs_nonneg C)
-      _ = _ := by rw [← rem_eq s0.ne' V0.ne', ss]
-  rw [e2]
-  constructor
-  · have := mul_le_mul_of_nonneg_left h1.1 f0.le
-    have e3 : Fintype.card J / (k * V) * (k * (σ / Fintype.card J) - C * (√k + 1)) = σ / V - Fintype.card J / (k * V) *
-        (C * (√k + 1)) := by
-      rw [mul_sub]; congr 1; field_simp
-    rw [e3] at this
-    linarith
-  · have := mul_le_mul_of_nonneg_left h1.2 f0.le
-    have e3 : Fintype.card J / (k * V) * ((1 - zeta J κ z / (4 - (z + g)))⁻¹ * (k * (σ / Fintype.card J)) + C * (√k + 1)) =
-        (1 - zeta J κ z / (4 - (z + g)))⁻¹ * (σ / V) + Fintype.card J / (k * V) * (C * (√k + 1)) := by
-      rw [mul_add]; congr 1; field_simp
-    rw [e3] at this
-    linarith
-
-end upper
-
-/-! ### No sampler does better -/
-
-section lower
-
-open CostSequential CostBayes CostGaussian
-
-variable {W : Type*} [MeasurableSpace W]
-
-/-- **The lower bound.** The score errors are Gaussian with covariance `S S*` for each datum-gradient. The sampler chooses points
-and batch sizes from its start and the earlier answers, and it stops when it likes. If its final estimate `X` of `⟪w, c⟫` has a
-mean squared error of at most `V` for every center `c`, and it uses at most `N` datum-gradients on average, then
-`V N ≥ ⟪S S* H⁻¹ w, H⁻¹ w⟫`. -/
-theorem needed {H S J : E →L[ℝ] E} (HJ : ∀ x, H (J x) = x) (sJ : ∀ x y, ⟪J x, y⟫ = ⟪x, J y⟫) (w : E)
-    {μ : Measure W} [IsProbabilityMeasure μ] {rule : ℕ → W × (ℕ → E) → E × ℕ} (mr : ∀ k, Measurable (rule k)) {B : ℕ → ℝ}
-    (hB : ∀ n c x ζ, used rule (batchAns H S c) 0 (fun q => (q.2 : ℝ)) n x ζ ≤ B n) {st : ℕ → Set (W × (ℕ → E))}
-    (mst : ∀ n, MeasurableSet (st n)) {T : ℕ → W × (ℕ → E) → ℝ} (mT : ∀ n, Measurable (T n)) {X : E → W × (ℕ → ℕ → E) → ℝ}
-    (mX : Measurable fun q : E × (W × (ℕ → ℕ → E)) => X q.1 q.2)
-    (hX : ∀ n c x ζ, (x, run rule (batchAns H S c) 0 x ζ n) ∈ st n → T n (x, run rule (batchAns H S c) 0 x ζ n) = X c (x, ζ))
-    (stop : ∀ c, ∀ᵐ ω : W × (ℕ → ℕ → E) ∂μ.prod (draws (draws (stdGaussian E))), ∀ᶠ n in atTop,
-        (ω.1, run rule (batchAns H S c) 0 ω.1 ω.2 n) ∈ st n)
-    {V N : ℝ} (h2 : ∀ c, MemLp (fun ω => X c ω - ⟪w, c⟫) 2 (μ.prod (draws (draws (stdGaussian E)))))
-    (hV : ∀ c, ∫ ω, (X c ω - ⟪w, c⟫) ^ 2 ∂μ.prod (draws (draws (stdGaussian E))) ≤ V)
-    (hN : ∀ c n, ∫ ω : W × (ℕ → ℕ → E), used rule (batchAns H S c) 0 (fun q =>
-        (q.2 : ℝ)) n ω.1 ω.2 ∂μ.prod (draws (draws (stdGaussian E))) ≤ N) :
-    ⟪S (S.adjoint (J w)), J w⟫ ≤ V * N := by
-  obtain ⟨h1, h2'⟩ := worst_shift (S := S) HJ sJ w
-  obtain ⟨Λ, hΛ⟩ := informed_batch H S h1
-  obtain ⟨σ, hσ⟩ : ∃ σ, σ = ‖S.adjoint (J w)‖ ^ 2 := ⟨_, rfl⟩
-  have eσ : ⟪S (S.adjoint (J w)), J w⟫ = σ := by
-    rw [hσ, ← ContinuousLinearMap.adjoint_inner_right, real_inner_self_eq_norm_sq]
-  -- the centers `t δ` with `δ = J S S* J w` and `⟪w, δ⟫ = σ`
-  have ψ : ∀ t : ℝ, 0 + t * σ = ⟪w, 0 + t • J (S (S.adjoint (J w)))⟫ := fun t => by
-    rw [zero_add, zero_add, real_inner_smul_right, h2', hσ]
-  have h := every_center (line hΛ 0) 0 σ (μ := μ) (fun _ => mr) 0 (fun n t x ζ => hB n _ x ζ) mst mT
-    (X := fun t => X (0 + t • J (S (S.adjoint (J w))))) (mX.comp (by fun_prop : Measurable fun r : ℝ × (W × (ℕ → ℕ → E)) =>
-      ((0 : E) + r.1 • J (S (S.adjoint (J w))), r.2))) (fun n t x ζ => hX n _ x ζ) (fun t => stop _) (V := V) (N := N)
-    (fun t => by rw [ψ]; exact h2 _) (fun t => by rw [ψ]; exact hV _) fun t n => hN _ n
-  rw [← hσ] at h
-  have V0 : 0 ≤ V := (integral_nonneg fun ω => sq_nonneg _).trans (hV 0)
-  have N0 : 0 ≤ N := by have := hN 0 0; simpa [used] using this
-  rw [eσ]
-  have s0 : 0 ≤ σ := by rw [hσ]; positivity
-  rcases s0.eq_or_lt with h0 | h0
-  · rw [← h0]; positivity
-  · exact le_of_mul_le_mul_left (a := σ) (by linarith) h0
-
-/-- The lower bound in units of the cost: `k` effective samples of `⟪w, x⟫` need at least `k · unit` datum-gradients. -/
-theorem needed_unit {H S J : E →L[ℝ] E} (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (HJ : ∀ x, H (J x) = x) {w : E} (hw : w ≠ 0)
-    {k N : ℝ} (k0 : 0 < k)
-    (h : ⟪S (S.adjoint (J w)), J w⟫ ≤ ⟪w, J w⟫ / k * N) : k * unit J (S ∘L S.adjoint) w ≤ N := by
-  have V0 := posJ posH HJ hw
-  have h' : ⟪(S ∘L S.adjoint) (J w), J w⟫ ≤ ⟪w, J w⟫ / k * N := h
-  rw [unit]
-  calc k * (⟪(S ∘L S.adjoint) (J w), J w⟫ / ⟪w, J w⟫) ≤ k * (⟪w, J w⟫ / k * N / ⟪w, J w⟫) := by gcongr
-    _ = N := by field_simp
-
-end lower
 
 end RTS.CostLaw

@@ -4,8 +4,7 @@ import RTS.Accuracy.Contraction.ContractionAutocorrelation
 # Mixing in a squared distance (paper: `prop:low-friction`)
 
 `V` is a continuous function that behaves like a squared norm. If one step of the chain contracts `V` in mean for two coupled copies and
-has a drift towards `z₀`, then there is one stationary law (`mix`), and the autocorrelations of a Lipschitz observable have an explicit
-sum (`ess`).
+has a drift towards `z₀`, then there is one stationary law (`mix`).
 -/
 
 open Finset Real MeasureTheory Measure ProbabilityTheory
@@ -90,44 +89,5 @@ theorem mix (S : Sq V A) (mF : Measurable F) (cF : ∀ ω, Continuous fun z => F
   have b1 := cost_at S (div_nonneg C0 d0.le) mom z
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow r0]
   gcongr
-
-/-- **The autocorrelations** of an observable that is Lipschitz in the distance. -/
-theorem ess (S : Sq V A) (mF : Measurable F) {r B : ℝ} (r0 : 0 < r) (r1 : r < 1) (B0 : 0 ≤ B) {z₀ : Z}
-    (G2 : ∀ p, ∫⁻ q, ENNReal.ofReal (V (q.1 - q.2)) ∂rk μ (twin F) p ≤ ENNReal.ofReal r * ENNReal.ofReal (V (p.1 - p.2)))
-    {μs : Measure Z} [IsProbabilityMeasure μs] (inv : rk μ F ∘ₘ μs = μs) (mom : ∫⁻ w, ENNReal.ofReal (V (w - z₀)) ∂μs ≤ ENNReal.ofReal B)
-    {f : Z → ℝ} (mf : Measurable f) {l : ℝ} (l0 : 0 ≤ l) (hf : ∀ p : Z × Z, (f p.1 - f p.2) ^ 2 ≤ l * V (p.1 - p.2))
-    {v : ℝ} (hv : v = ∫ z, (f z - ∫ w, f w ∂μs) ^ 2 ∂μs) (v0 : 0 < v) (k : ℕ) :
-    1 + 2 * ∑ j ∈ range k, |acov (rk μ F) μs f (j + 1)| / v ≤ 3 + 4 / (1 - r) + 2 / (1 - r) * max 0 (log (2 * l * B / v)) := by
-  have cG : Continuous fun p : Z × Z => V (p.1 - p.2) := S.cV.comp (continuous_fst.sub continuous_snd)
-  have two : (2 : ℝ≥0∞) = ENNReal.ofReal 2 := by simp
-  have hJ : ∫⁻ p, ENNReal.ofReal (V (p.1 - p.2)) ∂(μs.prod μs) ≤ ENNReal.ofReal (4 * B) := by
-    have m1 : Measurable fun p : Z × Z => ENNReal.ofReal (V (p.1 - p.2)) := cG.measurable.ennreal_ofReal
-    have mV : Measurable fun w => ENNReal.ofReal (V (w - z₀)) := (S.cV.comp (continuous_id.sub continuous_const)).measurable.ennreal_ofReal
-    rw [lintegral_prod_symm _ m1.aemeasurable]
-    refine (lintegral_mono fun z => cost_at S B0 mom z).trans ?_
-    have k1 : ∀ z, ENNReal.ofReal (2 * B + 2 * V (z - z₀)) = ENNReal.ofReal (2 * B) + 2 * ENNReal.ofReal (V (z - z₀)) := fun z => by
-      have := S.V0 (z - z₀)
-      rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul (q := V (z - z₀)) zero_le_two, ← two]
-    simp only [k1]
-    rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one, lintegral_const_mul _ mV]
-    calc _ ≤ ENNReal.ofReal (2 * B) + 2 * ENNReal.ofReal B := by gcongr
-      _ = _ := by rw [two, ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (by positivity) (by positivity)]; congr 1; ring
-  have f2 : MemLp f 2 μs := by
-    by_contra bad
-    have : v = 0 := by
-      rw [hv]
-      refine integral_undef fun i => bad ?_
-      have := ((memLp_two_iff_integrable_sq (mf.sub_const _).aestronglyMeasurable).mpr i).add (memLp_const (∫ w, f w ∂μs))
-      refine this.ae_eq (.of_forall fun z => ?_)
-      simp
-    linarith
-  have key := iat (A := fun k => acov (rk μ F) μs f k) (S := 2 * l * B / v) (lm := 1 - r) v0 (by linarith) (by linarith) (fun j => by
-    have := acov_sq mF inv cG.measurable (fun p => S.V0 _) (ρ := r) r0.le G2 mf f2 hf l0 (by positivity) hJ j
-    rw [← hv] at this
-    refine this.trans (le_of_eq ?_)
-    rw [sub_sub_cancel]
-    congr 2
-    field_simp; ring) k
-  exact key
 
 end RTS.ExplMix

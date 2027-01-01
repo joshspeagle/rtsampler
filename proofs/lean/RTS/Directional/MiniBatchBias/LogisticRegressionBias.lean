@@ -4,9 +4,8 @@ import Mathlib.Analysis.SpecialFunctions.Sigmoid
 /-!
 # Logistic regression satisfies the assumptions of the mini-batch bias theorem (paper: text after `thm:minibatch`)
 
-A Gaussian prior with per-datum losses whose gradients are bounded together with all their derivatives (`force`, `inward`,
-`energy_grad`), and the loss of logistic regression as an example of such a loss, for every data set (`loss_smooth`, `loss_grad`,
-`score_bd`). The bias theorems for batches drawn from the data are `NfxBias.bounded_scores` and `NfxBias.logistic`.
+A Gaussian prior with per-datum losses whose gradients are bounded together with all their derivatives (`force`, `inward`),
+and the loss of logistic regression as an example of such a loss, for every data set (`loss_smooth`, `loss_grad`, `score_bd`).
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real
@@ -91,35 +90,11 @@ section data
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 variable {J : Type*} [Fintype J] [DecidableEq J] {ι : Type*} [Fintype ι]
 
-/-- The estimate of the full score from datum `i`: `N` times its own score plus the score of the prior `N(0, 1 / lam)`. -/
-noncomputable def one (r : ι → E → E) (lam : ℝ) (i : ι) (x : E) : E := (Fintype.card ι : ℝ) • r i x - lam • x
-
 /-- The full score. -/
 noncomputable def full (r : ι → E → E) (lam : ℝ) (x : E) : E := ∑ i, r i x - lam • x
 
 /-- The error of the estimate. -/
 noncomputable def err (r : ι → E → E) (i : ι) (x : E) : E := (Fintype.card ι : ℝ) • r i x - ∑ k, r k x
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem one_eq (r : ι → E → E) (lam : ℝ) (i : ι) (x : E) : one r lam i x = full r lam x + err r i x := by
-  unfold one full err; abel
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem err_sum [Nonempty ι] (r : ι → E → E) (x : E) : ∑ i, err r i x = 0 := by
-  simp only [err, sum_sub_distrib, sum_const, card_univ, ← smul_sum]
-  rw [← Nat.cast_smul_eq_nsmul ℝ, sub_self]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The energy of losses `l i` with scores `r i` and a Gaussian prior has the score `full r lam`. -/
-theorem energy_grad {l : ι → E → ℝ} {r : ι → E → E} (hl : ∀ i, ContDiff ℝ ∞ (l i)) (gr : ∀ i x w, fderiv ℝ (l i) x w = -⟪r i x, w⟫)
-    (lam : ℝ) (x w : E) : fderiv ℝ (fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) x w = -⟪full r lam x, w⟫ := by
-  have a : HasFDerivAt (fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) (∑ i, fderiv ℝ (l i) x + (lam / 2) • (2 • innerSL ℝ x)) x :=
-    (HasFDerivAt.fun_sum fun i _ => ((hl i).differentiable (by simp) x).hasFDerivAt).add
-      ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (lam / 2))
-  rw [a.fderiv]
-  simp only [add_apply, _root_.sum_apply, Finset.sum_apply, gr, smul_apply, innerSL_apply_apply, full, inner_sub_left, sum_inner, inner_smul_left]
-  simp only [sum_neg_distrib, smul_eq_mul, nsmul_eq_mul, conj_trivial]
-  push_cast; ring
 
 end data
 
@@ -151,16 +126,5 @@ theorem score_bd (a : E) (y : ℝ) : BD (score a y) := by
   convert this using 1
   ext1 x
   simp [score, smul_smul]
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-variable {J : Type*} [Fintype J] [DecidableEq J] {ι : Type*} [Fintype ι]
-
-/-- The chain of `NfxBias.logistic` is the algorithm with the batch estimates of the full score. -/
-theorem logistic_step [Nonempty J] (hN : 2 ≤ Fintype.card J) (r : ι → E → E) (lam h γ κ : ℝ) (β : (J → ι) × (J → ι)) (x v ζ : E) :
-    algo2 h γ κ (fun y j => one r lam (β.1 j) y) (fun y j => one r lam (β.2 j) y) x v ζ =
-      KineticRefresh.mv (ChainStep.GG (full r lam) (fun b x => nv (av fun i => err r i x) b) (Kx κ fun a x => Rb (fun i => err r i x) 1 a) h β (x, v))
-        (RefreshExpansion.ca γ h) (RefreshExpansion.cs γ h) ζ := by
-  simp only [one_eq]
-  exact algo2_step hN (full r lam) h γ β x v ζ
 
 end RTS.LogisticBias

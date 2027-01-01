@@ -29,9 +29,6 @@ noncomputable def step (h γ σ Q₀ : ℝ) (K : E →L[ℝ] E) (z w : Fin 2 →
 noncomputable def law (h γ σ Q₀ : ℝ) (K : E →L[ℝ] E) (μ : Measure (Fin 2 → E)) : Measure (Fin 2 → E) :=
   (μ.prod (Measure.pi fun _ : Fin 2 => stdGaussian E)).map fun z => step h γ σ Q₀ K z.1 z.2
 
-/-- For `K = 1` this is the chain of `Sghmc`, which has a stationary law. -/
-theorem law_one (h γ σ Q₀ : ℝ) (μ : Measure (Fin 2 → E)) : law h γ σ Q₀ 1 μ = Sghmc.law h γ σ Q₀ μ := rfl
-
 /-- The components of position and momentum along `e`. -/
 noncomputable def along (e : E) (z : Fin 2 → E) : Fin 2 → ℝ := fun i => ⟪e, z i⟫
 

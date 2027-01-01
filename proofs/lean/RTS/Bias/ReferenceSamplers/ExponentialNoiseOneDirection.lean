@@ -2,13 +2,12 @@ import RTS.Bias.ReferenceSamplers.FastGrowingNoise
 import RTS.Bias.ReferenceSamplers.GaussianGrowthNoise
 
 /-!
-# The ray tracer has no stationary law when the noise level grows exponentially in one direction (used for `app:state`)
+# A criterion for no stationary law when the noise level grows exponentially in one direction (used for `app:state`)
 
 The noise level at the midpoint `y` is at least `S e^{β y·b}` for a unit vector `b`. The level function is `ℓ(y) = y·b - C
 log(1 + |y|²)` with `C = 2/β`. On `{ℓ ≥ R}` the noise dominates the score, the direction after the kick is nearly that of the
 noise, and `(ℓ - R)₊²` increases on average. By `TextDirEscape.level_null` a stationary law gives no mass to this set. The
-chain enters it from every state. `no_law` is this argument for a general increment, and `loglinear` applies it to the ray
-tracer without refreshes.
+chain enters it from every state. `no_law` is this argument for a general increment.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Set Filter Topology
@@ -431,78 +430,7 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem noise_ne_zero (S0 : 0 < S) (hσ : ∀ y, S * exp (β * ⟪y, b⟫) ≤ σ y) (y : E) : σ y ≠ 0 :=
   (lt_of_lt_of_le (by positivity) (hσ y)).ne'
 
-/-- **No stationary law when the noise level grows exponentially in one direction.** The score grows at most linearly, the step
-`h > 0` is arbitrary and the dimension is at least two. -/
-theorem loglinear (hD : 2 ≤ Module.finrank ℝ E) (h0 : 0 < h) (c0 : 0 < c) (K0 : 0 ≤ K) (mg : Measurable g)
-    (hg : ∀ y, ‖g y‖ ≤ K * (1 + ‖y‖)) (mσ : Measurable σ) (S0 : 0 < S) (β0 : 0 < β) (hb : ‖b‖ = 1)
-    (hσ : ∀ y, S * exp (β * ⟪y, b⟫) ≤ σ y) (μ : Measure (Phase E)) [IsProbabilityMeasure μ] :
-    (μ.prod (stdGaussian E)).map (fun p => next h c g σ p.1 p.2) ≠ μ := by
-  have hE : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨e₀⟩ := SphereMoments.dir_nonempty (E := E)
-  have mt := measurable_turn (h := h) (c := c) mg mσ
-  have D0 : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos (R := ℝ) (M := E)
-  exact no_law (measurable_next mg mσ) (measurable_mid h)
-    (fun z => measurable_subtypeVal.comp (mt.comp measurable_prodMk_left)) h0 (mid_next h c g σ) (fun z ζ => (norm_dir _).le)
-    (measurable_subtypeVal.comp (dir_meas e₀)) (fun ζ => (norm_dir _).le) (TextDirFar.noise_mean e₀) hb (by positivity)
-    (half_second e₀ hb).ge (by positivity) (fun τ τ0 => turn_near hD h0 c0 K0 hg S0 β0 hσ e₀ τ0) (fun z =>
-      (TextDirFar.reach hD (by positivity : 0 < c * h) (noise_ne_zero S0 hσ (mid h z)) (g (mid h z)) z.2 hb).trans_le
-        (measure_mono fun ζ hζ => lt_trans (by norm_num : (1 / 4 : ℝ) < 1 / 2) hζ)) μ
-
 end step
-
-/-! ### The two profiles of `app:state` on the standard Gaussian -/
-
-/-- **The log-linear profile** `σ²(x) = σ̄² exp(β x·b - β²/2)` on `N(0, I_D)`: the refresh-free ray tracer has no stationary
-law, for every `β > 0`, `σ̄² > 0`, and step `h > 0`. -/
-theorem loglinear_profile (hD : 2 ≤ Module.finrank ℝ E) {h s β : ℝ} (h0 : 0 < h) (s0 : 0 < s) (β0 : 0 < β) {b : E} (hb : ‖b‖ = 1)
-    (μ : Measure (Phase E)) [IsProbabilityMeasure μ] :
-    (μ.prod (stdGaussian E)).map (fun p => next h (1 / ((Module.finrank ℝ E : ℝ) - 1)) (fun y => -y)
-      (fun y => √(s * exp (β * ⟪y, b⟫ - β ^ 2 / 2))) p.1 p.2) ≠ μ := by
-  have D2 : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hD
-  refine loglinear hD (K := 1) (S := √(s * exp (-(β ^ 2 / 2)))) (β := β / 2) h0
-    (by rw [one_div]; exact inv_pos.mpr (by linarith)) zero_le_one
-    measurable_neg (fun y => by rw [norm_neg]; linarith) (by fun_prop) (by positivity) (by positivity) hb (fun y => le_of_eq ?_)
-      μ
-  have e : s * exp (β * ⟪y, b⟫ - β ^ 2 / 2) = s * exp (-(β ^ 2 / 2)) * exp (β / 2 * ⟪y, b⟫) ^ 2 := by
-    rw [← exp_natCast_mul, mul_assoc, ← exp_add]; congr 2; push_cast; ring
-  rw [e, sqrt_mul (by positivity : 0 ≤ s * exp (-(β ^ 2 / 2))) (exp (β / 2 * ⟪y, b⟫) ^ 2), sqrt_sq (exp_pos _).le]
-
-/-- **The radial profile** `σ²(x) ∝ exp(β (|x|² - D)/√(2D))` on `N(0, I_D)`: the refresh-free ray tracer has no stationary law,
-for every `β > 0` and step `h > 0`. -/
-theorem radial_profile (hD : 2 ≤ Module.finrank ℝ E) {h v β : ℝ} (h0 : 0 < h) (v0 : 0 < v) (β0 : 0 < β)
-    (μ : Measure (Phase E)) [IsProbabilityMeasure μ] :
-    (μ.prod (stdGaussian E)).map (fun p => next h (1 / ((Module.finrank ℝ E : ℝ) - 1)) (fun y => -y)
-    (TextDirRadial.radial E v β) p.1 p.2) ≠ μ := by
-  have hE : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have D2 : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hD
-  obtain ⟨a, q, a0, q0, low⟩ := TextDirRadial.radial_ge (E := E) v0 β0
-  have r0 : ∀ y : E, 0 ≤ TextDirRadial.radial E v β y := fun y => sqrt_nonneg _
-  refine radial hD (K := 1) h0 (by rw [one_div]; exact inv_pos.mpr (by linarith)) zero_le_one measurable_neg
-    (fun y => by rw [norm_neg]; linarith) (TextDirRadial.measurable_radial v β) (fun y hy => ?_) (fun B => ?_) μ
-  · have := low y
-    have p : 0 < q * exp (a * ‖y‖ ^ 2) := by positivity
-    rw [hy] at this; norm_num at this; linarith
-  · obtain ⟨A, hA⟩ : ∃ A, A = √q * a ^ 3 / 48 := ⟨_, rfl⟩
-    have A0 : 0 < A := by rw [hA]; positivity
-    refine ⟨1 + |B| / A, fun y hy => ?_⟩
-    have B0 : 0 ≤ |B| / A := by positivity
-    have y1 : 1 ≤ ‖y‖ := by linarith
-    have low' : √q * exp (a * ‖y‖ ^ 2 / 2) ≤ TextDirRadial.radial E v β y := by
-      refine abs_le_of_sq_le_sq' ?_ (r0 y) |>.2
-      rw [mul_pow, sq_sqrt q0.le, ← exp_natCast_mul]
-      refine le_trans (le_of_eq ?_) (low y)
-      congr 2; push_cast; ring
-    have ex : (a * ‖y‖ ^ 2 / 2) ^ 3 / 6 ≤ exp (a * ‖y‖ ^ 2 / 2) := by
-      have := pow_div_factorial_le_exp (a * ‖y‖ ^ 2 / 2) (by positivity) 3
-      simpa [Nat.factorial] using this
-    have B1 : |B| ≤ A * ‖y‖ ^ 2 := by
-      have : |B| / A ≤ ‖y‖ ^ 2 := by nlinarith
-      rwa [div_le_iff₀ A0, mul_comm] at this
-    calc B * ‖y‖ ^ 4 ≤ |B| * ‖y‖ ^ 4 := by gcongr; exact le_abs_self B
-      _ ≤ A * ‖y‖ ^ 2 * ‖y‖ ^ 4 := by gcongr
-      _ = √q * ((a * ‖y‖ ^ 2 / 2) ^ 3 / 6) := by rw [hA]; ring
-      _ ≤ √q * exp (a * ‖y‖ ^ 2 / 2) := by gcongr
-      _ ≤ _ := low'
 
 end mean
 

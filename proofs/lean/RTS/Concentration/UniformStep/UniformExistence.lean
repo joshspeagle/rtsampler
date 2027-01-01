@@ -1,4 +1,4 @@
-import RTS.Concentration.UniformStep.UniformDimensionRate
+import RTS.Concentration.UniformStep.UniformLyapunovGlue
 import RTS.Concentration.FixedStep.RotationInvariantStationary
 
 /-!

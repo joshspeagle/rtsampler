@@ -4,10 +4,11 @@ import RTS.Directional.GaussianNoise.GaussianByCovariance
 /-!
 # The noise level of one datum (paper: `def:noise`, `res:varsigma`, `eq:whitening-J`)
 
-`batch_noise` is the noise level of a batch drawn with replacement, and `batch_without` the factor for a draw without
-replacement. `mode` gives the noise level at the posterior mode in whitened coordinates, `near_mode` its change away from
-the mode, and `linear_model` the size of that change in a model with a linear predictor. `scatter_whitening` shows that
-whitening with the scatter of the scores makes the noise at the mode isotropic.
+`one` is the noise level of one datum. `batch_noise` is the noise of a batch drawn with replacement. `mode` gives the noise level at the
+posterior mode in whitened coordinates, `bartlett` its value `N` in a model that fits, `near_mode` its change away from the mode, and
+`linear_model` and `regression` the size of that change in a model with a linear predictor. `scatter_whitening` shows that whitening with
+the scatter of the scores makes the noise at the mode isotropic. `rank_scatter` and `no_whitening` show that this needs more data than
+parameters.
 -/
 
 open Finset
@@ -90,11 +91,6 @@ noncomputable def Ex (f : (J → ι) → ℝ) : ℝ := BatchVar.Ex (fun _ => (Fi
 theorem w1 : ∑ _i : ι, (Fintype.card ι : ℝ)⁻¹ = 1 := by
   rw [sum_const, card_univ, nsmul_eq_mul, mul_inv_cancel₀ (card_pos' (ι := ι)).ne']
 
-/-- The expectation is the plain average over all batches. -/
-theorem Ex_avg (f : (J → ι) → ℝ) : Ex f = (Fintype.card (J → ι) : ℝ)⁻¹ * ∑ β, f β := by
-  simp only [Ex, BatchVar.Ex, BatchVar.pr, prod_const, card_univ, Fintype.card_fun]
-  rw [← mul_sum]; push_cast; rw [inv_pow]
-
 theorem est_err (hB : 0 < Fintype.card J) (a : ι → E) (β : J → ι) :
     est a β - score a = -((Fintype.card ι : ℝ) / Fintype.card J) • ∑ b, (a (β b) - mn a) := by
   have hb : (Fintype.card J : ℝ) ≠ 0 := by exact_mod_cast hB.ne'
@@ -159,98 +155,6 @@ theorem batch_noise (hB : 0 < Fintype.card J) (hD : 0 < Module.finrank ℝ E) (a
     rw [← mul_sum, ← tr_form, one]
     field_simp
 
-/-- A permutation that takes one ordered pair to another. -/
-theorem exists_perm [DecidableEq ι] {i j i' j' : ι} (h : i ≠ j) (h' : i' ≠ j') : ∃ σ : Equiv.Perm ι, σ i = i' ∧ σ j = j' := by
-  refine ⟨(Equiv.swap i i').trans (Equiv.swap (Equiv.swap i i' j) j'), ?_, by simp⟩
-  have a : Equiv.swap i i' i = i' := Equiv.swap_apply_left _ _
-  have b : i' ≠ Equiv.swap i i' j := fun e => h ((Equiv.swap i i').injective (a.trans e))
-  simp only [Equiv.trans_apply, a]
-  exact Equiv.swap_apply_of_ne_of_ne b h'
-
-/-- **A batch without replacement.** The batch is the image of `B` fixed places under a uniform permutation of the data. The
-mean square error is the one of a batch with replacement times `(N - B) / (N - 1)`. -/
-theorem batch_without [DecidableEq ι] (hN : 2 ≤ Fintype.card ι) (hD : 0 < Module.finrank ℝ E) (a : ι → E) {K : Finset ι}
-    (hK : 0 < #K) :
-    (Fintype.card (Equiv.Perm ι) : ℝ)⁻¹ * ∑ p : Equiv.Perm ι, ‖-((Fintype.card ι : ℝ) / #K) • ∑ i ∈ K, a (p i) - score a‖ ^ 2 =
-      ((Fintype.card ι : ℝ) - #K) / (Fintype.card ι - 1) * (one a / #K) * Module.finrank ℝ E := by
-  have hn := (card_pos' (ι := ι)).ne'
-  have hk : (#K : ℝ) ≠ 0 := by exact_mod_cast hK.ne'
-  have hd : (Module.finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast hD.ne'
-  have hN1 : (Fintype.card ι : ℝ) - 1 ≠ 0 := by
-    have : (2 : ℝ) ≤ Fintype.card ι := by exact_mod_cast hN
-    linarith
-  obtain ⟨c, hc⟩ : ∃ c : ι → E, c = fun x => a x - mn a := ⟨_, rfl⟩
-  have c0 : ∑ x, c x = 0 := by rw [hc]; exact centered a
-  obtain ⟨F, hF⟩ : ∃ F : ℝ, F = Fintype.card (Equiv.Perm ι) := ⟨_, rfl⟩
-  have F0 : F ≠ 0 := by rw [hF]; exact_mod_cast Fintype.card_ne_zero
-  -- the two kinds of products
-  obtain ⟨Q, hQ⟩ : ∃ Q : ι → ι → ℝ, Q = fun i j => ∑ p : Equiv.Perm ι, ⟪c (p i), c (p j)⟫ := ⟨_, rfl⟩
-  have move : ∀ (σ : Equiv.Perm ι) (i j : ι), Q (σ i) (σ j) = Q i j := fun σ i j => by
-    rw [hQ]
-    exact Fintype.sum_equiv (Equiv.mulRight σ) _ _ fun p => by simp
-  obtain ⟨x, y, hxy⟩ : ∃ x y : ι, x ≠ y := Fintype.exists_ne_of_one_lt_card (by omega) (Classical.arbitrary ι) |>.elim
-    fun y h => ⟨y, _, h⟩
-  have dg : ∀ i, Q i i = Q x x := fun i => by
-    have := move (Equiv.swap x i) x x
-    simpa using this
-  have od : ∀ i j, i ≠ j → Q i j = Q x y := fun i j h => by
-    obtain ⟨σ, h1, h2⟩ := exists_perm hxy h
-    rw [← h1, ← h2]; exact move σ x y
-  have form : ∀ i j, Q i j = Q x y + if i = j then Q x x - Q x y else 0 := fun i j => by
-    split_ifs with h
-    · subst h; rw [dg]; ring
-    · rw [od i j h]; ring
-  have total : ∀ K' : Finset ι, ∑ i ∈ K', ∑ j ∈ K', Q i j = #K' ^ 2 * Q x y + #K' * (Q x x - Q x y) := fun K' => by
-    rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => form i j]
-    obtain ⟨q, hq⟩ : ∃ q, q = Q x y := ⟨_, rfl⟩
-    rw [← hq]
-    simp only [sum_add_distrib, sum_const, nsmul_eq_mul, sum_ite_eq]
-    rw [sum_ite_mem, inter_self, sum_const, nsmul_eq_mul]; ring
-  have sq : ∀ K' : Finset ι, ∑ p : Equiv.Perm ι, ‖∑ i ∈ K', c (p i)‖ ^ 2 = ∑ i ∈ K', ∑ j ∈ K', Q i j := fun K' => by
-    have : ∀ p : Equiv.Perm ι, ‖∑ i ∈ K', c (p i)‖ ^ 2 = ∑ i ∈ K', ∑ j ∈ K', ⟪c (p i), c (p j)⟫ := fun p => by
-      rw [← real_inner_self_eq_norm_sq, sum_inner]; exact sum_congr rfl fun i _ => inner_sum _ _ _
-    simp only [this, hQ]
-    rw [sum_comm]; exact sum_congr rfl fun i _ => sum_comm
-  have all : (Fintype.card ι : ℝ) ^ 2 * Q x y + Fintype.card ι * (Q x x - Q x y) = 0 := by
-    rw [← card_univ, ← total, ← sq]
-    refine sum_eq_zero fun p _ => ?_
-    rw [Equiv.sum_comp p c, c0]; simp
-  have diag : Fintype.card ι * Q x x = F * ∑ j, ‖c j‖ ^ 2 := by
-    have : ∑ i, Q i i = F * ∑ j, ‖c j‖ ^ 2 := by
-      rw [hQ, sum_comm]
-      have : ∀ p : Equiv.Perm ι, ∑ i, ⟪c (p i), c (p i)⟫ = ∑ j, ‖c j‖ ^ 2 := fun p => by
-        rw [Equiv.sum_comp p fun i => ⟪c i, c i⟫]; exact sum_congr rfl fun i _ => real_inner_self_eq_norm_sq _
-      simp only [this, sum_const, card_univ, nsmul_eq_mul, hF]
-    rw [← this]; simp only [dg, sum_const, card_univ, nsmul_eq_mul]
-  have err : ∀ p : Equiv.Perm ι, -((Fintype.card ι : ℝ) / #K) • ∑ i ∈ K, a (p i) - score a =
-      -((Fintype.card ι : ℝ) / #K) • ∑ i ∈ K, c (p i) := fun p => by
-    rw [hc]
-    simp only [sum_sub_distrib, sum_const]
-    rw [score, mn, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, smul_sub, smul_smul]
-    have : -((Fintype.card ι : ℝ) / #K) * (#K * (Fintype.card ι : ℝ)⁻¹) = -1 := by field_simp
-    rw [this]; module
-  have nsq : ∀ p : Equiv.Perm ι, ‖-((Fintype.card ι : ℝ) / #K) • ∑ i ∈ K, c (p i)‖ ^ 2 =
-      ((Fintype.card ι : ℝ) / #K) ^ 2 * ‖∑ i ∈ K, c (p i)‖ ^ 2 := fun p => by
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, neg_sq]
-  simp only [err, nsq]
-  rw [← mul_sum, sq, total, one, tr_Cov, ← hF]
-  have hS : ∑ j, ‖a j - mn a‖ ^ 2 = ∑ j, ‖c j‖ ^ 2 := by rw [hc]
-  rw [hS]
-  obtain ⟨n, hn'⟩ : ∃ n : ℝ, n = Fintype.card ι := ⟨_, rfl⟩
-  obtain ⟨V, hV⟩ : ∃ V, V = ∑ j, ‖c j‖ ^ 2 := ⟨_, rfl⟩
-  rw [← hn'] at all diag hn hN1 ⊢
-  rw [← hV] at diag ⊢
-  have qx : Q x x = F * V / n := by rw [eq_div_iff hn]; linarith
-  have qy : Q x y = -(F * V / n) / (n - 1) := by
-    rw [eq_div_iff hN1, ← qx]
-    have : n * (n * Q x y + (Q x x - Q x y)) = 0 := by linear_combination all
-    rcases mul_eq_zero.mp this with h | h
-    · exact absurd h hn
-    · linarith
-  rw [qx, qy]
-  field_simp
-  ring
-
 end batches
 
 section mode
@@ -270,32 +174,6 @@ theorem whit_eq (hL : ∀ j, Differentiable ℝ (L j)) (hR : ∀ x y, ⟪R x, y�
   refine h3.congr_fderiv ?_
   ext e
   simp [hR]
-
-/-- **Existence of the whitening.** A positive definite matrix has a symmetric inverse square root. -/
-theorem exists_whitening (C : E →L[ℝ] E) (hs : ∀ x y, ⟪C x, y⟫ = ⟪x, C y⟫) (hp : ∀ x, x ≠ 0 → 0 < ⟪C x, x⟫) :
-    ∃ R : E →L[ℝ] E, (∀ x y, ⟪R x, y⟫ = ⟪x, R y⟫) ∧ (∀ x, R (R (C x)) = x) ∧ ∀ x, R (C (R x)) = x := by
-  letI : MeasurableSpace E := borel E
-  haveI : BorelSpace E := ⟨rfl⟩
-  obtain ⟨T, T1, T2⟩ := GaussOp.exists_sqrt C hs fun x => by
-    rcases eq_or_ne x 0 with rfl | h
-    · simp
-    · exact (hp x h).le
-  have inj : Function.Injective T := (injective_iff_map_eq_zero T).mpr fun x hx => by
-    by_contra h
-    have := hp x h
-    rw [← T2, hx, map_zero, inner_zero_left] at this
-    exact lt_irrefl _ this
-  let e := (LinearEquiv.ofInjectiveEndo T.toLinearMap inj).toContinuousLinearEquiv
-  have e1 : ∀ x, e x = T x := fun x => rfl
-  have e2 : ∀ x, T (e.symm x) = x := fun x => by rw [← e1]; exact e.apply_symm_apply x
-  have e3 : ∀ x, e.symm (T x) = x := fun x => by rw [← e1]; exact e.symm_apply_apply x
-  refine ⟨(e.symm : E →L[ℝ] E), fun x y => ?_, fun x => ?_, fun x => ?_⟩
-  · change ⟪e.symm x, y⟫ = ⟪x, e.symm y⟫
-    rw [← e2 y, e3, ← T1, e2]
-  · change e.symm (e.symm (C x)) = x
-    rw [← T2, e3, e3]
-  · change e.symm (C (e.symm x)) = x
-    rw [← T2, e3, e2]
 
 theorem scatter_map (hR : ∀ x y, ⟪R x, y⟫ = ⟪x, R y⟫) (a : ι → E) (x : E) :
     scatter (fun j => R (a j)) x = R (scatter a (R x)) := by
@@ -394,14 +272,6 @@ theorem near_mode {Λ : ℝ} (hΛ : 0 ≤ Λ) (x : E) (h : ∑ j, ‖whit L θ R
   refine (one_change _ _).trans (mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _))
   refine (Real.sqrt_le_sqrt h).trans (le_of_eq ?_)
   rw [← mul_pow, Real.sqrt_sq (by positivity)]
-
-/-- A sufficient condition: each per-datum gradient is Lipschitz. -/
-theorem near_mode_lip {l : ι → ℝ} (x : E) (h : ∀ j, ‖whit L θ R x j - whit L θ R 0 j‖ ≤ l j * ‖x‖) :
-    |√(one (whit L θ R x)) - √(one (whit L θ R 0))| ≤
-      √((Fintype.card ι : ℝ) / Module.finrank ℝ E) * (√(∑ j, l j ^ 2) * ‖x‖) := by
-  refine near_mode (Real.sqrt_nonneg _) x ?_
-  rw [Real.sq_sqrt (sum_nonneg fun _ _ => sq_nonneg _), sum_mul]
-  exact sum_le_sum fun j _ => by rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (h j) 2
 
 /-- **Models with a linear predictor.** For `L_j(θ) = φ_j(b_j · θ)` with `φ_j'` Lipschitz of constant `c`, whitened predictors
 of squared length at most `p`, and `∑ (R b_j · x)² ≤ l |x|²`, the noise level satisfies

@@ -7,7 +7,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 If the start has the law `π ⊗ N(0, I)`, then the solution of the Langevin equation has this law at all times (`lang_law`). The reference chain with
 the step `t/n` has this law after `n` steps, and by `GelLang.chain_sde` it converges to the solution at time `t` in the mean square. So the
 solution of `GelLang.langevin` is in equilibrium if the ray tracer starts with the law `π ⊗ Unif` (`equi_law`). For product targets the same holds for
-every coordinate (`coord_law`). `equi_copies` collects the results for product targets in equilibrium, with the existence of all objects.
+every coordinate (`coord_law`).
 -/
 open MeasureTheory Measure Real ProbabilityTheory Filter
 open scoped RealInnerProductSpace ENNReal NNReal Topology
@@ -117,24 +117,5 @@ theorem coord_law {k : ℕ} {l s₁ : ℝ → ℝ} {W : Ω → ℝ → Rn k} (T 
   have q : (Eq0 l k P).map (fun p => y p.1 p.2 t) = (law (sumU l : Rn k → ℝ)).prod (stdGaussian (Rn k)) :=
     equi_law (prodTar T) (by rw [finrank_euclideanSpace_fin]; omega) g0 H hy t.2 my
   rw [e, ← Measure.map_map m my, q, ← Measure.map_prod_map _ _ (coord_meas i) (coord_meas i), law_coord T i, std_coord i]
-
-open GelCoord GelMany GelIndep GelEx GelRay in
-/-- **Product targets in equilibrium.** For every one-dimensional target with a Lipschitz score, every `k ≥ 2` and every friction `γ ≥ 0` there are a
-Brownian motion `W` in `ℝ^k` and solutions `y = (X, V)` of the Langevin equation with these properties. The coordinates `(X_i, V_i)` of the
-solution are independent, each of them has the law `π₁ ⊗ N(0, 1)` at all times, and the coordinate `i` of the ray tracer, which starts with the law
-`π ⊗ Unif` and uses the scaled increments of `W`, differs from `(X_i, V_i)` by at most `C (1/k + h²)` in the mean square. -/
-theorem equi_copies {k : ℕ} {l s₁ : ℝ → ℝ} (T : Tar l s₁ M) (hk : 2 ≤ k) (g0 : 0 ≤ γ) : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω)
-    (W : Ω → ℝ → Rn k) (y : Phase (Rn k) × Rn k → Ω → ℝ → Rn k × Rn k), IsProbabilityMeasure P ∧ BM W P ∧
-      (∀ q ω, Sol (lift s₁) γ √(2 * γ) (W ω) (fun t => (y q ω t).1) (fun t => (y q ω t).2) ∧ y q ω 0 = GelMain.start q) ∧
-        iIndepFun (co y) (Eq0 l k P) ∧ (∀ (i : Fin k) (t : ℝ≥0), (Eq0 l k P).map (fun p => co y i p t) = (law l).prod (stdGaussian ℝ)) ∧
-          ∀ (h : ℝ) (n : ℕ) (T₀ : ℝ) (i : Fin k), 0 < h → h ≤ 1 → n * h ≤ T₀ →
-            ∫⁻ q, ∫⁻ ω, ENNReal.ofReal (((run (ray (lift s₁) h √(2 * γ / h)) q.1 (nz h (W ω)) n).1 i - (y q ω (n * h)).1 i) ^ 2 +
-                (√k * ((run (ray (lift s₁) h √(2 * γ / h)) q.1 (nz h (W ω)) n).2 : Rn k) i - (y q ω (n * h)).2 i) ^ 2) ∂P
-              ∂((law (sumU l)).prod (unif (Rn k))).prod (stdGaussian (Rn k)) ≤ ENNReal.ofReal (cL M γ T₀ * (1 / k + h ^ 2)) := by
-  haveI := (prodTar (k := k) T).prob
-  obtain ⟨Ω, i, P, W, y, hP, H, hy, my⟩ := exists_langevin (prodTar (k := k) T) γ
-  refine ⟨Ω, i, P, W, y, hP, H, hy, (copies_sol T hk H hy).1, fun i t => coord_law T hk g0 H hy t (my t) i, fun h n T₀ i h0 h1 hn => ?_⟩
-  have r := product_langevin T hk g0 H h0 h1 hn (κ := 1) (μ := (law (sumU l)).prod (unif (Rn k))) (by rw [one_smul]) (equi_sym T hk) hy i
-  rwa [one_mul] at r
 
 end RTS.GelStat

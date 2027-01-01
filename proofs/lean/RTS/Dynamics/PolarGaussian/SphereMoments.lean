@@ -170,26 +170,4 @@ theorem integrable_dir [Nontrivial E] {f : Dir E → ℝ} (hf : Continuous f) : 
   obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn (f := f) hf.continuousOn
   exact (integrable_const C).mono' hf.measurable.aestronglyMeasurable (.of_forall fun u => hC u (mem_univ u))
 
-/-- `E (u·a)(u·b) = a·b / D`. -/
-theorem second_pair [Nontrivial E] (a b : E) : ∫ u : Dir E, ⟪(u : E), a⟫ * ⟪(u : E), b⟫ ∂unif E = ⟪a, b⟫ / Module.finrank ℝ E := by
-  have e : ∀ u : Dir E, ⟪(u : E), a⟫ * ⟪(u : E), b⟫ = 1 / 4 * (⟪(u : E), a + b⟫ ^ 2 - ⟪(u : E), a - b⟫ ^ 2) := fun u => by
-    rw [inner_add_right, inner_sub_right]; ring
-  simp only [e]
-  rw [integral_const_mul, integral_sub (integrable_dir (by fun_prop)) (integrable_dir (by fun_prop)), second, second,
-    norm_add_sq_real, norm_sub_sq_real]
-  ring
-
-/-- `E (u·a)² (u·b)² = (|a|² |b|² + 2 (a·b)²) / (D (D + 2))`. -/
-theorem fourth_pair [Nontrivial E] (a b : E) : ∫ u : Dir E, ⟪(u : E), a⟫ ^ 2 * ⟪(u : E), b⟫ ^ 2 ∂unif E =
-    (‖a‖ ^ 2 * ‖b‖ ^ 2 + 2 * ⟪a, b⟫ ^ 2) / (Module.finrank ℝ E * (Module.finrank ℝ E + 2)) := by
-  have e : ∀ u : Dir E, ⟪(u : E), a⟫ ^ 2 * ⟪(u : E), b⟫ ^ 2 = 1 / 12 * ((⟪(u : E), a + b⟫ ^ 4 + ⟪(u : E), a - b⟫ ^ 4) -
-      (2 * ⟪(u : E), a⟫ ^ 4 + 2 * ⟪(u : E), b⟫ ^ 4)) := fun u => by
-    rw [inner_add_right, inner_sub_right]; ring
-  simp only [e]
-  rw [integral_const_mul, integral_sub (integrable_dir (by fun_prop)) (integrable_dir (by fun_prop)),
-    integral_add (integrable_dir (by fun_prop)) (integrable_dir (by fun_prop)), integral_add (integrable_dir (by fun_prop)) (integrable_dir (by fun_prop)),
-    integral_const_mul, integral_const_mul, fourth, fourth, fourth, fourth,
-    show ‖a + b‖ ^ 4 = (‖a + b‖ ^ 2) ^ 2 by ring, show ‖a - b‖ ^ 4 = (‖a - b‖ ^ 2) ^ 2 by ring, norm_add_sq_real, norm_sub_sq_real]
-  ring
-
 end RTS.SphereMoments

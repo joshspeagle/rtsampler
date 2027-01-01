@@ -1,13 +1,10 @@
 import RTS.Accuracy.BiasSize.BiasSizeEveryFriction
 
 /-!
-# Uniqueness of the solution and equality on Gaussian targets (paper: `prop:bias-size`)
+# Uniqueness of the solution, and Gaussian targets satisfy the hypotheses (paper: `prop:bias-size`)
 
-`unique`: two solutions of the Poisson equation in the class differ by a constant. This is the second bound of
-`HypoGrad.space_grad` for the right side zero.
+`unique`: two solutions of the Poisson equation in the class differ by a constant.
 `gauss_target`: `π = N(0, I / m)` satisfies the hypotheses with `η = lam = m`. `gauss_mom`: its mean and its second moment.
-`gauss_eq`: for `f = ⟨e, x⟩` and `γ² ≥ 2 m` both bounds of `HypoGrad.space_low` are equalities, for every solution in the class.
-`gauss_sol`: such a solution with mean zero exists, and `E φ² = (γ² / m³ + 1 / m²) |e|²`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -121,85 +118,6 @@ theorem gauss_mom (m0 : 0 < m) (e : E) : ∫ x, ⟪e, x⟫ ∂(volume.tilted fun
     rw [integral_sub (integrable_const _) (i.const_mul m), integral_const_mul] at a
     simp only [integral_const, probReal_univ, one_smul] at a
     rw [eq_div_iff m0.ne']; linarith
-
-/-- The constant for `γ² ≥ 2 m`. -/
-theorem low_sq (m0 : 0 < m) (γ0 : 0 < γ) (g1 : 2 * m ≤ γ ^ 2) : max (√2 / γ) (1 / √m) ^ 2 = 1 / m := by
-  rw [← Cg_low m0 γ0, Cg_sq m0, max_eq_left (by linarith)]; field_simp; ring
-
-/-- **An explicit solution** with mean zero, and its second moment. -/
-theorem gauss_sol (m0 : 0 < m) (γ : ℝ) (e : E) : ∃ φ : E × E → ℝ, Test (fun z : E × E => ‖z‖ ^ 2) {0} φ ∧
-    (∀ z, gen (fun x : E => -(m • x)) γ φ z = ⟪e, z.1⟫) ∧
-    ∫ z, φ z ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) = 0 ∧
-    ∫ z, ‖gv φ z‖ ^ 2 ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) = 1 / m ^ 2 * ‖e‖ ^ 2 ∧
-    ∫ z, φ z ^ 2 ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) =
-      (γ ^ 2 / m ^ 3 + 1 / m ^ 2) * ‖e‖ ^ 2 := by
-  have T := gauss_target (E := E) m0
-  obtain ⟨S, hs⟩ := T.force
-  obtain ⟨α, ζ, α0, inw⟩ := T.inward
-  have P := GrowTheorem.prd_space one_pos T.smooth T.grad hs α0 inw
-  have := P.prob
-  have V0 := (ExplSize.quadN (E := E)).nonneg
-  obtain ⟨a1, a2⟩ := ExplGrad.sharp m0 γ e
-  obtain ⟨m1, m2⟩ := gauss_mom (E := E) m0 e
-  have sx : SC (fun z : E × E => ‖z‖ ^ 2) fun z : E × E => ⟪e, z.1⟫ := (ExplSize.mean_fn e).1.1
-  have sv : SC (fun z : E × E => ‖z‖ ^ 2) fun z : E × E => ⟪e, z.2⟫ := SC_inner V0 (SC.const V0 e) (SC_snd ExplSize.quadN)
-  have t : SC (fun z : E × E => ‖z‖ ^ 2) fun z : E × E => -(γ / m) * ⟪e, z.1⟫ - m⁻¹ * ⟪e, z.2⟫ := by
-    have := (sx.smul (-(γ / m))).add (sv.smul (-m⁻¹))
-    refine cast (congrArg (SC _) (funext fun z => ?_)) this
-    simp only [smul_eq_mul]; ring
-  have lm : ∫ v, ⟪e, v⟫ ∂stdGaussian E = 0 := lin_mean (innerSL ℝ e)
-  obtain ⟨k2, k3⟩ := gauss_second ((innerSL ℝ e).smulRight (innerSL ℝ e))
-  simp only [ContinuousLinearMap.smulRight_apply, _root_.smul_apply, smul_eq_mul, innerSL_apply_apply, ← pow_two] at k2 k3
-  have k4 : ∑ i, ⟪e, stdOrthonormalBasis ℝ E i⟫ ^ 2 = ‖e‖ ^ 2 := (stdOrthonormalBasis ℝ E).sum_sq_inner_left e
-  have k1 : Integrable (fun v : E => ⟪e, v⟫) (stdGaussian E) :=
-    (innerSL ℝ e).integrable_comp ((IsGaussian.memLp_two_id (μ := stdGaussian E)).integrable (by norm_num))
-  have fib1 : ∀ x : E, ∫ v, (-(γ / m) * ⟪e, x⟫ - m⁻¹ * ⟪e, v⟫) ∂stdGaussian E = -(γ / m) * ⟪e, x⟫ := fun x => by
-    rw [integral_sub (integrable_const _) (k1.const_mul _), integral_const_mul m⁻¹, lm]; simp
-  have fib2 : ∀ x : E, ∫ v, (-(γ / m) * ⟪e, x⟫ - m⁻¹ * ⟪e, v⟫) ^ 2 ∂stdGaussian E =
-      (γ / m) ^ 2 * ⟪e, x⟫ ^ 2 + (m ^ 2)⁻¹ * ‖e‖ ^ 2 := fun x => by
-    have r : ∀ v : E, (-(γ / m) * ⟪e, x⟫ - m⁻¹ * ⟪e, v⟫) ^ 2 = (γ / m) ^ 2 * ⟪e, x⟫ ^ 2 +
-        ((2 * (γ / m) * ⟪e, x⟫ * m⁻¹) * ⟪e, v⟫ + (m ^ 2)⁻¹ * ⟪e, v⟫ ^ 2) := fun v => by ring
-    simp only [r]
-    refine (integral_add (integrable_const _) ((k1.const_mul _).add (k2.const_mul _))).trans ?_
-    rw [integral_add' (k1.const_mul _) (k2.const_mul _), integral_const_mul (2 * (γ / m) * ⟪e, x⟫ * m⁻¹),
-      integral_const_mul (m ^ 2)⁻¹, lm, k3, k4]; simp
-  refine ⟨_, ⟨t, fun g hg z => by rw [Set.mem_singleton_iff.mp hg]; simp⟩, a1, ?_, ?_, ?_⟩
-  · rw [integral_prod _ (P.int _ t)]
-    simp only [fib1, integral_const_mul, m1, mul_zero]
-  · simp only [a2, (ExplSize.mean_fn e).2, integral_const, probReal_univ, one_smul, one_div]
-  · have i2 := P.int _ (test_sq V0 (Γ := {0}) ⟨t, fun g hg z => by rw [Set.mem_singleton_iff.mp hg]; simp⟩).1
-    have i3 : Integrable (fun x : E => ⟪e, x⟫ ^ 2) (volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)) :=
-      int1 P (F := fun x : E => ⟪e, x⟫ ^ 2) (test_sq V0 (ExplSize.mean_fn e).1).1
-    rw [integral_prod _ i2]
-    simp only [fib2]
-    rw [integral_add (i3.const_mul _) (integrable_const _), integral_const_mul, m2]
-    simp only [integral_const, probReal_univ, one_smul]
-    field_simp
-
-/-- **Both bounds are equalities** for `N(0, I / m)`, `f = ⟨e, x⟩` and `γ² ≥ 2 m`, for every solution in the class. -/
-theorem gauss_eq (m0 : 0 < m) (γ0 : 0 < γ) (g1 : 2 * m ≤ γ ^ 2) (e : E) {φ : E × E → ℝ}
-    (h : Test (fun z : E × E => ‖z‖ ^ 2) {0} φ) {c : ℝ} (hφ : ∀ z, gen (fun x : E => -(m • x)) γ φ z = ⟪e, z.1⟫ - c) :
-    ∫ z, ‖gv φ z‖ ^ 2 ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) =
-        max (√2 / γ) (1 / √m) ^ 2 * ∫ x, (⟪e, x⟫ - ∫ y, ⟪e, y⟫ ∂volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)) ^ 2
-          ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)) ∧
-      (∫ z, φ z ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) = 0 →
-        ∫ z, φ z ^ 2 ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) =
-          (1 + γ ^ 2 * max (√2 / γ) (1 / √m) ^ 2) * max (√2 / γ) (1 / √m) ^ 2 *
-            ∫ x, (⟪e, x⟫ - ∫ y, ⟪e, y⟫ ∂volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)) ^ 2
-              ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2))) := by
-  obtain ⟨ψ, t, a, z0, b1, b2⟩ := gauss_sol m0 γ e
-  obtain ⟨m1, m2⟩ := gauss_mom (E := E) m0 e
-  have u := unique (gauss_target (E := E) m0) γ0 h t (f := fun x => ⟪e, x⟫) (c' := 0) hφ (fun z => by rw [a, sub_zero])
-  rw [z0, sub_zero] at u
-  simp only [m1, sub_zero, m2, low_sq m0 γ0 g1]
-  constructor
-  · have g : ∀ z, gv φ z = gv ψ z := fun z => by
-      refine ext_inner_right ℝ fun w => ?_
-      rw [gv_inner, gv_inner, funext u, fderiv_add_const]
-    simp only [g, b1]; field_simp
-  · intro z1
-    rw [z1] at u
-    simp only [u, add_zero, b2]; field_simp; ring
 
 end gauss
 

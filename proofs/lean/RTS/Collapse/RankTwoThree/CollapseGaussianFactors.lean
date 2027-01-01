@@ -71,21 +71,4 @@ theorem model_quad {c τ r m M : ℝ} (hc : 0 < c) (hk : 3 ≤ Module.finrank �
       Mn := fun x => quad_up nB x₀ x
       strong := hγ }
 
-/-- **The leading order of `R`.** For a Gaussian null factor with covariance `m⁻¹ I` and `δ = 0` the function `R = (1 - w²) + w² b` with
-`w² = e^{-η}`, `η = ω² |y|²`, differs from `η + b` by terms of second order. -/
-theorem lead {η b : ℝ} (hη : 0 ≤ η) (hb : 0 ≤ b) : |(1 - exp (-η) + exp (-η) * b) - (η + b)| ≤ η ^ 2 / 2 + η * b := by
-  have h1 : 1 - η ≤ exp (-η) := by linarith [Real.add_one_le_exp (-η)]
-  have h2 : exp (-η) ≤ 1 - η + η ^ 2 / 2 := by
-    have h := Real.quadratic_le_exp_of_nonneg hη
-    have p : 0 < 1 + η + η ^ 2 / 2 := by positivity
-    have e : exp (-η) ≤ (1 + η + η ^ 2 / 2)⁻¹ := by rw [Real.exp_neg]; exact inv_anti₀ p h
-    refine e.trans ?_
-    rw [inv_le_iff_one_le_mul₀ p]
-    nlinarith [sq_nonneg (η ^ 2)]
-  have h3 : exp (-η) ≤ 1 := by rw [Real.exp_le_one_iff]; linarith
-  have h4 : (1 - η) * b ≤ exp (-η) * b := mul_le_mul_of_nonneg_right h1 hb
-  have h5 : exp (-η) * b ≤ 1 * b := mul_le_mul_of_nonneg_right h3 hb
-  have h6 : 0 ≤ η * b := mul_nonneg hη hb
-  rw [abs_le]; constructor <;> nlinarith [sq_nonneg η]
-
 end RTS.RankExample

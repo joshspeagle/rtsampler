@@ -9,7 +9,7 @@ where `T` is the duration of one pass through the data and `γ` the friction. Sh
 (`EpoHeat.share_limit`), and the product is `excess γ T lam`. The file `CostShuffled` derives this number from the steps of the sampler.
 
 * `excess_le`, `excess_ge`: the excess is at most `T³ lam² / (24 γ)` for every friction and every duration, and it is close to this number for
-  short epochs (`excess_short`).
+  short epochs.
 * `S_C_of_ge`: a lower bound of the autocorrelation function on an interval bounds the response and the autocorrelation function there.
 -/
 
@@ -72,23 +72,6 @@ theorem excess_ge (hγ : 0 < γ) (T0 : 0 < T) (l0 : 0 < lam) :
   have e1 : γ / √lam * (T * √lam) = γ * T := by field_simp
   have e2 : (T * √lam) ^ 2 = lam * T ^ 2 := by rw [mul_pow, Real.sq_sqrt l0.le, mul_comm]
   rw [e1, e2]
-
-/-- The ratio of the excess and `T³ lam² / (24 γ)` tends to one when the epochs get shorter at a fixed friction. -/
-theorem excess_short (hγ : 0 < γ) (l0 : 0 < lam) :
-    Tendsto (fun T => excess γ T lam / (T ^ 3 * lam ^ 2 / (24 * γ))) (𝓝[>] 0) (𝓝 1) := by
-  have l : Tendsto (fun T : ℝ => 1 - γ * T / 5 - lam * T ^ 2 / 30) (𝓝[>] 0) (𝓝 1) := by
-    have c : Continuous fun T : ℝ => 1 - γ * T / 5 - lam * T ^ 2 / 30 := by fun_prop
-    have := c.tendsto 0
-    simp only [mul_zero, zero_div, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' l tendsto_const_nhds ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with T hT
-    have T0 : 0 < T := hT
-    rw [le_div_iff₀ (by positivity), mul_comm]
-    exact excess_ge hγ T0 l0
-  · filter_upwards [self_mem_nhdsWithin] with T hT
-    have T0 : 0 < T := hT
-    exact (div_le_one (by positivity)).mpr (excess_le hγ T0 l0)
 
 /-! ### The autocorrelation function -/
 

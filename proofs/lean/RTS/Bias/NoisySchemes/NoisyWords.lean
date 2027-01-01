@@ -145,8 +145,6 @@ theorem Ad.right (h : Ad S (l ++ l')) : Ad S l' :=
   ⟨by have := h.d; rw [darc_append] at this; linarith [darc_nonneg l],
     by have := h.k; rw [karc_append] at this; linarith [karc_nonneg l], fun m' hm => h.s m' (by simp [hm])⟩
 
-theorem Ad.nil (S0 : 0 ≤ S) : Ad S [] := ⟨by simpa [darc] using S0, by simpa [karc] using S0, by simp⟩
-
 end arcs
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -465,14 +463,6 @@ theorem Ew_smul (l : List Sub) (c : ℝ) (f : Phase E → ℝ) (z : Phase E) : E
   rw [Ew, Ew, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun ω => ?_)
   ring
-
-theorem Ew_mono (h : Tame L m b M Γ γ) (σ : ℝ) {S : ℝ} {l : List Sub} (hl : Ad S l) {f g : Phase E → ℝ} (hf : Gr f) (hg : Gr g)
-    (H : ∀ y, |f y| ≤ g y) (z : Phase E) : |Ew L σ l f z| ≤ Ew L σ l g z := by
-  refine (abs_integral_le_integral_abs).trans (integral_mono_of_nonneg (.of_forall fun ω => abs_nonneg _) (Ew_int h σ hl hg z)
-    (.of_forall fun ω => ?_))
-  dsimp only
-  rw [abs_mul, abs_of_pos (exp_pos _)]
-  exact mul_le_mul_of_nonneg_left (H _) (exp_pos _).le
 
 /-- The first sub-move. -/
 theorem Ew_cons (h : Tame L m b M Γ γ) (σ : ℝ) {S : ℝ} {s : Sub} {l : List Sub} (hl : Ad S (s :: l)) {f : Phase E → ℝ}

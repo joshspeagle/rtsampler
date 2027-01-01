@@ -3,7 +3,7 @@ import RTS.Dynamics.Step.RayTracer
 /-!
 # The start of a trajectory on the Gaussian (paper: `prop:reduction`(ii))
 
-`prop:reduction`(ii): under `ρ₀`, `q = x·u` is `N(0, 1)` and `m = |x|² - q²` is an independent
+`prop:reduction`(ii) for a fixed unit vector `u`: under `N(0, I_D)`, `q = x·u` is `N(0, 1)` and `m = |x|² - q²` is an independent
 `χ²_{D-1}`, stated as the law of `(X₀, X₁² + ⋯ + X²_{D-1})` for independent standard normals.
 -/
 
@@ -73,10 +73,6 @@ theorem withDensity_L0 :
   congr 1
   rw [Complex.I_sq]; ring
 
-instance : IsProbabilityMeasure ((volume : Measure E).withDensity
-    fun x => ENNReal.ofReal (exp (-L0 x))) := by
-  rw [withDensity_L0]; infer_instance
-
 theorem rho_L0 : rho (L0 : E → ℝ) = (stdGaussian E).prod (unif E) := by
   rw [rho, withDensity_L0]
 
@@ -116,67 +112,5 @@ theorem law_fixed {n : ℕ} (hn : Module.finrank ℝ E = n + 1) (u : Dir E) :
     rw [r0, Fin.sum_univ_succ]; ring
   simp only [Function.comp_apply, qq, mm]
   rw [q0, r1]
-
-/-- `prop:reduction`(ii). -/
-theorem law_qm [Nontrivial E] {n : ℕ} (hn : Module.finrank ℝ E = n + 1) {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
-    (hX : ∀ i, HasLaw (X i) (gaussianReal 0 1) P) (hi : iIndepFun X P) :
-    (rho (L0 : E → ℝ)).map (fun z => (qq z, mm z)) =
-      P.map fun ω => (X 0 ω, ∑ k ∈ Finset.range n, X (k + 1) ω ^ 2) := by
-  have hpi : P.map (fun ω (i : Fin (n + 1)) => X i ω) =
-      Measure.pi fun _ : Fin (n + 1) => gaussianReal 0 1 := by
-    have h := (iIndepFun_iff_map_fun_eq_pi_map (f := fun i : Fin (n + 1) => X i)
-      fun i => (hX i).aemeasurable).mp (hi.precomp Fin.val_injective)
-    rw [h]; simp_rw [fun i : Fin (n + 1) => (hX i).map_eq]
-  have e : (fun ω => (X 0 ω, ∑ k ∈ Finset.range n, X (k + 1) ω ^ 2)) =
-      (fun y : Fin (n + 1) → ℝ => (y 0, ∑ k : Fin n, y k.succ ^ 2)) ∘
-        fun ω (i : Fin (n + 1)) => X i ω := by
-    funext ω
-    simp only [Function.comp_apply, Fin.val_zero, Fin.val_succ]
-    rw [Finset.sum_range fun k => X (k + 1) ω ^ 2]
-  have mX : AEMeasurable (fun ω (i : Fin (n + 1)) => X i ω) P :=
-    AEMeasurable.of_eval fun i => (hX i).aemeasurable
-  have my : Measurable fun y : Fin (n + 1) → ℝ => (y 0, ∑ k : Fin n, y k.succ ^ 2) := by fun_prop
-  rw [e, ← AEMeasurable.map_map_of_aemeasurable my.aemeasurable mX, hpi, rho_L0]
-  ext s hs
-  rw [Measure.map_apply measurable_qm hs, Measure.prod_apply_symm (measurable_qm hs)]
-  have : ∀ u : Dir E, stdGaussian E ((fun x => (x, u)) ⁻¹' ((fun z => (qq z, mm z)) ⁻¹' s)) =
-      (Measure.pi fun _ : Fin (n + 1) => gaussianReal 0 1).map
-        (fun y => (y 0, ∑ k : Fin n, y k.succ ^ 2)) s := by
-    intro u
-    have mq : Measurable fun x : E => (qq (x, u), mm (x, u)) :=
-      measurable_qm.comp (measurable_id.prodMk measurable_const)
-    rw [← law_fixed hn u, Measure.map_apply mq hs]
-    rfl
-  simp [this]
-
-/-- Almost every start has `x` not parallel to `u`, for `D ≥ 2`. -/
-theorem mm_pos [Nontrivial E] {n : ℕ} (hn : Module.finrank ℝ E = n + 1) (h0 : 0 < n) :
-    ∀ᵐ z ∂rho (L0 : E → ℝ), 0 < mm z := by
-  have hs : MeasurableSet {p : ℝ × ℝ | 0 < p.2} := measurableSet_lt measurable_const measurable_snd
-  have key : ∀ u : Dir E, ∀ᵐ x ∂stdGaussian E, 0 < mm (x, u) := by
-    intro u
-    have mq : Measurable fun x : E => (qq (x, u), mm (x, u)) :=
-      measurable_qm.comp (measurable_id.prodMk measurable_const)
-    have my : Measurable fun y : Fin (n + 1) → ℝ => (y 0, ∑ k : Fin n, y k.succ ^ 2) := by fun_prop
-    have h := (ae_map_iff mq.aemeasurable hs (μ := stdGaussian E)).symm
-    refine h.mpr ?_
-    rw [law_fixed hn u, ae_map_iff my.aemeasurable hs]
-    have a : ∀ᵐ y ∂(Measure.pi fun _ : Fin (n + 1) => gaussianReal 0 1),
-        y (Fin.succ ⟨0, h0⟩) ≠ 0 := by
-      have : ∀ᵐ t ∂gaussianReal 0 1, t ≠ (0 : ℝ) := by
-        have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-        exact Measure.ae_ne _ 0
-      exact (measurePreserving_eval (fun _ : Fin (n + 1) => gaussianReal 0 1)
-        (Fin.succ ⟨0, h0⟩)).quasiMeasurePreserving.ae this
-    filter_upwards [a] with y hy
-    exact Finset.sum_pos' (fun k _ => sq_nonneg _) ⟨⟨0, h0⟩, Finset.mem_univ _, by positivity⟩
-  have hS : MeasurableSet {z : Phase E | 0 < mm z} := measurable_qm hs
-  rw [rho_L0, ae_iff]
-  have hc : MeasurableSet {z : Phase E | ¬0 < mm z} := hS.compl
-  rw [Measure.prod_apply_symm hc]
-  have : ∀ u : Dir E, stdGaussian E ((fun x => (x, u)) ⁻¹' {z : Phase E | ¬0 < mm z}) = 0 :=
-    fun u => ae_iff.mp (key u)
-  simp only [this, lintegral_zero]
 
 end RTS.GaussianStart

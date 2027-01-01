@@ -5,8 +5,7 @@ import RTS.Dynamics.Step.RayTracer
 
 A kick map sends a field-times-arc vector `w` and a direction `u` to a new direction. It has shear `λ`
 when it agrees with `u + P_u w - ½ |P_u w|² u - λ (u·w) P_u w` up to `C |w|³`. The exact hyperbolic kick
-has shear `½`, the normalization of `u + P_u w` has shear `0`, and the normalization of `u + w` has
-shear `1`.
+has shear `½`, and the normalization of `u + w` has shear `1`.
 -/
 
 open Real Set Metric MeasureTheory
@@ -193,21 +192,6 @@ theorem shear_KK : IsShear (1 / 2) (KK (E := E)) := by
 
 /-! ### Two normalizations -/
 
-theorem norm_add_proj {u : E} (hu : ‖u‖ = 1) (w : E) : ‖u + proj u w‖ ^ 2 = 1 + ‖proj u w‖ ^ 2 := by
-  rw [norm_add_sq_real, inner_proj hu, hu]; ring
-
-theorem norm_add_proj_pos {u : E} (hu : ‖u‖ = 1) (w : E) : 1 ≤ ‖u + proj u w‖ := by
-  have := norm_add_proj hu w
-  by_contra h
-  have h1 : ‖u + proj u w‖ ^ 2 < 1 := pow_lt_one₀ (norm_nonneg _) (not_le.mp h) two_ne_zero
-  nlinarith [sq_nonneg ‖proj u w‖]
-
-/-- The normalization of `u + P_u w`. -/
-noncomputable def tanKick (w : E) (u : Dir E) : Dir E :=
-  ⟨‖(u : E) + proj (u : E) w‖⁻¹ • ((u : E) + proj (u : E) w), by
-    have := norm_add_proj_pos (norm_dir u) w
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (by linarith)]⟩
-
 /-- The normalization of a tangent step of length `t = |p|`. -/
 theorem tan_expansion {u p : E} (hu : ‖u‖ = 1) (hp : ⟪u, p⟫ = 0) :
     ‖‖u + p‖⁻¹ • (u + p) - u - p + (‖p‖ ^ 2 / 2) • u‖ ≤ 2 * ‖p‖ ^ 3 := by
@@ -247,20 +231,6 @@ theorem tan_expansion {u p : E} (hu : ‖u‖ = 1) (hp : ⟪u, p⟫ = 0) :
         rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
     _ ≤ t ^ 3 * 1 + t ^ 2 / 2 * t := by rw [hu, ← ht]; gcongr
     _ ≤ _ := by nlinarith [pow_nonneg t0 3]
-
-/-- The normalization of `u + P_u w` has shear `0`. -/
-theorem shear_tan : IsShear 0 (tanKick (E := E)) := by
-  refine ⟨2, by norm_num, fun w u => ?_⟩
-  have hu := norm_dir u
-  have h := tan_expansion hu (inner_proj hu w)
-  have e : ((tanKick w u : Dir E) : E) - u - proj (u : E) w - quad 0 (u : E) w =
-      ‖(u : E) + proj (u : E) w‖⁻¹ • ((u : E) + proj (u : E) w) - u - proj (u : E) w +
-        (‖proj (u : E) w‖ ^ 2 / 2) • (u : E) := by
-    simp only [tanKick, quad]; module
-  rw [e]
-  refine h.trans ?_
-  have := norm_proj_le hu w
-  gcongr
 
 /-- The normalization of `u + w`, with the value `u` when `u + w = 0`. -/
 noncomputable def euKick (w : E) (u : Dir E) : Dir E :=
@@ -409,27 +379,5 @@ theorem quad_sub_le (lam : ℝ) {u : E} (hu : ‖u‖ = 1) (w w' : E) :
     _ ≤ ‖w - w'‖ * (‖w‖ + ‖w'‖) / 2 * 1 + |lam| * ‖w - w'‖ * ‖w‖ + |lam| * ‖w'‖ * ‖w - w'‖ := by
         rw [hu]; gcongr
     _ = _ := by ring
-
-section meas
-variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
-
-theorem measurable_tan : Measurable fun p : E × Dir E => tanKick p.1 p.2 := by
-  refine Measurable.subtype_mk ?_
-  unfold proj; fun_prop
-
-theorem measurable_eu : Measurable fun p : E × Dir E => euKick p.1 p.2 := by
-  classical
-  have hs : MeasurableSet {p : E × Dir E | (p.2 : E) + p.1 = 0} :=
-    measurableSet_eq_fun (by fun_prop) measurable_const
-  have h1 : Measurable fun p : E × Dir E => ((euKick p.1 p.2 : Dir E) : E) := by
-    have : (fun p : E × Dir E => ((euKick p.1 p.2 : Dir E) : E)) =
-        fun p => if (p.2 : E) + p.1 = 0 then (p.2 : E) else ‖(p.2 : E) + p.1‖⁻¹ • ((p.2 : E) + p.1) := by
-      funext p
-      by_cases h : (p.2 : E) + p.1 = 0 <;> simp [euKick, h]
-    rw [this]
-    exact Measurable.ite hs (by fun_prop) (by fun_prop)
-  exact h1.subtype_mk (h := fun p => (euKick p.1 p.2).2)
-
-end meas
 
 end RTS.AnisoKick

@@ -881,7 +881,7 @@ def _parse_topics_and_modules(
                 topic_desc[name] = cols[1]
 
     # Parse proofs/lean/INDEX.md descriptions/keys, then enumerate all
-    # 1,673 non-index filesystem modules so none are silently omitted.
+    # 1,418 non-index filesystem modules so none are silently omitted.
     index_txt = (repo_root / "proofs" / "lean" / "INDEX.md").read_text(
         encoding="utf-8"
     )
@@ -932,7 +932,6 @@ def _parse_topics_and_modules(
     layer_map = {
         "Basics": 0,
         "Dynamics": 0,
-        "Extras": 1,
         "Concentration": 1,
         "Bias": 2,
         "Langevin": 2,
@@ -962,7 +961,6 @@ def _parse_topics_and_modules(
         "Cost",
         "Optimality",
         "LargeData",
-        "Extras",
         "Paper",
     ]
     topics = [
@@ -1964,8 +1962,8 @@ def render_all(
         "lean_files": total_files,
         "non_index_modules": len(modules),
         "lean_lines": total_lines,
-        "audited_declarations": 21916,
-        "explicit_theorems": 18423,
+        "audited_declarations": 16722,
+        "explicit_theorems": 13838,
         "sorry_count": 0,
         "external_checkers": ["nanoda", "con-ron", "con-leche"],
         "ledger_total": len(all_rows),
@@ -2073,9 +2071,9 @@ def _check_outputs(
         "paper1_wrappers": 13,
         "paper2_wrappers": 12,
         "core_definitions": 12,
-        "lean_files": 1691,
-        "non_index_modules": 1673,
-        "lean_lines": 409425,
+        "lean_files": 1435,
+        "non_index_modules": 1418,
+        "lean_lines": 309147,
         "sympy_suites": 18,
     }
     for key, exp in expected.items():

@@ -1,8 +1,7 @@
 import Mathlib
 
 /-!
-# Radial targets and Bouguer's invariant
-(paper: `prop:radial-targets`, `prop:reduction`(i))
+# Radial targets (paper: `prop:radial-targets`, `prop:reduction`(i))
 -/
 
 open Real

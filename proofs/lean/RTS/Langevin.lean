@@ -1,8 +1,4 @@
 import RTS.Langevin.GaussianLangevin.NoiseFrictionCost
-import RTS.Langevin.GaussianLangevin.SghmcSquaredCost
-import RTS.Langevin.GaussianLangevin.LimitUnitSpeed
-import RTS.Langevin.GaussianLangevin.LangevinLimitInstance
-import RTS.Langevin.GaussianLangevin.LangevinLimitStatement
 import RTS.Langevin.GaussianLangevin.LangevinLimitWhole
 import RTS.Langevin.GaussianLangevin.OptimalDamping
 import RTS.Langevin.GaussianLangevin.TunerRegimes
@@ -12,7 +8,6 @@ import RTS.Langevin.CoordinateTimes.MeanPositionFromState
 import RTS.Langevin.CoordinateTimes.FixedLagCovariances
 import RTS.Langevin.CoordinateTimes.AutocorrelationSums
 import RTS.Langevin.CoordinateTimes.CoordinateAutocorrelation
-import RTS.Langevin.CoordinateTimes.AutocorrelationTime
 import RTS.Langevin.CoordinateTimes.GeneralStart
 import RTS.Langevin.CoordinateTimes.GeneralStartStaysNear
 import RTS.Langevin.CoordinateTimes.RunAverageVariance
@@ -46,9 +41,6 @@ import RTS.Langevin.RadialOscillator.RadialLinearChain
 import RTS.Langevin.RadialOscillator.RadialLimitFixedStep
 import RTS.Langevin.RadialOscillator.RadialFluctuationsHighDim
 import RTS.Langevin.RadialOscillator.RadialLimitSmallSteps
-import RTS.Langevin.RadialOscillator.RadialChainToOscillator
-import RTS.Langevin.RadialOscillator.DampedOscillator
-import RTS.Langevin.RadialOscillator.OscillatorAutocorrelation
 import RTS.Langevin.RadialOscillator.RadialLangevinLimit
 import RTS.Langevin.FixedDimension.ControlledPaths
 import RTS.Langevin.FixedDimension.TwoParameterControls
@@ -78,7 +70,6 @@ import RTS.Langevin.FixedDimension.DefectCoefficients
 import RTS.Langevin.FixedDimension.TemperedLaw
 import RTS.Langevin.FixedDimension.TemperedDefectOneKick
 import RTS.Langevin.FixedDimension.TemperedDefect
-import RTS.Langevin.FixedDimension.TemperedDefectPrinted
 import RTS.Langevin.FixedDimension.SmallStepFamilyBias
 import RTS.Langevin.FixedDimension.StationaryVariance
 import RTS.Langevin.FixedDimension.FixedDimensionSampler
@@ -116,7 +107,6 @@ import RTS.Langevin.GeneralTargets.PartialRefreshRayTracer
 import RTS.Langevin.GeneralTargets.PartialRefreshProduct
 import RTS.Langevin.GeneralTargets.PartialRefreshLangevin
 import RTS.Langevin.GeneralTargets.PartialRefreshExamples
-import RTS.Langevin.GeneralTargets.ProductTargetHypotheses
 import RTS.Langevin.GaussianLangevin.CostOfFriction
 import RTS.Langevin.GeneralTargets.QuadraticPartMoments
 import RTS.Langevin.SquareTimes.JointFluctuationLimit
@@ -127,10 +117,10 @@ import RTS.Langevin.SquareTimes.JointFluctuationStep
 /-!
 # Langevin: strong noise and small steps: the Langevin limit
 
-* `GaussianLangevin`: the kinetic Langevin limit on the Gaussian and the choice of the damping (9 files)
-* `CoordinateTimes`: autocorrelation time of a coordinate of the chain (13 files)
+* `GaussianLangevin`: the kinetic Langevin limit on the Gaussian and the choice of the damping (5 files)
+* `CoordinateTimes`: autocorrelation time of a coordinate of the chain (12 files)
 * `SquareTimes`: autocorrelation times of the squares (24 files)
-* `RadialOscillator`: the radius as a damped oscillator (11 files)
-* `FixedDimension`: the stationary variance at fixed dimension (33 files)
-* `GeneralTargets`: the ray tracer follows Langevin dynamics on every target with a Lipschitz score (35 files)
+* `RadialOscillator`: the radius as a damped oscillator (8 files)
+* `FixedDimension`: the stationary variance at fixed dimension (32 files)
+* `GeneralTargets`: the ray tracer follows Langevin dynamics on every target with a Lipschitz score (34 files)
 -/

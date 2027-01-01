@@ -350,10 +350,6 @@ structure Adm (h Γ M Q₀ : ℝ) (σ : E → ℝ) : Prop where
   Q0 : 0 ≤ Q₀
   le : ∀ x, (h * σ x) ^ 2 + Q₀ ≤ 2 * Γ * M * h
 
-theorem next_prob {h Γ Q₀ : ℝ} {σ : E → ℝ} (hσ : Continuous σ) (μ : Measure (Fin 2 → E)) [IsProbabilityMeasure μ] :
-    IsProbabilityMeasure (next h Γ Q₀ σ μ) :=
-  (Measure.isProbabilityMeasure_map_iff (chain_meas hσ.measurable).aemeasurable).mpr inferInstance
-
 /-- A stationary law exists for every small step, and all of them share one bound on an exponential moment. -/
 theorem stationary (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {Γ M : ℝ} (hΓ : 0 < Γ) (hM : 0 < M) : ∃ θ B h₀ : ℝ, 0 < θ ∧ 0 < B ∧ 0 < h₀ ∧

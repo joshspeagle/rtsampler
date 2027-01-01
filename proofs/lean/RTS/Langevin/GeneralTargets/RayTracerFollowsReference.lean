@@ -10,7 +10,6 @@ kinetic Langevin equation with the friction `γ`, and it preserves `π ⊗ N(0, 
 * `main`: the theorem. The ray tracer starts at `(x, u)` with a density of at most `κ` with respect to `π ⊗ Unif`, and the reference chain
   starts at `(x, |ζ₀| u)`. The mean of `(|x_n - x'_n|² + |√D u_n - v'_n|²) / D` is at most `C κ (1/D + h²)` for all steps with `n h ≤ T`. The
   constant `C = cst M γ T` depends only on `M`, `γ` and `T`.
-* `ref_law`: if the start of the ray tracer has the law `π ⊗ Unif`, the reference chain has the law `π ⊗ N(0, I)` at all times.
 -/
 open MeasureTheory Measure Real ProbabilityTheory
 open scoped RealInnerProductSpace ENNReal Nat
@@ -289,15 +288,5 @@ theorem main (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (g0 : 0 ≤ γ) (
   calc _ ≤ exp (c * T₀) * (2 * (1 / dd + h ^ 2) + c * T₀ * (cq M T₀ * (1 / dd + h ^ 2))) :=
         mul_le_mul_of_nonneg_left (add_le_add_left k _) (exp_pos _).le
     _ = _ := by rw [cst, ← hc]; ring
-
-/-- **The reference chain in equilibrium.** If the ray tracer starts with the law `π ⊗ Unif`, the reference chain has the law `π ⊗ N(0, I)`
-at all times. -/
-theorem ref_law (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (g0 : 0 ≤ γ) (h0 : 0 ≤ h) (n : ℕ) :
-    MeasurePreserving (fun q : (Phase E × E) × (ℕ → E) => run (ref s γ h) (start q.1) q.2 n)
-      ((((law U).prod (unif E)).prod (stdGaussian E)).prod (draws (stdGaussian E))) ((law U).prod (stdGaussian E)) := by
-  haveI := T.prob
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  exact (run_pres (ref_cont T.fld γ h).measurable (ref_pres (pr := law U) T.fld T.grad rfl g0 h0) n).comp
-    ((start_law (law U)).prod (MeasurePreserving.id _))
 
 end RTS.GelMain

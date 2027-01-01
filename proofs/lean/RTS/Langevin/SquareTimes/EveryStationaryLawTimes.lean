@@ -4,8 +4,7 @@ import RTS.Langevin.SquareTimes.SquareObservableCost
 # The coordinate itself under every stationary law (paper: `thm:observable-times`(ii), (iii))
 
 `thm:chain-times` is about stationary laws that are invariant under rotations. The four observables contain `x·e`, so its autocorrelation
-time converges under every stationary law as well (`coordinate_times`), with the cost `(γ/γₙ) σ₁²` in the limit (`coordinate_cost`). With
-`ObsCost.observable_costs` this gives the largest cost of `x₁`, `x₁²` and `|x|²` for `γᵣ = 0` under every stationary law (`largest_all`).
+time converges under every stationary law as well (`coordinate_times`), with the cost `(γ/γₙ) σ₁²` in the limit (`coordinate_cost`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Matrix
@@ -39,11 +38,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The coordinate `x·e` of `x = √D X`. -/
 noncomputable def fX (d : ℝ) (e : E) (s : E × Dir E) : ℝ := d * ⟪e, s.1⟫
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- Its autocorrelations are those of `thm:chain-times`. -/
-theorem cor_fX (h σ d κ ν : ℝ) (μ : Measure (E × Dir E)) (e : E) : cor h σ d κ ν μ (fX d e) = IatCorr.rho h σ d κ ν μ e := rfl
 
 end defs
 
@@ -122,34 +116,5 @@ theorem coordinate_cost (hγ : 0 < γn) (hr : 0 ≤ γr) {ε : ℝ} (hε : 0 < �
   intro E _ _ _ _ _ d κ ν P hd hν μ pμ hμ e he B σ1 hB hs1
   have := cost_of hγ S.h0 S.hσ S.noise hB hs1 (K1 E d κ ν P hd hν μ pμ hμ e he) l1
   rwa [mul_div_mul_left _ _ two_ne_zero] at this
-
-/-- **The largest of the three costs for `γᵣ = 0`**, under every stationary law. -/
-theorem largest_all (hγ : 0 < γn) {ε : ℝ} (hε : 0 < ε) : ∃ h1, 0 < h1 ∧ ∀ h σ, 0 < h → 0 < σ → σ ^ 2 * h = 2 * γn → h ≤ h1 →
-    ∃ D₀ δ : ℝ, 0 < δ ∧ ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-      [BorelSpace E] (d κ ν : ℝ), Par E h σ 0 d κ ν → D₀ ≤ d → ν ^ 2 * d ^ 2 ≤ δ → ∀ μ : Measure (E × Dir E),
-        IsProbabilityMeasure μ → Stationary h σ d κ ν μ → ∀ e : E, ‖e‖ = 1 → ∀ B σ1 : ℝ, 0 < B → σ ^ 2 = σ1 ^ 2 / B →
-          |max (B * iat (cor h σ d κ ν μ (fX d e))) (max (B * iat (cor h σ d κ ν μ (fE d e))) (B * iat (cor h σ d κ ν μ (fR d e)))) -
-            max 1 ((1 + γn ^ 2) / (2 * γn ^ 2)) * σ1 ^ 2| ≤ ε * σ1 ^ 2 := by
-  obtain ⟨h1, h10, H1⟩ := coordinate_cost hγ le_rfl hε
-  obtain ⟨h2, h20, H2⟩ := observable_costs hγ le_rfl hε
-  refine ⟨min h1 h2, lt_min h10 h20, fun h σ h0 hσ noise hh => ?_⟩
-  have S : Scaled γn 0 h σ 0 := ⟨h0, hσ, noise, le_rfl, .of_eq (by norm_num)⟩
-  obtain ⟨D₁, δ₁, δ10, K1⟩ := H1 h σ 0 S (hh.trans (min_le_left _ _))
-  obtain ⟨D₂, δ₂, δ20, K2⟩ := H2 h σ 0 S (hh.trans (min_le_right _ _))
-  refine ⟨max D₁ D₂, min δ₁ δ₂, lt_min δ10 δ20, ?_⟩
-  intro E _ _ _ _ _ d κ ν P hd hν μ pμ hμ e he B σ1 hB hs
-  have hν' : |ν ^ 2 * d ^ 2 - 0| ≤ min δ₁ δ₂ := by rw [sub_zero, abs_of_nonneg (by positivity)]; exact hν
-  have a := K1 E d κ ν P ((le_max_left _ _).trans hd) (hν'.trans (min_le_left _ _)) μ pμ hμ e he B σ1 hB hs
-  obtain ⟨b, c⟩ := K2 E d κ ν P ((le_max_right _ _).trans hd) (hν'.trans (min_le_right _ _)) μ pμ hμ e he B σ1 hB hs
-  simp only [add_zero] at a b c
-  rw [show 2 * γn * γn = 2 * γn ^ 2 by ring] at b
-  have m := max_close a (max_close b c)
-  have s0 := sq_nonneg σ1
-  rw [← max_mul_of_nonneg _ _ s0, ← max_mul_of_nonneg _ _ s0, div_self hγ.ne', show γn / (2 * γn) = 1 / 2 by field_simp] at m
-  have e1 : max (1 : ℝ) (max ((1 + γn ^ 2) / (2 * γn ^ 2)) (1 / 2)) = max 1 ((1 + γn ^ 2) / (2 * γn ^ 2)) := by
-    have : (1 : ℝ) / 2 ≤ (1 + γn ^ 2) / (2 * γn ^ 2) := by
-      rw [div_le_div_iff₀ (by norm_num) (by positivity)]; nlinarith [sq_nonneg γn]
-    rw [max_eq_left this]
-  rwa [e1] at m
 
 end RTS.ObsAll

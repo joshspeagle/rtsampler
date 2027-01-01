@@ -1,11 +1,11 @@
-import RTS.Basics.Analysis.ClosedFormInequalities
+import Mathlib
 
 /-!
 # The first zero of the damped oscillator (paper: `prop:damping`(iii))
 
 With friction `γ = 2 sin α` the autocorrelation of `x₁` is `e^{-ϑ sin α} cos (ϑ cos α - α) / cos α`.
 
-* `first_zero`, `zero_strictMono`, `crossover`, `beats_iff`: the first zero `z`, and where it is below `2`.
+* `first_zero`, `zero_strictMono`, `crossover`: the first zero `z`, and where it is below `2`.
 * `before`, `before_fails`: if `e^{z sin α} ≤ 2 z`, the autocorrelation at every time `t < z` is above `(z - t)/(z + t)`, and
   otherwise it is below this number at some time `t < z`. The supplement of the ray tracer paper uses this for the best time
   between full refreshes (`prop:s-full-refreshes`(iv)).
@@ -103,22 +103,6 @@ theorem crossover : ∃! a : ℝ, a ∈ Ioo 0 (π / 2) ∧ zero a = 2 := by
   have a1 : a < π / 2 := by linarith [ha.2, pi_gt_three]
   refine ⟨a, ⟨⟨a0, a1⟩, e⟩, fun b ⟨hb, e'⟩ => ?_⟩
   exact zero_strictMono.injOn ⟨hb.1.le, hb.2⟩ ⟨a0.le, a1⟩ (e'.trans e.symm)
-
-/-- `prop:damping`(iii): the cost `½ ϑ₀ σ₁²/γₙ` of refreshing at the first zero is below the cost
-`σ₁²/γₙ` of a partial refresh exactly when `γₙ < γ_c`. -/
-theorem beats_iff {a : ℝ} (ha : a ∈ Ioo 0 (π / 2)) (h2 : zero a = 2) (h0 : 0 < α) (h1 : α < π / 2)
-    {s : ℝ} (hs : 0 < s) :
-    1 / 2 * zero α * s / (2 * sin α) < s / (2 * sin α) ↔ 2 * sin α < 2 * sin a := by
-  have hsin : 0 < sin α := sin_pos_of_pos_of_lt_pi h0 (by linarith)
-  rw [div_lt_div_iff_of_pos_right (by linarith)]
-  have e1 : zero α < 2 ↔ α < a := by
-    rw [← h2]; exact zero_strictMono.lt_iff_lt ⟨h0.le, h1⟩ ⟨ha.1.le, ha.2⟩
-  have e2 : sin α < sin a ↔ α < a :=
-    strictMonoOn_sin.lt_iff_lt ⟨by linarith, h1.le⟩ ⟨by linarith [ha.1], ha.2.le⟩
-  constructor
-  · intro h; have : zero α < 2 := by nlinarith
-    linarith [e2.mpr (e1.mp this)]
-  · intro h; have := e1.mpr (e2.mp (by linarith)); nlinarith
 
 /-! ### The correlation shortly before the first zero -/
 

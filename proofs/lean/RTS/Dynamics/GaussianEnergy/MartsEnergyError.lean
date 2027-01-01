@@ -6,7 +6,7 @@ import RTS.Dynamics.GaussianEnergy.EnergyErrorLaw
 (paper: `lem:beskos-step`, `thm:energy`(iii) for MARTS)
 
 `dkd_step` shows that a DKD step on `(x, u)` acts on `(q, m)` by the scalar formulas behind
-`Trajectory` and `EnergyLaw`. With the law of the start this gives the limit for the sampler itself.
+`Trajectory` and `EnergyLaw`.
 -/
 
 open MeasureTheory Measure Real Set Metric ProbabilityTheory Filter Topology
@@ -157,99 +157,15 @@ theorem energy_eq {ℓ t : ℝ} (hℓ : 0 < ℓ) (t0 : 0 < t) (hn : nn t = cod E
     rw [h2, ← a, ← ih b, ← c, e, energy, energy, energy, run_append, tot_append]
     ring
 
-/-! ### The limit -/
+/-! ### The space in dimension `n + 1` -/
 
 /-- `ℝ^D` with `D = n + 1`. -/
 abbrev Sp (n : ℕ) := EuclideanSpace ℝ (Fin (n + 1))
-
-/-- The energy error of a MARTS trajectory on `N(0, I_D)`, `D = n + 1`, with the exact score, the step
-`h = ℓ D^{1/4}`, that is `h_⊥ = ℓ D^{-1/4}`, and `K = ⌊ϑ/h_⊥ + 1/2⌋` DKD steps. -/
-noncomputable def W (ℓ ϑ : ℝ) (n : ℕ) : Phase (Sp n) → ℝ :=
-  energy L0 field (moves (DKD (ℓ * ((n : ℝ) + 1) ^ (1 / 4 : ℝ)))
-    fun _ : Fin ⌊ϑ / (ℓ * ((n : ℝ) + 1) ^ (-(1 / 4) : ℝ)) + 1 / 2⌋₊ => ())
-
-instance (n : ℕ) : IsProbabilityMeasure (rho (L0 : Sp n → ℝ)) := by unfold rho; infer_instance
 
 omit [FiniteDimensional ℝ E] in
 theorem measurable_field : Measurable fun p : E × Unit => field p.2 p.1 := by
   unfold field; fun_prop
 
-theorem measurable_W (ℓ ϑ : ℝ) (n : ℕ) : Measurable (W ℓ ϑ n) := by
-  obtain ⟨a, b⟩ := measurable_run' (measurable_field (E := Sp n))
-    (moves (DKD (ℓ * ((n : ℝ) + 1) ^ (1 / 4 : ℝ)))
-      fun _ : Fin ⌊ϑ / (ℓ * ((n : ℝ) + 1) ^ (-(1 / 4) : ℝ)) + 1 / 2⌋₊ => ())
-  have := measurable_L0 (E := Sp n)
-  unfold W energy; fun_prop
-
 theorem cod_Sp (n : ℕ) : cod (Sp n) = n := by simp [cod]
-
-/-- In every dimension `D ≥ 2` the energy error has the law analysed in `EnergyLaw`. -/
-theorem law_W {ℓ ϑ : ℝ} (hℓ : 0 < ℓ) {n : ℕ} (h0 : 0 < n) {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
-    (hX : ∀ i, HasLaw (X i) (gaussianReal 0 1) P) (hi : iIndepFun X P) :
-    (rho (L0 : Sp n → ℝ)).map (W ℓ ϑ n) = P.map (EnergyLaw.W ℓ ϑ X n) := by
-  have t0 := EnergyLaw.tt_pos n
-  have e2 : EnergyLaw.tt n ^ 2 = ((n : ℝ) + 1) ^ (-(1 / 4) : ℝ) := by
-    rw [EnergyLaw.tt, ← rpow_natCast, ← rpow_mul (by positivity)]; norm_num
-  have eh : ℓ * ((n : ℝ) + 1) ^ (1 / 4 : ℝ) = hh ℓ (EnergyLaw.tt n) := by
-    rw [hh, e2, rpow_neg (by positivity), div_inv_eq_mul]
-  have hn : nn (EnergyLaw.tt n) = cod (Sp n) := by rw [EnergyLaw.nn_tt, cod_Sp]
-  -- both are the same function of `(q, m)`
-  let φ : ℝ × ℝ → ℝ := fun p => EnergyLaw.WW ℓ (EnergyLaw.tt n) (EnergyLaw.steps ℓ ϑ (EnergyLaw.tt n))
-    ⟨(p.2 - n) / √(2 * n) + kap ℓ, p.1⟩
-  have mφ : Measurable φ := by
-    refine (EnergyLaw.measurable_WW _ _ _).comp ?_
-    have : (fun p : ℝ × ℝ => (⟨(p.2 - n) / √(2 * n) + kap ℓ, p.1⟩ : ℂ)) =
-        fun p => (((p.2 - n) / √(2 * n) + kap ℓ : ℝ) : ℂ) + ((p.1 : ℝ) : ℂ) * Complex.I := by
-      funext p; exact Complex.mk_eq_add_mul_I _ _
-    rw [this]; fun_prop
-  have e1 : W ℓ ϑ n =ᵐ[rho L0] φ ∘ fun z => (qq z, mm z) := by
-    filter_upwards [mm_pos (E := Sp n) (n := n) (by simp) h0] with z hz
-    rw [W, eh, ← e2]
-    have := energy_eq hℓ t0 hn (by rw [cod_Sp]; exact h0)
-      (EnergyLaw.steps ℓ ϑ (EnergyLaw.tt n)) hz
-    refine this.trans ?_
-    simp only [φ, Function.comp_apply, VV, EnergyLaw.nn_tt]
-  have e3 : EnergyLaw.W ℓ ϑ X n =
-      φ ∘ fun ω => (X 0 ω, ∑ k ∈ Finset.range n, X (k + 1) ω ^ 2) := rfl
-  have aX : AEMeasurable (fun ω => (X 0 ω, ∑ k ∈ Finset.range n, X (k + 1) ω ^ 2)) P := by
-    have := fun i => (hX i).aemeasurable
-    fun_prop
-  rw [Measure.map_congr e1, ← Measure.map_map mφ measurable_qm,
-    law_qm (E := Sp n) (n := n) (by simp) hX hi, e3,
-    AEMeasurable.map_map_of_aemeasurable mφ.aemeasurable aX]
-
-/-- `thm:energy`(iii) for MARTS, for the sampler itself: with `z₀ ~ ρ₀ = N(0, I_D) ⊗ Unif(S)`,
-`h_⊥ = ℓ D^{-1/4}`, `K = ⌊ϑ/h_⊥ + 1/2⌋` and `σ_W² = ℓ⁴ sin²(ϑ/√2)/18`, the energy error converges in law
-to `N(σ_W²/2, σ_W²)` and the acceptance rate converges to `2 Φ(-σ_W/2)`. -/
-theorem marts_limit {ℓ ϑ : ℝ} (hℓ : 0 < ℓ) (hϑ : 0 < ϑ) {σ : NNReal}
-    (hσ : (σ : ℝ) ^ 2 = ℓ ^ 4 * (1 / 18 * sin (ϑ / √2) ^ 2)) :
-    TendstoInDistribution (W ℓ ϑ) atTop (id : ℝ → ℝ) (fun n => rho (L0 : Sp n → ℝ))
-        (gaussianReal ((σ : ℝ) ^ 2 / 2) (σ ^ 2)) ∧
-      Tendsto (fun n => ∫⁻ z, ENNReal.ofReal (min 1 (exp (-W ℓ ϑ n z))) ∂rho (L0 : Sp n → ℝ)) atTop
-        (𝓝 (2 * gaussianReal 0 1 (Set.Iic (-(σ : ℝ) / 2)))) := by
-  let P : Measure (ℕ → ℝ) := Measure.infinitePi fun _ => gaussianReal 0 1
-  let X : ℕ → (ℕ → ℝ) → ℝ := fun i ω => ω i
-  have hX : ∀ i, HasLaw (X i) (gaussianReal 0 1) P := fun i =>
-    ⟨(measurable_pi_apply i).aemeasurable, (measurePreserving_eval_infinitePi _ i).map_eq⟩
-  have hi : iIndepFun X P := by
-    rw [iIndepFun_iff_map_fun_eq_infinitePi_map (fun i => measurable_pi_apply i)]
-    change P.map id = _
-    rw [Measure.map_id]
-    change Measure.infinitePi (fun _ => gaussianReal 0 1) = _
-    congr 1; funext i; exact (hX i).map_eq.symm
-  obtain ⟨A, B⟩ := EnergyLaw.energy_limit hX hi hℓ hϑ hσ
-  have ev : ∀ᶠ n : ℕ in atTop, 0 < n := eventually_gt_atTop 0
-  constructor
-  · refine ⟨fun n => (measurable_W ℓ ϑ n).aemeasurable, aemeasurable_id, ?_⟩
-    refine A.tendsto.congr' ?_
-    filter_upwards [ev] with n hn
-    exact Subtype.ext (law_W hℓ hn hX hi).symm
-  · refine B.congr' ?_
-    filter_upwards [ev] with n hn
-    have mf : Measurable fun w : ℝ => ENNReal.ofReal (min 1 (exp (-w))) := by fun_prop
-    rw [← lintegral_map' (f := fun w : ℝ => ENNReal.ofReal (min 1 (exp (-w)))) mf.aemeasurable
-      (EnergyLaw.aemeasurable_W hX ℓ ϑ n), ← law_W hℓ hn hX hi,
-      lintegral_map mf (measurable_W ℓ ϑ n)]
 
 end RTS.MartsLimit

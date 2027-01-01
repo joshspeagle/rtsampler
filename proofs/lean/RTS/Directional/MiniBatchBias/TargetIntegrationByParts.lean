@@ -3,8 +3,7 @@ import RTS.Directional.MiniBatchBias.MiniBatchBiasFormula
 /-!
 # Integration by parts for the target (paper: `thm:minibatch`)
 
-The density `e^{-U}` on the whole space, or on a cell of a lattice when `U` is periodic, satisfies the
-score identity of `Prd`.
+The density `e^{-U}` on the whole space satisfies the score identity of `Prd`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -31,81 +30,6 @@ theorem base_space : Base ({0} : Set E) (volume : Measure E) := by
     (f := fun _ => (1 : ℝ)) (g := ψ) (v := w) (by simp) (by simpa using i1) (by simpa using i0)
     (fun x _ => differentiableAt_const _) (fun x _ => (hψ.differentiable one_ne_zero).differentiableAt)
   simpa using this
-
-section lattice
-variable {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ E)
-
-/-- The translations of a lattice. -/
-noncomputable def lat : Set E := (Submodule.span ℤ (Set.range b) : Set E)
-
-omit [MeasurableSpace E] [BorelSpace E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-theorem per_bdd [NormedSpace ℝ E] [FiniteDimensional ℝ E] (b : Module.Basis ι ℝ E) {G : Type*} [NormedAddCommGroup G]
-    {f : E → G} (cf : Continuous f) (hf : ∀ g ∈ (Submodule.span ℤ (Set.range b) : Set E), ∀ x, f (x + g) = f x) :
-    ∃ M, 0 ≤ M ∧ ∀ x, ‖f x‖ ≤ M := by
-  have c : IsCompact (closure (ZSpan.fundamentalDomain b)) :=
-    (ZSpan.fundamentalDomain_isBounded b).isCompact_closure
-  obtain ⟨M, hM⟩ := c.exists_bound_of_continuousOn cf.continuousOn
-  refine ⟨|M|, abs_nonneg _, fun x => ?_⟩
-  have : f x = f (ZSpan.fract b x) := by
-    rw [ZSpan.fract_apply, sub_eq_add_neg]
-    exact (hf _ (neg_mem (ZSpan.floor b x).2) x).symm
-  rw [this]
-  exact (hM _ (subset_closure (ZSpan.fract_mem_fundamentalDomain b x))).trans (le_abs_self _)
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem per_fderiv {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {Γ : Set E} {f : E → G}
-    (hf : ∀ g ∈ Γ, ∀ x, f (x + g) = f x) : ∀ g ∈ Γ, ∀ x, fderiv ℝ f (x + g) = fderiv ℝ f x := fun g hg x => by
-  rw [← fderiv_comp_add_right]; congr 1; exact funext fun y => hf g hg y
-
-theorem per_shift {ψ : E → ℝ} (hψ : ∀ g ∈ lat b, ∀ x, ψ (x + g) = ψ x) (c : E) :
-    ∫ x in ZSpan.fundamentalDomain b, ψ (x + c) = ∫ x in ZSpan.fundamentalDomain b, ψ x := by
-  have F := ZSpan.isAddFundamentalDomain b (volume : Measure E)
-  have F' : IsAddFundamentalDomain (Submodule.span ℤ (Set.range b)) (c +ᵥ ZSpan.fundamentalDomain b) volume :=
-    F.vadd_of_comm c
-  have e : ∫ x in ZSpan.fundamentalDomain b, ψ (x + c) = ∫ x in c +ᵥ ZSpan.fundamentalDomain b, ψ x := by
-    have := (measurePreserving_add_right (volume : Measure E) c).setIntegral_preimage_emb
-      (measurableEmbedding_addRight c) ψ (c +ᵥ ZSpan.fundamentalDomain b)
-    rw [← this]; congr 2
-    ext x; simp only [Set.mem_preimage, Set.mem_vadd_set]
-    constructor
-    · intro hx; exact ⟨x, hx, by simp [add_comm]⟩
-    · rintro ⟨y, hy, hxy⟩
-      have : y = x := by simpa [add_comm] using hxy
-      rwa [← this]
-  have inv : VAddInvariantMeasure (Submodule.span ℤ (Set.range b)) E volume :=
-    ⟨fun g A hA => (measurePreserving_add_left (volume : Measure E) (g : E)).measure_preimage hA.nullMeasurableSet⟩
-  rw [e]
-  refine F'.setIntegral_eq F fun g x => ?_
-  have := hψ g g.2 x
-  rwa [add_comm] at this
-
-/-- One cell of a lattice. -/
-theorem base_cell : Base (lat b) ((volume : Measure E).restrict (ZSpan.fundamentalDomain b)) := by
-  have bd := ZSpan.fundamentalDomain_isBounded b
-  have fin : IsFiniteMeasure ((volume : Measure E).restrict (ZSpan.fundamentalDomain b)) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact bd.measure_lt_top⟩
-  refine ⟨fun h => ?_, inferInstance, fun ψ hψ hp w i0 i1 => ?_⟩
-  · have := congrArg (fun μ : Measure E => μ Set.univ) h
-    simp only [Measure.restrict_apply_univ, Measure.coe_zero, Pi.zero_apply] at this
-    exact ZSpan.measure_fundamentalDomain_ne_zero b this
-  · obtain ⟨M, M0, hM⟩ := per_bdd b (f := fderiv ℝ ψ) (hψ.continuous_fderiv one_ne_zero) (per_fderiv hp)
-    have d := (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-      (μ := (volume : Measure E).restrict (ZSpan.fundamentalDomain b)) (F := fun (t : ℝ) x => ψ (x + t • w))
-      (F' := fun t x => fderiv ℝ ψ (x + t • w) w) (x₀ := 0) (bound := fun _ => M * ‖w‖) (s := Set.univ) Filter.univ_mem
-      (.of_forall fun t => (hψ.continuous.comp (by fun_prop)).aestronglyMeasurable) (by simpa using i0)
-      (((hψ.continuous_fderiv one_ne_zero).comp (by fun_prop)).clm_apply continuous_const).aestronglyMeasurable
-      (.of_forall fun x t _ => (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hM _))
-      (integrable_const _) (.of_forall fun x t _ => ?_)).2
-    · have c : (fun t : ℝ => ∫ x in ZSpan.fundamentalDomain b, ψ (x + t • w)) =
-          fun _ => ∫ x in ZSpan.fundamentalDomain b, ψ x := funext fun t => per_shift b hp (t • w)
-      rw [c] at d
-      have := d.unique (hasDerivAt_const _ _)
-      simpa using this
-    · have h1 : HasDerivAt (fun t : ℝ => x + t • w) w t := by
-        simpa using ((hasDerivAt_id t).smul_const w).const_add x
-      exact ((hψ.differentiable one_ne_zero).differentiableAt.hasFDerivAt).comp_hasDerivAt t h1
-
-end lattice
 
 variable {V : E × E → ℝ} {Cv : ℝ} {Γ : Set E} {s : E → E} {U : E → ℝ} {m : Measure E}
 

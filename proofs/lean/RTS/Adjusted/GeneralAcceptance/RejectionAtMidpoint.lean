@@ -10,9 +10,10 @@ which the rapidity `δ = r |s y| / d` of half the kick is at most `1/2` (`d = D 
 * `axis`: the kick at `y` as a kick along a unit axis `e` with the rapidity `δ`, so that `av` is the function `pot` of `AccPointGrad`.
 * `rad_mean`, `cur_mean`: the mean squares of the two parts of the energy error. The radial part is explicit. The part of the curvature is an odd
   function, so the Poincaré inequality bounds it by its gradient, and the key estimate bounds the gradient.
-* `asym_sharp`, `asym`: the energy error has an `L²` norm of at most `(r³/d) (3.06 N + 4.6 M σ + (4/3) σ³) ≤ 5 sz` with `σ = |s y| / √d`.
-* `holder`: the reverse Hölder inequality for `exp (-av)`.
-* `total`, `total_lint`: `∫ |exp (-av w) - exp (-av (-w))| dw ≤ (25/4) sz ∫ exp (-av w) dw`.
+* `asym_sharp`: the energy error has an `L²` norm of at most `(r³/d) (3.06 N + 4.6 M σ + (4/3) σ³)` with `σ = |s y| / √d`.
+* `holder_gen`, `holder_sharp`: the reverse Hölder inequality for `exp (-av)`.
+* `total_sharp`, `total_sharp_lint`: `∫ |exp (-av w) - exp (-av (-w))| dw` is at most
+  `(r³/d) ((153/40) N + (23/4) M σ + (5/3) σ³) ∫ exp (-av w) dw`.
 -/
 
 open MeasureTheory Measure Real Set
@@ -155,19 +156,6 @@ theorem asym_sharp (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 �
   field_simp
   ring
 
-/-- **The asymmetry at a fixed midpoint**, `‖av w - av (-w)‖ ≤ 5 sz` in `L²` of the sphere of directions. -/
-theorem asym (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 ≤ r) (hd : dl s r y ≤ 1 / 2) :
-    ∫ w, (av U s r y w - av U s r y (-w)) ^ 2 ∂unif E ≤ (5 * sz M N s r y) ^ 2 := by
-  have M0 := T.M0.le
-  have N0 := T.N0
-  have h := (asym_sharp T hD r0 hd).2
-  have k : r ^ 3 / cod E * (153 / 50 * N + 23 / 5 * M * (‖s y‖ / √(cod E)) + 4 / 3 * (‖s y‖ / √(cod E)) ^ 3) ≤ 5 * sz M N s r y := by
-    have a : 0 ≤ M * (‖s y‖ / √(cod E)) := by positivity
-    have b : 0 ≤ (‖s y‖ / √(cod E)) ^ 3 := by positivity
-    calc _ ≤ r ^ 3 / cod E * (5 * (N + M * (‖s y‖ / √(cod E)) + (‖s y‖ / √(cod E)) ^ 3)) := by gcongr; linarith
-      _ = _ := by rw [sz]; ring
-  exact (sqrt_le_iff.mp (h.trans k)).2
-
 /-! ### The reverse Hölder inequality -/
 
 /-- **The reverse Hölder inequality at a fixed midpoint**, general form. The potential `av` has derivatives of at most `3 gz` along the sphere. -/
@@ -195,11 +183,6 @@ theorem holder_sharp (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0
   have h2 : (cod E : ℝ) * (16 / 25 * ∫ w, exp (-(2 * av U s r y w)) ∂unif E) ≤ cod E * (∫ w, exp (-av U s r y w) ∂unif E) ^ 2 := by linarith
   have := le_of_mul_le_mul_left h2 c0
   linarith
-
-/-- **The reverse Hölder inequality at a fixed midpoint.** -/
-theorem holder (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 ≤ r) (hd : dl s r y ≤ 1 / 2) (small : (5 * gz M s r y) ^ 2 ≤ cod E) :
-    ∫ w, exp (-(2 * av U s r y w)) ∂unif E ≤ 2 * (∫ w, exp (-av U s r y w) ∂unif E) ^ 2 :=
-  (holder_sharp T hD r0 hd small).trans (mul_le_mul_of_nonneg_right (by norm_num) (sq_nonneg _))
 
 /-! ### The asymmetry of the density -/
 
@@ -255,22 +238,6 @@ theorem total_sharp (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 
   refine s1.trans (s2.trans ((mul_le_mul s3 s4 (sqrt_nonneg _) ((sqrt_nonneg _).trans s3)).trans_eq ?_))
   ring
 
-/-- **The rejection rate of one step at a fixed midpoint** in terms of `sz`, with the integrability of both sides. -/
-theorem total (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 ≤ r) (hd : dl s r y ≤ 1 / 2) (small : (5 * gz M s r y) ^ 2 ≤ cod E) :
-    ∫ w, |exp (-av U s r y w) - exp (-av U s r y (-w))| ∂unif E ≤ 25 / 4 * sz M N s r y * ∫ w, exp (-av U s r y w) ∂unif E ∧
-      Integrable (fun w => |exp (-av U s r y w) - exp (-av U s r y (-w))|) (unif E) ∧ Integrable (fun w => exp (-av U s r y w)) (unif E) := by
-  have := nontriv hD
-  have M0 := T.M0.le
-  have N0 := T.N0
-  have ca := (asym_sharp T hD r0 hd).1
-  have ce : Continuous fun w : Dir E => exp (-av U s r y w) := by fun_prop
-  refine ⟨(total_sharp T hD r0 hd small).trans (mul_le_mul_of_nonneg_right ?_ (integral_nonneg fun w => (exp_pos _).le)),
-    AccSphere.int_dir (ce.sub (ce.comp continuous_neg)).abs, AccSphere.int_dir ce⟩
-  have a : 0 ≤ M * (‖s y‖ / √(cod E)) := by positivity
-  have b : 0 ≤ (‖s y‖ / √(cod E)) ^ 3 := by positivity
-  calc _ ≤ r ^ 3 / cod E * (25 / 4 * (N + M * (‖s y‖ / √(cod E)) + (‖s y‖ / √(cod E)) ^ 3)) := by gcongr; linarith
-    _ = _ := by rw [sz]; ring
-
 /-- A bound of the asymmetry for Bochner integrals as one for Lebesgue integrals. -/
 theorem lint_of (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 ≤ r) (hd : dl s r y ≤ 1 / 2) {C : ℝ} (C0 : 0 ≤ C)
     (h : ∫ w, |exp (-av U s r y w) - exp (-av U s r y (-w))| ∂unif E ≤ C * ∫ w, exp (-av U s r y w) ∂unif E) :
@@ -283,17 +250,6 @@ theorem lint_of (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 ≤ 
   rw [← ofReal_integral_eq_lintegral_ofReal i1 (.of_forall fun w => abs_nonneg _),
     ← ofReal_integral_eq_lintegral_ofReal (AccSphere.int_dir ce) (.of_forall fun w => (exp_pos _).le), ← ENNReal.ofReal_mul C0]
   exact ENNReal.ofReal_le_ofReal h
-
-theorem sz_nonneg (T : Smo U s M N) (r0 : 0 ≤ r) (y : E) : 0 ≤ sz M N s r y := by
-  have M0 := T.M0.le
-  have N0 := T.N0
-  unfold sz; positivity
-
-/-- `total` for Lebesgue integrals. -/
-theorem total_lint (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 ≤ r) (hd : dl s r y ≤ 1 / 2) (small : (5 * gz M s r y) ^ 2 ≤ cod E) :
-    ∫⁻ w, ENNReal.ofReal |exp (-av U s r y w) - exp (-av U s r y (-w))| ∂unif E ≤
-      ENNReal.ofReal (25 / 4 * sz M N s r y) * ∫⁻ w, ENNReal.ofReal (exp (-av U s r y w)) ∂unif E :=
-  lint_of T hD r0 hd (mul_nonneg (by norm_num) (sz_nonneg T r0 y)) (total T hD r0 hd small).1
 
 /-- `total_sharp` for Lebesgue integrals. -/
 theorem total_sharp_lint (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) (r0 : 0 ≤ r) (hd : dl s r y ≤ 1 / 2) (small : (5 * gz M s r y) ^ 2 ≤ cod E) :

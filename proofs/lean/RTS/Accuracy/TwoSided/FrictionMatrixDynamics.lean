@@ -4,13 +4,11 @@ import RTS.Accuracy.TwoSided.PoissonThreeTests
 # Kinetic Langevin dynamics with a friction matrix that depends on the position (paper: `prop:two-sided`)
 
 The friction is a matrix `G(x)`. The generator is
-`genM s G φ = v · ∇ₓφ + s · ∇_v φ + ∇_v · (G ∇_v φ) - (G v) · ∇_v φ`. By `genM_one` a constant multiple of the identity gives the
-generator `gen` with a number as the friction. This module has the integral identities for a solution of `genM s G φ = f(x) - c`:
+`genM s G φ = v · ∇ₓφ + s · ∇_v φ + ∇_v · (G ∇_v φ) - (G v) · ∇_v φ`. This module has the integral identities for a solution of `genM s G φ = f(x) - c`:
 * `genM_test`: `E_π [(f - c) u] = - E [∇_v φ · ∇u]` for every `u(x)`. The friction does not enter.
 * `genM_energy`: `E [φ (f - c)] = - E [∇_v φ · G ∇_v φ]`.
 * `genM_field`: `E [φ (∇ · X + s · X)] = - E [∇_v φ · (G X + DX v)]` for every field `X(x)`.
 * `div_ibp`: `E_π [w (∇ · X + s · X)] = - E_π [∇w · X]`.
-The module `DuoFric` deduces the two-sided bound from them.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -36,21 +34,6 @@ noncomputable def genM (s : E → E) (G : E → E →L[ℝ] E) (φ : E × E → 
 /-- The generator at friction zero is the transport. -/
 theorem gen_zero (hV : ∀ z, 0 ≤ V z) {φ : E × E → ℝ} (h : SC V φ) (z : E × E) : gen s 0 φ z = fderiv ℝ φ z (z.2, s z.1) := by
   rw [gen_eq hV h, along, Yg]; simp
-
-/-- A constant multiple of the identity gives the generator with a number as the friction. -/
-theorem genM_one (hV : ∀ z, 0 ≤ V z) {φ : E × E → ℝ} (h : SC V φ) (γ : ℝ) (z : E × E) :
-    genM s (fun _ => γ • ContinuousLinearMap.id ℝ E) φ z = gen s γ φ z := by
-  have a : ∀ i, dir (0, stdOrthonormalBasis ℝ E i) (dir (0, γ • stdOrthonormalBasis ℝ E i) φ) z =
-      γ * dir (0, stdOrthonormalBasis ℝ E i) (dir (0, stdOrthonormalBasis ℝ E i) φ) z := fun i => by
-    have : dir (0, γ • stdOrthonormalBasis ℝ E i) φ = fun y => γ * dir (0, stdOrthonormalBasis ℝ E i) φ y := funext fun y => by
-      rw [dir, dir, show ((0 : E), γ • stdOrthonormalBasis ℝ E i) = γ • ((0 : E), stdOrthonormalBasis ℝ E i) by simp, map_smul,
-        smul_eq_mul]
-    rw [this, dir, fderiv_const_mul ((contDiff_dir _ h.1).differentiable (by simp)).differentiableAt]; rfl
-  have b : fderiv ℝ φ z (z.2, s z.1 - γ • z.2) = fderiv ℝ φ z (z.2, s z.1) - fderiv ℝ φ z (0, γ • z.2) := by
-    rw [← map_sub]; simp
-  rw [genM, refM, gen_eq hV h, along, Yg, b, lap, mul_sum]
-  simp only [_root_.smul_apply, ContinuousLinearMap.id_apply, a]
-  ring
 
 /-- The divergence of a field with respect to the target, `∇ · X + s · X`. -/
 noncomputable def pdiv (s X : E → E) (x : E) : ℝ := trc (fderiv ℝ X x) + ⟪s x, X x⟫

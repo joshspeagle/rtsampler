@@ -9,7 +9,6 @@ scores. One step with exact gradients is `(d, p) ↦ ((1 + c) d - c p - e a, d)`
 * `circle`: the form `|d|² - 2 b d·p + c |p|²` contracts by `σ²` under the conditions `Cir`.
 * `cir_rate`: if `gap > 0`, then `σ = 1 - rat` satisfies them, with an explicit rate `rat`.
 * `gap_small`: for `γ > √M - √m` the gap is positive for all small steps.
-* `two_roots`: the algebra for `ExplSharp.sharp`, which shows that the gap is not negative if a quadratic form works.
 -/
 
 open Real
@@ -405,42 +404,5 @@ theorem gap_small {γ h m M : ℝ} (m0 : 0 < m) (mM : m ≤ M)
   have e4 : (m + M - 2 * g / cosh x) * h ^ 2 = (m + M) * h ^ 2 - 2 * g / cosh x * h ^ 2 := by ring
   rw [e4, e2]
   linarith
-
-/-! ### The range is sharp -/
-
-/-- The core of `ExplSharp.sharp`: both squares satisfy the same quadratic inequality. -/
-theorem two_roots {κ x y r : ℝ} (κ0 : 0 ≤ κ) (κ1 : κ ≤ 1) (x0 : 0 < x) (y0 : 0 < y) (x1 : x ≤ 1) (y1 : y ≤ 1) (xy : x ≤ κ * y)
-    (hx : x ^ 2 * x ^ 2 - (1 - κ ^ 2 + 2 * κ * r) * x ^ 2 + r ^ 2 ≤ 0) (hy : y ^ 2 * y ^ 2 - (1 - κ ^ 2 + 2 * κ * r) * y ^ 2 + r ^ 2 ≤ 0) :
-    x ^ 2 + y ^ 2 - 2 * κ * (x * y) ≤ 1 - κ ^ 2 := by
-  have t0 : 0 ≤ 1 - κ ^ 2 := by nlinarith
-  have side : ∀ {u : ℝ}, 0 < u → u ≤ 1 → u ^ 2 * u ^ 2 - (1 - κ ^ 2 + 2 * κ * r) * u ^ 2 + r ^ 2 ≤ 0 →
-      |r - κ * u ^ 2| ≤ u * √((1 - κ ^ 2) * (1 - u ^ 2)) := fun {u} u0 u1 hu => by
-    have q0 : 0 ≤ (1 - κ ^ 2) * (1 - u ^ 2) := mul_nonneg t0 (by nlinarith)
-    refine abs_le_of_sq_le_sq ?_ (by positivity)
-    rw [mul_pow, sq_sqrt q0]; nlinarith
-  have a := (abs_le.mp (side x0 x1 hx)).2
-  have b := (abs_le.mp (side y0 y1 hy)).1
-  by_contra bad
-  have bad := not_le.mp bad
-  have qx : 0 ≤ (1 - κ ^ 2) * (1 - x ^ 2) := mul_nonneg t0 (by nlinarith)
-  have qy : 0 ≤ (1 - κ ^ 2) * (1 - y ^ 2) := mul_nonneg t0 (by nlinarith)
-  have k1 : κ * x + √((1 - κ ^ 2) * (1 - x ^ 2)) < y := by
-    have h1 : √((1 - κ ^ 2) * (1 - x ^ 2)) < y - κ * x := by
-      have p : 0 ≤ y - κ * x := by nlinarith [mul_nonneg κ0 (mul_nonneg κ0 y0.le)]
-      rw [sqrt_lt' (lt_of_le_of_ne p fun h => by
-        have : y = κ * x := by linarith
-        rw [this] at xy
-        nlinarith [mul_nonneg κ0 κ0])]
-      nlinarith
-    linarith
-  have k2 : √((1 - κ ^ 2) * (1 - y ^ 2)) < κ * y - x ∨ κ * y - x ≤ √((1 - κ ^ 2) * (1 - y ^ 2)) := lt_or_ge _ _
-  have r1 : r < x * y := by nlinarith
-  rcases k2 with k2 | k2
-  · -- the lower bound for `r` is above the upper bound
-    have : x * y < r := by nlinarith
-    linarith
-  · have : (κ * y - x) ^ 2 ≤ (1 - κ ^ 2) * (1 - y ^ 2) := by
-      rw [← sq_sqrt qy]; exact pow_le_pow_left₀ (by linarith) k2 2
-    nlinarith
 
 end RTS.ExplCircle

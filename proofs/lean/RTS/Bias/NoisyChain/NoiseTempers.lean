@@ -1,13 +1,11 @@
 import RTS.Bias.NoisyChain.NoisyChainBias
 
 /-!
-# Weak score noise tempers the target (paper: `thm:gauss`, `res:tempering`(i), `res:state-noise`, `prop:detemper`)
+# The leading bias with weak score noise (paper: `thm:gauss`, `res:tempering`(i), `res:state-noise`, `prop:detemper`)
 
 * `UErgN`: uniform geometric ergodicity of the chain with exact trajectories and of the discrete chains. This is the form in which the drift condition and
-  the Doeblin condition enter. `uerg_radial` proves it for radial targets in dimension `D ≥ 3` and every trajectory length.
+  the Doeblin condition enter.
 * `noisy_bias`: the expansion of the stationary law for a noise level that depends on the position and a score factor `1 + χ h²`.
-* `const_noise`: for the constant noise level `σ` the law is `π (1 + h² a + η (L - π L)) + o(h²)` with `η = c σ² h²/12`.
-* `radial_noise`, `gauss_noise`: radial targets of the class and the Gaussian, every `S > 0`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -151,67 +149,6 @@ theorem noisy_bias (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S
   have r := H4 K hK σ χ hσ hχ f mf hf
   rwa [an_pair h l0 pa pn _ _ mf hf] at r
 
-/-- The refreshed chain with `K` DKD steps of size `S/K` and the scores `s(x) + σ ζ`, with an independent standard Gaussian vector `ζ` in each step. -/
-noncomputable def Nc (L : E → ℝ) (S : ℝ) (K : ℕ) (σ : ℝ) : Kernel E E :=
-  ker ((unif E).prod (noise E K)) (endp (fun ζ x => nn⁻¹ • (scr L x + σ • ζ)) (DKD (S / K)) K)
-
-theorem Nk_one (L : E → ℝ) (S : ℝ) (K : ℕ) (σ : ℝ) : Nk L (fun _ => 1) S K σ 0 K = Nc L S K σ := by
-  rw [Nk, Fk, Nc]
-  congr 2
-  funext ζ x
-  rw [gn, zero_mul, add_zero, one_mul, mul_one]
-
 theorem lev_one : Lev (fun _ : E => (1 : ℝ)) 1 0 := ⟨measurable_const, fun _ => by simp, fun _ _ => by simp⟩
-
-/-- **A constant noise level tempers the target** (`thm:gauss`, `res:tempering`(i)), for every target of the class whose chains are uniformly ergodic. -/
-theorem const_noise (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) (Sg0 : 0 ≤ Sg) {G : (E → ℝ) → Prop}
-    (U : UErgN L S lam G) (hG : ∀ σ : ℝ, |σ| ≤ Sg → G fun _ => σ) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → ℝ → Measure E, ∃ a : E → ℝ,
-      (∀ K ≥ K₀, ∀ σ : ℝ, |σ| ≤ Sg → Erg (Nc L S K σ) (wt lam) C ρ M' (μ K σ)) ∧ Pot L S lam (src L (DKD 1) S) a ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ σ : ℝ, |σ| ≤ Sg → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        |∫ y, f y ∂μ K σ - ∫ y, f y ∂pos L - (S / K) ^ 2 * ∫ x, a x * f x ∂pos L - nn⁻¹ / 12 * σ ^ 2 * (S / K) ^ 2 * covL L f| ≤ ε * (S / K) ^ 2 := by
-  have hG' : ∀ σ : ℝ, |σ| ≤ Sg → G fun x => σ * (fun _ : E => (1 : ℝ)) x := fun σ hσ => by simpa only [mul_one] using hG σ hσ
-  obtain ⟨⟨q₀, K₁, C', ρ', N', D, Er⟩, -⟩ := id U
-  obtain ⟨C, ρ, M', K₀, μ, a, aₙ, h1, pa, pn, h2⟩ := noisy_bias h hD S0 l0 Sg0 le_rfl zero_le_one le_rfl lev_one U hG' (X := 0)
-  have pn' : Pot L S lam (nsrc L S fun _ => 1) aₙ := by simpa only [one_pow] using pn
-  have e : aₙ = fun x => L x - ∫ y, L y ∂pos L := pn'.unique h D Er (pot_L h l0 S)
-  refine ⟨C, ρ, M', K₀, fun K σ => μ K σ 0, a, fun K hK σ hσ => ?_, pa, fun ε ε0 => ?_⟩
-  · have := h1 K hK σ 0 hσ (by simp)
-    rwa [Nk_one] at this
-  · obtain ⟨K₁, H⟩ := h2 ε ε0
-    refine ⟨K₁, fun K hK σ hσ f mf hf => ?_⟩
-    have r := H K hK σ 0 hσ (by simp) f mf hf
-    rw [e, (covL_eq h l0 mf (A := 1) fun x => by rw [one_mul]; exact hf x).2] at r
-    refine le_trans (le_of_eq ?_) r
-    congr 1; ring
-
-/-- Radial targets in dimension `D ≥ 3` satisfy `UErgN` for every length `S > 0` and every class of bounded Lipschitz radial noise levels. -/
-theorem uerg_radial (hrot : ∀ (g : E ≃ₗᵢ[ℝ] E) x, L (g x) = L x) (h : Tame L m b M Γ γ) (hD : 3 ≤ Module.finrank ℝ E) (S0 : 0 < S) (sb0 : 0 ≤ sb)
-    (Ls0 : 0 ≤ Ls) (l0 : 0 < lam) : UErgN L S lam fun sg => Lev sg sb Ls ∧ ∀ (g : E ≃ₗᵢ[ℝ] E) x, sg (g x) = sg x := by
-  refine ⟨erg_flow hrot h hD S0 l0, ?_⟩
-  obtain ⟨q, K₁, C, ρ, M', K₀, H⟩ := erg_radial hrot h hD pos_DKD rfl DKD_sums.1 DKD_sums.2 S0 sb0 Ls0 l0
-  refine ⟨q, K₁, C, ρ, M', K₀, fun K hK sg hG a a1 a2 => ?_⟩
-  obtain ⟨d, μ, e, -⟩ := H K hK sg hG.1 hG.2 a a1 a2
-  exact ⟨d, μ, e⟩
-
-/-- **`thm:gauss` for radial targets of the class**, every `S > 0`. -/
-theorem radial_noise (hrot : ∀ (g : E ≃ₗᵢ[ℝ] E) x, L (g x) = L x) (h : Tame L m b M Γ γ) (hD : 3 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam)
-    (Sg0 : 0 ≤ Sg) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → ℝ → Measure E, ∃ a : E → ℝ,
-      (∀ K ≥ K₀, ∀ σ : ℝ, |σ| ≤ Sg → Erg (Nc L S K σ) (wt lam) C ρ M' (μ K σ)) ∧ Pot L S lam (src L (DKD 1) S) a ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ σ : ℝ, |σ| ≤ Sg → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        |∫ y, f y ∂μ K σ - ∫ y, f y ∂pos L - (S / K) ^ 2 * ∫ x, a x * f x ∂pos L - nn⁻¹ / 12 * σ ^ 2 * (S / K) ^ 2 * covL L f| ≤ ε * (S / K) ^ 2 :=
-  const_noise h (by omega) S0 l0 Sg0 (uerg_radial hrot h hD S0 Sg0 le_rfl l0) fun σ hσ =>
-    ⟨⟨measurable_const, fun _ => hσ, fun _ _ => by simp⟩, fun _ _ => rfl⟩
-
-/-- **`thm:gauss`**: the standard Gaussian, every `S > 0`. -/
-theorem gauss_noise (hD : 3 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) (Sg0 : 0 ≤ Sg) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → ℝ → Measure E, ∃ a : E → ℝ,
-      (∀ K ≥ K₀, ∀ σ : ℝ, |σ| ≤ Sg → Erg (Nc (L0 : E → ℝ) S K σ) (wt lam) C ρ M' (μ K σ)) ∧ Pot (L0 : E → ℝ) S lam (src L0 (DKD 1) S) a ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ σ : ℝ, |σ| ≤ Sg → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        |∫ y, f y ∂μ K σ - ∫ y, f y ∂stdGaussian E - (S / K) ^ 2 * ∫ x, a x * f x ∂stdGaussian E - nn⁻¹ / 12 * σ ^ 2 * (S / K) ^ 2 * covL L0 f| ≤
-          ε * (S / K) ^ 2 := by
-  have := radial_noise rot_L0 tame_L0 hD S0 l0 Sg0
-  rwa [pos_L0] at this
 
 end RTS.BiasNoise

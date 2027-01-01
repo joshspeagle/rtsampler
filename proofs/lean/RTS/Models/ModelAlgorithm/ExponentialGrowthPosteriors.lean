@@ -6,9 +6,8 @@ import RTS.Models.Posteriors.PosteriorScores
 
 `Ge f` says that `f` is smooth and that each of its derivatives is at most `C e^{C |x|}` for some `C`. The class contains the functions
 of temperate growth and the exponentials of linear functions. It is closed under sums, products and compositions with functions of
-temperate growth. `models_ge` is the theorem `MdlRun.models` for scores in this class. `posterior` applies it to a potential
-`c + ∑ s, ℓ s + R`, where `ℓ s` is the loss of the data point `s` and `R` the part of the prior, if the losses and `R` belong to the
-class. The score of a data point is `score`.
+temperate growth. The potential of a posterior is `c + ∑ s, ℓ s + R`, where `ℓ s` is the loss of the data point `s` and `R` the part
+of the prior. The score of a data point is `score`. It belongs to the class if the losses and `R` do (`Ge.score`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset InnerProductSpace
@@ -184,42 +183,5 @@ theorem split (h : Model L F) (hL : ∀ x, L x = c + ∑ s, ℓ s x + R x) (hℓ
     (w1 : ∑ s, w s = 1) : Split L F w (score R ℓ w) :=
   have H := scores h hL hℓ w0 w1
   ⟨h, fun s => (w0 s).le, w1, H.1, fun s => (H.2 s).1, fun s => (H.2 s).2⟩
-
-universe v
-
-section works
-
-variable [MeasurableSpace E] [BorelSpace E] {J : Type*} [Fintype J] [DecidableEq J] [MeasurableSpace (J → S)]
-  [MeasurableSingletonClass ((J → S) × (J → S))] {ν : Measure ((J → S) × (J → S))} [IsProbabilityMeasure ν]
-  {ρ C γ κ K : ℝ}
-
-/-- **Algorithm 2 with the explicit check**, for a model that grows at least quadratically, if the derivatives of the scores of the data
-points grow at most exponentially. -/
-theorem models_ge {g : S → E → E} (P : Split L F w g) (eg : ∀ s, Ge (g s)) (ρ0 : 0 < ρ) (low : ∀ x, ρ * ‖x‖ ^ 2 ≤ L x + C)
-    (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.real {b} = pp (pr w) b) (γ0 : 0 < γ) (κ0 : 0 < κ) (K0 : 0 < K) (z₀ : E × E) :
-    Works.{v} L (fun x => ‖x‖ ^ 2) w g ν γ κ (radius K) z₀ := by
-  choose A A0 hA using fun s => (eg s).2 1
-  have A1 : ∀ s, A s ≤ ∑ s, A s := fun s => single_le_sum (fun i _ => A0 i) (mem_univ s)
-  have B : ∀ s x, dn 1 (g s) x ≤ (∑ s, A s) * exp ((∑ s, A s) * ‖x‖) := fun s x =>
-    ((le_abs_self _).trans (hA s x)).trans (mul_le_mul (A1 s) (exp_le_exp.mpr (mul_le_mul_of_nonneg_right (A1 s) (norm_nonneg x)))
-      (exp_pos _).le (sum_nonneg fun s _ => A0 s))
-  refine MdlRun.models (G := ∑ s, A s) P ρ0 (C := C) (fun x => by linarith [low x]) (sum_nonneg fun s _ => A0 s) (fun s x => ?_)
-    (fun s x => ?_) hN hν γ0 κ0 K0 z₀
-  · refine le_trans (le_of_eq ?_) ((le_dn (zero_le_one) (g s) x).trans (B s x))
-    rw [norm_iteratedFDeriv_zero]
-  · refine le_trans (le_of_eq ?_) ((le_dn le_rfl (g s) x).trans (B s x))
-    rw [norm_iteratedFDeriv_one]
-
-/-- **Algorithm 2 for posteriors.** The potential is `L = c + ∑ s, ℓ s + R` with the losses `ℓ s` of the data points and the part `R`
-of the prior. It is a model, it grows at least quadratically, the losses have slow derivatives relative to `L`, and the derivatives of
-the losses and of `R` grow at most exponentially. The algorithm draws the data point `s` with the probability `w s > 0`. Then the
-algorithm with the check `|x|² + |v|² ≤ K log (1 / h) ^ (3 / 2)` has all properties in `MdlRunMain.Works`. -/
-theorem posterior (h : Model L F) (hL : ∀ x, L x = c + ∑ s, ℓ s x + R x) (hℓ : ∀ s, Sm L (ℓ s)) (eR : Ge R) (eℓ : ∀ s, Ge (ℓ s))
-    (ρ0 : 0 < ρ) (low : ∀ x, ρ * ‖x‖ ^ 2 ≤ L x + C) (w0 : ∀ s, 0 < w s) (w1 : ∑ s, w s = 1)
-    (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.real {b} = pp (pr w) b) (γ0 : 0 < γ) (κ0 : 0 < κ) (K0 : 0 < K) (z₀ : E × E) :
-    Works.{v} L (fun x => ‖x‖ ^ 2) w (score R ℓ w) ν γ κ (radius K) z₀ :=
-  models_ge (split h hL hℓ w0 w1) (fun s => eR.score eℓ w s) ρ0 low hN hν γ0 κ0 K0 z₀
-
-end works
 
 end RTS.MdlRunGrow

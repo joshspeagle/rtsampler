@@ -3,7 +3,7 @@ import RTS.Langevin.GeneralTargets.LangevinEachCoordinate
 /-!
 # Partial refreshes, every single coordinate of a product target (paper: `thm:langevin-general`)
 
-`coord` is the symmetry argument of `GelProd.coord` for a general pair of chains. `product_langevin` is the theorem `GelMany.product_langevin` for the
+`coord` is a symmetry argument for a general pair of chains. `product_langevin` is the theorem for every single coordinate of the
 ray tracer with partial refreshes. Every coordinate follows its own one-dimensional Langevin equation, which is driven by the coordinate of
 `c₁ W₁ + c₂ W₂`. `equi_langevin` puts all objects together in equilibrium, so it shows that the hypotheses can hold.
 -/

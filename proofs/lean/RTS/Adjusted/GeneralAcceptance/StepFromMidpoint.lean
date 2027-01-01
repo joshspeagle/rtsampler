@@ -10,7 +10,6 @@ A DKD step of arc `h = 2 r` from `(x, u)` has the midpoint `y = x + r u`, where 
 start is then `x = y + r K_r(-w)` with `u = -K_r(-w)`, and the end is `x' = y + r K_r(w)` with `u' = K_r(w)`, where `K_r` is the kick of arc `r` at `y`.
 The energy error is `av w - av (-w)` for the function `av` of `AccDefs`, which contains the potential at the end and the Jacobian of half of the kick.
 
-* `energy_odd`: the energy error is `av w - av (-w)`.
 * `midpoint`: the change of variables from `(x, u)` to `(y, w)`.
 * `mid`: the law of the midpoint in the stationary law.
 * `one`: the rejection rate of one step is the asymmetry of `exp (-av U s r y w)` under `w ↦ -w`, integrated over `y` and `w`.
@@ -87,25 +86,6 @@ theorem weight_start (r : ℝ) (y : E) (w : Dir E) :
   have e : y + r • ((-KK (-(r • fld s () y)) w : Dir E) : E) = y - r • (KK (-(r • fld s () y)) w : E) := by
     rw [show ((-KK (-(r • fld s () y)) w : Dir E) : E) = -(KK (-(r • fld s () y)) w : E) from rfl, smul_neg, sub_eq_add_neg]
   rw [e]; ring
-
-/-- **The energy error of one step.** With the midpoint `y = x + (h/2) u` of a step from `(x, u)` and the direction `w` after half of its kick, the energy
-error is `av w - av (-w)`, an odd function of `w`. -/
-theorem energy_odd (h : ℝ) (z : Phase E) {y : E} (hy : y = z.1 + (h / 2) • (z.2 : E)) {w : Dir E} (hw : w = KK ((h / 2) • fld s () y) z.2) :
-    en U s h 1 z = av U s (h / 2) y w - av U s (h / 2) y (-w) := by
-  have V : h • fld s () y = (h / 2) • fld s () y + (h / 2) • fld s () y := by rw [← add_smul, add_halves]
-  have u : KK (-((h / 2) • fld s () y)) w = z.2 := by rw [hw, KK_neg_cancel]
-  obtain ⟨a, b⟩ := halves ((h / 2) • fld s () y) w
-  rw [u, ← V] at a b
-  have x : y - (h / 2) • (z.2 : E) = z.1 := by rw [hy, add_sub_cancel_right]
-  have start := weight_start (U := U) (s := s) (h / 2) y w
-  rw [u, x, ← exp_add] at start
-  have e := exp_injective start
-  have l : log (ZK (h • fld s () y) z.2) + log (ZK (-((h / 2) • fld s () y)) w) = log (ZK ((h / 2) • fld s () y) w) := by
-    rw [← b, log_mul (ZK_pos _ _).ne' (ZK_pos _ _).ne']
-  have t : en U s h 1 z = U (y + (h / 2) • (KK (h • fld s () y) z.2 : E)) - U z.1 + cod E * log (ZK (h • fld s () y) z.2) := by
-    simp [en, energy, traj, moves, DKD, Sampler.run, act, tot, lz, hy]
-  rw [t, a, av, kk, ← l]
-  linear_combination e
 
 /-- **The law of the midpoint** `x + r u` in the stationary law, for every `r`. -/
 theorem mid (T : Tar U s M) (_hD : 2 ≤ Module.finrank ℝ E) (r : ℝ) {G : E → ℝ≥0∞} (mG : Measurable G) :

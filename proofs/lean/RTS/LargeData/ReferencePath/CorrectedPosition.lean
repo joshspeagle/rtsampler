@@ -52,8 +52,6 @@ variable {p : B → ℝ} {H : E →L[ℝ] E} {s : E → E} {n : B → E → E} {
 theorem Am_apply (y v : E) : Am p K y v = ∑ b, p b • K b y v := by
   simp only [Am, _root_.sum_apply, _root_.smul_apply]
 
-theorem Psi_apply (y v : E) : Psi p K c y v = Yi p K c y (Am p K y v) := rfl
-
 /-! ### The numbers -/
 
 /-- The factor `gs` is at most `C e`, and `σ ^ 2 ≤ 2 C e ^ 2`. -/

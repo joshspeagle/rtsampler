@@ -206,19 +206,4 @@ theorem segment_lift {O : Kernel (Dir E) (Dir E)} [IsMarkovKernel O] (h : IsRefr
   have : IsMarkovKernel (lift O) := by unfold lift; infer_instance
   exact segment_refresh (flip_rho (L := L)).measurable (lift_symm h) (lift_flip h)
 
-/-- `thm:refresh`(ii): `n` rounds of refresh, trajectory, refresh with one test after the last round. -/
-theorem rounds {B : Type*} [MeasurableSpace B] {Ξ : Measure B} [IsProbabilityMeasure Ξ] {Ψ : B → Phase E → Phase E} {ι : B → B}
-    {V : B → Phase E → ℝ} (h : Paired (rho L) Ξ Ψ Sampler.flip ι V) {O : Kernel (Dir E) (Dir E)} [IsMarkovKernel O]
-    (hO : IsRefresh O) (n : ℕ) :
-    (tested (List.replicate n [refreshK (lift O), batchK Ξ Ψ V, refreshK (lift O)]).flatten
-      (flip_rho (L := L)).measurable).Invariant (rho L) := by
-  refine invariant flip_flip flip_rho (by simp [List.reverse_flatten]) fun κ hκ => ?_
-  simp only [List.mem_flatten, List.mem_replicate] at hκ
-  obtain ⟨a, ⟨-, rfl⟩, ha⟩ := hκ
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-  rcases ha with rfl | rfl | rfl
-  · exact segment_lift hO
-  · exact segment_step h
-  · exact segment_lift hO
-
 end RTS.TestedPath

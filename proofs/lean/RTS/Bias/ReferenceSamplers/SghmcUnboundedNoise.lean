@@ -344,7 +344,6 @@ theorem log_lin : ∃ K : ℝ≥0∞, K ≠ ∞ ∧ ∀ q, step1 h Γ R (fun q =
 
 end bounds
 
-
 section law
 
 variable {β c C k : ℝ} (hh : 0 < h) (ne : Γ * h ≠ 1) (hβ : 0 < β) (hc : 0 < c) (Rp : ∀ y, 0 < R y)

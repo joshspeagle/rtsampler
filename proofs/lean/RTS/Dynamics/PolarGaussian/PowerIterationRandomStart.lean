@@ -2,7 +2,7 @@ import RTS.Basics.Analysis.PowerIteration
 import RTS.Dynamics.PolarGaussian.GaussianDirectionMoments
 
 /-!
-# Power iteration from a unit start and from a random start (paper: `lem:power` and the text after it)
+# A random start of the power iteration (paper: the text after `lem:power`)
 -/
 
 open MeasureTheory ProbabilityTheory Real Finset
@@ -11,112 +11,6 @@ open scoped RealInnerProductSpace
 namespace RTS.PowerStart
 
 open PowerIter
-
-section operator
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- `lem:power`: for a symmetric, positive semidefinite `H` with largest eigenvalue `Λ` and unit
-eigenvector `e`, the Rayleigh quotient `r` of `H` at `Hᵏ u` satisfies `α Λ^(2k+1) ≤ r^(2k+1)` and
-`r ≤ Λ`, where `α = (u · e)²`. -/
-theorem rayleigh_pow (H : E →ₗ[ℝ] E) (hH : H.IsSymmetric) (hp : ∀ x, 0 ≤ ⟪x, H x⟫) {Λ : ℝ}
-    (hΛ : ∀ μ x, x ≠ 0 → H x = μ • x → μ ≤ Λ) {e u : E} (he : ‖e‖ = 1) (hHe : H e = Λ • e)
-    (hu : ‖u‖ = 1) (k : ℕ) (hk : (H ^ k) u ≠ 0) {r : ℝ}
-    (hr : r = ⟪(H ^ k) u, H ((H ^ k) u)⟫ / ‖(H ^ k) u‖ ^ 2) :
-    r ≤ Λ ∧ 0 ≤ r ∧ ⟪u, e⟫ ^ 2 * Λ ^ (2 * k + 1) ≤ r ^ (2 * k + 1) := by
-  obtain ⟨n, hn⟩ : ∃ n, Module.finrank ℝ E = n := ⟨_, rfl⟩
-  let b := hH.eigenvectorBasis hn
-  let l := hH.eigenvalues hn
-  have hb : ∀ i, H (b i) = l i • b i := fun i => hH.apply_eigenvectorBasis hn i
-  have bn : ∀ i, ‖b i‖ = 1 := fun i => b.orthonormal.1 i
-  have b0 : ∀ i, b i ≠ 0 := fun i h => by have := bn i; rw [h, norm_zero] at this; norm_num at this
-  have l0 : ∀ i, 0 ≤ l i := fun i => by
-    have := hp (b i)
-    rwa [hb, inner_smul_right, real_inner_self_eq_norm_sq, bn, one_pow, mul_one] at this
-  have lΛ : ∀ i, l i ≤ Λ := fun i => hΛ _ _ (b0 i) (hb i)
-  -- coordinates of the iterates
-  have co : ∀ (k : ℕ) (x : E) i, ⟪b i, (H ^ k) x⟫ = l i ^ k * ⟪b i, x⟫ := fun k x i => by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', Module.End.mul_apply, ← hH, hb, real_inner_smul_left, ih, pow_succ]; ring
-  let a : Fin n → ℝ := fun i => ⟪b i, u⟫ ^ 2
-  have a0 : ∀ i, 0 ≤ a i := fun i => sq_nonneg _
-  have par : ∀ x y : E, ⟪x, y⟫ = ∑ i, ⟪b i, x⟫ * ⟪b i, y⟫ := fun x y => by
-    rw [← b.sum_inner_mul_inner x y]
-    exact sum_congr rfl fun i _ => by rw [real_inner_comm]
-  have a1 : ∑ i, a i = 1 := by
-    have := par u u
-    rw [real_inner_self_eq_norm_sq, hu] at this
-    simp only [a, sq]; linarith
-  have m0 : mom a l (2 * k) = ‖(H ^ k) u‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, par, mom]
-    exact sum_congr rfl fun i _ => by rw [co]; simp only [a]; ring
-  have m1 : mom a l (2 * k + 1) = ⟪(H ^ k) u, H ((H ^ k) u)⟫ := by
-    rw [par, mom]
-    refine sum_congr rfl fun i _ => ?_
-    rw [← hH, hb, real_inner_smul_left, co]; simp only [a]; ring
-  have hpos : 0 < mom a l (2 * k) := by rw [m0]; positivity
-  obtain ⟨p1, -⟩ := power a0 a1 l0 (2 * k) hpos lΛ
-  have p2 := power_sum a0 a1 l0 (2 * k) hpos
-  rw [m0, m1, ← hr] at p1 p2
-  rw [← m1] at p2
-  refine ⟨p1, ?_, le_trans ?_ p2⟩
-  · rw [hr]; exact div_nonneg (hp _) (sq_nonneg _)
-  -- the part along `e`
-  have Λ0 : 0 ≤ Λ := by
-    have := hp e
-    rwa [hHe, inner_smul_right, real_inner_self_eq_norm_sq, he, one_pow, mul_one] at this
-  have eig : ∀ i, ⟪b i, e⟫ * √(Λ ^ (2 * k + 1)) = ⟪b i, e⟫ * √(l i ^ (2 * k + 1)) := fun i => by
-    have h1 : l i * ⟪b i, e⟫ = Λ * ⟪b i, e⟫ := by
-      rw [← real_inner_smul_left, ← hb, hH, hHe, inner_smul_right]
-    rcases eq_or_ne ⟪b i, e⟫ 0 with h | h
-    · rw [h]; simp
-    · rw [mul_right_cancel₀ h h1]
-  have h1 : ⟪u, e⟫ * √(Λ ^ (2 * k + 1)) = ∑ i, (⟪b i, u⟫ * √(l i ^ (2 * k + 1))) * ⟪b i, e⟫ := by
-    rw [par, sum_mul]
-    exact sum_congr rfl fun i _ => by rw [mul_assoc, eig]; ring
-  have h2 := sum_mul_sq_le_sq_mul_sq univ (fun i => ⟪b i, u⟫ * √(l i ^ (2 * k + 1))) fun i => ⟪b i, e⟫
-  have h3 : ∑ i, ⟪b i, e⟫ ^ 2 = 1 := by
-    have := par e e
-    rw [real_inner_self_eq_norm_sq, he] at this
-    simp only [sq]; linarith
-  have h4 : ∑ i, (⟪b i, u⟫ * √(l i ^ (2 * k + 1))) ^ 2 = mom a l (2 * k + 1) :=
-    sum_congr rfl fun i _ => by rw [mul_pow, sq_sqrt (pow_nonneg (l0 i) _)]
-  rw [← h1, h3, mul_one, h4, mul_pow, sq_sqrt (pow_nonneg Λ0 _)] at h2
-  exact h2
-
-/-- `lem:power` in the form of the paper. -/
-theorem rayleigh (H : E →ₗ[ℝ] E) (hH : H.IsSymmetric) (hp : ∀ x, 0 ≤ ⟪x, H x⟫) {Λ : ℝ}
-    (hΛ : ∀ μ x, x ≠ 0 → H x = μ • x → μ ≤ Λ) {e u : E} (he : ‖e‖ = 1) (hHe : H e = Λ • e)
-    (hu : ‖u‖ = 1) (k : ℕ) (hk : (H ^ k) u ≠ 0) {r : ℝ}
-    (hr : r = ⟪(H ^ k) u, H ((H ^ k) u)⟫ / ‖(H ^ k) u‖ ^ 2) :
-    (⟪u, e⟫ ^ 2) ^ (1 / (2 * k + 1) : ℝ) * Λ ≤ r ∧ r ≤ Λ := by
-  obtain ⟨h1, h2, h3⟩ := rayleigh_pow H hH hp hΛ he hHe hu k hk hr
-  refine ⟨?_, h1⟩
-  have Λ0 : 0 ≤ Λ := h2.trans h1
-  refine le_of_pow_le_pow_left₀ (n := 2 * k + 1) (by omega) h2 (le_trans (le_of_eq ?_) h3)
-  rw [mul_pow, ← rpow_natCast ((⟪u, e⟫ ^ 2) ^ (1 / (2 * k + 1) : ℝ)), ← rpow_mul (sq_nonneg _)]
-  congr 1
-  rw [show (1 / (2 * k + 1) : ℝ) * ((2 * k + 1 : ℕ) : ℝ) = 1 by push_cast; field_simp, rpow_one]
-
-/-- The step `h ≤ 0.4 r^(-1/2)` after ten iterations satisfies `h² Λ < 2` when `α ≥ 10⁻²²`. -/
-theorem step_stable {α Λ r h : ℝ} (hα : (10 : ℝ)⁻¹ ^ 22 ≤ α) (hr : 0 < r) (hh : h ^ 2 * r ≤ 0.16)
-    (hp : α * Λ ^ 21 ≤ r ^ 21) (hΛ : 0 ≤ Λ) : h ^ 2 * Λ < 2 := by
-  by_contra hc
-  rw [not_lt] at hc
-  have h1 : (2 : ℝ) ^ 21 ≤ (h ^ 2 * Λ) ^ 21 := pow_le_pow_left₀ (by norm_num) hc 21
-  have h2 : (h ^ 2 * r) ^ 21 ≤ 0.16 ^ 21 := pow_le_pow_left₀ (by positivity) hh 21
-  have h3 : α * (h ^ 2 * Λ) ^ 21 ≤ (h ^ 2 * r) ^ 21 := by
-    rw [mul_pow, mul_pow]
-    calc _ = (h ^ 2) ^ 21 * (α * Λ ^ 21) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left hp (by positivity)
-  have h4 : (10 : ℝ)⁻¹ ^ 22 * 2 ^ 21 ≤ 0.16 ^ 21 := by
-    calc _ ≤ α * (h ^ 2 * Λ) ^ 21 := mul_le_mul hα h1 (by positivity) (le_trans (by positivity) hα)
-      _ ≤ _ := h3.trans h2
-  norm_num at h4
-
-end operator
 
 section random
 

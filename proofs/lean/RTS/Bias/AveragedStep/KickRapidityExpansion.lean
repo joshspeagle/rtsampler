@@ -167,33 +167,11 @@ private theorem v20 : v2 w u 0 = (2 : ℝ) • k2 w u := by
 private theorem v30 : v3 w u 0 = (6 : ℝ) • k3 w u := by
   rw [v3, sr0, v00, v10, v20, pr0, k3]; module
 
-/-- The kick to first order. -/
-theorem kick_one : ‖(KK w u : E) - u‖ ≤ 2 * ‖w‖ := by
-  have h := chain (T := 1) (t := 1) 1 (f := vf w u) (fun i hi t _ => d_vf w u i (by omega) t)
-    (fun t _ => b_v1 w u t) (by simp)
-  simpa [vf, v0, KK_zero] using h
-
-/-- The kick to second order. -/
-theorem kick_two : ‖(KK w u : E) - u - k1 w u‖ ≤ 3 * ‖w‖ ^ 2 := by
-  have h := chain (T := 1) (t := 1) 2 (f := vf w u) (fun i hi t _ => d_vf w u i (by omega) t)
-    (fun t _ => b_v2 w u t) (by simp)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, vf, v00, v10] at h
-  norm_num at h
-  simpa [v0, sub_sub] using h
-
 /-- The kick to third order. -/
 theorem kick_three : ‖(KK w u : E) - u - k1 w u - k2 w u‖ ≤ 9 * ‖w‖ ^ 3 := by
   have h := chain (T := 1) (t := 1) 3 (f := vf w u) (fun i hi t _ => d_vf w u i (by omega) t)
     (fun t _ => b_v3 w u t) (by simp)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, vf, v00, v10, v20, smul_smul] at h
-  norm_num [Nat.factorial] at h
-  simpa [v0, sub_sub, add_assoc] using h
-
-/-- The kick to fourth order. -/
-theorem kick_four : ‖(KK w u : E) - u - k1 w u - k2 w u - k3 w u‖ ≤ 36 * ‖w‖ ^ 4 := by
-  have h := chain (T := 1) (t := 1) 4 (f := vf w u) (fun i hi t _ => d_vf w u i (by omega) t)
-    (fun t _ => b_v4 w u t) (by simp)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, vf, v00, v10, v20, v30, smul_smul] at h
   norm_num [Nat.factorial] at h
   simpa [v0, sub_sub, add_assoc] using h
 
@@ -248,17 +226,6 @@ private theorem b_lf5 (t : ℝ) : |lf w u 5 t| ≤ 24 * ‖w‖ ^ 5 := by
   exact (abs_sub _ _).trans (by linarith)
 
 private theorem lf00 : lf w u 0 0 = 0 := by simp [lf, ZK, Z]
-
-/-- The normalizer to fourth order. -/
-theorem log_four : |log (ZK w u) - (⟪(u : E), w⟫ + pp w u / 2 - ⟪(u : E), w⟫ * pp w u / 3)| ≤
-    6 * ‖w‖ ^ 4 := by
-  have h := chain (T := 1) (t := 1) 4 (f := lf w u) (fun i hi t _ => d_lf w u i (by omega) t)
-    (fun t _ => b_lf4 w u t) (by simp)
-  have l0 := lf00 w u
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, l0] at h
-  simp only [lf, sr0, pr0, one_smul, smul_eq_mul, Real.norm_eq_abs, abs_one, one_pow, mul_one] at h
-  refine le_trans (le_of_eq ?_) h
-  norm_num [Nat.factorial]; congr 1; ring
 
 /-- The normalizer to fifth order. -/
 theorem log_five : |log (ZK w u) - (⟪(u : E), w⟫ + pp w u / 2 - ⟪(u : E), w⟫ * pp w u / 3 +

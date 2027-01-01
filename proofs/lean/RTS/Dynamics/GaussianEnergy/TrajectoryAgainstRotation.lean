@@ -1,7 +1,7 @@
 import RTS.Dynamics.GaussianEnergy.StepAgainstRotation
 
 /-!
-# A trajectory against a rotation, and the limit of the energy error
+# A trajectory against a rotation, and the remainder of the energy error
 (paper: `lem:beskos-local`, `lem:beskos-orbit`, `thm:beskos`)
 
 Notation of `RTS.RadialStep`: `t = D^{-1/8}`, so `t⁴ = D^{-1/2}` and `t² = D^{-1/4}`.
@@ -38,21 +38,6 @@ theorem rot_rot (a b : ℝ) (V : ℂ) : rot a (rot b V) = rot (b + a) V := by
   congr 2; push_cast; ring
 
 theorem rot_zero (V : ℂ) : rot 0 V = V := by simp [rot_eq]
-
-theorem norm_rot_sub_le (a b : ℝ) (V : ℂ) : ‖rot a V - rot b V‖ ≤ |a - b| * ‖V‖ := by
-  have hd : ∀ x : ℝ, HasDerivAt (fun x : ℝ => rot x V)
-      (Complex.exp ((-x : ℝ) * Complex.I) * (-Complex.I) * V) x := fun x => by
-    have h1 : HasDerivAt (fun x : ℝ => ((-x : ℝ) : ℂ) * Complex.I) (-Complex.I) x := by
-      have := ((hasDerivAt_id' x).neg.ofReal_comp).mul_const Complex.I
-      simpa using this
-    have := (h1.cexp).mul_const V
-    simp only [rot_eq]; exact this
-  have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := Set.univ) (C := ‖V‖)
-    (fun x _ => (hd x).hasDerivWithinAt) (fun x _ => by
-      rw [norm_mul, norm_mul, Complex.norm_exp_ofReal_mul_I]; simp) convex_univ
-    (Set.mem_univ b) (Set.mem_univ a)
-  rw [Real.norm_eq_abs] at this
-  linarith
 
 /-- The conclusions of `lem:beskos-local` for all `t = D^{-1/8} ≤ t₀`, with constant `C`. -/
 def LocalStep (ℓ C t₀ : ℝ) : Prop :=
@@ -296,110 +281,5 @@ theorem combine {W κ k a b c x E₁ E₂ E₃ : ℝ} (hκ : 0 < κ) (h3 : |W - 
   refine (abs_sub _ _).trans ((add_le_add_left (abs_sub _ _) _).trans ?_)
   rw [abs_mul, abs_mul κ, abs_of_pos hκ]
   linarith
-
-set_option maxHeartbeats 800000 in
-/-- `thm:beskos`: uniformly over `|V₀| ≤ D^{1/8}/2`, the energy error of a trajectory with
-`|K h_⊥ - ϑ| ≤ h_⊥/2` is within `C (1 + |V₀|) D^{-1/4}` of its limit. -/
-theorem uniform_limit {ℓ ϑ : ℝ} (hℓ : 0 < ℓ) (hϑ : 0 < ϑ) : ∃ C, 0 < C ∧ ∃ t₀, 0 < t₀ ∧
-    ∀ (t : ℝ) (K : ℕ) (V : ℕ → ℂ), 0 < t → t ≤ t₀ → ‖V 0‖ ≤ 1 / t / 2 →
-      |K * (ℓ * t ^ 2) - ϑ| ≤ ℓ * t ^ 2 / 2 → (∀ k, V (k + 1) = Phi ℓ t (V k)) →
-      |∑ k ∈ Finset.range K, nn t * EnergyIdentity.Gam (del ℓ t ((V k).re - kap ℓ) (V k).im)
-        (bet ℓ t ((V k).re - kap ℓ) (V k).im) - Flim ℓ ϑ (V 0)| ≤ C * (1 + ‖V 0‖) * t ^ 2 := by
-  obtain ⟨C, hC, t₀, ht₀, hloc⟩ := local_step hℓ
-  have hκ : 0 < kap ℓ := by unfold kap; positivity
-  refine ⟨kap ℓ * 6 + kap ℓ * (4 * C * ϑ / ℓ + ℓ) + 3 * ℓ ^ 4 * ϑ * C, by positivity,
-    min t₀ (min (1 / 2) (min (2 * ϑ / ℓ) (ℓ / (4 * C * ϑ)))), by positivity,
-    fun t K V t0 ht hV0 hK hV => ?_⟩
-  obtain ⟨ht1, ht2, ht3, ht4⟩ : t ≤ t₀ ∧ t ≤ 1 / 2 ∧ t ≤ 2 * ϑ / ℓ ∧ t ≤ ℓ / (4 * C * ϑ) := by
-    simpa [le_min_iff] using ht
-  have tt : t ^ 2 ≤ t := by nlinarith
-  have tl1 : t ≤ 1 := by linarith
-  obtain ⟨M, hM⟩ : ∃ M, M = max 1 ‖V 0‖ := ⟨_, rfl⟩
-  have M1 : 1 ≤ M := hM ▸ le_max_left _ _
-  have MV : ‖V 0‖ ≤ M := hM ▸ le_max_right _ _
-  have MU : M ≤ 1 + ‖V 0‖ := by rw [hM]; exact max_le (by linarith [norm_nonneg (V 0)]) (by linarith)
-  have M2 : 2 * M * t ≤ 1 := by
-    have a : ‖V 0‖ * (2 * t) ≤ 1 := by
-      calc ‖V 0‖ * (2 * t) ≤ 1 / t / 2 * (2 * t) := mul_le_mul_of_nonneg_right hV0 (by positivity)
-        _ = 1 := by field_simp
-    rw [hM]; rcases max_choice 1 ‖V 0‖ with h | h <;> rw [h] <;> linarith
-  have hs : 4 * C * ϑ / ℓ * t ^ 2 ≤ 1 := by
-    have a : t ^ 2 ≤ ℓ / (4 * C * ϑ) := tt.trans ht4
-    calc 4 * C * ϑ / ℓ * t ^ 2 ≤ 4 * C * ϑ / ℓ * (ℓ / (4 * C * ϑ)) :=
-          mul_le_mul_of_nonneg_left a (by positivity)
-      _ = 1 := by field_simp
-  have hK2 : (K : ℝ) * (ℓ * t ^ 2) ≤ 2 * ϑ := by
-    have a : ℓ * t ^ 2 ≤ 2 * ϑ := by
-      have := mul_le_mul_of_nonneg_left (tt.trans ht3) hℓ.le
-      rwa [mul_div_cancel₀ _ hℓ.ne'] at this
-    linarith [(abs_le.mp hK).2]
-  have p2 : 0 < ℓ * t ^ 2 := by positivity
-  have orb := fun k hk => orbit hloc hℓ hC t0 ht1 M1 M2 hs hV MV k hk
-  have t8 : t ^ 8 ≤ 1 / 2 := (pow_le_of_le_one t0.le tl1 (by norm_num)).trans ht2
-  have each : ∀ k ∈ Finset.range K, |nn t * EnergyIdentity.Gam (del ℓ t ((V k).re - kap ℓ) (V k).im)
-      (bet ℓ t ((V k).re - kap ℓ) (V k).im) - -(kap ℓ * kk t) * ((V (k + 1)).re - (V k).re)| ≤
-        ℓ ^ 5 * (3 / 2 * C) * (M * t ^ 6) := fun k hk => by
-    have hkK : (k : ℝ) * (ℓ * t ^ 2) ≤ 2 * ϑ :=
-      (mul_le_mul_of_nonneg_right (by exact_mod_cast (Finset.mem_range.mp hk).le) p2.le).trans hK2
-    rw [hV k]
-    exact step_remainder hloc hℓ hC t0 ht1 M1 M2 t8 (orb k hkK).2.2
-  have S := Finset.abs_sum_le_sum_abs (fun k => nn t * EnergyIdentity.Gam
-    (del ℓ t ((V k).re - kap ℓ) (V k).im) (bet ℓ t ((V k).re - kap ℓ) (V k).im) -
-      -(kap ℓ * kk t) * ((V (k + 1)).re - (V k).re)) (Finset.range K)
-  have S2 := S.trans (Finset.sum_le_sum each)
-  have tel : ∑ k ∈ Finset.range K, -(kap ℓ * kk t) * ((V (k + 1)).re - (V k).re) =
-      -(kap ℓ * kk t) * ((V K).re - (V 0).re) := by
-    rw [← Finset.mul_sum, Finset.sum_range_sub (fun k => (V k).re)]
-  rw [Finset.sum_sub_distrib, tel,
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul] at S2
-  have S3 : (K : ℝ) * (ℓ ^ 5 * (3 / 2 * C) * (M * t ^ 6)) ≤ 3 * ℓ ^ 4 * ϑ * C * (M * t ^ 2) := by
-    have e : (K : ℝ) * (ℓ ^ 5 * (3 / 2 * C) * (M * t ^ 6)) =
-        ℓ ^ 4 * (3 / 2 * C) * (M * t ^ 2) * t ^ 2 * (K * (ℓ * t ^ 2)) := by ring
-    have a : t ^ 2 * (K * (ℓ * t ^ 2)) ≤ 2 * ϑ := by
-      have : 0 ≤ (K : ℝ) * (ℓ * t ^ 2) := by positivity
-      nlinarith
-    rw [e, mul_assoc _ (t ^ 2)]
-    refine (mul_le_mul_of_nonneg_left a (by positivity)).trans_eq (by ring)
-  -- the endpoint
-  obtain ⟨o1, o2, o3⟩ := orb K hK2
-  have r2 : √2 ≤ 2 := by rw [sqrt_le_left (by norm_num)]; norm_num
-  have E1 : ‖V K - rot (√2 * ϑ) (V 0)‖ ≤ (4 * C * ϑ / ℓ + ℓ) * (M * t ^ 2) := by
-    have a := norm_sub_le_norm_sub_add_norm_sub (V K) (rot (K * (√2 * (ℓ * t ^ 2))) (V 0))
-      (rot (√2 * ϑ) (V 0))
-    have b := norm_rot_sub_le (K * (√2 * (ℓ * t ^ 2))) (√2 * ϑ) (V 0)
-    have c : |(K : ℝ) * (√2 * (ℓ * t ^ 2)) - √2 * ϑ| ≤ ℓ * t ^ 2 := by
-      rw [show (K : ℝ) * (√2 * (ℓ * t ^ 2)) - √2 * ϑ = √2 * (K * (ℓ * t ^ 2) - ϑ) by ring, abs_mul,
-        abs_of_nonneg (sqrt_nonneg 2)]
-      nlinarith [mul_le_mul r2 hK (abs_nonneg _) (by norm_num : (0 : ℝ) ≤ 2)]
-    have d := mul_le_mul c MV (norm_nonneg _) p2.le
-    calc _ ≤ _ := a
-      _ ≤ 4 * C * ϑ / ℓ * (M * t ^ 2) + ℓ * t ^ 2 * M := by linarith
-      _ = _ := by ring
-  have E2 : |(V K).re - (rot (√2 * ϑ) (V 0)).re| ≤ (4 * C * ϑ / ℓ + ℓ) * (M * t ^ 2) := by
-    rw [← Complex.sub_re]; exact (Complex.abs_re_le_norm _).trans E1
-  have E3 : |(kk t - 1) * ((V K).re - (V 0).re)| ≤ 6 * (M * t ^ 2) := by
-    have a : |(V K).re - (V 0).re| ≤ 3 * M := by
-      have := abs_sub (V K).re (V 0).re
-      linarith [(Complex.abs_re_le_norm (V K)), (Complex.abs_re_le_norm (V 0))]
-    have b : t ^ 8 ≤ t ^ 2 := pow_le_pow_of_le_one t0.le tl1 (by norm_num)
-    rw [abs_mul]
-    calc _ ≤ 2 * t ^ 8 * (3 * M) := mul_le_mul (kk_sub t0 t8) a (abs_nonneg _) (by positivity)
-      _ ≤ 2 * t ^ 2 * (3 * M) := by gcongr
-      _ = _ := by ring
-  have eF : Flim ℓ ϑ (V 0) = -kap ℓ * ((rot (√2 * ϑ) (V 0)).re - (V 0).re) := by
-    simp only [Flim, rot]; ring
-  have X : 0 ≤ t ^ 2 := by positivity
-  refine le_trans ?_ (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left MU (by positivity)) X)
-  rw [eF, mul_assoc]
-  exact combine hκ (S2.trans S3) E2 E3
-
-/-- The number of steps used in the paper satisfies the hypothesis of `uniform_limit`. -/
-theorem floor_steps {ϑ h : ℝ} (hh : 0 < h) (hϑ : 0 < ϑ) :
-    |(⌊ϑ / h + 1 / 2⌋₊ : ℝ) * h - ϑ| ≤ h / 2 := by
-  have a := Nat.floor_le (by positivity : 0 ≤ ϑ / h + 1 / 2)
-  have b := Nat.lt_floor_add_one (ϑ / h + 1 / 2)
-  have e : ϑ / h * h = ϑ := by field_simp
-  rw [abs_le]
-  constructor <;> nlinarith
 
 end RTS.Trajectory

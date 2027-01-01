@@ -5,8 +5,8 @@ import RTS.Accuracy.Epochs.HeatSmallSteps
 
 `left γ τ = 1 - (2/τ²) ∫₀^τ (τ - t) C γ t dt`, where `C γ` is the autocorrelation function of the stationary position of the Langevin equation
 `dx = v dt`, `dv = -x dt - γ v dt + √(2γ) dW`. `share_limit`: if `h → 0` and the time `m h` of an epoch converges to `τ > 0`, then the share of
-the heat of independent batches that shuffled epochs leave converges to `left γ τ`, for any sizes `B ≥ 1` of the batches. `C_ode` and `C_unique`
-describe `C γ` by its differential equation, and `Langevin.corr_solution` shows that it is the autocorrelation function of the position.
+the heat of independent batches that shuffled epochs leave converges to `left γ τ`, for any sizes `B ≥ 1` of the batches.
+`Langevin.corr_solution` shows that `C γ` is the autocorrelation function of the position.
 -/
 
 open Filter Topology Finset
@@ -32,26 +32,6 @@ theorem C_lip (hγ : 0 ≤ γ) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) : |C γ
   have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := C γ) (f' := fun t => -S γ t) (C := 1) (s := Set.Ici 0)
     (fun t _ => (hasDerivAt_C γ t).hasDerivWithinAt) (fun t ht => by rw [norm_neg]; exact S_le hγ ht) (convex_Ici 0) hx hy
   simpa using this
-
-/-- `C γ` solves `ρ'' + γ ρ' + ρ = 0` with `ρ(0) = 1` and `ρ'(0) = 0`, and its derivative is `-S γ`. -/
-theorem C_ode (γ t : ℝ) : HasDerivAt (C γ) (-S γ t) t ∧ HasDerivAt (fun t => -S γ t) (-C γ t - γ * -S γ t) t ∧ C γ 0 = 1 ∧ -S γ 0 = 0 :=
-  ⟨hasDerivAt_C γ t, (hasDerivAt_S γ t).neg.congr_deriv (by ring), C_zero γ, by rw [S_zero, neg_zero]⟩
-
-/-- It is the only solution for `t ≥ 0`. -/
-theorem C_unique (hγ : 0 ≤ γ) {ρ ρ' : ℝ → ℝ} (h1 : ∀ t, HasDerivAt ρ (ρ' t) t) (h2 : ∀ t, HasDerivAt ρ' (-ρ t - γ * ρ' t) t) (r0 : ρ 0 = 1)
-    (r1 : ρ' 0 = 0) {t : ℝ} (ht : 0 ≤ t) : ρ t = C γ t := by
-  -- the energy of the difference of two solutions decreases
-  have d : ∀ t, HasDerivAt (fun t => (ρ t - C γ t) ^ 2 + (ρ' t + S γ t) ^ 2) (-(2 * γ) * (ρ' t + S γ t) ^ 2) t := fun t => by
-    refine ((((h1 t).sub (hasDerivAt_C γ t)).pow 2).add (((h2 t).add (hasDerivAt_S γ t)).pow 2)).congr_deriv ?_
-    simp only [Pi.sub_apply, Pi.add_apply]; push_cast; ring
-  have an : AntitoneOn (fun t => (ρ t - C γ t) ^ 2 + (ρ' t + S γ t) ^ 2) (Set.Ici 0) :=
-    antitoneOn_of_deriv_nonpos (convex_Ici 0) (fun t _ => (d t).continuousAt.continuousWithinAt)
-      (fun t _ => (d t).differentiableAt.differentiableWithinAt) fun t _ => by
-        rw [(d t).deriv]; nlinarith [mul_nonneg hγ (sq_nonneg (ρ' t + S γ t))]
-  have k := an (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr ht) ht
-  simp only [r0, r1, C_zero, S_zero, sub_self, add_zero] at k
-  have z : (ρ t - C γ t) ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg (ρ' t + S γ t)]) (sq_nonneg _)
-  exact sub_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp z)
 
 /-! ### Riemann sums -/
 

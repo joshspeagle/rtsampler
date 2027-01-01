@@ -9,10 +9,10 @@ import RTS.Optimality.LowerBound.BoundValue
 * `logistic`: logistic regression with the errors of its own scores and a refresh, for every data set. The covariance is that of the scores of
   the data at the position `x`, and `CovaAlgo.low_refresh` is the lower bound of the friction matrix.
 * `wave`: the errors `± √D (1 + σ(e_j · x)) e_j` with the logistic function `σ`. Their covariance is the diagonal matrix with the entries
-  `(1 + σ(e_j · x))²`. It is at least `I`, and it depends on the position (`wave_varies`). `wave_run`, `wave_law` and `wave_mean` are the
-  theorem, the existence of a stationary law and the cost without a refresh.
+  `(1 + σ(e_j · x))²`. It is at least `I`, and it depends on the position (`wave_varies`). `wave_law` and `wave_mean` are the
+  existence of a stationary law and the cost without a refresh.
 * `exists_field`: the fields in the bound for the cost exist.
-The Poisson equation for `γr + γn Σ(x)` is a hypothesis in `logistic`, `wave_run` and `wave_mean`. `CovaMain` proves it and states them without it.
+The Poisson equation for `γr + γn Σ(x)` is a hypothesis in `logistic` and `wave_mean`. `CovaMain` proves it and states them without it.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -147,21 +147,6 @@ theorem logistic {I : Type*} [Fintype I] [Nonempty I] (a : I → E) (y : I → �
   exact ⟨ν, hν, h, algo.{w} g1.le g2 T.smooth T.grad hs α0 inw κ0 hN w0 w1 bξ m0 g1 (low_refresh w0 g2.le) h hS (.inl rfl)⟩
 
 variable [Nontrivial E] {U : E → ℝ} {s : E → E} {η lam : ℝ}
-
-/-- The law of the batch of two halves of independent draws from the errors `wave`. -/
-theorem wave_run (T : Target U s η lam) (g1 : 0 ≤ γr) (g2 : 0 < γn) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J)
-    (hS : Solv s (fric (wx E) wave γr γn) (volume.tilted fun x => -U x)) :
-    ∃ (ν : Measure ((J → Ix E) × (J → Ix E))) (_ : IsProbabilityMeasure ν), (∀ b, ν.real {b} = pp (pr (wx E)) b) ∧
-      StrongRunM.{w} (J := J) ν κ γr γn s wave (fric (wx E) wave γr γn) (volume.tilted fun x => -U x) 2 := by
-  obtain ⟨S, hs⟩ := T.force
-  obtain ⟨α, ζ, α0, inw⟩ := T.inward
-  obtain ⟨ν, hν, h⟩ := batch_law (E := E) (J := J)
-  have lo : ∀ x a : E, γn * ‖a‖ ^ 2 ≤ ⟪a, fric (wx E) wave γr γn x a⟫ := fun x a => by
-    have e : fric (wx E) wave γr γn x a = γr • a + γn • cov (wx E) wave x a := by rw [fric_apply, cov_apply]
-    rw [e, inner_add_right, inner_smul_right, inner_smul_right, real_inner_self_eq_norm_sq]
-    have := mul_le_mul_of_nonneg_left (wave_low x a) g2.le
-    nlinarith [mul_nonneg g1 (sq_nonneg ‖a‖)]
-  exact ⟨ν, hν, h, algo.{w} g1 g2 T.smooth T.grad hs α0 inw κ0 hN wx_pos wx_sum wave_bd wave_mean0 g2 lo h hS (.inr ⟨rfl, wave_third⟩)⟩
 
 /-- **A stationary law without a refresh** for errors whose covariance depends on the position. No Poisson equation is needed. -/
 theorem wave_law (T : Target U s η lam) (g2 : 0 < γn) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J) :

@@ -4,8 +4,7 @@ import RTS.Cost.CostLaw.CostUnderStepRule
 # The lower bound on the cost is attained (paper: `thm:price`)
 
 One batch of `n` datum-gradients at the point `0`, read as `J` times the mean answer, estimates `⟪w, c⟫` with the mean squared
-error `⟪S S* H⁻¹ w, H⁻¹ w⟫ / n` for every center `c`. The hypotheses of `CostLaw.needed` hold for this method, and its bound is
-an equality. -/
+error `⟪S S* H⁻¹ w, H⁻¹ w⟫ / n` for every center `c`. This method attains the bound. -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
 open scoped RealInnerProductSpace ENNReal
@@ -95,7 +94,7 @@ theorem est_sub (HJ : ∀ x, H (J x) = x) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H 
     nsmul_eq_mul, mul_add, inv_mul_cancel_left₀ n1, add_sub_cancel_left]
 
 /-- **The bound of `thm:price` is attained.** The method that asks for one batch of `n` datum-gradients at the point `0`
-satisfies every hypothesis of `CostLaw.needed`, uses `n` datum-gradients, and has the mean squared error
+is measurable, computes its estimate from its answers, uses `n` datum-gradients, and has the mean squared error
 `⟪S S* H⁻¹ w, H⁻¹ w⟫ / n` at every center. -/
 theorem attained (HJ : ∀ x, H (J x) = x) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (w : E) {n : ℕ} (n0 : 0 < n) :
     (∀ k, Measurable (ask (E := E) n k)) ∧
@@ -126,18 +125,5 @@ theorem attained (HJ : ∀ x, H (J x) = x) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H
       (f := fun ζ : ℕ → E => (∑ j ∈ range n, ⟪S.adjoint (J w), ζ j⟫) ^ 2) m1.aestronglyMeasurable
     rw [← this, mp.map_eq, h2, ← ContinuousLinearMap.adjoint_inner_right, real_inner_self_eq_norm_sq]
     field_simp
-
-/-- The hypotheses of `CostLaw.needed` hold for this method, with `V = ⟪S S* H⁻¹ w, H⁻¹ w⟫ / n` and `N = n`. Its conclusion
-`⟪S S* H⁻¹ w, H⁻¹ w⟫ ≤ V N` is then an equality. -/
-theorem sharp (HJ : ∀ x, H (J x) = x) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (sJ : ∀ x y, ⟪J x, y⟫ = ⟪x, J y⟫) (w : E) {n : ℕ}
-    (n0 : 0 < n) : ⟪S (S.adjoint (J w)), J w⟫ ≤ ⟪S (S.adjoint (J w)), J w⟫ / n * n ∧
-      ⟪S (S.adjoint (J w)), J w⟫ / n * n = ⟪S (S.adjoint (J w)), J w⟫ := by
-  obtain ⟨a1, a2, ⟨T, a3, a4⟩, a5, a6⟩ := attained (S := S) HJ sH w n0
-  refine ⟨CostLaw.needed HJ sJ w (μ := dirac ()) a1 (B := fun _ => (n : ℝ)) a5 (st := fun m => {_q | 1 ≤ m})
-    (fun m => MeasurableSet.const _) a3 (X := est H S J w n) a2 (fun m c x ζ hm => a4 m c x ζ hm)
-    (fun c => .of_forall fun ω => (eventually_ge_atTop 1).mono fun m hm => hm) (fun c => (a6 c).1) (fun c => (a6 c).2.le)
-    fun c m => ?_, by field_simp⟩
-  refine (integral_mono_of_nonneg (.of_forall fun ω => used_nonneg (fun q => Nat.cast_nonneg _) _ _ _)
-    (integrable_const (n : ℝ)) (.of_forall fun ω => a5 m c _ _)).trans (by simp)
 
 end RTS.CostSharp

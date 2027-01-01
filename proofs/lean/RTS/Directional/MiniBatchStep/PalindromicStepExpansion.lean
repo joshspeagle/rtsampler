@@ -77,9 +77,6 @@ noncomputable def Dop {X : E × E → E × E} (hX : Fld V Γ X) : Module.End ℝ
     change fderiv ℝ (c • φ.1) z (X z) = _
     rw [fderiv_const_smul (TS.diff φ z)]; rfl
 
-theorem Dop_apply {X : E × E → E × E} (hX : Fld V Γ X) (φ : TS hV Γ) (z : E × E) :
-    (Dop hX φ).1 z = along X φ.1 z := rfl
-
 /-- Operators on functions that agree with an endomorphism on test functions. -/
 def Rep (hV : ∀ z, 0 ≤ V z) (Γ : Set E) (P : (E × E → ℝ) → E × E → ℝ) (T : Module.End ℝ (TS hV Γ)) : Prop :=
   ∀ φ : TS hV Γ, P φ.1 = (T φ).1

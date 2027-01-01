@@ -91,20 +91,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 namespace Method
 variable (M : Method E) (O : Family E)
 
-omit [BorelSpace E] in
-/-- If `g ≤ G`, then the mean of `∑ b_k g(x_k)` is at most `G` times the mean number of datum-gradients. -/
-theorem spent_le {g : E → ℝ} {G : ℝ} (hg : ∀ x, g x ≤ G) {ε n : ℝ} (n0 : 0 ≤ n)
-    (h : M.spent O (fun _ => 1) ε ≤ ENNReal.ofReal n) (mk : ∀ k, Measurable fun ω => M.ask O ε k ω) :
-    M.spent O g ε ≤ ENNReal.ofReal (n * G) := by
-  rw [ENNReal.ofReal_mul n0]
-  refine le_trans ?_ (mul_le_mul' h le_rfl)
-  rw [spent, spent, ← lintegral_mul_const _ (Measurable.tsum fun k => by have := mk k; fun_prop)]
-  refine lintegral_mono fun ω => ?_
-  rw [← ENNReal.tsum_mul_right]
-  refine ENNReal.tsum_le_tsum fun k => ?_
-  rw [ENNReal.ofReal_one, mul_one]
-  exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hg _))
-
 /-- **The bound at a fixed number of data.** Let `m` be the number to be estimated, as a function of the parameter. If the mean squared
 error is at most `V` and the mean information of the answers is at most `I` for all `|ε| ≤ δ`, then
 `(∫ m' p)² ≤ V (I + π² / δ²)`, where `p` is the prior density `cos² (π ε / (2 δ)) / δ`. -/

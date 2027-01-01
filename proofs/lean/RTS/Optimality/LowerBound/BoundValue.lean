@@ -13,8 +13,7 @@ The target `π ∝ exp (-L)` belongs to class (b) of the paper: `L` is smooth, t
 * `cov_le`: `Cov_π (f, u)² ≤ V(f) E_π |∇u|²`.
 * `V_iso`: the value of the information bound for errors with covariance `σ₁² I` is `σ₁² V(f)` (part (i) of the theorem).
 * `value`: `V(f)` is the supremum of `Cov_π (f, ψ)² / E_π |∇ψ|²` over the smooth functions `ψ` with compact support.
-* `value_unique`: `V(f)` does not depend on the choice of the solution. `exists_solution`: a solution exists if the derivatives of `f`
-  grow at most exponentially.
+* `exists_solution`: a solution exists if the derivatives of `f` grow at most exponentially.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
@@ -163,17 +162,6 @@ theorem cov_le (T : Target L s) (hu : Pos u) (hw : Pos w) (e : ∀ x, OverStep.g
   calc _ ≤ (√(∫ x, ‖gradient u x‖ ^ 2 ∂volume.tilted fun x => -L x) * √(∫ x, ‖gradient w x‖ ^ 2 ∂volume.tilted fun x => -L x)) ^ 2 := by
         gcongr
     _ = _ := by rw [mul_pow, sq_sqrt a0, sq_sqrt b0, mul_comm]
-
-/-- The value `V(f) = E_π |∇w|²` is the same for all solutions `w` of the Poisson equation in the class. -/
-theorem value_unique (T : Target L s) {w' : E → ℝ} {a' : ℝ} (hw : Pos w) (e : ∀ x, OverStep.gen s w x = f x - a) (hw' : Pos w')
-    (e' : ∀ x, OverStep.gen s w' x = f x - a') : ∫ x, ‖gradient w x‖ ^ 2 ∂(volume.tilted fun x => -L x) =
-      ∫ x, ‖gradient w' x‖ ^ 2 ∂volume.tilted fun x => -L x := by
-  have h1 := T.cov_self hw e
-  have h2 := T.cov_self hw' e'
-  have h3 := T.cov_poisson hw hw' e'
-  have h4 := T.cov_poisson hw' hw e
-  simp only [real_inner_comm (gradient w _)] at h4
-  linarith
 
 /-- **A solution of the Poisson equation** exists in the class if all derivatives of `f` grow at most exponentially. -/
 theorem exists_solution (T : Target L s) (hf : Cx f) :

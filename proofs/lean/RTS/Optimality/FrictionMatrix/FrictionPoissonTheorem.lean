@@ -14,8 +14,7 @@ It puts the parts together:
 * `FripSolve.solv` solves the equation from these three statements, and `FripRoot.unique` is the uniqueness.
 
 `fields` is the case `Γ(x) a = γr a + γn ∑ i, w i ⟪ξ i x, a⟫ ξ i x` of friction from the errors `ξ i` of the data points, where `γr = 0` is
-allowed. `refresh` is this case for `γr > 0`, where the lower bound holds by itself. `inst` is one instance: the target `N(0, I)` with a friction
-matrix that is not constant.
+allowed. `inst` is one instance: the target `N(0, I)` with a friction matrix that is not constant.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory
@@ -29,12 +28,6 @@ open ChainBounds (Force)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {U : E → ℝ} {s : E → E} {S : ℕ → ℝ} {α ζ g₀ : ℝ}
-
-/-- **The Poisson equation from a factor** `Q` of the friction matrix with a right inverse. -/
-theorem data {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    {Q : E → F →L[ℝ] E} {R : E → E →L[ℝ] F} (D : Data U s Q R S α ζ) : Solv s (fr Q) (volume.tilted fun x => -U x) := by
-  obtain ⟨V, κ, K, c, θ₀, h₀, H, hM, hK⟩ := FricMain.derivs D
-  exact FripSolve.solv D H hM hK
 
 /-- **The Poisson equation for every friction matrix.** The target is `exp (-U)` with the score `s = -∇U`. All derivatives of `s` of order one and
 higher are bounded, and `⟪x, s x⟫ ≤ -α |x|² + ζ`. The matrix `Γ(x)` is symmetric, it and all its derivatives are bounded, and
@@ -61,12 +54,6 @@ theorem fields (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s
     (hG : ∀ x a, G x a = γr • a + γn • ∑ i, w i • ⟪ξ i x, a⟫ • ξ i x) (g0 : 0 < g₀) (lo : ∀ x a, g₀ * ‖a‖ ^ 2 ≤ ⟪a, G x a⟫) :
     Solv s G (volume.tilted fun x => -U x) :=
   poisson hU gr hs α0 inw hξ w0 g1 g2 hG g0 lo fun _ _ D => FricMain.derivs D
-
-/-- **Friction from the refresh and from the errors.** For `γr > 0` the lower bound holds for all fields. -/
-theorem refresh (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (α0 : 0 < α)
-    (inw : ∀ x, ⟪x, s x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (hξ : ∀ i, BD (ξ i)) (w0 : ∀ i, 0 ≤ w i) (g1 : 0 < γr) (g2 : 0 ≤ γn)
-    (hG : ∀ x a, G x a = γr • a + γn • ∑ i, w i • ⟪ξ i x, a⟫ • ξ i x) : Solv s G (volume.tilted fun x => -U x) :=
-  poisson_refresh hU gr hs α0 inw hξ w0 g1 g2 hG fun _ _ D => FricMain.derivs D
 
 end fields
 

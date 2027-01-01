@@ -26,8 +26,6 @@ def emb (x₀ : E) (z : Phase V) : Phase E := (x₀ + ((z.1 : V) : E), incl V z.
 /-- The same map on pairs of vectors. -/
 def embE (x₀ : E) (z : V × V) : E × E := (x₀ + (z.1 : E), (z.2 : E))
 
-theorem up_emb (x₀ : E) (z : Phase V) : up (emb V x₀ z) = embE V x₀ (up z) := rfl
-
 theorem KK_incl (w : V) (u : Dir V) : KK (w : E) (incl V u) = incl V (KK w u) := by
   ext
   simp [KK, kick, Z, incl]
@@ -137,59 +135,9 @@ theorem gauss_proj : (stdGaussian E).map V.orthogonalProjectionOnto = stdGaussia
   rw [h1, charFun_stdGaussian, charFun_stdGaussian]
   simp
 
-/-- `prop:collapse`(ii), at the level of the averaged step: on `𝓜` the averaged step of the chain is the averaged
-step of the ray tracer on `V` with noise matrix `r I`. -/
-theorem avg_emb {sd : V → V} {sn : Vᗮ → Vᗮ} {x₀ : Vᗮ} (hs : Continuous sd) (h0 : sn x₀ = 0) (r c τ h : ℝ)
-    {f : E × E → ℝ} (hf : Continuous f) (z : Phase V) :
-    avg KK (score V sd sn) (fun _ => r • V.starProjection) c τ h f (emb V x₀ z) =
-      avg KK sd (fun _ => r • ContinuousLinearMap.id ℝ V) c τ h (f ∘ embE V x₀) z := by
-  have cE : Continuous (embE V (x₀ : E)) := by unfold embE; fun_prop
-  have m1 : Measurable fun ζ : V => up (step KK sd (fun _ => r • ContinuousLinearMap.id ℝ V) c τ h z ζ) :=
-    continuous_up.measurable.comp ((measurable_stepG measurable_KK (hs.comp continuous_fst) continuous_const
-      c τ h).comp (measurable_const.prodMk measurable_id))
-  have m2 : Measurable fun ζ : V =>
-      (f ∘ embE V x₀) (up (step KK sd (fun _ => r • ContinuousLinearMap.id ℝ V) c τ h z ζ)) :=
-    (hf.comp cE).measurable.comp m1
-  rw [avg, avg, ← gauss_proj, integral_map V.orthogonalProjectionOnto.continuous.aemeasurable
-    m2.aestronglyMeasurable]
-  refine integral_congr_ae (.of_forall fun ζ => ?_)
-  beta_reduce
-  rw [step_emb h0, up_emb]; rfl
-
 theorem closed_embE (x₀ : Vᗮ) : IsClosedEmbedding (embE V (x₀ : E)) := by
   have h1 : IsClosedEmbedding fun v : V => (v : E) :=
     (Submodule.closed_of_finiteDimensional V).isClosedEmbedding_subtypeVal
   exact ((Homeomorph.addLeft (x₀ : E)).isClosedEmbedding.comp h1).prodMap h1
-
-/-- `prop:collapse`(ii): on `𝓜` the generator of the limit is the generator of the ray tracer on `V` with noise
-matrix `r I`. -/
-theorem gen_emb {sd : V → V} {sn : Vᗮ → Vᗮ} {x₀ : Vᗮ} (hs : Continuous sd) (hn : Continuous sn) (h0 : sn x₀ = 0)
-    (r c τ : ℝ) {f : E × E → ℝ} (hf : ContDiff ℝ 3 f) (cf : HasCompactSupport f) (z : Phase V) :
-    gen (1 / 2) c τ (score V sd sn) (fun _ => r • V.starProjection) f (up (emb V x₀ z)) =
-      gen (1 / 2) c τ sd (fun _ => r • ContinuousLinearMap.id ℝ V) (f ∘ embE V x₀) (up z) := by
-  have cs : Continuous (score V sd sn) := by unfold score; fun_prop
-  have sE : ContDiff ℝ 3 (embE V (x₀ : E)) :=
-    (contDiff_const.add (V.subtypeL.contDiff.comp contDiff_fst)).prodMk (V.subtypeL.contDiff.comp contDiff_snd)
-  have t1 := (generator_limit measurable_KK shear_KK cs (continuous_const (y := r • V.starProjection)) c τ hf
-    cf).tendsto_at (emb V x₀ z)
-  have t2 := (generator_limit measurable_KK shear_KK hs (continuous_const (y := r • ContinuousLinearMap.id ℝ V)) c τ
-    (hf.comp sE) (cf.comp_isClosedEmbedding (closed_embE x₀))).tendsto_at z
-  simp only [avg_emb hs h0 r c τ _ hf.continuous] at t1
-  exact tendsto_nhds_unique t1 t2
-
-/-- `prop:collapse`(i) for the limit: the generator is tangent to `𝓜`. It vanishes on `𝓜` for every test
-function that vanishes on `𝓜`. -/
-theorem gen_tangent {sd : V → V} {sn : Vᗮ → Vᗮ} (hs : Continuous sd) (hn : Continuous sn) (r c τ : ℝ)
-    {f : E × E → ℝ} (hf : ContDiff ℝ 3 f) (cf : HasCompactSupport f) (f0 : ∀ z ∈ man V sn, f (up z) = 0)
-    {z : Phase E} (hz : z ∈ man V sn) :
-    gen (1 / 2) c τ (score V sd sn) (fun _ => r • V.starProjection) f (up z) = 0 := by
-  have cs : Continuous (score V sd sn) := by unfold score; fun_prop
-  have t1 := (generator_limit measurable_KK shear_KK cs (continuous_const (y := r • V.starProjection)) c τ hf
-    cf).tendsto_at z
-  have e : ∀ h, avg KK (score V sd sn) (fun _ => r • V.starProjection) c τ h f z = 0 := fun h => by
-    rw [avg]
-    exact integral_eq_zero_of_ae (.of_forall fun ζ => f0 _ (man_invariant sd r c τ h hz ζ).1)
-  simp only [e, f0 z hz, sub_zero, zero_div] at t1
-  exact tendsto_nhds_unique t1 tendsto_const_nhds
 
 end RTS.AnisoCollapse

@@ -4,8 +4,7 @@ import RTS.Accuracy.Contraction.ContractionAutocorrelation
 # From the error of one step to the bias (paper: `thm:explicit-bias`)
 
 `P` is the kernel of the chain, `a` the law that one would like to sample and `μs` the stationary law of `P`. `tele` sums the errors
-`∫ P g da - ∫ g da` of one step over the test functions `g = P^k f`. `up_lip` says that these test functions become flatter at the rate of
-the contraction, and `up_lim` that they converge to the mean under the stationary law. `unbdd` removes the bound on `f`.
+`∫ P g da - ∫ g da` of one step over the test functions `g = P^k f`. `unbdd` removes the bound on `f`.
 -/
 
 open Finset Real MeasureTheory Measure ProbabilityTheory Filter Topology
@@ -69,66 +68,6 @@ theorem tele {a μs : Measure Z} [IsProbabilityMeasure a] (mf : Measurable f) (h
   exact mul_le_of_le_one_right (by positivity) (by linarith)
 
 end kernel
-
-section coupled
-
-variable {Z Ω : Type*} [MeasurableSpace Z] [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {F : Z × Ω → Z} {f : Z → ℝ} {B : ℝ}
-
-/-- A coupling with a small mean square cost bounds the difference of two means. -/
-theorem cpl_bdd {a b : Measure Z} [IsProbabilityMeasure a] {Q : Measure (Z × Z)} (h : Q ∈ Cpl a b) (mf : Measurable f)
-    (hB : ∀ z, |f z| ≤ B) {g : Z × Z → ℝ} (hg : ∀ p : Z × Z, (f p.1 - f p.2) ^ 2 ≤ g p) {R : ℝ} (R0 : 0 ≤ R)
-    (hR : ∫⁻ p, ENNReal.ofReal (g p) ∂Q ≤ ENNReal.ofReal R) : (∫ y, f y ∂a - ∫ y, f y ∂b) ^ 2 ≤ R := by
-  have pQ := cpl_prob h
-  have m1 : Measurable fun p : Z × Z => f p.1 := mf.comp measurable_fst
-  have m2 : Measurable fun p : Z × Z => f p.2 := mf.comp measurable_snd
-  have i1 : Integrable (fun p : Z × Z => f p.1) Q := int_bdd m1 fun p => hB p.1
-  have i2 : Integrable (fun p : Z × Z => f p.2) Q := int_bdd m2 fun p => hB p.2
-  have e1 : ∫ y, f y ∂a = ∫ p, f p.1 ∂Q := by
-    rw [← h.1, integral_map measurable_fst.aemeasurable mf.aestronglyMeasurable]
-  have e2 : ∫ y, f y ∂b = ∫ p, f p.2 ∂Q := by
-    rw [← h.2, integral_map measurable_snd.aemeasurable mf.aestronglyMeasurable]
-  rw [e1, e2, ← integral_sub i1 i2]
-  have j := (jens (a := Q) (m1.sub m2)).trans ((lintegral_mono fun p => ENNReal.ofReal_le_ofReal (hg p)).trans hR)
-  exact (ENNReal.ofReal_le_ofReal_iff R0).mp j
-
-/-- **The test functions become flatter.** -/
-theorem up_lip (hF : Measurable F) {g : Z × Z → ℝ} (mg : Measurable g) (g0 : ∀ p, 0 ≤ g p) {ρ : ℝ} (ρ0 : 0 ≤ ρ)
-    (hG : ∀ p, ∫⁻ q, ENNReal.ofReal (g q) ∂rk μ (twin F) p ≤ ENNReal.ofReal ρ * ENNReal.ofReal (g p))
-    (mf : Measurable f) (hB : ∀ z, |f z| ≤ B) {l : ℝ} (l0 : 0 ≤ l) (hf : ∀ p : Z × Z, (f p.1 - f p.2) ^ 2 ≤ l * g p) (k : ℕ) (z w : Z) :
-    (up (rk μ F) f k z - up (rk μ F) f k w) ^ 2 ≤ l * ρ ^ k * g (z, w) := by
-  have mk : IsMarkovKernel (rk μ F) := rk_markov hF
-  have mk2 : IsMarkovKernel (rk μ (twin F)) := rk_markov (twin_meas hF)
-  have p1 := pow_markov (rk μ F) k
-  have p2 := pow_markov (rk μ (twin F)) k
-  have hQ : (rk μ (twin F) ^ k : Kernel (Z × Z) (Z × Z)) (z, w) ∈ Cpl ((rk μ F ^ k : Kernel Z Z) z) ((rk μ F ^ k : Kernel Z Z) w) := by
-    constructor
-    · refine Measure.ext_of_lintegral _ fun u mu => ?_
-      rw [lintegral_map mu measurable_fst]; exact marg_fst hF mu k (z, w)
-    · refine Measure.ext_of_lintegral _ fun u mu => ?_
-      rw [lintegral_map mu measurable_snd]; exact marg_snd hF mu k (z, w)
-  refine cpl_bdd hQ mf hB hf (mul_nonneg (by positivity) (g0 _)) ?_
-  have c := cost_pow (μ := μ) (F := F) mg.ennreal_ofReal hG k (z, w)
-  simp only [ENNReal.ofReal_mul l0]
-  rw [lintegral_const_mul _ mg.ennreal_ofReal, mul_assoc, ENNReal.ofReal_mul l0, ENNReal.ofReal_mul (pow_nonneg ρ0 k), ENNReal.ofReal_pow ρ0]
-  gcongr
-
-/-- Convergence of the test functions to the mean under the stationary law. -/
-theorem up_lim {P : Kernel Z Z} {μs : Measure Z} [IsProbabilityMeasure μs] (mf : Measurable f) (hB : ∀ z, |f z| ≤ B) {g : Z × Z → ℝ}
-    (hf : ∀ p : Z × Z, (f p.1 - f p.2) ^ 2 ≤ g p) {ρ : ℝ} (ρ0 : 0 ≤ ρ) (ρ1 : ρ < 1) (z : Z) {C : ℝ} (C0 : 0 ≤ C)
-    (con : ∀ k : ℕ, ∃ Q ∈ Cpl μs ((P ^ k : Kernel Z Z) z), ∫⁻ p, ENNReal.ofReal (g p) ∂Q ≤ ENNReal.ofReal (ρ ^ k * C)) :
-    Tendsto (fun n => up P f n z) atTop (𝓝 (∫ y, f y ∂μs)) := by
-  have h : ∀ k, (up P f k z - ∫ y, f y ∂μs) ^ 2 ≤ ρ ^ k * C := fun k => by
-    obtain ⟨Q, hQ, b⟩ := con k
-    have := cpl_bdd hQ mf hB hf (mul_nonneg (pow_nonneg ρ0 k) C0) b
-    rwa [← neg_sq, neg_sub] at this
-  have t : Tendsto (fun k : ℕ => √(ρ ^ k * C)) atTop (𝓝 0) := by
-    have := ((tendsto_pow_atTop_nhds_zero_of_lt_one ρ0 ρ1).mul_const C).sqrt
-    simpa using this
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero (fun _ => norm_nonneg _) (fun k => ?_) t
-  rw [Real.norm_eq_abs]; exact abs_le_sqrt (h k)
-
-end coupled
 
 section moments
 

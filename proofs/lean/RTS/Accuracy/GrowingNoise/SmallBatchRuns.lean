@@ -1,4 +1,5 @@
-import RTS.Accuracy.GrowingNoise.GrowthLogistic
+import RTS.Accuracy.GrowingNoise.SlowGrowthNoise
+import RTS.Directional.MiniBatchBias.LogisticRegressionBias
 import RTS.Cost.Subsampling.SequentialSubsampling
 
 /-!

@@ -94,11 +94,6 @@ theorem Pt.pn0 (h : Pt k Λ ε b qd qn hd hn Sd Sn Pd Pn) : 0 ≤ Pn := by
   have h2 : 0 < 2 * Λ * ε ^ 2 := by have := h.hΛ; have := h.ε0; positivity
   exact nonneg_of_mul_nonneg_right h1 h2
 
-theorem Pt.pd0 (h : Pt k Λ ε b qd qn hd hn Sd Sn Pd Pn) : 0 ≤ Pd := by
-  have h1 : 0 ≤ 2 * Λ * ε ^ 2 * Pd := (sq_nonneg _).trans h.d1
-  have h2 : 0 < 2 * Λ * ε ^ 2 := by have := h.hΛ; have := h.ε0; positivity
-  exact nonneg_of_mul_nonneg_right h1 h2
-
 theorem Pt.sn (h : Pt k Λ ε b qd qn hd hn Sd Sn Pd Pn) : Sn ^ 2 ≤ Pn / 4 := by
   obtain ⟨e1, e2, e3⟩ := h.eps
   have k0 := h.hk; have L := h.hΛ; have e0 := h.ε0

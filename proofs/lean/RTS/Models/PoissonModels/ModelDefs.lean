@@ -10,7 +10,7 @@ of steps per unit time may depend on it.
 `Model L F` is a class of potentials `L` that need no bounds on the derivatives. All derivatives of `L` grow more slowly than `exp (θ L)`
 for every `θ > 0`, and `F` is a Lipschitz vector field along which `L` and the distance from the origin increase far out.
 
-`Merge`, `Keep`, `Decay` and `Limit` are the statements that connect the modules with the prefix `Mdl`.
+`Merge`, `Keep` and `Limit` are the statements that connect the modules with the prefix `Mdl`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -87,12 +87,6 @@ def Keep : Prop :=
     ∀ (s : E → E) (V : E × E → ℝ), Mem c γ s V → ∃ n₁ : ℕ, ∀ n ≥ n₁, ∀ m ≤ n, ∀ (A : ℝ) (f : E × E → ℝ),
       ContDiff ℝ ∞ f → (∀ i, ∃ B, ∀ z, dn i f z ≤ B * exp (θ * V z)) → (∀ z, dn k f z ≤ A * exp (θ * V z)) →
       ContDiff ℝ ∞ (Ex s γ n f m) ∧ ∀ z, dn k (Ex s γ n f m) z ≤ C * A * exp (2 * θ * V z)
-
-/-- **Geometric decay**, with a rate that depends on the family only. -/
-def Decay : Prop :=
-  ∀ c : Con, c.Ok → ∀ γ : ℝ, 0 < γ → ∀ θ : ℝ, 0 < θ → θ ≤ c.θ₀ → ∃ C ρ : ℝ, 0 ≤ C ∧ 0 < ρ ∧ ρ < 1 ∧
-    ∀ (s : E → E) (V : E × E → ℝ), Mem c γ s V → ∃ n₁ : ℕ, ∀ n ≥ n₁, ∀ (A : ℝ) (g : E × E → ℝ), Gr V θ A g →
-      ∀ m z, |Ex s γ n g m z - ChainPoisson.avg s γ n g| ≤ C * A * ρ ^ (m / n) * exp (θ * V z)
 
 /-- **The Poisson equation of a limit of members**, with constants that depend on the family only. -/
 def Limit : Prop :=

@@ -2,10 +2,10 @@ import RTS.Dynamics.LinearLangevin.LangevinStationaryLaw
 import RTS.Dynamics.LinearLangevin.SplittingConstants
 
 /-!
-# Autocorrelation times and cost in the Langevin limit (paper: `thm:limit`(iii), `prop:ceiling`, `prop:damping`)
+# Autocorrelations in the Langevin limit (paper: `thm:limit`(iii), `prop:ceiling`, `prop:damping`)
 
 In the stationary solution `corr (x₀, x_t) = C(t)` and `corr (x₀², x_t²) = C(t)²` with `C(t) = E(t)₁₁`. The integrated
-autocorrelation times are `2 γ` and `(1 + γ²) / γ`.
+autocorrelation time of `x` is `2 γ`.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Matrix
@@ -58,32 +58,6 @@ theorem integral_C {γ : ℝ} (hγ : 0 < γ) : Tendsto (fun M => 2 * ∫ t in (0
     have h := (flow_tendsto hγ 0 1).neg
     rw [neg_zero] at h; exact h
   exact Schemes.integral_autocorrelation (hasDerivAt_C γ) dS (C_zero γ) (by simp [S_zero]) (flow_tendsto hγ 0 0) l1
-
-/-- `2 ∫₀^∞ C² = (1 + γ²) / γ`. -/
-theorem integral_C_sq {γ : ℝ} (hγ : 0 < γ) :
-    Tendsto (fun M => 2 * ∫ t in (0 : ℝ)..M, C γ t ^ 2) atTop (𝓝 ((1 + γ ^ 2) / γ)) := by
-  let F : ℝ → ℝ := fun t => (γ + 1 / γ) / 2 * C γ t ^ 2 - C γ t * S γ t + 1 / (2 * γ) * S γ t ^ 2
-  have dF : ∀ t, HasDerivAt F (-(C γ t ^ 2)) t := fun t => by
-    have h := ((((hasDerivAt_C γ t).fun_pow 2).const_mul ((γ + 1 / γ) / 2)).fun_sub
-      ((hasDerivAt_C γ t).fun_mul (hasDerivAt_S γ t))).fun_add (((hasDerivAt_S γ t).fun_pow 2).const_mul (1 / (2 * γ)))
-    refine h.congr_deriv ?_
-    field_simp; ring
-  have cC := continuous_C γ
-  have e : ∀ M, 2 * ∫ t in (0 : ℝ)..M, C γ t ^ 2 = (1 + γ ^ 2) / γ - 2 * F M := fun M => by
-    have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := M) (fun t _ => dF t)
-      ((cC.pow 2).neg.intervalIntegrable _ _)
-    rw [intervalIntegral.integral_neg] at h
-    have h0 : F 0 = (γ + 1 / γ) / 2 := by simp [F, C_zero, S_zero]
-    rw [h0] at h
-    have : ∫ t in (0 : ℝ)..M, C γ t ^ 2 = (γ + 1 / γ) / 2 - F M := by linarith
-    rw [this]; field_simp; ring
-  simp only [e]
-  have lC : Tendsto (C γ) atTop (𝓝 0) := flow_tendsto hγ 0 0
-  have lS : Tendsto (S γ) atTop (𝓝 0) := flow_tendsto hγ 0 1
-  have lF : Tendsto F atTop (𝓝 0) := by
-    have h := (((lC.pow 2).const_mul ((γ + 1 / γ) / 2)).sub (lC.mul lS)).add ((lS.pow 2).const_mul (1 / (2 * γ)))
-    rw [show (γ + 1 / γ) / 2 * (0 : ℝ) ^ 2 - 0 * 0 + 1 / (2 * γ) * 0 ^ 2 = 0 by ring] at h; exact h
-  simpa using (lF.const_mul 2).const_sub ((1 + γ ^ 2) / γ)
 
 /-! ### Correlations of the stationary solution -/
 
@@ -256,33 +230,5 @@ theorem corr_solution {γ c T : ℝ} (hγ : 0 ≤ γ) (hT : 0 < T) (hc : c ^ 2 =
   · rw [a2]
     simp only [mul_pow]
     rw [sc (by positivity : 0 < √T ^ 2), h2]
-
-/-- **`thm:limit`(iii)**: the integrated autocorrelation times of `x` and `x²` in the stationary solution of the kinetic
-Langevin equation are `2 γ` and `(1 + γ²) / γ`. -/
-theorem times {γ c T : ℝ} (hγ : 0 < γ) (hT : 0 < T) (hc : c ^ 2 = 2 * γ * T) (hB : IsBrownianReal B P)
-    {Z : (Fin 2 → ℝ) → Ω → ℝ → Fin 2 → ℝ} (hZ : IsSolution γ c B P Z) :
-    Tendsto (fun M => 2 * ∫ t in (0 : ℝ)..M, corr ((therm T).prod P) (fun p => Z p.1 p.2 0 0) (fun p => Z p.1 p.2 t 0)) atTop (𝓝 (2 * γ)) ∧
-      Tendsto (fun M => 2 * ∫ t in (0 : ℝ)..M, corr ((therm T).prod P) (fun p => Z p.1 p.2 0 0 ^ 2) (fun p => Z p.1 p.2 t 0 ^ 2)) atTop
-        (𝓝 ((1 + γ ^ 2) / γ)) := by
-  constructor
-  · refine (integral_C hγ).congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with M hM
-    congr 1
-    refine intervalIntegral.integral_congr fun t ht => ?_
-    rw [Set.uIcc_of_le hM] at ht
-    exact (corr_solution hγ.le hT hc hB hZ ht.1).1.symm
-  · refine (integral_C_sq hγ).congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with M hM
-    congr 1
-    refine intervalIntegral.integral_congr fun t ht => ?_
-    rw [Set.uIcc_of_le hM] at ht
-    exact (corr_solution hγ.le hT hc hB hZ ht.1).2.symm
-
-/-- `prop:ceiling` and the cost formulas of `prop:damping`: with `τ₁ = 2 γ` and `τ₂ = (1 + γ²) / γ` the costs
-`σ₁² τ / (2 γₙ)` are `(γ / γₙ) σ₁²` and `σ₁² (γ + γ⁻¹) / (2 γₙ)`. Without refresh the first is `σ₁²`. -/
-theorem costs {σ2 γ γn : ℝ} (hγ : 0 < γ) (hn : 0 < γn) : σ2 * (2 * γ) / (2 * γn) = γ / γn * σ2 ∧
-    σ2 * ((1 + γ ^ 2) / γ) / (2 * γn) = σ2 * (γ + γ⁻¹) / (2 * γn) ∧ (γ = γn → σ2 * (2 * γ) / (2 * γn) = σ2) := by
-  refine ⟨by field_simp, ?_, fun h => by rw [h]; field_simp⟩
-  congr 2; field_simp; ring
 
 end RTS.Langevin

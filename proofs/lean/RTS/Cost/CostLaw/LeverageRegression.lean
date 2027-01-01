@@ -7,7 +7,8 @@ import RTS.Directional.GaussianNoise.GaussianByCovariance
 `L_j(x) = (⟪a_j, x⟫ - y_j)² / 2`, in units of the noise level of the datum, and a Gaussian prior of precision `Λ`. So
 `H = Λ + Hd` with `Hd = ∑ j, a_j a_j'`. The leverage of a datum is `ℓ_j = a_j' H⁻¹ a_j`, and
 `d_eff = ∑ j, ℓ_j = tr (H⁻¹ Hd) = D - tr (H⁻¹ Λ)`, which is at most `min N D`. A datum is drawn with probability `p j`. `plain`
-is the covariance of the plain score of one datum, and `cv_le` bounds the covariance with a reference point. -/
+is the covariance of the plain score of one datum, and `cv_le` bounds the covariance with a reference point. `shift_le` bounds the change of
+a prediction by the leverage. -/
 
 open MeasureTheory Real Finset RTS.CostLaw
 open scoped RealInnerProductSpace
@@ -238,13 +239,6 @@ theorem choose_lev [Nonempty ι] (l0 : ∀ j, 0 < lev J a j) {κ τ : ℝ} (hK :
   have : ((κ + τ) * deff J a) * (lev J a j / deff J a) = (κ + τ) * lev J a j := by field_simp
   rw [this, add_mul]; exact add_le_add (lev_mono hK j) (ht j)
 
-/-- `prop:deff`(iii): with uniform draws the factor is `N` times the largest `ℓ_j + t_j²`. -/
-theorem choose_uniform {κ M : ℝ} (hK : ∀ x, ⟪K x, x⟫ ≤ κ * ⟪J x, x⟫) {t : ι → ℝ} (hM : ∀ j, κ * lev J a j + t j ^ 2 ≤ M)
-    (hN : 0 < Fintype.card ι) (j : ι) : lev K a j + t j ^ 2 ≤ (Fintype.card ι * M) * (Fintype.card ι : ℝ)⁻¹ := by
-  have N0 : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
-  have : (Fintype.card ι * M) * (Fintype.card ι : ℝ)⁻¹ = M := by field_simp
-  rw [this]; linarith [lev_mono (a := a) hK j, hM j]
-
 /-- The squared change of a prediction is at most the leverage times the squared distance in the metric of `H`. -/
 theorem shift_le (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (H0 : ∀ x, 0 ≤ ⟪H x, x⟫) (HJ : ∀ x, H (J x) = x) (δ : E) (j : ι) :
     ⟪a j, δ⟫ ^ 2 ≤ ⟪H δ, δ⟫ * lev J a j := by
@@ -256,52 +250,6 @@ theorem shift_le (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (H0 : ∀ x, 0 ≤ 
     rwa [e] at this
   have d := discrim_le_zero q
   rw [discrim] at d; nlinarith
-
-/-- `prop:deff`(iv): the reference points are drawn from the target, so that `t_j` has the second moment `ℓ_j`. With
-`p j = ℓ_j / d_eff` the mean of the second moment of the score error is at most `(κ + 1) d_eff` times the precision of the data.
--/
-theorem draw {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q] [Nonempty ι] {t : Ω → ι → ℝ}
-    (l0 : ∀ j, 0 < lev J a j) (sK : ∀ x y, ⟪K x, y⟫ = ⟪x, K y⟫) (K0 : ∀ x, 0 ≤ ⟪K x, x⟫) {κ : ℝ}
-        (hK : ∀ x, ⟪K x, x⟫ ≤ κ * ⟪J x, x⟫)
-    (t2 : ∀ i j, Integrable (fun ω => t ω i * t ω j) Q) (ht : ∀ j, ∫ ω, t ω j ^ 2 ∂Q = lev J a j) (e : E) :
-    ∫ ω, cvForm a (fun j => lev J a j / deff J a) K (t ω) e ∂Q ≤ ((κ + 1) * deff J a) * ⟪Hd a e, e⟫ := by
-  obtain ⟨p, hp⟩ : ∃ p : ι → ℝ, p = fun j => lev J a j / deff J a := ⟨_, rfl⟩
-  obtain ⟨p0, p1, -⟩ := choose_sum l0
-  change ∀ j, 0 < lev J a j / deff J a at p0
-  change ∑ j, lev J a j / deff J a = 1 at p1
-  have p0' : ∀ j, 0 < p j := fun j => by rw [hp]; exact p0 j
-  have p1' : ∑ j, p j = 1 := by rw [hp]; exact p1
-  rw [← hp]
-  have t2' : ∀ j, Integrable (fun ω => t ω j ^ 2) Q := fun j => by simpa only [sq] using t2 j j
-  have i1 : ∀ j, Integrable (fun ω => (p j)⁻¹ * ((lev K a j + t ω j ^ 2) * ⟪a j, e⟫ ^ 2)) Q := fun j =>
-    (((integrable_const _).add (t2' j)).mul_const _).const_mul _
-  have i2 : Integrable (fun ω => (∑ i, t ω i * ⟪a i, e⟫) ^ 2) Q := by
-    have : ∀ ω, (∑ i, t ω i * ⟪a i, e⟫) ^ 2 = ∑ i, ∑ j, ⟪a i, e⟫ * ⟪a j, e⟫ * (t ω i * t ω j) := fun ω => by
-      rw [sq, sum_mul_sum]; exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
-    simp only [this]
-    exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => (t2 i j).const_mul _
-  have i3 : Integrable (fun ω => ∑ j, (p j)⁻¹ * ((lev K a j + t ω j ^ 2) * ⟪a j, e⟫ ^ 2)) Q := integrable_finsetSum _ fun j _ =>
-      i1 j
-  have i4 : Integrable (fun ω => ∑ j, (p j)⁻¹ * ((lev K a j + t ω j ^ 2) * ⟪a j, e⟫ ^ 2) - ⟪K (Hd a e), Hd a e⟫) Q :=
-      i3.sub (integrable_const _)
-  simp only [cv_eq (a := a) p0' p1' sK]
-  rw [integral_sub i4 i2, integral_sub i3 (integrable_const _), integral_finsetSum _ fun j _ => i1 j]
-  have v : ∀ j, ∫ ω, (p j)⁻¹ * ((lev K a j + t ω j ^ 2) * ⟪a j, e⟫ ^ 2) ∂Q = (p j)⁻¹ *
-      ((lev K a j + lev J a j) * ⟪a j, e⟫ ^ 2) := fun j => by
-    rw [integral_const_mul, integral_mul_const, integral_add (integrable_const _) (t2' j), ht]; simp
-  have w : ∑ j, (p j)⁻¹ * ((lev K a j + lev J a j) * ⟪a j, e⟫ ^ 2) ≤ ∑ j, ((κ + 1) * deff J a) * ⟪a j, e⟫ ^ 2 :=
-      sum_le_sum fun j _ => by
-    have hl := choose_lev (τ := 1) (t := fun j => √(lev J a j)) l0 hK (fun j => by rw [sq_sqrt (l0 j).le, one_mul]) j
-    rw [sq_sqrt (l0 j).le] at hl
-    have hl' : lev K a j + lev J a j ≤ ((κ + 1) * deff J a) * p j := by rw [hp]; exact hl
-    calc _ ≤ (p j)⁻¹ * (((κ + 1) * deff J a) * p j * ⟪a j, e⟫ ^ 2) :=
-          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hl' (sq_nonneg _)) (inv_nonneg.mpr (p0' j).le)
-      _ = _ := by have := (p0' j).ne'; field_simp
-  have z : 0 ≤ ∫ ω, (∑ i, t ω i * ⟪a i, e⟫) ^ 2 ∂Q := integral_nonneg fun ω => sq_nonneg _
-  rw [sum_congr rfl fun j _ => v j, Hd_form, mul_sum]
-  have : ∫ _ω : Ω, ⟪K (Hd a e), Hd a e⟫ ∂Q = ⟪K (Hd a e), Hd a e⟫ := by simp
-  rw [this]
-  linarith [K0 (Hd a e)]
 
 /-- `prop:deff`(v): the plain score of one datum, in a model that fits. The residuals `⟪a_j, x⟫ - y_j` of a posterior draw `x`
 are then uncorrelated with mean zero and variance one, and uniform draws have the mean covariance `(N - 1) Hd`. -/

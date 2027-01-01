@@ -9,7 +9,6 @@ priors with an unknown standard deviation `exp (τ g)` for every group `g`. The 
 observations may be normal, binary or counts, for example.
 * `pred_err`: along the field the predictor changes by `1 + κ` times its value up to a small multiple of a constant.
 * `model`: the potential of the posterior is a model.
-* `logistic_groups`: logistic regression with coefficients that vary between groups.
 -/
 
 open Real Finset Filter Topology
@@ -142,22 +141,5 @@ theorem model (X : S → A → ℝ) (Z : S → R → ℝ) (grp : R → G) {ℓ :
   have h2 := mul_nonneg (show 0 ≤ 1 + ε / (1 + 1 * ‖eff x‖) - ε * D by linarith) g0
   have h3 := mul_le_mul_of_nonneg_right κ1 K0
   linarith
-
-/-- **Hierarchical logistic regression.** The data point `s` belongs to the group `g s`, and it has the covariates `a s k` and the label `y s`,
-which is `1` or `-1`. The coefficient of the covariate `k` in the group `j` is `μ k + exp (τ k) * z (j, k)`. The priors are `μ k ~ N(0, 1)`,
-`z (j, k) ~ N(0, 1)` and `τ k ~ N(t, w)`. -/
-theorem logistic_groups {K J : Type*} [Fintype K] [Fintype J] (a : S → K → ℝ) (g : S → J) (y : S → ℝ) (t : ℝ) {w : ℝ} (w0 : 0 < w) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε, 0 < ε → ε ≤ ε₀ → Model (fun x : Par K (J × K) K =>
-      1 + ∑ s, log (1 + exp (-(y s * ∑ k, a s k * (mu x k + exp (ta x k) * ze x (g s, k))))) +
-        (∑ k, mu x k ^ 2 / 2 + ∑ r, ze x r ^ 2 / 2 + ∑ k, (ta x k - t) ^ 2 / (2 * w))) (hfld ε 1) := by
-  classical
-  have h := (model a (fun s (r : J × K) => if r.1 = g s then a s r.2 else 0) Prod.snd (fun s => logistic (y s)) (fun _ => 0)
-    (fun _ => one_pos) (fun _ => t) (fun _ => w0) le_rfl).1
-  have e : ∀ (s : S) (x : Par K (J × K) K), pred a (fun s (r : J × K) => if r.1 = g s then a s r.2 else 0) Prod.snd s x =
-      ∑ k, a s k * (mu x k + exp (ta x k) * ze x (g s, k)) := fun s x => by
-    simp only [pred, Fintype.sum_prod_type, ite_mul, zero_mul]
-    rw [sum_comm]
-    simp only [sum_ite_eq', mem_univ, if_true, mul_add, sum_add_distrib]
-  simpa only [e, sub_zero, mul_one] using h
 
 end RTS.MdlHier

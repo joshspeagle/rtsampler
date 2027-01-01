@@ -3,17 +3,17 @@ import RTS.Models.Posteriors.SharedWeights
 import RTS.Models.Posteriors.RescaledModels
 
 /-!
-# Algorithm 2 for all posteriors of the proposition on models (paper: `prop:models`, `cor:models-examples`)
+# Algorithm 2 for posteriors of the proposition on models (paper: `prop:models`, `cor:models-examples`)
 
-`Post` collects what the theorem on Algorithm 2 needs from a posterior with the potential `c + ∑ s, ℓ s + R`, and `Post.works` applies the theorem
-`MdlRunGrow.posterior`. The instances are the parts of the proposition.
-* `glm`: generalized linear models, for losses that grow at most exponentially (`poisson_exp` is an example). By `loss_ge` their derivatives do so too.
-* `shared`, `network`: networks with any number of layers, also with shared weights, for losses that grow at most polynomially.
-* `noncentered`, `half`: hierarchical models in non-centered form, with normal priors on the logarithms of the scales or half-normal priors on the scales.
+`Post` collects what the theorem on Algorithm 2 needs from a posterior with the potential `c + ∑ s, ℓ s + R`, and `MdlRunTwo.posterior`
+is the theorem for it. The instances belong to parts of the proposition.
+* `loss_ge`: if a loss grows at most exponentially (`poisson_exp` is an example), then its derivatives do so too.
+* `shared`: networks with any number of layers, also with shared weights, for losses that grow at most polynomially.
+* `noncentered`: hierarchical models in non-centered form, with normal priors on the logarithms of the scales.
 * `centered`: hierarchical linear models in centered form.
 * `noise` with `linear_noise`, `shared_noise`, `hier_noise`: unknown noise levels.
 * `Post.rescale`, `Post.rescale_noise`: all of them in rescaled and shifted coordinates.
-* `logistic_standard`, `logistic_works`: the hierarchical logistic regression whose parameters all have standard normal priors.
+* `logistic_standard`: the hierarchical logistic regression whose parameters all have standard normal priors.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset WithLp
@@ -53,14 +53,6 @@ structure Post (F : E → E) (c : ℝ) (ℓ : S → E → ℝ) (R : E → ℝ) :
   prior : Ge R
   loss : ∀ s, Ge (ℓ s)
   low : ∃ ρ C : ℝ, 0 < ρ ∧ ∀ x, ρ * ‖x‖ ^ 2 ≤ pot c ℓ R x + C
-
-/-- **Algorithm 2 for such a posterior.** The data point `s` is drawn with the probability `p s > 0`. -/
-theorem Post.works [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {J : Type*} [Fintype J] [DecidableEq J] [MeasurableSpace (J → S)]
-    [MeasurableSingletonClass ((J → S) × (J → S))] {ν : Measure ((J → S) × (J → S))} [IsProbabilityMeasure ν] {p : S → ℝ} (P : Post F c ℓ R)
-    (p0 : ∀ s, 0 < p s) (p1 : ∑ s, p s = 1) (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.real {b} = pp (pr p) b) {γ κ K : ℝ} (γ0 : 0 < γ)
-    (κ0 : 0 < κ) (K0 : 0 < K) (z₀ : E × E) : Works.{v} (pot c ℓ R) (fun x => ‖x‖ ^ 2) p (score R ℓ p) ν γ κ (radius K) z₀ := by
-  obtain ⟨ρ, C, ρ0, low⟩ := P.low
-  exact posterior P.model (c := c) (fun x => rfl) P.slow P.prior P.loss ρ0 low p0 p1 hN hν γ0 κ0 K0 z₀
 
 /-- The same posterior in other coordinates. -/
 theorem Post.affine [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] (P : Post F c ℓ R) (A : E' ≃L[ℝ] E) (b : E) {k : ℝ} (k0 : 0 < k)
@@ -161,17 +153,6 @@ theorem poisson_exp (n : ℕ) : ∃ C k : ℝ, ∀ t : ℝ, exp t - n * t + log 
 theorem lin_ge (a : J → ℝ) : Ge fun β : EuclideanSpace ℝ J => ∑ j, a j * β j :=
   Ge.sum univ fun j _ => (Ge.const (a j)).mul (coord j)
 
-/-- **Part (i), generalized linear models.** The losses grow at most exponentially in the linear predictor. -/
-theorem glm (X : S → J → ℝ) {ℓ : S → ℝ → ℝ} (hℓ : ∀ s, Loss (ℓ s)) (eℓ : ∀ s, ∃ C k : ℝ, ∀ t, ℓ s t ≤ C * exp (k * ‖t‖)) (m : J → ℝ)
-    {v : J → ℝ} (v0 : ∀ j, 0 < v j) {c : ℝ} (c1 : 1 ≤ c) : ∃ F, Diag F ∧ Post F c
-      (fun s (β : EuclideanSpace ℝ J) => ℓ s (∑ j, X s j * β j)) fun β => ∑ j, (β j - m j) ^ 2 / (2 * v j) := by
-  obtain ⟨hM, sm⟩ := MdlNetConvex.glm X hℓ m v0 c1
-  refine ⟨_, diag_id, hM, sm, Ge.of_temp (temp_nprior m v), fun s => ?_, low_of m v0 c1 fun s β => (hℓ s).nonneg _⟩
-  have h1 := (loss_ge (hℓ s) (eℓ s)).lin (∑ j, X s j • (EuclideanSpace.proj j : EuclideanSpace ℝ J →L[ℝ] ℝ))
-  refine (congrArg Ge (funext fun β => ?_)).mp h1
-  congr 1
-  simp
-
 section networks
 
 variable {ι : ℕ → Type*} [∀ k, Fintype (ι k)] {l : ℕ} {lay : J → ℕ} {σ : ℝ → ℝ} {κ : ℝ}
@@ -183,13 +164,6 @@ theorem shared {N : Arch (EuclideanSpace ℝ J) ι} (hN : N.Local (blk lay) l) (
   obtain ⟨⟨ε, ε0, hM⟩, sm⟩ := MdlNetShare.model hN hl hσ x hℓ m v0 c1
   exact ⟨_, diag_net hl (lt_min ε0 one_pos) (min_le_right ε 1), hM _ (lt_min ε0 one_pos) (min_le_left ε 1), sm, Ge.of_temp (temp_nprior m v),
     fun s => Ge.temp ((qℓ s).temp (hℓ s)) (Ge.of_temp (out_temp hσ.temperate (x s))), low_of m v0 c1 fun s θ => (hℓ s).nonneg _⟩
-
-/-- **Part (ii), fully connected networks.** -/
-theorem network (hσ : Act σ κ) (x : S → ι 0 → ℝ) {ℓ : S → (ι (l + 1) → ℝ) → ℝ} (hℓ : ∀ s, Loss (ℓ s)) (qℓ : ∀ s, Poly (ℓ s))
-    (m : MdlNet.Wts ι l → ℝ) {v : MdlNet.Wts ι l → ℝ} (v0 : ∀ p, 0 < v p) {c : ℝ} (c1 : 1 ≤ c) : ∃ F, Diag F ∧ Post F c
-      (fun s θ => ℓ s (MdlNet.net σ θ (x s))) fun θ => ∑ p, (θ p - m p) ^ 2 / (2 * v p) := by
-  have h := shared (N := MdlNet.full ι l) MdlNet.full_local MdlNet.lay_le hσ x hℓ qℓ m v0 c1
-  simpa only [MdlNet.net_eq] using h
 
 end networks
 
@@ -217,20 +191,6 @@ theorem noncentered (X : S → A → ℝ) (Z : S → Q → ℝ) (grp : Q → G) 
     fun s => Ge.temp ((qℓ s).temp (hℓ s)) (pred_growth X Z grp s), ?_⟩
   · rw [prior_eq]; exact Ge.of_temp (temp_nprior _ _)
   · rw [prior_eq]; exact low_of _ (var_pos v0 w0) c1 fun s x => (hℓ s).nonneg _
-
-/-- **Part (iii), second form.** Hierarchical models in non-centered form with half-normal priors on the scales `|λ g|`. -/
-theorem half (X : S → A → ℝ) (Z : S → Q → ℝ) (grp : Q → G) {ℓ : S → ℝ → ℝ} (hℓ : ∀ s, Loss (ℓ s)) (qℓ : ∀ s, Poly (ℓ s)) (m : A → ℝ)
-    {v : A → ℝ} (v0 : ∀ a, 0 < v a) {w : G → ℝ} (w0 : ∀ g, 0 < w g) {c : ℝ} (c1 : 1 ≤ c) : ∃ F, Diag F ∧ Post F c
-      (fun s (x : Par A Q G) => ℓ s (MdlHierHalf.pred X Z grp s x)) fun x =>
-        ∑ a, (mu x a - m a) ^ 2 / (2 * v a) + ∑ r, ze x r ^ 2 / 2 + ∑ g, MdlHierHalf.la x g ^ 2 / (2 * w g) := by
-  obtain ⟨⟨ε, ε0, hM⟩, sm⟩ := MdlHierHalf.model X Z grp hℓ m v0 w0 c1
-  have e : (fun x : Par A Q G => ∑ a, (mu x a - m a) ^ 2 / (2 * v a) + ∑ r, ze x r ^ 2 / 2 + ∑ g, MdlHierHalf.la x g ^ 2 / (2 * w g)) =
-      nprior (Sum.elim m (Sum.elim (fun _ => 0) fun _ => 0)) (Sum.elim v (Sum.elim (fun _ => 1) w)) := by
-    rw [← prior_eq]; simp only [sub_zero]; rfl
-  refine ⟨_, diag_net lay_le (lt_min ε0 one_pos) (min_le_right ε 1), hM _ (lt_min ε0 one_pos) (min_le_left ε 1), sm, ?_,
-    fun s => Ge.temp ((qℓ s).temp (hℓ s)) (Ge.of_temp (MdlHierHalf.pred_temp X Z grp s)), ?_⟩
-  · rw [e]; exact Ge.of_temp (temp_nprior _ _)
-  · rw [e]; exact low_of _ (var_pos v0 w0) c1 fun s x => (hℓ s).nonneg _
 
 /-- The square of the distance from a number. -/
 theorem sq_ge {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] {f : Z → ℝ} (hf : Ge f) (b d : ℝ) : Ge fun x => (f x - b) ^ 2 / d := by
@@ -390,16 +350,6 @@ theorem logistic_standard (r0 : 0 < r) : ∃ F, Post F 1 (lloss a g y t r) fun x
     simp only [Fintype.sum_sum_type, mu, ze, ta, Sum.elim_inl, Sum.elim_inr, one_mul, add_zero, sub_zero, mul_one, add_sub_cancel_right, e2,
       ← sum_div]
     ring
-
-/-- **Algorithm 2 for the hierarchical logistic regression in standardized parameters.** -/
-theorem logistic_works (r0 : 0 < r) {I : Type*} [Fintype I] [DecidableEq I] [MeasurableSpace (I → S)]
-    [MeasurableSingletonClass ((I → S) × (I → S))] {ν : Measure ((I → S) × (I → S))} [IsProbabilityMeasure ν] {p : S → ℝ} (p0 : ∀ s, 0 < p s)
-    (p1 : ∑ s, p s = 1) (hN : 2 ≤ Fintype.card I) (hν : ∀ b, ν.real {b} = pp (pr p) b) {γ κ C : ℝ} (γ0 : 0 < γ) (κ0 : 0 < κ) (C0 : 0 < C)
-    (z₀ : Par K (J × K) K × Par K (J × K) K) :
-    Works.{v} (fun x : Par K (J × K) K => 1 + ∑ s, lloss a g y t r s x + ‖x‖ ^ 2 / 2) (fun x => ‖x‖ ^ 2) p
-      (score (fun x => ‖x‖ ^ 2 / 2) (lloss a g y t r) p) ν γ κ (radius C) z₀ := by
-  obtain ⟨F, P⟩ := logistic_standard a g y t r0
-  exact P.works p0 p1 hN hν γ0 κ0 C0 z₀
 
 end example_logistic
 

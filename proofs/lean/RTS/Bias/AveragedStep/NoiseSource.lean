@@ -5,8 +5,8 @@ import RTS.Bias.AveragedStep.AveragedSplittingNoise
 
 * `word_noise`: the averaged density after any word of drifts and kicks minus the clean density is
   `-(c κ σ² h³ / 12) (u·s) π + O(σ² h³ (h + |η|))` on compact sets, with `κ = kap 0 l`.
-* `dkd_noise`: one DKD step has `κ = 1`.
-* `detemper`: multiplying every noisy score by `1 + η`, `η = c κ σ² h² / 12`, removes the term.
+* `kap_dkd`: one DKD step has `κ = 1`.
+* `fam_eta`: the first-order change of the clean density when all kicks are multiplied by `1 + η`.
 -/
 
 open Real MeasureTheory ProbabilityTheory Set
@@ -249,20 +249,6 @@ omit [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup E] [InnerProductSpac
 theorem kap_dkd : kap 0 (dkd 1) = 1 := by
   simp only [kap, dkd, DKD, List.map]; norm_num
 
-/-- **`thm:averaged`(ii).** One averaged DKD step maps `ρ₀` to the image under the clean step minus
-`c σ² h³ / 12 (u·s) π`, up to `O(σ² h⁴)`, uniformly on compact sets. `dkd_law` identifies the two densities with
-the laws of the noisy step and of the clean step. -/
-theorem dkd_noise (hL : ContDiff ℝ 5 L) (hD : 2 ≤ Module.finrank ℝ E) (R Sg : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ (z : Phase E) (h σ : ℝ), ‖z.1‖ ≤ R → 0 ≤ h → h ≤ 1 → 0 ≤ σ → σ ≤ Sg →
-      |dens nn⁻¹ σ (scr L) (dkd h) (rho0 L) z - dens nn⁻¹ 0 (scr L) (dkd h) (rho0 L) z +
-        nn⁻¹ * σ ^ 2 * h ^ 3 / 12 * src L z.1 z.2| ≤ C * σ ^ 2 * h ^ 4 := by
-  obtain ⟨C, C0, hC⟩ := word_noise hL hD (dkd 1) R Sg
-  refine ⟨C, C0, fun z h σ hz h0 h1 σ0 σ1 => ?_⟩
-  have k := hC z h 0 σ hz h0 h1 (by simp) σ0 σ1
-  rw [kap_dkd, sw_dkd, add_zero, mul_one, abs_zero, add_zero] at k
-  refine le_trans (le_of_eq ?_) (k.trans (le_of_eq (by ring)))
-  congr 1; ring
-
 /-! ### Score rescaling -/
 
 omit [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
@@ -305,51 +291,5 @@ theorem fam_eta {D : (E × E) × (ℝ × ℝ) → ℝ} {A b : ℝ} (hF : Fam L D
   congr 1
   change _ = D ((x, (u : E)), (h, η)) - D ((x, (u : E)), (h, 0)) - _
   ring
-
-/-- **`prop:detemper`(i).** Let the total kick arc of the step be `1`. If every noisy score is multiplied by `1 + η`
-with `η = c κ σ² h² / 12`, the averaged density differs from the clean density of the step without rescaling by
-`O(σ² h⁴)`, so the term of order `σ² h³` is gone. -/
-theorem detemper (hL : ContDiff ℝ 5 L) (hD : 2 ≤ Module.finrank ℝ E) (l : List (Sub × ℝ)) (hl : ksum (sub l) = 1)
-    (R Sg : ℝ) : ∃ C, 0 ≤ C ∧ ∀ (z : Phase E) (h η σ : ℝ), ‖z.1‖ ≤ R → 0 ≤ h → h ≤ 1 → 0 ≤ σ → σ ≤ Sg →
-      η = nn⁻¹ * kap 0 l * σ ^ 2 * h ^ 2 / 12 → |η| ≤ 1 →
-      |dens (nn⁻¹ * (1 + η)) σ (scr L) (sw h l) (rho0 L) z - dens nn⁻¹ 0 (scr L) (sw h l) (rho0 L) z| ≤
-        C * σ ^ 2 * h ^ 4 := by
-  obtain ⟨D, H⟩ := inv_word hL hD l (inv_base hL)
-  obtain ⟨C, C0, hC⟩ := H.near R Sg
-  obtain ⟨C', C0', hC'⟩ := fam_eta H.fam R
-  have cN : (0 : ℝ) ≤ nn⁻¹ := by positivity
-  have cN1 : nn⁻¹ ≤ 1 := Nat.cast_inv_le_one _
-  refine ⟨C * (1 + |kap 0 l| * Sg ^ 2) + C' * |kap 0 l|, by positivity, fun z h η σ hz h0 h1 σ0 σ1 he hη => ?_⟩
-  have k1 := hC z h η σ hz h0 h1 hη σ0 σ1
-  have k2 := hC z h 0 0 hz h0 h1 (by simp) le_rfl (σ0.trans σ1)
-  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_mul, add_zero, mul_one] at k2
-  have k3 := sub_eq_zero.mp (abs_nonpos_iff.mp k2)
-  have k4 := hC' z.1 z.2 h η hz (by rwa [abs_of_nonneg h0]) hη
-  rw [← k3, hl, zero_add] at k4
-  simp only [sub_zero, zero_add] at k1
-  have eb : |η| ≤ |kap 0 l| * (σ ^ 2 * h ^ 2) := by
-    rw [he, show nn⁻¹ * kap 0 l * σ ^ 2 * h ^ 2 / 12 = nn⁻¹ * (kap 0 l * (σ ^ 2 * h ^ 2)) / 12 by ring, abs_div,
-      abs_mul, abs_of_nonneg cN, abs_mul, abs_of_nonneg (by positivity : 0 ≤ σ ^ 2 * h ^ 2),
-      abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 12)]
-    have : 0 ≤ |kap 0 l| * (σ ^ 2 * h ^ 2) := by positivity
-    nlinarith
-  have eb2 : |η| ≤ |kap 0 l| * Sg ^ 2 * h := eb.trans (by
-    calc _ ≤ |kap 0 l| * (Sg ^ 2 * (h * 1)) := by
-          have : h ^ 2 ≤ h * 1 := by nlinarith
-          gcongr
-      _ = _ := by ring)
-  set K := kap 0 l
-  have e : dens (nn⁻¹ * (1 + η)) σ (scr L) (sw h l) (rho0 L) z - dens nn⁻¹ 0 (scr L) (sw h l) (rho0 L) z =
-      (dens (nn⁻¹ * (1 + η)) σ (scr L) (sw h l) (rho0 L) z - D ((z.1, (z.2 : E)), (h, η)) +
-        nn⁻¹ * σ ^ 2 * h ^ 3 * (K / 12) * src L z.1 z.2) +
-      (D ((z.1, (z.2 : E)), (h, η)) - dens nn⁻¹ 0 (scr L) (sw h l) (rho0 L) z -
-        h * (η * 1 * src L z.1 z.2)) := by
-    have : h * (η * 1 * src L z.1 z.2) = nn⁻¹ * σ ^ 2 * h ^ 3 * (K / 12) * src L z.1 z.2 := by rw [he]; ring
-    rw [this]; ring
-  rw [e]
-  refine (abs_add_le _ _).trans ((add_le_add k1 k4).trans ?_)
-  rw [abs_of_nonneg h0]
-  calc _ ≤ C * σ ^ 2 * h ^ 3 * (h + |K| * Sg ^ 2 * h) + C' * (|K| * (σ ^ 2 * h ^ 2)) * h ^ 2 := by gcongr
-    _ = _ := by ring
 
 end RTS.AvgSource

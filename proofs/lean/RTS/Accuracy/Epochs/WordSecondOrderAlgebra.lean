@@ -79,19 +79,4 @@ theorem mean_two [Fintype Ω] {p : Ω → ℝ} (p1 : ∑ ω, p ω = 1) {w : Ω �
   simp only [ex]
   rw [sum_add_distrib, sum_add_distrib, sum_add_distrib, s1, s2, s3, add_zero]
 
-/-- Reversing the word changes the sign of `lag`. -/
-theorem lag_rev (u : List β) : lag N u.reverse = -lag N u := by
-  have app : ∀ (u : List β) (b : β), lag N (u ++ [b]) = lag N u + ((u.length : ℝ) • N b - (u.map N).sum) := fun u b => by
-    induction u with
-    | nil => simp [lag]
-    | cons c u ih =>
-      rw [List.cons_append, lag, ih, lag, List.map_append, List.sum_append, List.length_append, List.map_cons, List.sum_cons,
-        List.length_cons]
-      simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, List.length_cons, List.length_nil]
-      push_cast; module
-  induction u with
-  | nil => simp [lag]
-  | cons b u ih =>
-    rw [List.reverse_cons, app, ih, lag, List.length_reverse, ((List.reverse_perm u).map N).sum_eq]; abel
-
 end RTS.EpoAlg

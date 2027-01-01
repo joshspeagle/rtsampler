@@ -3,8 +3,8 @@ import RTS.Accuracy.ExplicitBias.ExplicitBiasLowFriction
 /-!
 # The number of steps for a given accuracy (paper: `thm:explicit-bias`)
 
-`acc` joins a bound of the bias with a coupling that converges at a geometric rate. `steps`, `steps_gen`, `steps_low` and `steps_low_gen` are the
-four settings of the bias bounds `NearAdd.additive`, `NearWtd.general`, `NearLow.low` and `NearLow.low_gen`. Each step uses the gradients of one
+`acc` joins a bound of the bias with a coupling that converges at a geometric rate. `steps` and `steps_gen` are the
+settings of the bias bounds `NearAdd.additive` and `NearWtd.general`. Each step uses the gradients of one
 batch, so the number of datum-gradients is the batch size times the number of steps.
 -/
 
@@ -116,7 +116,7 @@ theorem markov {ξ : ι → E → E} (cs' : Continuous s) (w0 : ∀ i, 0 ≤ w i
     fun b => Kx_cont (halves (J := J) w0 w1 m0 hN) (by norm_num) (fun a => Rb_cont cont a) h b)
 
 /-- **The number of steps for errors that do not depend on the position.** Let the bias of the stationary law be at most `ε / 2`, for instance
-by `NearAdd.additive` or `NearAdd.exact`. After `(16 γ / (h m)) log (2 C / ε)` steps the mean of every function of the position with Lipschitz
+by `NearAdd.additive`. After `(16 γ / (h m)) log (2 C / ε)` steps the mean of every function of the position with Lipschitz
 constant one is within `ε` of its mean under the target. Here `C²` is the constant of `RateAlgo.mixing_additive`, which depends on the start. -/
 theorem steps {ζ : ι → E} (Q : Pot U s Ds m M M₃ x₀) (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (m0 : ∑ i, w i • ζ i = 0) (hN : 2 ≤ Fintype.card J)
     (hν : ∀ b, ν.real {b} = CutSharp.pp (BatchVar.pr w) b) (h0 : 0 < h) (γ0 : 0 < γ) (geo : 25 * (h ^ 2 * M) ≤ (1 - exp (-γ * h)) ^ 2)
@@ -192,48 +192,5 @@ theorem steps_gen {ξ : ι → E → E} (Q : Pot U s Ds m M M₃ x₀) {Bn ℓd 
   rw [neg_le_neg_iff, div_le_div_iff₀ (by positivity) (by positivity)]
   have : 0 < h * m * γ := by positivity
   linarith
-
-/-- **The number of steps at lower frictions for errors that do not depend on the position.** The bias of the stationary law is at most
-`ε / 2`, for instance by `NearLow.low`, and `C²` is the constant of `ExplLowAlgo.low_add`, which depends on the start. -/
-theorem steps_low {ζ : ι → E} (Q : Pot U s Ds m M M₃ x₀) (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (m0 : ∑ i, w i • ζ i = 0)
-    (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.real {b} = CutSharp.pp (BatchVar.pr w) b) (h0 : 0 < h) (γ0 : 0 < γ) (G0 : 0 < gap γ h m M)
-    (hg : γ * h ≤ 1) (hM : 2 * M * h ≤ γ) {S2 : ℝ} (hS : ∀ e, ⟪Cv w ζ e, e⟫ ≤ S2 * ‖e‖ ^ 2) (S0 : 0 ≤ S2)
-    (hz : h ^ 2 * S2 / (2 * Fintype.card J) ≤ rat γ h m M) {μs : Measure (E × E)} [IsProbabilityMeasure μs]
-    (inv : Pa ν s (fun i _ => ζ i) h γ ∘ₘ μs = μs) {ε : ℝ} (ε0 : 0 < ε)
-    (bi : ∀ f : E → ℝ, (∀ x y, |f x - f y| ≤ ‖x - y‖) → |∫ q, f q.1 ∂μs - ∫ x, f x ∂volume.tilted fun x => -U x| ≤ ε / 2) (x v : E) {k : ℕ}
-    (hk : 16 / (3 * rat γ h m M) * log (2 * √(108 / Wt γ m M * (γ * h * Module.finrank ℝ E / rat γ h m M +
-      3 * Wt γ m M * ‖x + (h / 2) • v - x₀‖ ^ 2 + ‖v‖ ^ 2)) / ε) ≤ k) {f : E → ℝ} (hf : ∀ x y, |f x - f y| ≤ ‖x - y‖) :
-    |∫ q, f q.1 ∂(Pa ν s (fun i _ => ζ i) h γ ^ k) (x, v) - ∫ x, f x ∂volume.tilted fun x => -U x| ≤ ε := by
-  obtain ⟨ρ0, ρ1⟩ := cir_rate γ0 h0 Q.T.m0 Q.T.mM G0
-  have ρ2 : rat γ h m M ≤ 1 := by have := Real.tanh_lt_one (γ * h / 2); linarith [ρ1.1]
-  have W0 := Wt_pos (γ := γ) Q.T.m0 Q.T.mM
-  obtain ⟨μ', p', inv', uni, mom, con, -⟩ := low_add (ν := ν) (ζ := ζ) Q.T Q.zero w0 w1 m0 hN hν h0 γ0 G0 hg hM hS S0 hz
-  obtain rfl := uni μs inferInstance inv
-  have mk : IsMarkovKernel (Pa ν s (fun i _ => ζ i) h γ) := markov Q.T.cont w0 w1 (fun _ => m0) (fun _ => continuous_const) hN
-  refine acc (r := 3 * rat γ h m M / 16) (by positivity) (Real.sqrt_nonneg _) ε0 (fun k => ?_) (int_fst mom) bi (by rwa [one_div_div]) hf
-  obtain ⟨T, hT, b⟩ := con x v k
-  exact ⟨T, hT, sq_con hT ρ2 (by linarith) (by positivity) b⟩
-
-/-- **The number of steps at lower frictions for errors that depend on the position.** The bias of the stationary law is at most `ε / 2`, for
-instance by `NearLow.low_gen`, and `C` is the constant of `ExplLowFull.low_gen`, which depends on the start. -/
-theorem steps_low_gen {ξ : ι → E → E} (Q : Pot U s Ds m M M₃ x₀) {Bn ℓd S2 C : ℝ} (H : Err w ξ Bn ℓd S2) (hN : 2 ≤ Fintype.card J)
-    (hν : ∀ b, ν.real {b} = CutSharp.pp (BatchVar.pr w) b) (h0 : 0 < h) (γ0 : 0 < γ)
-    (Sm : SmallL h γ m M Bn ℓd S2 (Fintype.card J) (Module.finrank ℝ E)) {μs : Measure (E × E)} [IsProbabilityMeasure μs]
-    (inv : Pa ν s ξ h γ ∘ₘ μs = μs) {ε : ℝ} (ε0 : 0 < ε)
-    (bi : ∀ f : E → ℝ, (∀ x y, |f x - f y| ≤ ‖x - y‖) → |∫ q, f q.1 ∂μs - ∫ x, f x ∂volume.tilted fun x => -U x| ≤ ε / 2) (x v : E)
-    (hC : C = √(108 / Wt γ m M * (γ * h * Module.finrank ℝ E / rat γ h m M + 3 * Wt γ m M * ‖x + (h / 2) • v - x₀‖ ^ 2 + ‖v‖ ^ 2) *
-      exp ((U (x + (h / 2) • v) + ‖v‖ ^ 2) / (36 * Module.finrank ℝ E)))) {k : ℕ} (hk : 16 / (3 * rat γ h m M) * log (2 * C / ε) ≤ k)
-    {f : E → ℝ} (hf : ∀ x y, |f x - f y| ≤ ‖x - y‖) :
-    |∫ q, f q.1 ∂(Pa ν s ξ h γ ^ k) (x, v) - ∫ x, f x ∂volume.tilted fun x => -U x| ≤ ε := by
-  obtain ⟨ρ0, ρ1⟩ := cir_rate γ0 h0 Q.T.m0 Q.T.mM Sm.gap0
-  obtain ⟨μ', p', inv', uni, mom, con⟩ := ExplLowFull.low_gen (ν := ν) Q.T Q.zero Q.gr Q.pos H hN hν h0 γ0 Sm
-  obtain rfl := uni μs inferInstance inv
-  have mk : IsMarkovKernel (Pa ν s ξ h γ) := markov Q.T.cont H.w0 H.w1 H.mean H.cont hN
-  have C0 : 0 ≤ C := by rw [hC]; exact Real.sqrt_nonneg _
-  refine acc (r := 3 * rat γ h m M / 16) (by positivity) C0 ε0 (fun k => ?_) (int_fst mom) bi (by rwa [one_div_div]) hf
-  obtain ⟨T, hT, b⟩ := con x v k
-  rw [← hC] at b
-  refine ⟨T, hT, b.trans (le_of_eq ?_)⟩
-  congr 4; ring
 
 end RTS.NearSteps

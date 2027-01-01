@@ -1,12 +1,11 @@
 import RTS.Bias.NoisySchemes.NoiseShiftRecords
 
 /-!
-# The noise shift of other splittings, with records (paper: `prop:noisy-scheme`)
+# The noise shift of the records for other splittings (paper: `prop:noisy-scheme`)
 
-`noisy_scheme`: for a radial target in dimension `D ≥ 3` and every `S > 0` the chains whose steps are drawn from finitely
-many palindromic steps, with noisy scores, are uniformly ergodic, the bias of the stationary law is `h² ∑ p_j ⟨a_j, f⟩ + κ̄ η
-Cov(f, L) + o(h²)`, and the noise shifts the means of all records inside a trajectory by the same `κ̄ η Cov(f, L)` up to
-`o(h²)`.
+`record_shift`: for the chains whose steps are drawn from finitely many palindromic steps, with noisy scores, let the bias of
+the stationary law be `h² ∑ p_j ⟨a_j, f⟩ + κ̄ η Cov(f, L) + o(h²)`. Then the noise shifts the means of all records inside a
+trajectory by the same `κ̄ η Cov(f, L)` up to `o(h²)`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -692,26 +691,6 @@ theorem record_shift (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) 
   have e : Y₁ - Y₀ - t ^ 2 * (θ * covL L f) = (Y₁ - I₁) - (Y₀ - I₀) + (I₁ - I₀ - t ^ 2 * (θ * covL L f)) := by ring
   rw [e]
   exact (abs_add_le _ _).trans ((add_le_add ((abs_sub _ _).trans (add_le_add x1 x0)) fin).trans (le_of_eq (by ring)))
-
-/-- **`prop:noisy-scheme`** for radial targets: uniform ergodicity, the bias of the stationary law, and the noise shift of
-all records. -/
-theorem noisy_scheme (hrot : ∀ (g : E ≃ₗᵢ[ℝ] E) x, L (g x) = L x) (h : Tame L m b M Γ γ) (hD : 3 ≤ Module.finrank ℝ E)
-    (hT : ∀ j, Stp (α j) (T j)) (S0 : 0 < S) (Sg0 : 0 ≤ Sg) (l0 : 0 < lam) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → ℝ → Measure E, ∃ a : J → E → ℝ,
-      (∀ K ≥ K₀, ∀ σ, 0 ≤ σ → σ ≤ Sg → Erg (Xk L α T S K σ P) (wt lam) C ρ M' (μ K σ) ∧ ∀ g : E ≃ₗᵢ[ℝ] E,
-          (μ K σ).map g = μ K σ) ∧
-      (∀ j, Pot L S lam (src L (fw (α j) (T j)) S) (a j)) ∧
-      (∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ σ, 0 ≤ σ → σ ≤ Sg → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        |∫ y, f y ∂μ K σ - ∫ y, f y ∂pos L - (S / K) ^ 2 * (∑ j, P.real {j} * ∫ x, a j x * f x ∂pos L +
-          nn⁻¹ * σ ^ 2 / 12 * kb α T P * covL L f)| ≤ ε * (S / K) ^ 2) ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ σ, 0 ≤ σ → σ ≤ Sg → ∀ (n : ℕ) (o : Option J), n + o.toList.length ≤ K → ∀ r,
-          0 ≤ r → r ≤ 1 →
-        ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-          |∫ x, rc L α T P S K σ n o r f x ∂μ K σ - ∫ x, rc L α T P S K 0 n o r f x ∂μ K 0 -
-            (S / K) ^ 2 * (nn⁻¹ * σ ^ 2 / 12 * kb α T P * covL L f)| ≤ ε * (S / K) ^ 2 := by
-  obtain ⟨C, ρ, M', K₀, μ, a, h1, h2, h3⟩ := radial_x P hrot h hD hT S0 Sg0 l0
-  exact ⟨C, ρ, M', K₀, μ, a, h1, h2, h3, fun ε ε0 => eventually_atTop.mp
-    (record_shift P h (by omega) hT S0 Sg0 l0 h2 (fun ε ε0 => eventually_atTop.mpr (h3 ε ε0)) ε0)⟩
 
 end main
 

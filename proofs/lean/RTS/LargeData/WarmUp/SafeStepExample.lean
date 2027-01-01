@@ -30,8 +30,6 @@ noncomputable def fair : Bool → ℝ := fun _ => 1 / 2
 /-- The same probabilities as a measure. -/
 noncomputable def coin : Measure Bool := uniformOn Set.univ
 
-instance : IsProbabilityMeasure coin := isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
-
 theorem coin_law (i : Bool) : coin.real {i} = fair i := by
   rw [coin, Measure.real, uniformOn_univ, Measure.count_singleton]; simp [fair]
 

@@ -13,19 +13,8 @@ import RTS.Accuracy.Contraction.TwoHalvesContraction
 import RTS.Accuracy.Contraction.AlgorithmContracts
 import RTS.Accuracy.Contraction.PositionDependentErrors
 import RTS.Accuracy.Contraction.CleanContractionFactor
-import RTS.Accuracy.Contraction.CleanRateOrder
-import RTS.Accuracy.Contraction.ExactStepCondition
 import RTS.Accuracy.Contraction.ContractionAutocorrelation
-import RTS.Accuracy.Contraction.AutocorrelationTimeOrder
 import RTS.Accuracy.Contraction.LogisticContraction
-import RTS.Accuracy.Contraction.SegmentCurvature
-import RTS.Accuracy.Contraction.VisitedCurvatureSteps
-import RTS.Accuracy.Contraction.VisitedCurvature
-import RTS.Accuracy.Contraction.StayInRegion
-import RTS.Accuracy.Contraction.VisitedCurvatureExamples
-import RTS.Accuracy.Contraction.LocationModelExample
-import RTS.Accuracy.Contraction.AutocorrelationBoundInstance
-import RTS.Accuracy.Contraction.SameRefreshCopies
 import RTS.Accuracy.LowFriction.LowFrictionForm
 import RTS.Accuracy.LowFriction.LowFrictionNumbers
 import RTS.Accuracy.LowFriction.LowFrictionStep
@@ -33,11 +22,8 @@ import RTS.Accuracy.LowFriction.LowFrictionChain
 import RTS.Accuracy.LowFriction.LowFrictionAlgorithm
 import RTS.Accuracy.LowFriction.LowFrictionErrorsGeneral
 import RTS.Accuracy.LowFriction.LowFrictionAlgorithmGeneral
-import RTS.Accuracy.LowFriction.LowFrictionExamples
 import RTS.Accuracy.LowFriction.SquaredDistanceMixing
 import RTS.Accuracy.LowFriction.LowFrictionClean
-import RTS.Accuracy.LowFriction.LowFrictionSharp
-import RTS.Accuracy.LowFriction.NoQuadraticForm
 import RTS.Accuracy.BiasSize.PoissonVelocityGradient
 import RTS.Accuracy.BiasSize.NoiseTermGradient
 import RTS.Accuracy.BiasSize.FullGradientTermGradient
@@ -52,7 +38,6 @@ import RTS.Accuracy.BiasSize.PoissonUniqueGaussian
 import RTS.Accuracy.BiasSize.PerturbedPoincare
 import RTS.Accuracy.BiasSize.PoissonGradientBetter
 import RTS.Accuracy.BiasSize.BiasSizeBetter
-import RTS.Accuracy.BiasSize.NotLogConcaveTarget
 import RTS.Accuracy.ExplicitBias.TargetMoments
 import RTS.Accuracy.ExplicitBias.HamiltonianMotion
 import RTS.Accuracy.ExplicitBias.HamiltonianPreservesTarget
@@ -74,8 +59,6 @@ import RTS.Accuracy.ExplicitBias.ExplicitBiasLowFriction
 import RTS.Accuracy.ExplicitBias.ExplicitBiasSharp
 import RTS.Accuracy.ExplicitBias.StepsForAccuracy
 import RTS.Accuracy.ExplicitBias.ExplicitBiasLogistic
-import RTS.Accuracy.ExplicitBias.SumOverSteps
-import RTS.Accuracy.ExplicitBias.ExplicitBiasCases
 import RTS.Accuracy.GrowingNoise.GrowthWeight
 import RTS.Accuracy.GrowingNoise.LinearGrowthForces
 import RTS.Accuracy.GrowingNoise.GrowthWeightDrift
@@ -99,7 +82,6 @@ import RTS.Accuracy.GrowingNoise.SlowGrowthNoise
 import RTS.Accuracy.GrowingNoise.CutClipRare
 import RTS.Accuracy.GrowingNoise.SmallBatchRuns
 import RTS.Accuracy.GrowingNoise.BayesianRegression
-import RTS.Accuracy.GrowingNoise.GrowthLogistic
 import RTS.Accuracy.GrowingNoise.ClippedGlm
 import RTS.Accuracy.GrowingNoise.ClippedGlmBias
 import RTS.Accuracy.Epochs.FixedBatchStep
@@ -126,19 +108,13 @@ import RTS.Accuracy.Epochs.DataPasses
 import RTS.Accuracy.Epochs.ShuffledDampingExample
 import RTS.Accuracy.Epochs.ShuffledBayesian
 import RTS.Accuracy.Blocks.BlockGeometry
-import RTS.Accuracy.Blocks.BlockBiasField
 import RTS.Accuracy.Blocks.BlockPoisson
-import RTS.Accuracy.Blocks.BlockBiasSize
 import RTS.Accuracy.Blocks.BlockOwnErrors
-import RTS.Accuracy.Blocks.BlockAverages
-import RTS.Accuracy.Blocks.BlockSharpConstant
 import RTS.Accuracy.Blocks.BlockExample
 import RTS.Accuracy.Blocks.WeaklyInteractingBlocks
 import RTS.Accuracy.Blocks.SeminormCoupling
 import RTS.Accuracy.Blocks.SeminormGradient
-import RTS.Accuracy.Blocks.LocalInteractions
 import RTS.Accuracy.Blocks.DelocalizedBias
-import RTS.Accuracy.Blocks.DelocalizedAverages
 import RTS.Accuracy.Blocks.DelocalizedEntries
 import RTS.Accuracy.Blocks.SparseLogisticChain
 import RTS.Accuracy.Blocks.SparseRegression
@@ -150,19 +126,14 @@ import RTS.Accuracy.ErrorOfAverages.AverageErrorAnyStart
 import RTS.Accuracy.ErrorOfAverages.AverageSetting
 import RTS.Accuracy.ErrorOfAverages.MiniBatchAverages
 import RTS.Accuracy.ErrorOfAverages.AlgorithmAverages
-import RTS.Accuracy.ErrorOfAverages.AverageStatements
 import RTS.Accuracy.ErrorOfAverages.AverageConstants
-import RTS.Accuracy.ErrorOfAverages.AverageConstantsBetter
 import RTS.Accuracy.ErrorOfAverages.AverageErrorLowerOrder
-import RTS.Accuracy.ErrorOfAverages.AverageErrorTwoSided
-import RTS.Accuracy.ErrorOfAverages.AverageFrictionChoice
 import RTS.Accuracy.TwoSided.PoissonThreeTests
 import RTS.Accuracy.TwoSided.TwoSidedEveryFriction
 import RTS.Accuracy.TwoSided.TwoSidedWholeSpace
 import RTS.Accuracy.TwoSided.TwoSidedValue
 import RTS.Accuracy.TwoSided.TwoSidedGaussian
 import RTS.Accuracy.TwoSided.TwoSidedMeanVariance
-import RTS.Accuracy.TwoSided.TwoSidedFrictionMatrix
 import RTS.Accuracy.TwoSided.FrictionMatrixDynamics
 import RTS.Accuracy.Epochs.CostDoubleEpoch
 import RTS.Accuracy.Epochs.CostDraws
@@ -201,13 +172,13 @@ import RTS.Accuracy.ExplicitBias.LogisticAtGivenStep
 /-!
 # Accuracy: how fast and how accurate the mini-batch chain is
 
-* `Contraction`: speed of convergence on strongly log-concave targets (28 files)
-* `LowFriction`: speed of convergence at low friction (12 files)
-* `BiasSize`: explicit bounds for the bias coefficient (15 files)
-* `ExplicitBias`: the distance to the target at a given step (25 files)
-* `GrowingNoise`: score noise of linear growth, clipped scores, regression (26 files)
+* `Contraction`: speed of convergence on strongly log-concave targets (17 files)
+* `LowFriction`: speed of convergence at low friction (9 files)
+* `BiasSize`: explicit bounds for the bias coefficient (14 files)
+* `ExplicitBias`: the distance to the target at a given step (23 files)
+* `GrowingNoise`: score noise of linear growth, clipped scores, regression (25 files)
 * `Epochs`: batches from shuffled data (54 files)
-* `Blocks`: functions of a few parameters and local interactions (17 files)
-* `ErrorOfAverages`: the error of an average along the mini-batch chain (14 files)
-* `TwoSided`: the statistical error between two bounds at every friction (8 files)
+* `Blocks`: functions of a few parameters and weakly interacting blocks (11 files)
+* `ErrorOfAverages`: the error of an average along the mini-batch chain (10 files)
+* `TwoSided`: identities for the Poisson equation, a bound at every friction, and the variance of a Gaussian target (7 files)
 -/

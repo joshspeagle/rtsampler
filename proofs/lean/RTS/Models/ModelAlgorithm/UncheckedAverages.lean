@@ -6,7 +6,7 @@ import RTS.Models.ModelAlgorithm.ModelsTheorem
 The statements of this module are about Algorithm 2 itself, on every model and without a check. `plain` says that the average over `n`
 steps is equal, outside an event whose probability is below every power of the step `h`, to a random variable with the error bound of
 `thm:averages`. This random variable is the average along the run with a check that uses the same random numbers. `tail` bounds the
-probability of an error larger than `δ`, and `consistent` is the limit `h → 0`, `n h → ∞` with `n` at most a power of `1 / h`.
+probability of an error larger than `δ`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -154,46 +154,5 @@ theorem tail (P : Split L F w g) (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.re
     rw [div_pow, le_div_iff₀ (by positivity), mul_comm]
     exact c1.trans c2
   exact (measureReal_mono sb).trans ((measureReal_union_le _ _).trans (add_le_add b1 ch))
-
-/-- The bound for the error tends to zero if the step tends to zero and the length of the run to infinity. -/
-theorem err_tendsto (C : ℝ) {h : ℕ → ℝ} {n : ℕ → ℕ} (h1 : Tendsto h atTop (𝓝 0)) (hT : Tendsto (fun j => n j * h j) atTop atTop) :
-    Tendsto (fun j => err L w g ν γ φ C (h j) (n j)) atTop (𝓝 0) := by
-  have a1 := (continuous_sqrt.tendsto 0).comp
-    (hT.const_div_atTop (2 * γ * ∫ z, ‖gv φ z‖ ^ 2 ∂(volume.tilted fun x => -L x).prod (stdGaussian E)))
-  have a2 := (h1.pow 2).mul_const |coeff L w g ν γ φ|
-  have a3 := hT.const_div_atTop 1
-  have a4 := h1.mul (tendsto_sqrt_atTop.comp hT).inv_tendsto_atTop
-  have a5 := h1.pow 3
-  have := (a1.add a2).add (((a3.add a4).add a5).const_mul C)
-  simp only [sqrt_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, add_zero, mul_zero] at this
-  exact this
-
-/-- **Consistency.** The step `h` tends to zero, the length `n h` of the runs tends to infinity, and `n` is at most a power of `1 / h`.
-Then the averages of the algorithm converge to `E f` in probability, on any model, from any state and without a check. -/
-theorem consistent (P : Split L F w g) (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.real {b} = pp (pr w) b) (γ0 : 0 < γ) (κ0 : 0 < κ)
-    (hf : Test (Nm L) {0} fun z : E × E => f z.1) (z : E × E) {h : ℕ → ℝ} {n : ℕ → ℕ} (h0 : ∀ j, 0 < h j)
-    (h1 : Tendsto h atTop (𝓝 0)) (hT : Tendsto (fun j => n j * h j) atTop atTop) {q : ℕ} (hq : ∀ j, n j * h j ^ q ≤ 1) {δ : ℝ}
-    (δ0 : 0 < δ) : Tendsto (fun j => (draws (ν.prod (stdGaussian E))).real
-      {u | δ ≤ |avg (h j) γ κ g f z (n j) u - ∫ x, f x ∂volume.tilted fun x => -L x|}) atTop (𝓝 0) := by
-  obtain ⟨φ, t, e, -⟩ := solve_zero P.model P.mean P.cm (MdlCutAll.solvable P.model P.mean γ0) hf
-  obtain ⟨h₁, p, H⟩ := tail P hN hν γ0 κ0
-  obtain ⟨C, C0, B⟩ := H f φ hf t e (q + 1) 1 one_pos
-  have lim : Tendsto (fun j => C * exp (1 * Nm L z) * h j + (err L w g ν γ φ (C * exp (1 * Nm L z)) (h j) (n j) / δ) ^ 2)
-      atTop (𝓝 0) := by
-    have := (h1.const_mul (C * exp (1 * Nm L z))).add
-      (((err_tendsto (L := L) (w := w) (g := g) (ν := ν) (γ := γ) (φ := φ) (C * exp (1 * Nm L z)) h1 hT).div_const δ).pow 2)
-    simpa using this
-  refine squeeze_zero' (.of_forall fun j => measureReal_nonneg) ?_ lim
-  filter_upwards [h1.eventually_le_const p, hT.eventually_gt_atTop 0] with j j1 j2
-  have nj : 0 < n j := by
-    rcases Nat.eq_zero_or_pos (n j) with a | a
-    · rw [a] at j2; simp at j2
-    · exact a
-  refine (B (h j) (h0 j) j1 z (n j) nj δ δ0).trans (add_le_add ?_ le_rfl)
-  calc C * n j * h j ^ (q + 1) * exp (1 * Nm L z) = C * exp (1 * Nm L z) * h j * (n j * h j ^ q) := by ring
-    _ ≤ C * exp (1 * Nm L z) * h j * 1 := by
-        have := h0 j
-        gcongr; exact hq j
-    _ = _ := mul_one _
 
 end RTS.MdlRunCor

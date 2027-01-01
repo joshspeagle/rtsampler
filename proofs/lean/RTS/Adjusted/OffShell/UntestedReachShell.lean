@@ -293,15 +293,4 @@ theorem warm_mode (hl : ∀ j, Comp (l j)) {θ : ℝ} (θ0 : 0 < θ) (hθ : θ *
   intro E _ _ _ _ _ hD K h h0 h1 hK
   exact A E hD K 0 h h0 h1 (by rw [norm_zero, zero_div, sub_zero, abs_zero]; exact d0.le) hK
 
-/-- An instance: DKD steps with quarter turns from the mode. -/
-theorem warm_dkd {ρ : ℝ} (ρ0 : 0 < ρ) : ∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ {ε : ℝ}, 0 < ε → ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (h : ℝ), 0 < h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
-        |K * h / √(Module.finrank ℝ E : ℝ) - π / 2| ≤ d →
-          1 - ENNReal.ofReal ε ≤ (free (fun _ : Unit => DKD 1) K (Measure.pi fun _ : Fin K => (dirac () : Measure Unit)) h ^ n) (0 : E)
-            {y : E | |‖y‖ / √(Module.finrank ℝ E : ℝ) - 1| ≤ ρ} := by
-  refine warm_mode (dirac ()) (fun _ => comp_DKD) (by positivity) ?_ ρ0
-  have : √(2 : ℝ) < 2 := by rw [sqrt_lt' (by norm_num)]; norm_num
-  nlinarith [pi_pos]
-
 end RTS.ShelWarm

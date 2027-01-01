@@ -8,7 +8,7 @@ import RTS.Bias.AveragedStep.SchemeNoiseConstants
 `F = O(h^k)` (`O k F`) means `‖F h z‖ ≤ h^k A e^{B|x|}` for `0 ≤ h ≤ 1` and every start `z = (x, u)`. Along a word with nonnegative arcs the position, the direction and
 the energy error have expansions to second order in `h` with remainders of this kind (`inv_word`). The coefficients are the path functionals of `ShadowWord.path`.
 They vanish in the energy error of a palindromic word whose drift arcs and kick arcs sum to one, so its one-step energy error is `O(h³)` (`step_word`), and such a
-word is a `Scheme` (`scheme`). `scheme_five` is the family of five-stage splittings `D(λ) K(1/2) D(1-2λ) K(1/2) D(λ)`.
+word is a `Scheme` (`scheme`).
 -/
 
 open MeasureTheory Measure Real Set Filter Topology
@@ -370,10 +370,5 @@ theorem step_word (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {l 
 /-- **Every palindromic splitting with nonnegative arcs is a scheme** of the clean theorems. -/
 theorem scheme (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {l : List Sub} (hp : Pos l) (hl : l.reverse = l) (hd : dsum l = 1) (hk : ksum l = 1) :
     Scheme L l := ⟨hp, hl, hd, hk, step_word h hD hp hl hd hk⟩
-
-/-- The five-stage family `D(r) K(1/2) D(1 - 2r) K(1/2) D(r)`. -/
-theorem scheme_five (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {r : ℝ} (r0 : 0 ≤ r) (r1 : r ≤ 1 / 2) :
-    Scheme L [.drift r, .kick (1 / 2), .drift (1 - 2 * r), .kick (1 / 2), .drift r] := by
-  refine scheme h hD ⟨r0, by norm_num, by linarith, by norm_num, r0, trivial⟩ rfl ?_ ?_ <;> simp only [dsum, ksum] <;> ring
 
 end RTS.GapWord

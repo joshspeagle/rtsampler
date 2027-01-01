@@ -159,9 +159,4 @@ theorem tgt_of_hessian {H : E → E →L[ℝ] E} (m0 : 0 < m) (mM : m ≤ M) (hs
     have e : (M - m) / (2 * (M - m)) = 1 / 2 := by field_simp
     rw [e] at this; linarith
 
-/-- A quadratic target is an example: `s x = -(A x)` with `m ≤ A ≤ M`. -/
-theorem tgt_linear {A : E →L[ℝ] E} (m0 : 0 < m) (mM : m ≤ M) (sym : ∀ u v, ⟪A u, v⟫ = ⟪u, A v⟫)
-    (lo : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪A v, v⟫) (hi : ∀ v, ⟪A v, v⟫ ≤ M * ‖v‖ ^ 2) : Tgt (fun x => -(A x)) m M :=
-  tgt_of_hessian (H := fun _ => A) m0 mM (fun x => A.hasFDerivAt.fun_neg) (fun _ => sym) (fun _ => lo) fun _ => hi
-
 end RTS.RateTarget

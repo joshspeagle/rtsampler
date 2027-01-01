@@ -3,7 +3,7 @@ import RTS.Models.PoissonModels.ModelDefs
 /-!
 # Tools for models: slow functions, and four facts that give `MdlDefs.Model`
 
-The modules `MdlNet*` and `MdlHier*` show that the posteriors of generalized linear models, hierarchical models and fully connected
+The modules `MdlNet*` and `MdlHier*` show that the posteriors of hierarchical models and fully connected
 networks belong to the class `MdlDefs.Model`.
 * `Sl V u`: the function `u` grows more slowly than `exp (θ V)` for every `θ > 0`.
 * `Sm V f`: the map `f` is smooth, and all its derivatives are of this kind. The class is closed under sums, products,
@@ -161,15 +161,6 @@ theorem Sm.sum {ι : Type*} (s : Finset ι) (hV : ∀ x, 0 ≤ V x) {f : ι → 
   | insert a s ha ih =>
     simp only [sum_insert ha]
     exact (h a (mem_insert_self _ _)).add (ih fun i hi => h i (mem_insert_of_mem hi))
-
-/-- A map into a finite product is slow if its components are. -/
-theorem Sm.pi {ι : Type*} [Fintype ι] (hV : ∀ x, 0 ≤ V x) {f : Z → ι → ℝ} (h : ∀ i, Sm V fun x => f x i) : Sm V f := by
-  classical
-  have h1 := Sm.sum univ hV fun i _ => (h i).clm hV (ContinuousLinearMap.single ℝ (fun _ : ι => ℝ) i)
-  have e : (fun x => ∑ i, ContinuousLinearMap.single ℝ (fun _ : ι => ℝ) i (f x i)) = f := by
-    funext x j
-    simp [Finset.sum_apply, Pi.single_apply]
-  rwa [e] at h1
 
 /-- Continuous linear maps are slow if the distance from the origin is. -/
 theorem Sm.lin (hV : ∀ x, 0 ≤ V x) (hn : Sl V fun x : Z => ‖x‖) (T : Z →L[ℝ] G) : Sm V fun x => T x :=

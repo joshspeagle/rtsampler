@@ -35,11 +35,6 @@ theorem wk_append (w w' : List β) : wk P (w ++ w') = wk P w' ∘ₖ wk P w := b
   | nil => rw [List.nil_append, wk, Kernel.comp_id]
   | cons b w ih => rw [List.cons_append, wk, ih, wk, Kernel.comp_assoc]
 
-theorem wk_map {β' : Type*} (f : β' → β) (w : List β') : wk P (w.map f) = wk (fun b => P (f b)) w := by
-  induction w with
-  | nil => rfl
-  | cons b w ih => rw [List.map_cons, wk, wk, ih]
-
 theorem lint_cons (b : β) (w : List β) {f : X → ℝ≥0∞} (mf : Measurable f) (z : X) :
     ∫⁻ y, f y ∂wk P (b :: w) z = ∫⁻ x, ∫⁻ y, f y ∂wk P w x ∂P b z := by rw [wk, Kernel.lintegral_comp _ _ _ mf]
 

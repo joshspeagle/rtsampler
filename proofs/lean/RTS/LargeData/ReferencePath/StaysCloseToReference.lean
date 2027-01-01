@@ -9,8 +9,7 @@ of `e`) and of the velocities stay below `M e ^ 2` (`rate`). The number `M` depe
 the dimension.
 
 * `Ph_cont`, `Ph_start`, `dd_le`: the distance `Ph` is continuous, small at a common start, and it bounds the distance of the midpoints;
-* `rate`: the iteration. `BigPairStep.Ph_step` gives the bound of `Ph`, and then `BigPairStep.vel_step` the one of the velocities. The moments come from `BigMom.moments`;
-* `close`: the same with the weaker bound `M √e`.
+* `rate`: the iteration. `BigPairStep.Ph_step` gives the bound of `Ph`, and then `BigPairStep.vel_step` the one of the velocities. The moments come from `BigMom.moments`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -212,16 +211,5 @@ theorem rate {C α T C₀ : ℝ} (α0 : 0 < α) : ∃ M, 0 ≤ M ∧ ∀ {B : Ty
   refine (lin2 (a := 1) (b := 1) zero_le_one zero_le_one (fun _ => sq_nonneg _) (fun _ => sq_nonneg _) (by positivity) (by positivity) (mD.comp (ms k)) (fun o => ?_)
     (hD k hk) hW).trans (ENNReal.ofReal_le_ofReal (le_of_eq (by ring)))
   simp only [Function.comp, one_mul, dd, ww]; exact le_rfl
-
-/-- The theorem `rate` with the weaker bound `M √e`. -/
-theorem close {C α T C₀ : ℝ} (α0 : 0 < α) : ∃ M, 0 ≤ M ∧ ∀ {B : Type u} [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B]
-    {p : B → ℝ} {H : E →L[ℝ] E} {s : E → E} {n : B → E → E} {K : B → E → E →L[ℝ] E} {m q₀ : E} {h c σ e : ℝ}, Cmp p H s n K m q₀ h c σ e C α →
-    ∀ (ν : Measure B) [IsProbabilityMeasure ν], (∀ b, ν.real {b} = p b) → ∀ (μ : Measure (E × E)) [IsProbabilityMeasure μ],
-    ∫⁻ z, ENNReal.ofReal ((‖mid h z - m‖ / e) ^ 4 + ‖z.2‖ ^ 4) ∂μ ≤ ENNReal.ofReal C₀ → ∀ k : ℕ, k * e ^ 2 ≤ T →
-    ∫⁻ o, ENNReal.ofReal ((‖mid h (run (F1 s n K h c σ) o.1 o.2 k) - mid h (run (F0 H n K m q₀ h c σ) o.1 o.2 k)‖ / e) ^ 2 +
-      ‖(run (F1 s n K h c σ) o.1 o.2 k).2 - (run (F0 H n K m q₀ h c σ) o.1 o.2 k).2‖ ^ 2) ∂paths μ ν ≤ ENNReal.ofReal (M * √e) := by
-  obtain ⟨M, M0, r⟩ := rate.{u} (E := E) (C := C) (T := T) (C₀ := C₀) α0
-  refine ⟨M, M0, fun N ν _ hν μ _ hμ k hk => (r N ν hν μ hμ k hk).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ M0))⟩
-  exact le_sqrt_of_sq_le (by nlinarith [pow_le_one₀ N.e0.le N.e1 (n := 3), N.e0])
 
 end RTS.BigPath

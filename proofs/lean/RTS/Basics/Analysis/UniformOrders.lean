@@ -66,9 +66,6 @@ namespace Regime
 variable {a b c d : ℕ} {f g : ι → ℝ} (R : Regime l t M)
 include R
 
-omit R in
-theorem self : Om l t M 0 1 t := by simpa [Om] using isBigO_refl t l
-
 theorem weaken (h : Om l t M a b f) (hab : d + (a - c) ≤ b) : Om l t M c d f := by
   refine h.trans (IsBigO.of_bound 1 ?_)
   filter_upwards [R.pos, R.one_le, R.mul_le] with i h0 h1 h2

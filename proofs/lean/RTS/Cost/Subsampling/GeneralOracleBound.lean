@@ -4,9 +4,9 @@ import RTS.Cost.Subsampling.SequentialSubsampling
 # Lower bounds for sequential subsampling with a general oracle (paper: `thm:floor`(i) and `thm:price`)
 
 `Informed`: an oracle whose answers carry at most the information `I` per datum-gradient about the parameter in the direction
-`δ`. `cramer_rao`: a fixed parameter. `bayes`: a random parameter, which also covers equivariant samplers. `bayes_stopping`:
-stopping times without a bound. `Informed.map`: functions of the answers. `Informed.batch`: batches whose size is chosen as the
-run goes. -/
+`δ`. `information`: a parameter that may depend on the start. `CostBayes.bayes`: a random parameter, which also covers
+equivariant samplers. `CostBayes.bayes_stopping`: stopping times without a bound. `Informed.map`: functions of the answers.
+`Informed.batch`: batches whose size is chosen as the run goes. -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
 open scoped ENNReal
@@ -136,34 +136,6 @@ theorem change_joint (H : Informed ν G δ Λ b I) {μ : Measure W} [IsProbabili
   exact lintegral_congr fun w => change (a₀ := a₀) (H.g (Θ w)) (H.g (Θ w + t • δ)) (H.l t (Θ w))
       (H.nn t (Θ w)) mr (H.law t (Θ w)) w n
     (F := fun a => F (w, a)) (hF.comp (measurable_const.prodMk measurable_id))
-
-/-- **A fixed parameter**: a start that does not depend on the parameter `θ`. `T` is any statistic of the start, the auxiliary
-randomness and the answers, and `d` is the derivative of its mean along `δ`. -/
-theorem cramer_rao (H : Informed ν G δ Λ b I) [MeasurableAdd V] {μ : Measure W} [IsProbabilityMeasure μ] (θ : V)
-    {rule : ℕ → W × (ℕ → A) → Q} (mr : ∀ k, Measurable (rule k)) (a₀ : A) (n : ℕ) {B : ℝ}
-    (hB : ∀ w ζ, used rule (G θ) a₀ b n w ζ ≤ B) {T : W × (ℕ → A) → ℝ} (mT : Measurable T)
-    (hT : MemLp (fun ω : W × (ℕ → Z) => T (ω.1, run rule (G θ) a₀ ω.1 ω.2 n)) 2 (μ.prod (draws ν))) {d : ℝ}
-    (hd : HasDerivAt (fun u : ℝ => ∫ ω : W × (ℕ → Z), T (ω.1, run rule (G (θ + u • δ)) a₀ ω.1 ω.2 n) ∂μ.prod (draws ν)) d 0) :
-    d ^ 2 ≤ Var[fun ω : W × (ℕ → Z) => T (ω.1, run rule (G θ) a₀ ω.1 ω.2 n); μ.prod (draws ν)] *
-      (I * ∫ ω : W × (ℕ → Z), used rule (G θ) a₀ b n ω.1 ω.2 ∂μ.prod (draws ν)) := by
-  have key : ∀ t : ℝ, ∫ ω : W × (ℕ → Z), T (ω.1, run rule (G (θ + t • δ)) a₀ ω.1 ω.2 n) ∂μ.prod (draws ν) =
-      ∫ ω : W × (ℕ → Z), T (ω.1, run rule (G θ) a₀ ω.1 ω.2 n) * lr rule (G θ) a₀ (Λ t θ) n ω.1 ω.2 ∂μ.prod (draws ν) := fun t =>
-          by
-    refine integral_of_lintegral ?_ ?_ (fun ω => lr_nonneg (H.nn t _) _ _ _) ?_
-      (fun F hF => change_joint H (Θ := fun _ => θ) measurable_const mr a₀ n t hF) mT
-    · exact measurable_fst.prodMk (measurable_run (θ := fun _ : W × (ℕ → Z) => θ +
-          t • δ) H.mG mr measurable_const measurable_fst n
-        fun j _ => by fun_prop)
-    · exact measurable_fst.prodMk (measurable_run (θ := fun _ : W × (ℕ → Z) => θ) H.mG mr measurable_const measurable_fst n
-        fun j _ => by fun_prop)
-    · exact measurable_lr (θ := fun _ : W × (ℕ → Z) => θ) H.mG (H.mΛ t) mr measurable_const measurable_fst n fun j _ =>
-          by fun_prop
-  have := information H (μ := μ) (Θ := fun _ => θ) measurable_const mr a₀ n hB (r := fun _ _ => 1) (fun _ => measurable_const)
-    (fun _ _ => zero_le_one) (.of_forall fun _ => ⟨memLp_const 1, by simp⟩) (I₀ := 0) (by simp) hT (d := d) (by
-      refine (hasDerivAt_iff_tendsto_slope_zero.mp hd).congr fun t => ?_
-      simp only [zero_add, one_mul, zero_smul, add_zero, smul_eq_mul]
-      rw [key t]; ring)
-  rwa [zero_add] at this
 
 /-- A sampler may use any function of the answers. -/
 theorem Informed.map (H : Informed ν G δ Λ b I) {A' : Type*} [MeasurableSpace A'] {φ : Q × A → A'} (mφ : Measurable φ) :

@@ -8,7 +8,7 @@ Let `H` be the mean of the Hessians at the mode `m`, and let `F = N⁻¹ ∑ i, 
 
 * `passes`: the number `φ(w)`. `passes_size`: it is between `ς / κ` and `κ² / l`. `passes_one`: the case `F = H`.
 * `noise_passes`: the cost of the noise in terms of `φ(w)`.
-* `InPasses`, `of_bounds`, `main`: the cost of an effective sample in terms of `φ(w)`.
+* `InPasses`, `of_bounds`: the cost of an effective sample in terms of `φ(w)`.
 -/
 
 open Finset Real MeasureTheory Measure ProbabilityTheory
@@ -211,52 +211,5 @@ theorem of_bounds {J : Type*} [Fintype J] [DecidableEq J] {h γ f l₀ C : ℝ} 
     linarith
 
 end algebra
-
-universe u v w
-
-variable {E : Type v} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-variable {J : Type w} [Fintype J] [DecidableEq J]
-
-/-- **The cost of one effective sample in passes through the data.** For `N ≥ N₀` data the cost of the reference chain is between `φ(w)` and `f φ(w)` passes through the data, up to the error `C / √N`. The factor is `1.361` if the step satisfies
-the rule of `thm:step-rule`, or this rule with both right sides multiplied by `4/3`. The numbers `f`, `C` and `N₀` do not depend on the data set. -/
-theorem main (hJ : 2 ≤ Fintype.card J) {κ l ς r β₀ β₁ γ₀ γ₁ C₀ : ℝ} (β0 : 0 < β₀) (γ0 : 0 < γ₀) : ∃ f C : ℝ, 0 < C ∧ ∃ N₀ : ℕ, 0 < N₀ ∧
-    ∀ {ι : Type u} [Fintype ι] [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))], N₀ ≤ Fintype.card ι → ∀ {g : ι → E → E} {m : E}
-    {H : E →L[ℝ] E}, Data g m H κ l ς r → ∀ q₀, √(Fintype.card ι) * ‖q₀ - m‖ ≤ C₀ → ∀ (ν : Measure ((J → ι) × (J → ι))) [IsProbabilityMeasure ν],
-    (∀ b, ν.real {b} = pp (pr (unif ι)) b) → ∀ h γ, β₀ ≤ Fintype.card ι * h → Fintype.card ι * h ≤ β₁ → γ₀ ≤ γ → γ ≤ γ₁ →
-    ∀ (I : E →L[ℝ] E) (c : Bool → E → ℝ), IsCost J g m H q₀ h γ I c → ∀ K : E →L[ℝ] E, (∀ x, H (K x) = x) → InPasses g m K f C c ∧
-      (Rule J (unif ι) (fun i => err g i q₀) γ h ∨ WarmRule.Relax (pr (unif ι)) (both (J := J) fun i => err g i q₀) (top fun i => err g i q₀) (1 / 4) γ h → InPasses g m K 1.361 C c) := by
-  by_cases hc : 1 ≤ κ ∧ 0 < l ∧ 0 < ς ∧ 0 < r
-  swap
-  · refine ⟨0, 1, one_pos, 1, one_pos, ?_⟩
-    intro ι _ _ _ _ g m H D
-    exact absurd ⟨D.κ1, D.l0, D.ς0, D.r0⟩ hc
-  obtain ⟨κ1, l0, ς0, r0⟩ := hc
-  have κ0 : 0 < κ := zero_lt_one.trans_le κ1
-  obtain ⟨f, C, C0, N₁, N1, k⟩ := BigCost.main.{u, v, w} (E := E) (J := J) (κ := κ) (l := l) (ς := ς) (r := r) (β₁ := β₁) (γ₁ := γ₁) (C₀ := C₀) hJ β0 γ0
-  obtain ⟨ρ, ρr, -, N₂, N2, near⟩ := BigWinNoise.near_start κ1 ς0 r0 C₀
-  obtain ⟨A, hA⟩ : ∃ A : ℝ → ℝ, A = fun f => 8 * κ ^ 2 * (1 + r) / l * C₀ * (1 + |f| + C) + C * (κ ^ 2 / l) := ⟨_, rfl⟩
-  refine ⟨f, 1 + |A f| + |A 1.361|, by positivity, N₁ + N₂, by omega, ?_⟩
-  intro ι _ _ _ hn g m H D q₀ hq ν _ hν h γ h1 h2 g1 g2 I c hc K HK
-  have card0 : 0 < Fintype.card ι := by omega
-  have hr := (near _ _ (by omega) (norm_nonneg _) hq).trans ρr
-  obtain ⟨I', c', ⟨HI', lim'⟩, b1, b2, b3, -⟩ := k (by omega) D q₀ hq ν hν h γ h1 h2 g1 g2
-  -- the constants may be increased
-  have more : ∀ {f' C' : ℝ}, C' ≤ 1 + |A f| + |A 1.361| → InPasses g m K f' C' c' → InPasses g m K f' (1 + |A f| + |A 1.361|) c := fun hC P mid w hw => by
-    rw [CostHalves.Limit.unique hc.2 (by
-      have e := BigCostRef.inv_unique (BigWinNoise.pos_N D (by exact_mod_cast card0)) hc.1 HI'
-      rw [← e]; exact lim') mid hw]
-    obtain ⟨p1, p2⟩ := P mid w hw
-    have s0 : 0 < √(Fintype.card ι : ℝ) := sqrt_pos.mpr (by exact_mod_cast card0)
-    have d := div_le_div_of_nonneg_right hC s0.le
-    exact ⟨(sub_le_sub_left d _).trans p1, p2.trans (add_le_add le_rfl d)⟩
-  have a1 := le_abs_self (A f)
-  have a2 := le_abs_self (A 1.361)
-  have a3 := abs_nonneg (A f)
-  have a4 := abs_nonneg (A 1.361)
-  have a5 : A f ≤ 1 + |A f| + |A 1.361| := by linarith
-  have a6 : A 1.361 ≤ 1 + |A f| + |A 1.361| := by linarith
-  refine ⟨more a5 ?_, fun rule => more a6 ?_⟩
-  · rw [hA]; exact of_bounds D card0 HI' HK hr hq C0.le (by norm_num) b1 b3
-  · rw [hA]; exact of_bounds D card0 HI' HK hr hq C0.le (by norm_num) (b2 rule) b3
 
 end RTS.BigCostPass

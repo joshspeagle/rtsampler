@@ -7,8 +7,7 @@ import RTS.Optimality.LowerBound.BoundGaussianLinear
 
 * `bd_root`: every covariance `Σ(x)` of the class has a root `A(x)` with bounded derivatives. So the condition on the root in `LamMain.minimax` is no
   restriction of the covariance.
-* `exists_step`: there are steps `h` and numbers `n` of steps with `h ≤ δ`, `n h ≥ 1 / δ` and `n h³ ≤ δ`.
-* `linear_growth`, `moment_dirac`: linear functions and start laws at one point satisfy the conditions of the theorem.
+* `linear_growth`: linear functions satisfy the conditions of the theorem.
 * `normal_target`, `cov_one`, `normal_val`: the standard normal target with errors of the covariance `σ₁² I`. For `f(x) = e · x` the constant is `|e|²`.
 The instances are in the module `LamEx`.
 -/
@@ -39,26 +38,6 @@ theorem bd_root (C : Cov S P g₀ Λ) : ∃ A : E → E →L[ℝ] E, BD A ∧ �
       rw [i.inner_map_map, ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_inner_right]; rfl
     rw [q, ← k]; rfl
 
-/-- **The regime of the theorem is not empty**: for every `δ > 0` there are a small step and a number of steps with a long time `n h` and a small `n h³`. -/
-theorem exists_step {δ : ℝ} (δ0 : 0 < δ) : ∃ (h : ℝ) (n : ℕ), 0 < h ∧ h ≤ δ ∧ 1 ≤ δ * (n * h) ∧ n * h * h ^ 2 ≤ δ := by
-  obtain ⟨h, hh⟩ : ∃ h, h = min δ (min 1 (δ ^ 2 / (1 + δ))) := ⟨_, rfl⟩
-  have h0 : 0 < h := by rw [hh]; positivity
-  have h1 : h ≤ 1 := by rw [hh]; exact (min_le_right _ _).trans (min_le_left _ _)
-  have h2 : h * (1 + δ) ≤ δ ^ 2 := by
-    rw [← le_div_iff₀ (by positivity), hh]; exact (min_le_right _ _).trans (min_le_right _ _)
-  have a := Nat.le_ceil (1 / (δ * h))
-  have b := (Nat.ceil_lt_add_one (by positivity : 0 ≤ 1 / (δ * h))).le
-  refine ⟨h, ⌈1 / (δ * h)⌉₊, h0, by rw [hh]; exact min_le_left _ _, ?_, ?_⟩
-  · rw [div_le_iff₀ (by positivity)] at a; linarith
-  · have c : (⌈1 / (δ * h)⌉₊ : ℝ) * h ≤ 1 / δ + h := by
-      calc (⌈1 / (δ * h)⌉₊ : ℝ) * h ≤ (1 / (δ * h) + 1) * h := mul_le_mul_of_nonneg_right b h0.le
-        _ = 1 / δ + h := by field_simp
-    calc (⌈1 / (δ * h)⌉₊ : ℝ) * h * h ^ 2 ≤ (1 / δ + h) * h ^ 2 := mul_le_mul_of_nonneg_right c (by positivity)
-      _ ≤ (1 / δ + 1) * h ^ 2 := by gcongr
-      _ = h * (h * (1 + δ)) / δ := by field_simp
-      _ ≤ 1 * δ ^ 2 / δ := by gcongr
-      _ = δ := by field_simp
-
 omit [FiniteDimensional ℝ E] in
 /-- A linear function has polynomial growth. -/
 theorem linear_growth (e x : E) : |⟪e, x⟫| ≤ ‖e‖ * (1 + ‖x‖ ^ 2) ^ 1 := by
@@ -78,10 +57,6 @@ theorem cov_one : Cov (fun _ : E => ContinuousLinearMap.id ℝ E) (fun _ => Cont
   inv x a := rfl
 
 variable [MeasurableSpace E] [BorelSpace E]
-
-/-- A start at one point satisfies the condition on the start law. -/
-theorem moment_dirac (z₀ : E × E) : ∃ θ : ℝ, 0 < θ ∧ ∫⁻ z, ENNReal.ofReal (exp (θ * ‖z‖ ^ 2)) ∂(dirac z₀) < ⊤ :=
-  ⟨1, one_pos, by rw [lintegral_dirac]; exact ENNReal.ofReal_lt_top⟩
 
 /-- **The standard normal target** `U(x) = |x|² / 2` belongs to class (b). -/
 theorem normal_target : Target (fun x : E => ‖x‖ ^ 2 / 2) fun x => -x := by

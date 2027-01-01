@@ -6,8 +6,8 @@ import RTS.Langevin.FixedDimension.OneStationaryLaw
 The chain without refreshment, with exact kicks and score noise, on `N(0, I_D)`, at friction `σ² h = 2γ_n`, in a fixed dimension
 `D ≥ 2`. `one_law`: for all `h, σ > 0` there is at most one stationary law and it is invariant under rotations. `finiteD`: there
 are `h₀ > 0` and `C` such that for `0 < h ≤ h₀` there is exactly one stationary law, and under it `E|x|²/D` and the variance of
-every coordinate `x·e` differ from `1 + D/(D-1) · γ_n h/6` by at most `C h²`. `finiteD_coord` is the statement for `ℝ^D`, `D ≥ 3`,
-and the first coordinate. The state is `(X, u)` with `X = x/√D`, and `h` is the angular step (`ĥ` in the paper).
+every coordinate `x·e` differ from `1 + D/(D-1) · γ_n h/6` by at most `C h²`.
+The state is `(X, u)` with `X = x/√D`, and `h` is the angular step (`ĥ` in the paper).
 -/
 open MeasureTheory Measure Real ProbabilityTheory
 open scoped RealInnerProductSpace ENNReal
@@ -45,21 +45,5 @@ theorem finiteD (hE : 2 ≤ Module.finrank ℝ E) {γn : ℝ} (γ0 : 0 < γn) : 
   obtain ⟨⟨μ, pμ, sμ, iμ⟩, H2⟩ := H h σ h0 hh σ0 hσ
   obtain ⟨I2, b1, b2⟩ := H2 μ pμ sμ
   exact ⟨μ, pμ, sμ, (one_law hE h0 σ0 sμ).2, iμ, I2, b1, b2 iμ⟩
-
-/-- **`res:finiteD`(i) on `ℝ^D`** with `D ≥ 3` and the first coordinate `x₁ = √D X₁`. -/
-theorem finiteD_coord {D : ℕ} (hD : 3 ≤ D) {γn : ℝ} (γ0 : 0 < γn) : ∃ h₀ C : ℝ, 0 < h₀ ∧ 0 ≤ C ∧ ∀ h σ : ℝ, 0 < h → h ≤ h₀ →
-    0 < σ →
-    σ ^ 2 * h = 2 * γn → ∃ μ : Measure (EuclideanSpace ℝ (Fin D) × Dir (EuclideanSpace ℝ (Fin D))), IsProbabilityMeasure μ ∧
-      Stationary h σ √D ((D : ℝ) / (D - 1)) 0 μ ∧
-      (∀ μ', IsProbabilityMeasure μ' → Stationary h σ √D ((D : ℝ) / (D - 1)) 0 μ' → μ' = μ) ∧
-      |Var[fun s => √D * s.1 ⟨0, by omega⟩; μ] - (1 + (D : ℝ) / (D - 1) * (γn * h / 6))| ≤ C * h ^ 2 := by
-  have e : Module.finrank ℝ (EuclideanSpace ℝ (Fin D)) = D := by simp
-  obtain ⟨h₀, C, h00, C0, H⟩ := finiteD (E := EuclideanSpace ℝ (Fin D)) (by rw [e]; omega) γ0
-  rw [e] at H
-  refine ⟨h₀, C, h00, C0, fun h σ h0 hh σ0 hσ => ?_⟩
-  obtain ⟨μ, pμ, sμ, uμ, -, -, -, v⟩ := H h σ h0 hh σ0 hσ
-  refine ⟨μ, pμ, sμ, uμ, ?_⟩
-  have := v (EuclideanSpace.single ⟨0, by omega⟩ 1) (by simp)
-  simpa [EuclideanSpace.inner_single_right] using this
 
 end RTS.FinDThm

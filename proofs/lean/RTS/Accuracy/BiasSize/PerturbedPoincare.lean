@@ -6,7 +6,7 @@ import RTS.Accuracy.BiasSize.PoissonUniqueGaussian
 `perturb`: if `W` takes values in `[a, b]`, a Poincaré constant `lam` of `exp (-U)` gives `lam * exp (a - b)` for `exp (-(U + W))`.
 `bounded_target`: a Gaussian prior with precision `lam` and a negative log-likelihood with values in `[a, b]` satisfy the hypotheses of
 `HypoSize` with the Poincaré constant `lam * exp (a - b)`.
-`flip_size`: logistic regression in which each label is replaced by a fair coin flip with probability `ε`. With `c = log (2 / ε - 1)`
+`flip_target`: the same for logistic regression in which each label is replaced by a fair coin flip with probability `ε`. With `c = log (2 / ε - 1)`
 the negative log-likelihood of one label is `log (1 + exp (-t)) - log (1 + exp (-(t + c)))` up to a constant (`flip_prob`) and lies in
 `[0, c]`. `flip_neg`: this posterior need not be log-concave.
 -/
@@ -287,20 +287,6 @@ theorem flip_neg {c lam : ℝ} (a : E) (ha : ‖a‖ = 1) (h : lam < 1 / 4 - sl 
   simp only [univ_unique, sum_singleton, one_smul, inner_neg_right, real_inner_smul_right, s, ha]
   rw [show -(1 * -(c * 1) + c) = (0 : ℝ) by ring, show -(1 * -(c * 1)) = c by ring, z]
   linarith
-
-variable {J : Type*} [Fintype J] [DecidableEq J]
-
-/-- **The size of the bias coefficient for logistic regression with label noise**, at every friction. -/
-theorem flip_size [Nonempty ι] (a : ι → E) (y : ι → ℝ) {lam Λ ε γ κ : ℝ} (l0 : 0 < lam) (h0 : 0 < ε) (h1 : ε < 1)
-    (hΛ : ∀ v, ∑ i, ⟪y i • a i, v⟫ ^ 2 ≤ Λ * ‖v‖ ^ 2) (γ0 : 0 < γ) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J)
-    [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] :
-    ∃ ν : Measure ((J → ι) × (J → ι)), IsProbabilityMeasure ν ∧
-      (∀ b, ν.real {b} = pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b) ∧
-      Size (fun x => ∑ i, fl (log (2 / ε - 1)) (a i) (y i) x + lam / 2 * ‖x‖ ^ 2)
-        (LogisticBias.full (fun i => fs (log (2 / ε - 1)) (a i) (y i)) lam) (fun _ : ι => (Fintype.card ι : ℝ)⁻¹)
-        (fun i x => err (fun i => fs (log (2 / ε - 1)) (a i) (y i)) i x) ν κ γ
-        (Cg (lam - Λ / 4) (lam * (ε / (2 - ε)) ^ Fintype.card ι) γ) :=
-  bounded_size (fun i => fs_bd _ _ _) (flip_target a y l0 h0 h1 hΛ) γ0 κ0 hN
 
 end flip
 

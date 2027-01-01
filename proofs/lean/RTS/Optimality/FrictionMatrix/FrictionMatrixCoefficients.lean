@@ -55,14 +55,6 @@ theorem ite (p : Prop) [Decidable p] (hc : Sm c) : Sm fun h z ζ => if p then c 
   · exact hc
   · exact zero
 
-theorem sum {ι : Type*} (u : Finset ι) {c : ι → ℝ → E × E → F → ℝ} (hc : ∀ i ∈ u, Sm (c i)) : Sm fun h z ζ => ∑ i ∈ u, c i h z ζ := by
-  classical
-  induction u using Finset.induction_on with
-  | empty => simpa using zero (E := E) (F := F)
-  | insert a u ha ih =>
-    simp only [sum_insert ha]
-    exact (hc a (mem_insert_self a u)).add (ih fun i hi => hc i (mem_insert_of_mem hi))
-
 theorem smooth (hc : Sm c) (h : ℝ) (ζ : F) : ContDiff ℝ ∞ fun z => c h z ζ := by
   induction hc with
   | drift hα => exact contDiff_const.mul (hα.1.comp contDiff_fst)

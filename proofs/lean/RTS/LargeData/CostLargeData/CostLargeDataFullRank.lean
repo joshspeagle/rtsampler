@@ -7,7 +7,7 @@ import RTS.LargeData.Window.StepRuleManyData
 `thm:cost-law` bounds the cost with the mean excess of the noise over the cut, divided by `tanh (γ h / 2)`, because only the refresh removes this excess in general. If the damping has a lower bound `α` in every direction, it removes the
 excess as well, and `tanh (γ h / 2)` can be replaced by `α`. The curvature `h² H` is bounded by a free number `g`, which is close to zero for many data.
 
-* `core_g`: the cost law of `CostHalves.algo2_core` with a free bound `g` of the curvature.
+* `core_g`: the cost law with a free bound `g` of the curvature.
 * `law_full`: the bounds without a condition on the noise.
 * `law_soft`: the bounds under the rule for many data `BigWinSoft.Soft`, with the numbers `0.707` and `1.361` of `thm:cost-law`.
 -/

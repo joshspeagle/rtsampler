@@ -9,7 +9,8 @@ import RTS.Directional.StepRule.FourthMomentConstant
 The errors of the scores in a batch are independent `N(0, C)`. The batch noise is their mean and `Zh` is the unbiased estimate
 of `Z = (h² / B) C` from the same batch, with `m = B - 1` degrees of freedom. `mean_indep` shows that the mean and the estimate
 are independent, `wishart` that `E (Zh - Z)² = (Z² + Z tr Z) / m`, and `excess` that the covariance of the refreshed velocity
-exceeds the identity by `(Z² + Z tr Z) / (2 m)` with an explicit third-order remainder.
+exceeds the identity by `(Z² + Z tr Z) / (2 m)` with an explicit third-order remainder. `zeta_gauss` is the constant
+`(λ_max(Z) + tr Z) / m` of the spread for all scores with Gaussian fourth moments.
 -/
 
 open MeasureTheory ProbabilityTheory Complex Finset
@@ -1337,49 +1338,6 @@ theorem zeta_gauss (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w
     (fun x => by rw [a, real_inner_smul_left]; exact mul_nonneg c0 (Cv_pos w0 x)) hl e
   rw [spread_gauss w1 hξ H hB h hZ, div_mul_eq_mul_div]
   exact div_le_div_of_nonneg_right (by linarith) (by linarith)
-
-/-- **The constant `κ` for scores with Gaussian fourth moments**: `κ = 1 + 2 λ_max(Σ₁) / tr Σ₁`. -/
-theorem kappa_gauss (w0 : ∀ i, 0 ≤ w i) (H : Fourth w ξ) {l : ℝ} (hl : ∀ x, ⟪Cv w ξ x, x⟫ ≤
-    l * ‖x‖ ^ 2) (ht : 0 < tr (Cv w ξ)) (e : E) :
-    ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ (1 + 2 * l / tr (Cv w ξ)) * tr (Cv w ξ) * ⟪Cv w ξ e, e⟫ := by
-  have q := sq_le_max (T := Cv w ξ) KappaGauss.Cv_sym (Cv_pos w0) hl e
-  rw [H e]
-  have : (1 + 2 * l / tr (Cv w ξ)) * tr (Cv w ξ) = tr (Cv w ξ) + 2 * l := by field_simp
-  rw [this]; linarith
-
-/-- No smaller `κ` is possible when `l` is an eigenvalue. -/
-theorem kappa_sharp (H : Fourth w ξ) {l κ : ℝ} {e : E} (he : e ≠ 0) (hl : 0 < l) (ev : Cv w ξ e = l • e) (ht : 0 < tr (Cv w ξ))
-    (hk : ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ κ * tr (Cv w ξ) * ⟪Cv w ξ e, e⟫) : 1 + 2 * l / tr (Cv w ξ) ≤ κ := by
-  have hn : 0 < ‖e‖ ^ 2 := by positivity
-  rw [H e, ev, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, real_inner_smul_left, real_inner_self_eq_norm_sq] at hk
-  have h1 : (tr (Cv w ξ) + 2 * l) * (l * ‖e‖ ^ 2) ≤ (κ * tr (Cv w ξ)) * (l * ‖e‖ ^ 2) := by linarith
-  have h2 := le_of_mul_le_mul_right h1 (by positivity)
-  refine le_of_mul_le_mul_right ?_ ht
-  calc _ = tr (Cv w ξ) + 2 * l := by field_simp
-    _ ≤ _ := h2
-
-/-- The Gaussian case of the constant `κ`, for errors with a Gaussian law. -/
-theorem kappa_law {κ : Measure E} {C S : E →L[ℝ] E} (G : Gs κ C S) {l : ℝ} (hl : ∀ x, ⟪C x, x⟫ ≤
-    l * ‖x‖ ^ 2) (ht : 0 < tr C) (e : E) :
-    ∫ ξ, ‖ξ‖ ^ 2 * ⟪ξ, e⟫ ^ 2 ∂κ ≤ (1 + 2 * l / tr C) * tr C * ⟪C e, e⟫ := by
-  have q := sq_le_max (T := C) G.symC G.pos hl e
-  rw [(G.norm_four e).2]
-  have : (1 + 2 * l / tr C) * tr C = tr C + 2 * l := by field_simp
-  rw [this]; linarith
-
-/-- A finite set of errors with the fourth moments of a Gaussian: the values `-√3, 0, √3` with probabilities `1/6, 2/3, 1/6`. -/
-theorem fourth_inst : ∃ (w : Fin 3 → ℝ) (ξ : Fin 3 → ℝ), (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 ∧ ∑ x, w x • ξ x = 0 ∧
-    Fourth w ξ ∧ tr (Cv w ξ) = 1 := by
-  have h3 : √3 * √3 = (3 : ℝ) := Real.mul_self_sqrt (by norm_num)
-  refine ⟨![1 / 6, 2 / 3, 1 / 6], ![-√3, 0, √3], fun i => by fin_cases i <;> norm_num, by simp [Fin.sum_univ_three]; norm_num,
-    by simp [Fin.sum_univ_three], fun e => ?_, ?_⟩
-  · have c : Cv ![1 / 6, 2 / 3, 1 / 6] ![-√3, 0, √3] e = e := by
-      rw [BatchVar.Cv_apply]; simp [Fin.sum_univ_three]; linear_combination (e / 3) * h3
-    have q : tr (Cv ![1 / 6, 2 / 3, 1 / 6] ![-√3, 0, √3]) = 1 := by
-      rw [tr_Cv, BatchVar.tr]; simp [Fin.sum_univ_three]; norm_num
-    rw [q, c]; simp [Fin.sum_univ_three]
-    linear_combination (e ^ 2) * h3
-  · rw [tr_Cv, BatchVar.tr]; simp [Fin.sum_univ_three]; norm_num
 
 end finite
 

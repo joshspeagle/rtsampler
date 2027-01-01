@@ -10,7 +10,7 @@ import RTS.Adjusted.RadialLimit.RadialStepNoise
 `limK κ r c s` is the Metropolis kernel on pairs `(m, y)` with the proposal
 `m' = -κ + (m + κ) r + √(1 - r²) ξ`, `y' = c y + s η`, `(ξ, η) ~ N(0, I_2)`, and the acceptance probability
 `min {1, e^{κ (m' - m)}}`. For `r² ≤ 1` and `c² + s² = 1` it is reversible for `N(0, I_2)` (`limK_reversible`) and has the
-Feller property (`limK_feller`). Its first component is the Metropolis chain `radK κ r` for `N(0, 1)` (`first_chain`).
+Feller property (`limK_feller`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -287,90 +287,6 @@ theorem limK_reversible {κ r c s : ℝ} (hr : r ^ 2 ≤ 1) (hc : c ^ 2 + s ^ 2 
   congr 1
   · rw [show κ * (z.1 0 - z.2 0) + -(κ * (z.1 0 - z.2 0)) = 0 by ring, exp_zero]
   · congr 1; ring
-
-/-! ### The radial mode alone -/
-
-noncomputable def arP (κ r : ℝ) : Kernel ℝ ℝ := (Kernel.id ×ₖ Kernel.const ℝ N).map (p0 κ r)
-
-instance (κ r : ℝ) : IsMarkovKernel (arP κ r) := by unfold arP; exact Kernel.IsMarkovKernel.map _ (measurable_p0 κ r)
-
-theorem lintegral_arP (κ r : ℝ) {g : ℝ → ℝ≥0∞} (hg : Measurable g) (x : ℝ) :
-    ∫⁻ y, g y ∂arP κ r x = ∫⁻ ξ, g (p0 κ r (x, ξ)) ∂N := by
-  have m := measurable_p0 κ r
-  have m' : Measurable fun p => g (p0 κ r p) := hg.comp m
-  rw [arP, Kernel.map_apply _ m, lintegral_map hg m, Kernel.prod_apply, Kernel.id_apply, Kernel.const_apply,
-    lintegral_prod _ m'.aemeasurable]
-  exact lintegral_dirac' _ m'.lintegral_prod_right'
-
-noncomputable def acc1 (κ : ℝ) (z : ℝ × ℝ) : ℝ≥0∞ := ENNReal.ofReal (min 1 (exp (κ * (z.2 - z.1))))
-
-theorem measurable_acc1 (κ : ℝ) : Measurable (acc1 κ) := by unfold acc1; fun_prop
-theorem acc1_le (κ : ℝ) (z : ℝ × ℝ) : acc1 κ z ≤ 1 := by
-  rw [acc1, ← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (min_le_left _ _)
-
-/-- The Metropolis kernel of the radial mode: proposal `m' = -κ + (m + κ) r + √(1 - r²) ξ`, acceptance probability
-`min {1, e^{κ (m' - m)}}`. -/
-noncomputable def radK (κ r : ℝ) : Kernel ℝ ℝ := TestChain.mh (arP κ r) (acc1 κ) (measurable_acc1 κ)
-
-instance (κ r : ℝ) : IsMarkovKernel (radK κ r) := TestChain.isMarkov_mh (acc1_le κ)
-
-/-- It is a Metropolis kernel for `N(0, 1)`. -/
-theorem radK_reversible {κ r : ℝ} (hr : r ^ 2 ≤ 1) : (radK κ r).IsReversible N := by
-  have mp := measurable_p0 κ r
-  have red : ∀ g : ℝ × ℝ → ℝ≥0∞, Measurable g → ∫⁻ z, g z ∂(N ⊗ₘ arP κ r) =
-      ∫⁻ p : ℝ × ℝ, g (p.1, p0 κ r p) ∂(Measure.prod N N) := fun g hg => by
-    have m1 : Measurable fun p : ℝ × ℝ => g (p.1, p0 κ r p) := by fun_prop
-    rw [Measure.lintegral_compProd hg, lintegral_prod _ m1.aemeasurable]
-    exact lintegral_congr fun x => lintegral_arP κ r (hg.comp measurable_prodMk_left) x
-  have hΛ : FlipSymmetric (N ⊗ₘ arP κ r) Prod.swap fun z => κ * (z.1 - z.2) := by
-    refine ⟨measurable_swap, by fun_prop, Prod.swap_swap, fun z => by simp only [Prod.fst_swap, Prod.snd_swap]; ring,
-      fun f hf => ?_⟩
-    have mf : Measurable fun z : ℝ × ℝ => f (Prod.swap z) * ENNReal.ofReal (exp (-(κ * (z.1 - z.2)))) :=
-      (hf.comp measurable_swap).mul (by fun_prop)
-    rw [red _ mf, red _ hf, ← balance hr hf]
-    refine lintegral_congr fun p => ?_
-    simp only [Prod.swap_prod_mk]
-    congr 3; ring
-  refine TestChain.reversible hΛ (acc1_le κ) fun z => ?_
-  simp only [acc1, Prod.fst_swap, Prod.snd_swap]
-  rw [← ENNReal.ofReal_mul (le_min zero_le_one (exp_pos _).le)]
-  congr 1
-  rw [min_mul_of_nonneg _ _ (exp_pos _).le, one_mul, ← exp_add, min_comm]
-  congr 1
-  · rw [show κ * (z.1 - z.2) + -(κ * (z.1 - z.2)) = 0 by ring, exp_zero]
-  · congr 1; ring
-
-/-- The first component of the limit kernel does not depend on the second one. -/
-theorem first_marginal (κ r c s : ℝ) (x : R2) : (limK κ r c s x).map (fun y => y 0) = radK κ r (x 0) := by
-  have m0 : Measurable fun y : R2 => y 0 := by fun_prop
-  refine Measure.ext_of_lintegral _ fun g hg => ?_
-  have hg0 : Measurable fun y : R2 => g (y 0) := hg.comp m0
-  have mp := measurable_p0 κ r
-  have mA := measurable_acc1 κ
-  have m1 : Measurable fun y : R2 => accR κ (x, y) * g (y 0) + (1 - accR κ (x, y)) * g (x 0) := by
-    have := measurable_accR κ; fun_prop
-  have m2 : Measurable fun y : ℝ => acc1 κ (x 0, y) * g y + (1 - acc1 κ (x 0, y)) * g (x 0) := by fun_prop
-  rw [lintegral_map hg m0, limK, radK, TestChain.lintegral_mh (accR_le κ) x hg0, TestChain.lintegral_mh (acc1_le κ) (x 0) hg,
-    lintegral_propK κ r c s m1, lintegral_arP κ r m2]
-  have m3 : Measurable fun ξ : ℝ => acc1 κ (x 0, p0 κ r (x 0, ξ)) * g (p0 κ r (x 0, ξ)) +
-      (1 - acc1 κ (x 0, p0 κ r (x 0, ξ))) * g (x 0) := m2.comp (mp.comp measurable_prodMk_left)
-  have h := hasLaws.1
-  conv_rhs => rw [← h.map_eq]
-  rw [lintegral_map m3 measurable_fst]
-  rfl
-
-/-- If `ζ` is a chain with the limit kernel, then its first component is a chain with the kernel `radK`. -/
-theorem first_chain {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} {ℱ : Filtration ℕ m0} {κ r c s : ℝ} {μ : Measure R2}
-    {ζ : ℕ → Ω → R2} (C : Chain Q ℱ (limK κ r c s) μ ζ) :
-    Chain Q ℱ (radK κ r) (μ.map fun y => y 0) fun k ω => ζ k ω 0 where
-  adapted k := (by fun_prop : Measurable fun y : R2 => y 0).comp (C.adapted k)
-  start := by
-    rw [← C.start, Measure.map_map (by fun_prop) ((C.adapted 0).mono (ℱ.le 0) le_rfl)]; rfl
-  next k A hA F hF := by
-    have m0 : Measurable fun y : R2 => y 0 := by fun_prop
-    have := C.next k _ (m0 hA) F hF
-    refine this.trans (lintegral_congr fun ω => ?_)
-    rw [← first_marginal κ r c s, Measure.map_apply m0 hA]
 
 /-! ### Bounded functions under a kernel that chooses -/
 

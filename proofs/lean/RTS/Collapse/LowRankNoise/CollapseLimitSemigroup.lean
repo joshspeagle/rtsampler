@@ -9,8 +9,7 @@ chain with noise matrix `r I` and the score of the data factor.
 
 * `restrict`: `P_t(ι z, ·)` is the image of `Q_t(z, ·)` under the inclusion `ι`, so `P_t` leaves the manifold invariant.
 * `lift_iff`: a law on `Phase V` is invariant under `Q_t` if and only if its image is invariant under `P_t`.
-* `data_law`: `π_data^{c (k-1)} ⊗ Unif` is invariant under every `Q_t`, and `data_unique`: it is the only invariant probability law
-  with a `C²` density.
+* `data_law`: `π_data^{c (k-1)} ⊗ Unif` is invariant under every `Q_t`.
 * `carried`: under the noise condition of `AnisoCarried.collapse` every finite invariant law of `P_t` is carried by the manifold.
 -/
 
@@ -151,25 +150,6 @@ theorem data_prob [IsFiniteMeasure (rho fun x => c * cod V * Ld x)] (t : ℝ≥0
   rw [AnisoIso.prob, Measure.bind_smul, h4]
   exact Kernel.aemeasurable _
 
-/-- **`prop:collapse`(iii).** Among the probability laws with a `C²` density the normalized `π_data^{c (k-1)} ⊗ Unif` is the only
-invariant law of `(Q_t)`. -/
-theorem data_unique (hk : 2 ≤ Module.finrank ℝ V) (hL : ContDiff ℝ 2 Ld) (hc : c * τ ≠ 0) (hr : r ≠ 0)
-    [fin : IsFiniteMeasure (rho fun x => c * cod V * Ld x)] (μ : Measure (Phase V)) :
-    (IsProbabilityMeasure μ ∧ (∃ p : V × V → ℝ, ContDiff ℝ 2 p ∧ (∀ z : Phase V, 0 ≤ p (up z)) ∧
-      μ = ((volume : Measure V).prod (unif V)).withDensity fun z => ENNReal.ofReal (p (up z))) ∧
-      ∀ t, (QV hd.lip r c τ t).Invariant μ) ↔ μ = AnisoIso.prob fun x => c * cod V * Ld x := by
-  have key := AnisoRestrict.law_iff (lam := 1 / 2) (β := c * cod V) hc hk hL (score_fderiv hd) (K := fun _ => r • ContinuousLinearMap.id ℝ V)
-    continuous_const (a := fun _ => r ^ 2) (fun _ => AnisoIso.cov_smul_id r) (fun _ => by positivity) rfl (measure_ne_top _ _) μ
-  constructor
-  · rintro ⟨h1, h2, h3⟩
-    refine key.mp ⟨h1, h2, fun f hf cf => ?_⟩
-    exact annihilated measurable_KK shear_KK c τ (hd.lip.comp lfst)
-      ((LocallyLipschitz.const (r • ContinuousLinearMap.id ℝ V)).comp lfst) μ h3
-      (hf.of_le (WithTop.coe_le_coe.mpr (le_top : (3 : ℕ∞) ≤ ⊤))) cf
-  · intro h
-    obtain ⟨h1, h2, -⟩ := key.mpr h
-    exact ⟨h1, h2, fun t => h ▸ data_prob hd r c τ t⟩
-
 /-- **`res:collapse`(i) for the limit semigroup.** Under strong noise every finite invariant law of `(P_t)` is carried by the
 manifold. -/
 theorem carried (hc : 0 < c) {Ln : Vᗮ → ℝ} (hLn : ContDiff ℝ 3 Ln) (gn : ∀ x w, fderiv ℝ Ln x w = -⟪sn x, w⟫) {m b : ℝ}
@@ -209,8 +189,8 @@ theorem score_of {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [F
     rw [inner_neg_left, gradient, InnerProductSpace.toDual_symm_apply, gr, neg_neg]
   exact e ▸ Score.of_contDiff hL
 
-/-- Data factor proportional to `(1 + |x|²)^{-A}` on `V`, standard Gaussian null factor, `k ≥ 4` and large noise
-(`AnisoCollapsed.example_params` gives values of `A` and `τ`): the limit semigroup has an invariant probability law, and every one is carried by
+/-- Data factor proportional to `(1 + |x|²)^{-A}` on `V`, standard Gaussian null factor, `k ≥ 4` and large noise:
+the limit semigroup has an invariant probability law, and every one is carried by
 `{x_null = 0, u_null = 0}`. -/
 theorem collapse_instance {c τ A : ℝ} (hc : 0 < c) (h4 : 4 ≤ Module.finrank ℝ V)
     (hA : (Module.finrank ℝ V : ℝ) < 2 * (c * ((Module.finrank ℝ V - 1 : ℕ) : ℝ) * A))

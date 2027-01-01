@@ -1,5 +1,4 @@
 import RTS.Concentration.FixedStep.NoisyOrbitRadius
-import RTS.Concentration.LimitMap.CircularOrbitAttracts
 import RTS.Dynamics.Step.NoisyStep
 
 /-!
@@ -7,8 +6,8 @@ import RTS.Dynamics.Step.NoisyStep
 
 `RadiusSeries.radius` gives the radius of the noisy circular orbit in the variables `t = h²` and `s = σ²h²`. Under friction
 scaling `s = 2 γn h`, and every fixed point `(R, 0)` of the limit map near `(1, 0)` satisfies `R = 1 + γn h / 6 - h² / 6 -
-γn² h² / 180 + γn h³ / 120 + γn³ h³ / 3780 + O(h⁴)` (`series`). `local_radius` states this for the fixed point of
-`LocalOrbit.orbit`, and `limit_radius` for the fixed point of the map `Fl` in `thm:concentration`. -/
+γn² h² / 180 + γn h³ / 120 + γn³ h³ / 3780 + O(h⁴)` (`series`). `local_radius` states this for a fixed point
+with `|R - 1| ≤ C₀ h`, and `limit_radius` for the fixed point of the map `Fl` in `thm:concentration`. -/
 
 open Real
 
@@ -99,8 +98,8 @@ theorem series {γn : ℝ} (hγ : 0 ≤ γn) : ∃ h₂, 0 < h₂ ∧ ∃ C, 0 �
       _ = _ := by ring
   exact ⟨c1, c2.trans (mul_le_mul_of_nonneg_right (by linarith) H3), c3.trans (mul_le_mul_of_nonneg_right (by linarith) H4)⟩
 
-/-- `lem:apx-local`, expansion: the fixed point `(R_σ, 0)` of the limit map with `|R_σ - 1| ≤ C₀ h`, which `LocalOrbit.orbit`
-provides, satisfies `R_σ = 1 + γn h / 6 + O(h²)`. -/
+/-- `lem:apx-local`, expansion: the fixed point `(R_σ, 0)` of the limit map with `|R_σ - 1| ≤ C₀ h`
+satisfies `R_σ = 1 + γn h / 6 + O(h²)`. -/
 theorem local_radius {γn : ℝ} (hγ : 0 ≤ γn) (γr : ℝ) {C₀ : ℝ} (c0 : 0 ≤ C₀) : ∃ h₂, 0 < h₂ ∧ ∃ C, 0 ≤ C ∧ ∀ h Rs : ℝ,
     0 < h → h ≤ h₂ →
     |Rs - 1| ≤ C₀ * h → Attraction.F γn γr h (Rs, 0) = (Rs, 0) → Series γn h C Rs := by
@@ -122,21 +121,5 @@ theorem limit_radius {γn : ℝ} (hγ : 0 ≤ γn) {C₀ : ℝ} (c0 : 0 ≤ C₀
     have : ee h (2 * γn * h) Rs 0 = -(h / 2) := fixed_ee h0 f1
     rw [F2, this]; ring
   exact Prod.ext f1 f2
-
-/-- `lem:apx-local` with its expansion: the statements of `LocalOrbit.orbit` with `R_σ = 1 + γn h / 6 + O(h²)`. -/
-theorem orbit {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h6, 0 < h6 ∧ ∃ q, 0 < q ∧ ∃ c, 0 < c ∧ ∃ C, 0 ≤ C ∧
-    ∀ h, 0 < h → h ≤ h6 → ∃ Rs, Series γn h C Rs ∧ Attraction.F γn γr h (Rs, 0) = (Rs, 0) ∧
-      (∀ z : ℝ × ℝ, LocalContraction.qE (γn + γr) (z.1 - Rs) z.2 < q → 0 < Attraction.mz z ∧
-        LocalContraction.qE (γn + γr) ((Attraction.F γn γr h z).1 - Rs) (Attraction.F γn γr h z).2 < q ∧
-        (Attraction.F γn γr h z = z → z = (Rs, 0))) ∧
-      ∀ z z' : ℝ × ℝ, LocalContraction.qE (γn + γr) (z.1 - Rs) z.2 < q → LocalContraction.qE (γn + γr) (z'.1 - Rs) z'.2 < q →
-        LocalContraction.qE (γn + γr) ((Attraction.F γn γr h z).1 - (Attraction.F γn γr h z').1)
-          ((Attraction.F γn γr h z).2 - (Attraction.F γn γr h z').2) ≤
-          (1 - c * h) * LocalContraction.qE (γn + γr) (z.1 - z'.1) (z.2 - z'.2) := by
-  obtain ⟨h6, h60, q, q0, c, c0, C, C0, H⟩ := LocalOrbit.orbit hγ hr
-  obtain ⟨h₂, h20, K, K0, L⟩ := local_radius hγ.le γr C0
-  refine ⟨min h6 h₂, lt_min h60 h20, q, q0, c, c0, K, K0, fun h h0 hh => ?_⟩
-  obtain ⟨Rs, a, b, d, e⟩ := H h h0 (hh.trans (min_le_left _ _))
-  exact ⟨Rs, L h Rs h0 (hh.trans (min_le_right _ _)) a b, b, d, e⟩
 
 end RTS.NfxRadius

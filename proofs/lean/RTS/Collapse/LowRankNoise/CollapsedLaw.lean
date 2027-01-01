@@ -1,11 +1,11 @@
 import RTS.Collapse.LowRankNoise.StationaryOnManifold
 
 /-!
-# The law on `𝓜`, and an example (paper: `prop:collapse`, `res:collapse`)
+# The law on `𝓜`, and the factors of an example (paper: `prop:collapse`, `res:collapse`)
 
-`collapse_law`: if the null score vanishes only at `x₀`, an annihilated probability law is the image of a probability
-law on the phase space of `V`. `collapse_example`: a target with a Student-t density on `V` and a Gaussian density on
-the complement satisfies every hypothesis when `k ≥ 4`.
+`law_on`: if the null score vanishes only at `x₀`, a probability law carried by `𝓜` is the image of a probability
+law on the phase space of `V`. The factors of the example are a Student-t density on `V` and a Gaussian density on
+the complement. `example_params` gives numbers that satisfy the conditions of the example.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -37,31 +37,7 @@ theorem law_on {sn : Vᗮ → Vᗮ} {x₀ : Vᗮ} (h0 : ∀ x, sn x = 0 → x = 
   have h1 : ((μ.comap (emb V (x₀ : E))).map (emb V (x₀ : E))) Set.univ = 1 := by rw [e, measure_univ]
   rwa [Measure.map_apply me.measurable MeasurableSet.univ, Set.preimage_univ] at h1
 
-/-- `prop:collapse`(iii) and `res:collapse` together: under strong noise, with one critical point `x₀` of the null
-potential, an annihilated probability law is the image under `(x, u) ↦ (x₀ + x, u)` of a law `μ'` on the phase space
-of `V`, and `μ'` is proportional to `e^{-c (k-1) L_data} dx ⊗ Unif` as soon as it has a `C²` density. -/
-theorem collapse_law {c τ r : ℝ} (hc : 0 < c) (hτ : τ ≠ 0) (hr : r ≠ 0) [Nontrivial V] (h2 : 2 ≤ Module.finrank ℝ V)
-    {Ld : V → ℝ} (hL : ContDiff ℝ 2 Ld) {sd : V → V} (gd : ∀ x w, fderiv ℝ Ld x w = -⟪sd x, w⟫)
-    {Ln : Vᗮ → ℝ} (hn : ContDiff ℝ 3 Ln) {sn : Vᗮ → Vᗮ} (gn : ∀ x w, fderiv ℝ Ln x w = -⟪sn x, w⟫) {x₀ : Vᗮ}
-    (z0 : sn x₀ = 0) (h0 : ∀ x, sn x = 0 → x = x₀) {m b : ℝ} (hm : ∀ x, m ≤ Ln x) (hb : ∀ x, c * ‖sd x‖ ≤ b)
-    (hk : b < rate c τ r * (Module.finrank ℝ V - 3)) {μ : Measure (Phase E)} [IsProbabilityMeasure μ]
-    (h : ∀ f : E × E → ℝ, ContDiff ℝ 3 f → HasCompactSupport f →
-      ∫ z, gen (1 / 2) c τ (score V sd sn) (fun _ => r • V.starProjection) f (up z) ∂μ = 0) :
-    ∃ μ' : Measure (Phase V), IsProbabilityMeasure μ' ∧ μ = μ'.map (emb V (x₀ : E)) ∧
-      ((∃ p : V × V → ℝ, ContDiff ℝ 2 p ∧ (∀ z : Phase V, 0 ≤ p (up z)) ∧
-        μ' = ((volume : Measure V).prod (unif V)).withDensity fun z => ENNReal.ofReal (p (up z))) →
-        μ' = prob fun x => c * ((Module.finrank ℝ V - 1 : ℕ) : ℝ) * Ld x) := by
-  have hs := continuous_score (hL.of_le one_le_two) gd
-  have cn : Continuous sn := continuous_score (hn.of_le (by norm_num)) gn
-  have h3 := collapse (lam := 1 / 2) hc (by norm_num) hs hn gn hm hb (by norm_num at hk ⊢; exact hk) h
-  obtain ⟨μ', p1, p2⟩ := law_on h0 h3
-  refine ⟨μ', p1, p2, ?_⟩
-  rintro ⟨p, hp, p0, hμ⟩
-  refine restricted_unique h2 hL gd cn z0 (mul_ne_zero hc.ne' hτ) hr rfl hp p0 hμ fun f hf kf => ?_
-  rw [← p2]
-  exact h f (hf.of_le (WithTop.coe_le_coe.mpr (le_top : (3 : ℕ∞) ≤ ⊤))) kf
-
-/-! ### An example that satisfies the hypotheses -/
+/-! ### The factors of the example -/
 
 section example_
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -121,48 +97,7 @@ theorem student_int {b : ℝ} (hb : (Module.finrank ℝ E : ℝ) < 2 * b) :
 /-- The score of the Student-t factor on `V` and of the standard Gaussian factor on the complement. -/
 noncomputable def student (A : ℝ) (x : V) : V := (-(2 * A / (1 + ‖x‖ ^ 2))) • x
 
-/-- The hypotheses of `collapse` can hold. The data factor is proportional to `(1 + |x|²)^{-A}` on `V`, the null
-factor is standard Gaussian, `k ≥ 4`, and the noise is large. An annihilated probability law exists, and every one is
-carried by `{x_null = 0, u_null = 0}`. -/
-theorem collapse_example {c τ A : ℝ} (hc : 0 < c) (h4 : 4 ≤ Module.finrank ℝ V)
-    (hA : (Module.finrank ℝ V : ℝ) < 2 * (c * ((Module.finrank ℝ V - 1 : ℕ) : ℝ) * A))
-    (hk : c * A < rate c τ 1 * (Module.finrank ℝ V - 3)) :
-    (∃ μ : Measure (Phase E), IsProbabilityMeasure μ ∧ ∀ f : E × E → ℝ, ContDiff ℝ 3 f → HasCompactSupport f →
-      ∫ z, gen (1 / 2) c τ (score V (student A) fun x => -x) (fun _ => (1 : ℝ) • V.starProjection) f (up z) ∂μ = 0) ∧
-    ∀ μ : Measure (Phase E), IsProbabilityMeasure μ → (∀ f : E × E → ℝ, ContDiff ℝ 3 f → HasCompactSupport f →
-      ∫ z, gen (1 / 2) c τ (score V (student A) fun x => -x) (fun _ => (1 : ℝ) • V.starProjection) f (up z) ∂μ = 0) →
-      ∀ᵐ z ∂μ, (z.2 : E) ∈ V ∧ Vᗮ.orthogonalProjectionOnto z.1 = 0 := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have k1 : (0 : ℝ) < ((Module.finrank ℝ V - 1 : ℕ) : ℝ) := by
-    exact_mod_cast (by omega : 0 < Module.finrank ℝ V - 1)
-  have A0 : 0 < A := by
-    have h1 : 0 < c * ((Module.finrank ℝ V - 1 : ℕ) : ℝ) * A := by
-      have : (0 : ℝ) ≤ Module.finrank ℝ V := Nat.cast_nonneg _
-      linarith
-    exact (mul_pos_iff_of_pos_left (mul_pos hc k1)).mp h1
-  have hL : ∀ n : WithTop ℕ∞, ContDiff ℝ n fun x : V => A * log (1 + ‖x‖ ^ 2) := fun n => student_diff A
-  have gd : ∀ x w : V, fderiv ℝ (fun x : V => A * log (1 + ‖x‖ ^ 2)) x w = -⟪student A x, w⟫ := student_grad A
-  have hs : Continuous (student (V := V) A) := continuous_score (hL 1) gd
-  constructor
-  · obtain ⟨β, hβ⟩ : ∃ β, β = c * ((Module.finrank ℝ V - 1 : ℕ) : ℝ) := ⟨_, rfl⟩
-    have cL : Continuous fun x : V => β * (A * log (1 + ‖x‖ ^ 2)) := continuous_const.mul (hL 0).continuous
-    have i : Integrable (fun x : V => exp (-(β * (A * log (1 + ‖x‖ ^ 2))))) volume := by
-      have := student_int (E := V) (b := β * A) (by rw [hβ]; exact hA)
-      simpa only [mul_assoc] using this
-    have := prob_prob cL (rho_fin cL i)
-    have me := (closed_emb (V := V) (0 : Vᗮ)).measurableEmbedding
-    refine ⟨(prob fun x : V => β * (A * log (1 + ‖x‖ ^ 2))).map (emb V ((0 : Vᗮ) : E)),
-      (Measure.isProbabilityMeasure_map_iff me.measurable.aemeasurable).mpr this, fun f hf kf => ?_⟩
-    rw [me.integral_map, prob, integral_smul_measure,
-      restricted_invariant (hL 1) gd continuous_neg neg_zero 1 c τ hβ hf kf, smul_zero]
-  · intro μ _ h
-    have h3 := collapse (lam := 1 / 2) (m := 0) (b := c * A) hc (by norm_num) hs
-      ((contDiff_norm_sq ℝ).div_const 2) (sn := fun x : Vᗮ => -x) gauss_grad (fun x => by positivity)
-      (fun x => mul_le_mul_of_nonneg_left (student_bound A0.le x) hc.le) (by norm_num at hk ⊢; exact hk) h
-    filter_upwards [h3] with z hz
-    exact ⟨hz.1, neg_eq_zero.mp hz.2⟩
-
-/-- For every `k ≥ 4` and `c > 0` there are `A` and `τ` that satisfy the conditions of `collapse_example`. -/
+/-- For every `k ≥ 4` and `c > 0` there are `A` and `τ` that satisfy the conditions of the example. -/
 theorem example_params {c : ℝ} (hc : 0 < c) {k : ℕ} (h4 : 4 ≤ k) :
     ∃ A τ : ℝ, (k : ℝ) < 2 * (c * ((k - 1 : ℕ) : ℝ) * A) ∧ c * A < rate c τ 1 * (k - 3) := by
   have k1 : (0 : ℝ) < ((k - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < k - 1)

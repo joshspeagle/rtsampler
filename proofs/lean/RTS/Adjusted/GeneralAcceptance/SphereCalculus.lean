@@ -11,10 +11,8 @@ that are `C¹` at the points of the sphere. Only the values on the sphere and th
 * `div`: the divergence theorem, `(D - 1) ∫ ⟪u, V u⟫ = ∫ ∑ᵢ ⟪bᵢ, DV(u)[P bᵢ]⟫` with the projection `P x = x - ⟪u, x⟫ u` on the tangent space.
   `div_basis` is the same for any orthonormal basis, and `parts` is the integration by parts for one direction.
 * `poincare`: the Poincaré inequality, `(D - 1) ∫ f² ≤ ∫ G²` if `f` has mean zero and `G` bounds its gradient along the sphere.
-  The constant `D - 1` is sharp: linear functions give equality (`linear`). `poincare_var` is the form without the condition on the mean, and
-  `poincare_odd` the form for odd functions.
-* `revHolder`: the reverse Hölder inequality, `∫ e^{-2a} ≤ 2 (∫ e^{-a})²` if the gradient of `a` along the sphere is at most `ℓ` with
-  `2 ℓ² ≤ D - 1`. The general form is `revHolder_gen`, with the factor `(1 - ℓ² / (D - 1))⁻¹` in place of `2`.
+  `poincare_var` is the form without the condition on the mean, and `poincare_odd` the form for odd functions.
+* `revHolder_gen`: the reverse Hölder inequality, `(1 - ℓ² / (D - 1)) ∫ e^{-2a} ≤ (∫ e^{-a})²` if the gradient of `a` along the sphere is at most `ℓ`.
 
 Proof of the Poincaré inequality. Let `X` be a standard normal vector. Its norm and its direction are independent, and the direction is
 uniform (`polar_law`). Apply the Gaussian Poincaré inequality (`gauss_poincare`) to `g(x) = k(|x|) f(x/|x|)`. Then `E g = 0`,
@@ -270,33 +268,9 @@ theorem poincare_odd (hD : 2 ≤ Module.finrank ℝ E) {f : E → ℝ} (hf : ∀
     (cod E : ℝ) * ∫ u : Dir E, f u ^ 2 ∂unif E ≤ ∫ u, G u ^ 2 ∂unif E :=
   poincare hD hf (int_odd (f := fun u : Dir E => f u) odd) iG hG
 
-/-- **The constant is sharp.** For a linear function `⟪a, u⟫` the Poincaré inequality is an equality, and the length of the gradient along the
-sphere is `|a - ⟪u, a⟫ u|`. This is the divergence theorem for the field `V x = ⟪a, x⟫ a`. -/
-theorem linear [Nontrivial E] (a : E) : (cod E : ℝ) * ∫ u : Dir E, ⟪a, (u : E)⟫ ^ 2 ∂unif E = ∫ u : Dir E, ‖a - ⟪(u : E), a⟫ • (u : E)‖ ^ 2 ∂unif E := by
-  have h := div (V := fun x : E => ⟪a, x⟫ • a) fun u => ((contDiff_const.inner ℝ contDiff_id).smul contDiff_const).contDiffAt
-  have d : ∀ u z : E, fderiv ℝ (fun x : E => ⟪a, x⟫ • a) u z = ⟪a, z⟫ • a := fun u z => by
-    have := ((innerSL ℝ a).hasFDerivAt (x := u)).smul_const a
-    have e : fderiv ℝ (fun x : E => ⟪a, x⟫ • a) u = (innerSL ℝ a).smulRight a := this.fderiv
-    simp [e]
-  simp only [d] at h
-  refine Eq.trans ?_ (h.trans (integral_congr_ae (.of_forall fun u => ?_)))
-  · congr 1
-    exact integral_congr_ae (.of_forall fun u => by simp only [real_inner_smul_right, real_inner_comm a (u : E)]; ring)
-  · have s1 := (stdOrthonormalBasis ℝ E).sum_inner_mul_inner a a
-    have s2 := (stdOrthonormalBasis ℝ E).sum_inner_mul_inner a (u : E)
-    have n : ‖a - ⟪(u : E), a⟫ • (u : E)‖ ^ 2 = ⟪a, a⟫ - ⟪a, (u : E)⟫ * ⟪(u : E), a⟫ := by
-      rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, norm_dir u, mul_one, Real.norm_eq_abs, sq_abs, real_inner_self_eq_norm_sq,
-        real_inner_comm a (u : E)]; ring
-    simp only
-    rw [n, ← s1, ← s2, Finset.sum_mul, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [real_inner_smul_right, inner_sub_right, real_inner_smul_right, real_inner_comm a (stdOrthonormalBasis ℝ E i),
-      real_inner_comm (u : E) (stdOrthonormalBasis ℝ E i), real_inner_comm a (u : E)]
-    ring
-
 /-! ### The reverse Hölder inequality -/
 
-/-- **The reverse Hölder inequality**, general form. If the derivatives of `a` along the sphere are at most `ℓ`, then
+/-- **The reverse Hölder inequality.** If the derivatives of `a` along the sphere are at most `ℓ`, then
 `(1 - ℓ² / (D - 1)) ∫ e^{-2a} ≤ (∫ e^{-a})²`. -/
 theorem revHolder_gen (hD : 2 ≤ Module.finrank ℝ E) {a : E → ℝ} (ha : ∀ u : Dir E, ContDiffAt ℝ 1 a u) {ℓ : ℝ}
     (hl : ∀ u : Dir E, ∀ w : E, ⟪(u : E), w⟫ = 0 → |fderiv ℝ a u w| ≤ ℓ * ‖w‖) :
@@ -314,18 +288,5 @@ theorem revHolder_gen (hD : 2 ≤ Module.finrank ℝ E) {a : E → ℝ} (ha : �
   simp only [mul_pow, sq] at h
   rw [integral_const_mul] at h
   linarith
-
-/-- **The reverse Hölder inequality.** If the derivatives of `a` along the sphere are at most `ℓ` with `2 ℓ² ≤ D - 1`, then the second moment
-of `e^{-a}` is at most twice the square of its mean. -/
-theorem revHolder (hD : 2 ≤ Module.finrank ℝ E) {a : E → ℝ} (ha : ∀ u : Dir E, ContDiffAt ℝ 1 a u) {ℓ : ℝ}
-    (hl : ∀ u : Dir E, ∀ w : E, ⟪(u : E), w⟫ = 0 → |fderiv ℝ a u w| ≤ ℓ * ‖w‖) (small : 2 * ℓ ^ 2 ≤ cod E) :
-    ∫ u : Dir E, exp (-(2 * a u)) ∂unif E ≤ 2 * (∫ u : Dir E, exp (-a u) ∂unif E) ^ 2 := by
-  have h := revHolder_gen hD ha hl
-  have I0 : 0 ≤ ∫ u : Dir E, exp (-(2 * a u)) ∂unif E := integral_nonneg fun u => (exp_pos _).le
-  have c1 : (0 : ℝ) < cod E := by rw [cod]; exact_mod_cast (by omega : 0 < Module.finrank ℝ E - 1)
-  refine le_of_mul_le_mul_left ?_ (half_pos c1)
-  calc _ ≤ ((cod E : ℝ) - ℓ ^ 2) * ∫ u : Dir E, exp (-(2 * a u)) ∂unif E := by gcongr; linarith
-    _ ≤ _ := h
-    _ = _ := by ring
 
 end RTS.AccSphere

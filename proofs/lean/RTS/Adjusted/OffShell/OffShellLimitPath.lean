@@ -3,7 +3,8 @@ import RTS.Adjusted.OffShell.FollowLimitUntilRejection
 /-!
 # The chain follows the limit map until it is rejected (paper: `prop:off-shell`(v))
 
-`κ(r) = β̄ (r² - m(θ))` is the limit of `W/h²` from `|x| = r √D`, and `√(Rt r θ)` is the limit of the end radius.
+`κ(r) = β̄ (r² - m(θ))` is the limit of `W/h²` from `|x| = r √D`, and `√(Rt r θ)` is the limit of the end radius. `shell E r ε` is the set of
+the positions `y` with `||y|/√D - r| ≤ ε`.
 
 * `follow`: from `|x| ≈ r √D` with `κ(r) < 0` one iteration ends at `|x| ≈ √(Rt r θ) √D` with probability close to one.
 * `rest`: from `|x| ≈ r √D` with `κ(r) > 0` and large `h` the chain stays where it is for `n` iterations.

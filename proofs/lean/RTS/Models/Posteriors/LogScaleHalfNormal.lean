@@ -10,8 +10,6 @@ prior. In the coordinate `τ g₀` its potential is `exp (2 τ g₀) / (2 w₀) 
 but the gradient of the potential of a model tends to infinity (`MdlHierFunnel.grad_tendsto`). So these potentials are not models, for any vector field.
 * `log_scale`: the general statement, for every potential that is a smooth function of the scale itself, apart from a multiple of its logarithm.
 * `noncentered`, `centered`: the two hierarchical models.
-
-`MdlHierHalf` covers half-normal priors with the scale itself as coordinate.
 -/
 
 open Real Finset Filter Topology WithLp

@@ -9,8 +9,8 @@ import RTS.Basics.MarkovChains.ReversibleChains
 
 `R = |x|²` and `q = x·u`. On the standard Gaussian the bending field is `-c x`. The flip, every drift, every kick, hence
 every splitting step and every trajectory (`red_run`), and the exact flow over any arc (`red_flow`) act on `(R, q)`. With the
-law of the refreshed cosine this makes the squared radii at the trajectory ends of the refreshed chain a Markov chain with an
-explicit kernel (`radial_chain`), which stays in `(0, ∞)` (`radK_pos`, `chain_pos`).
+law of the refreshed cosine this gives the squared radius at the end of a trajectory of the refreshed chain an explicit kernel
+(`radK`, `ends_radius`).
 -/
 
 open Real MeasureTheory Measure Set Metric ProbabilityTheory
@@ -29,12 +29,6 @@ theorem red_mem (z : Phase E) : (red z).2 ^ 2 ≤ (red z).1 := by
   have h := abs_real_inner_le_norm z.1 (z.2 : E)
   rw [norm_dir, mul_one] at h
   exact sq_le_sq' (abs_le.mp h).1 (abs_le.mp h).2
-
-/-- The flip on the reduced state. -/
-def flipR (p : ℝ × ℝ) : ℝ × ℝ := (p.1, -p.2)
-
-/-- **The flip acts on `(R, q)`.** -/
-theorem red_flip (z : Phase E) : red (Sampler.flip z) = flipR (red z) := by simp [red, Sampler.flip, flipR]
 
 /-- A drift and a kick of arc `a` on the reduced state. A drift moves `(R, q)` along the parabola `R - q² = const`, and a kick
 changes `q` at fixed `R`. -/
@@ -90,52 +84,6 @@ theorem red_run (l : List (Sub × B)) (z : Phase E) :
     | drift a => exact red_drift a z
     | kick a => exact red_kick a z
 
-theorem measurable_subR (c : ℝ) (m : Sub) : Measurable (subR c m) := by
-  cases m with
-  | drift a =>
-    change Measurable fun p : ℝ × ℝ => (p.1 + 2 * a * p.2 + a ^ 2, p.2 + a)
-    fun_prop
-  | kick a =>
-    change Measurable fun p : ℝ × ℝ => (p.1, (p.2 * cosh (a * c * √p.1) - √p.1 * sinh (a * c * √p.1)) /
-      (cosh (a * c * √p.1) - p.2 / √p.1 * sinh (a * c * √p.1)))
-    fun_prop
-
-theorem measurable_runR (c : ℝ) (l : List Sub) : Measurable (runR c l) := by
-  induction l with
-  | nil => exact measurable_id
-  | cons m l ih => exact ih.comp (measurable_subR c m)
-
-/-- Drifts and kicks keep `q² < R`. -/
-theorem subR_mem (c : ℝ) (m : Sub) {p : ℝ × ℝ} (h : p.2 ^ 2 < p.1) : (subR c m p).2 ^ 2 < (subR c m p).1 := by
-  cases m with
-  | drift a => simp only [subR]; nlinarith
-  | kick a =>
-    simp only [subR]
-    have R0 : 0 < p.1 := lt_of_le_of_lt (sq_nonneg _) h
-    set r := √p.1 with hr
-    have r0 : 0 < r := Real.sqrt_pos.mpr R0
-    have r2 : p.1 = r ^ 2 := (Real.sq_sqrt R0.le).symm
-    set t := a * c * r
-    have w : p.2 = r * (p.2 / r) := by field_simp
-    set ω := p.2 / r
-    have w1 : ω ^ 2 < 1 := by
-      rw [w, r2, mul_pow] at h
-      nlinarith [sq_pos_of_pos r0]
-    have cs := cosh_sq t
-    have c0 := cosh_pos t
-    have d0 : cosh t - ω * sinh t ≠ 0 := fun h0 => by
-      have : cosh t ^ 2 = ω ^ 2 * sinh t ^ 2 := by rw [← mul_pow, ← sub_eq_zero.mp h0]
-      nlinarith [sq_nonneg (sinh t)]
-    rw [w, r2, div_pow, div_lt_iff₀ (by positivity)]
-    have : r ^ 2 * (cosh t - ω * sinh t) ^ 2 - (r * ω * cosh t - r * sinh t) ^ 2 = r ^ 2 * (1 - ω ^ 2) := by
-      linear_combination r ^ 2 * (1 - ω ^ 2) * cs
-    nlinarith [mul_pos (sq_pos_of_pos r0) (sub_pos.mpr w1)]
-
-theorem runR_mem (c : ℝ) (l : List Sub) {p : ℝ × ℝ} (h : p.2 ^ 2 < p.1) : (runR c l p).2 ^ 2 < (runR c l p).1 := by
-  induction l generalizing p with
-  | nil => exact h
-  | cons m l ih => exact ih (subR_mem c m h)
-
 /-! ### The exact flow -/
 
 /-- The solution of `eq:Rq` at time `t` from `p = (R₀, q₀)` with `q₀² ≤ R₀`. -/
@@ -159,7 +107,7 @@ def pull (c : ℝ) (x : E) : E := (-c) • x
 theorem pull_lip (c : ℝ) : LocallyLipschitz (pull c : E → E) :=
   (lipschitzWith_smul (-c)).locallyLipschitz
 
-/-- A ray of the Gaussian field is a ray of `GaussianReduction`. -/
+/-- A ray of the Gaussian field is a `RadialRay`. -/
 theorem radialRay {γ : ℝ → Phase E} (h : IsRay (pull c) γ) :
     RadialRay c (fun r => r / 2) (fun _ => 1 / 2) (fun t => (γ t).1) fun t => ((γ t).2 : E) where
   dg r := (hasDerivAt_id r).div_const 2
@@ -255,8 +203,6 @@ section chain
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-theorem measurable_red : Measurable (red : Phase E → ℝ × ℝ) := by unfold red; fun_prop
-
 /-- The refreshed chain at the trajectory ends: draw a uniform direction and apply the trajectory map `Ψ`. -/
 noncomputable def ends (Ψ : Phase E → Phase E) : Kernel E E :=
   (Kernel.id ×ₖ Kernel.const E (unif E)).map fun z => (Ψ z).1
@@ -290,11 +236,6 @@ theorem radK_apply {D : ℕ} (hD : 2 ≤ D) {Φ : ℝ × ℝ → ℝ × ℝ} (h�
     Measure.map_map (measurable_start hΦ) measurable_prodMk_left]
   rfl
 
-theorem radK_markov {D : ℕ} (hD : 2 ≤ D) {Φ : ℝ × ℝ → ℝ × ℝ} (hΦ : Measurable Φ) : IsMarkovKernel (radK D Φ) := by
-  have := cosLaw_prob hD
-  unfold radK
-  exact Kernel.IsMarkovKernel.map _ (measurable_start hΦ)
-
 /-- The squared radius after one trajectory depends on the start `x` through `|x|²` only, with the kernel `radK`. -/
 theorem ends_radius (hD : 2 ≤ Module.finrank ℝ E) {Ψ : Phase E → Phase E} (hΨ : Measurable Ψ) {Φ : ℝ × ℝ → ℝ × ℝ}
     (hΦ : Measurable Φ) (h : ∀ z, red (Ψ z) = Φ (red z)) (x : E) :
@@ -314,100 +255,6 @@ theorem ends_radius (hD : 2 ≤ Module.finrank ℝ E) {Ψ : Phase E → Phase E}
     funext u
     simp only [Function.comp_apply, Real.sqrt_sq (norm_nonneg x)]
     rw [mul_div_cancel₀ _ (norm_ne_zero_iff.mpr hx)]
-
-variable {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q] {ℱ : Filtration ℕ m0} {μ : Measure E}
-  [IsProbabilityMeasure μ] {x : ℕ → Ω → E}
-
-/-- **`prop:reduction`(iii), the Markov chain.** Let `x₀, x₁, …` be the refreshed chain at the ends of the trajectories `Ψ`,
-where `Ψ` acts on `(R, q)` through `Φ`. Given the whole past, `|x_{k+1}|²` has the law `radK (|x_k|²)`. -/
-theorem radial_chain (hD : 2 ≤ Module.finrank ℝ E) {Ψ : Phase E → Phase E} (hΨ : Measurable Ψ) {Φ : ℝ × ℝ → ℝ × ℝ}
-    (hΦ : Measurable Φ) (h : ∀ z, red (Ψ z) = Φ (red z)) (C : Chain Q ℱ (ends Ψ) μ x) :
-    Chain Q ℱ (radK (Module.finrank ℝ E) Φ) (μ.map fun y => ‖y‖ ^ 2) fun k ω => ‖x k ω‖ ^ 2 := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have := ends_markov hΨ
-  have mn : Measurable fun y : E => ‖y‖ ^ 2 := by fun_prop
-  refine ⟨fun k => mn.comp (C.adapted k), ?_, fun k A hA F hF => ?_⟩
-  · rw [← C.start, Measure.map_map mn (C.meas 0)]; rfl
-  · have := C.next k _ (mn hA) F hF
-    refine (Eq.trans ?_ this).trans (lintegral_congr fun ω => ?_)
-    · rfl
-    · rw [← ends_radius hD hΨ hΦ h, Measure.map_apply mn hA]
-
-/-- The kernel of the squared radii maps `(0, ∞)` into itself, when the reduced trajectory keeps `q² < R`. -/
-theorem radK_pos {D : ℕ} (hD : 2 ≤ D) {Φ : ℝ × ℝ → ℝ × ℝ} (hΦ : Measurable Φ)
-    (hp : ∀ p : ℝ × ℝ, p.2 ^ 2 < p.1 → (Φ p).2 ^ 2 < (Φ p).1) {R : ℝ} (hR : 0 < R) : radK D Φ R (Ioi 0) = 1 := by
-  have := cosLaw_prob hD
-  have := radK_markov hD hΦ
-  rw [← prob_compl_eq_zero_iff measurableSet_Ioi, radK_apply hD hΦ,
-    Measure.map_apply (measurable_from hΦ R) measurableSet_Ioi.compl]
-  have h0 : cosLaw D (Ioo (-1) 1)ᶜ = 0 := by
-    rw [cosLaw, Measure.smul_apply, weight]
-    have : (volume.restrict (Ioo (-1 : ℝ) 1)) (Ioo (-1) 1)ᶜ = 0 := by
-      rw [Measure.restrict_apply measurableSet_Ioo.compl, compl_inter_self, measure_empty]
-    rw [withDensity_absolutelyContinuous _ _ this, smul_zero]
-  refine measure_mono_null (fun w hw => ?_) h0
-  intro hw'
-  refine hw ?_
-  have : (√R * w) ^ 2 < R := by
-    rw [mul_pow, Real.sq_sqrt hR.le]
-    have : w ^ 2 < 1 := by nlinarith [hw'.1, hw'.2]
-    nlinarith
-  exact lt_of_le_of_lt (sq_nonneg _) (hp (R, √R * w) this)
-
-/-- The refreshed chain never visits the origin, so the squared radii stay in `(0, ∞)`. -/
-theorem chain_pos (hD : 2 ≤ Module.finrank ℝ E) {Ψ : Phase E → Phase E} (hΨ : Measurable Ψ) {Φ : ℝ × ℝ → ℝ × ℝ}
-    (hΦ : Measurable Φ) (h : ∀ z, red (Ψ z) = Φ (red z)) (hp : ∀ p : ℝ × ℝ, p.2 ^ 2 < p.1 → (Φ p).2 ^ 2 < (Φ p).1)
-    (C : Chain Q ℱ (ends Ψ) μ x) (h0 : μ {0} = 0) (k : ℕ) : ∀ᵐ ω ∂Q, 0 < ‖x k ω‖ ^ 2 := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have := ends_markov hΨ
-  have C' := radial_chain hD hΨ hΦ h C
-  have mn : Measurable fun y : E => ‖y‖ ^ 2 := by fun_prop
-  induction k with
-  | zero =>
-    have : ∀ᵐ y ∂μ, y ≠ 0 := by rw [ae_iff]; simpa using h0
-    rw [← C.start] at this
-    filter_upwards [ae_of_ae_map (C.meas 0).aemeasurable this] with ω hω
-    positivity
-  | succ k ih =>
-    have := C'.next k (Ioi 0)ᶜ measurableSet_Ioi.compl Set.univ MeasurableSet.univ
-    rw [Set.univ_inter, Measure.restrict_univ] at this
-    rw [ae_iff]
-    refine Eq.trans ?_ (this.trans ?_)
-    · rfl
-    · refine lintegral_eq_zero_of_ae_eq_zero ?_
-      filter_upwards [ih] with ω hω
-      have := radK_markov hD hΦ
-      exact (prob_compl_eq_zero_iff measurableSet_Ioi).mpr (radK_pos hD hΦ hp hω)
-
-/-- **`prop:reduction`(iii).** On the Gaussian in dimension `D ≥ 2`, with bending field `-c x`, `c = 1/(D-1)`. The flip acts on
-`(R, q)` by `(R, -q)`. The DKD step, the KDK step, every trajectory of drifts and exact kicks, and the exact flow over any arc
-act on `(R, q)`. For the refreshed chain at the ends of any of these trajectories, the squared radii form a Markov chain with
-the kernel `radK`, and they stay in `(0, ∞)` when the start is a.s. not the origin. -/
-theorem reduction (hD : 2 ≤ Module.finrank ℝ E) {c : ℝ} (_ : c = 1 / ((Module.finrank ℝ E : ℝ) - 1)) :
-    (∀ z : Phase E, red (Sampler.flip z) = flipR (red z)) ∧
-    (∀ (h : ℝ) (z : Phase E), red (run (fun (_ : Unit) => pull c) ((DKD h).map fun m => (m, ())) z) = runR c (DKD h) (red z) ∧
-      red (run (fun (_ : Unit) => pull c) ((KDK h).map fun m => (m, ())) z) = runR c (KDK h) (red z)) ∧
-    (∀ (t : ℝ) (z : Phase E), red (flow (pull c) t z) = flowR c t (red z)) ∧
-    (∀ (l : List Sub) (C : Chain Q ℱ (ends (run (fun (_ : Unit) => pull c) (l.map fun m => (m, ())))) μ x),
-      Chain Q ℱ (radK (Module.finrank ℝ E) (runR c l)) (μ.map fun y => ‖y‖ ^ 2) (fun k ω => ‖x k ω‖ ^ 2) ∧
-        (μ {0} = 0 → ∀ k, ∀ᵐ ω ∂Q, 0 < ‖x k ω‖ ^ 2)) ∧
-    ∀ (S : ℝ) (C : Chain Q ℱ (ends (flow (pull c) S)) μ x),
-      Chain Q ℱ (radK (Module.finrank ℝ E) (flowR c S)) (μ.map fun y => ‖y‖ ^ 2) (fun k ω => ‖x k ω‖ ^ 2) ∧
-        (μ {0} = 0 → ∀ k, ∀ᵐ ω ∂Q, 0 < ‖x k ω‖ ^ 2) := by
-  have key : ∀ (l : List Sub) (z : Phase E), red (run (fun (_ : Unit) => pull c) (l.map fun m => (m, ())) z) =
-      runR c l (red z) := fun l z => by
-    have := red_run (c := c) (l.map fun m => (m, ())) z
-    rw [List.map_map] at this
-    simp only [Function.comp_def, List.map_id'] at this
-    exact this
-  have mg : Measurable fun p : E × Unit => pull c p.1 := by unfold pull; fun_prop
-  refine ⟨red_flip, fun h z => ⟨key _ z, key _ z⟩, red_flow c, fun l C => ?_, fun S C => ?_⟩
-  · have m := (measurable_run' (g := fun (_ : Unit) => pull c) mg (l.map fun m => (m, ()))).1
-    exact ⟨radial_chain hD m (measurable_runR c l) (key l) C,
-      chain_pos hD m (measurable_runR c l) (key l) (fun p => runR_mem c l) C⟩
-  · have m := measurable_flow_right (pull_lip (E := E) c) S
-    exact ⟨radial_chain hD m (measurable_flowR c S) (red_flow c S) C,
-      chain_pos hD m (measurable_flowR c S) (red_flow c S) (fun p => flowR_mem c S) C⟩
 
 end chain
 

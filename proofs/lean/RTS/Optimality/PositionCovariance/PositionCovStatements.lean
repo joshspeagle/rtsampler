@@ -13,10 +13,9 @@ lower bound `g₀ > 0`. For `γr > 0` it holds with `g₀ = γr` for all errors 
 
 * `algo`: the error of averages from every start and the bias of every stationary law, of order `√h`, or `h` if the third moments vanish.
 * `bias`: the term of order `√h` in the bias.
+* `cost`: the number of gradients times the squared error, for a small step and a long time.
 * `field`: a bound for the main term by a field `X` with `∇ · X + s · X = f - E_π f`.
-* `cost`, `optimal`: the number of gradients of single data points times the mean squared error, in general and without a refresh.
-* `logistic`, `logistic_mean`, `wave_run`, `wave_mean`: instances, with no hypothesis left.
-* `few_data`: the errors of at most `D` data do not act in every direction, so `γr = 0` is excluded for them.
+* `logistic`, `logistic_mean`, `wave_mean`: instances, with no hypothesis left.
 
 A stationary law exists by `CovaStat.exists_law`, and for `γr > 0` there is exactly one by `CovaUniq.unique_law`.
 
@@ -115,26 +114,6 @@ theorem cost (g1 : 0 ≤ γr) (g2 : 0 < γn) (hU : ContDiff ℝ ∞ U) (gr : ∀
   CovaCost.cost (algo.{u, v, w} g1 g2 hU gr hs α0 inw κ0 hN w0 w1 hξ m0 g0 lo hν hj) (fun x a => le_trans (by positivity) (lo x a)) hf hA t e
     z₀ ε0
 
-/-- **The cost without a refresh**, if the covariance `Σ(x)` of the errors has a uniform lower bound. For every field `X` with
-`∇ · X + s · X = f - E_π f` and every `ε > 0` there is `Γ` such that for every friction parameter `γn ≥ Γ` the number `k (2 |J|)` of gradients
-of single data points times the mean squared error is at most `(2 B γn / h) (E_π [X · Σ X] + ε)`, for a small step `h`, a long time `T = k h`
-and a small `T h ^ j`. -/
-theorem optimal (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (α0 : 0 < α)
-    (inw : ∀ x, ⟪x, s x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J) (w0 : ∀ i, 0 ≤ w' i) (w1 : ∑ i, w' i = 1)
-    (hξ : ∀ i, BD (ξ i)) (m0 : ∀ x, ∑ i, w' i • ξ i x = 0) (g0 : 0 < g₀) (lo : ∀ x a, g₀ * ‖a‖ ^ 2 ≤ ⟪a, cov w' ξ x a⟫)
-    (hν : ∀ b, ν.real {b} = pp (pr w') b) (hj : j = 1 ∨ j = 2 ∧ ∀ x e u, tri w' (fun i => ξ i x) e u = 0) {f : E → ℝ}
-    (hf : Test (fun z : E × E => ‖z‖ ^ 2) {0} (fun z : E × E => f z.1)) {p : ℕ} {A : ℝ} (hA : ∀ x, |f x| ≤ A * (1 + ‖x‖ ^ 2) ^ p)
-    {X : E → E} (sX : SC (fun z : E × E => ‖z‖ ^ 2) fun z : E × E => X z.1)
-    (l : ∀ x, pdiv s X x = f x - ∫ y, f y ∂volume.tilted fun x => -U x) (z₀ : E × E) {ε : ℝ} (ε0 : 0 < ε) :
-    ∃ Γ : ℝ, 0 < Γ ∧ ∀ γn : ℝ, Γ ≤ γn → ∃ δ : ℝ, 0 < δ ∧ ∀ h : ℝ, 0 < h → h ≤ δ → ∀ k : ℕ, 0 < k → 1 ≤ δ * (k * h) →
-      k * h * h ^ j ≤ δ → ∀ {Ω : Type w} {m0 : MeasurableSpace Ω} (Q : Measure Ω) [IsProbabilityMeasure Q] (ℱ : Filtration ℕ m0)
-        (u : ℕ → Ω → ((J → ι) × (J → ι)) × E) (z : ℕ → Ω → E × E),
-        Run Q ℱ (fun i y => s y + loud J γn ξ h i y) ν h 0 κ (dirac z₀) u z →
-        k * (2 * Fintype.card J) *
-            ∫ o, ((∑ i ∈ range k, f (z (i + 1) o).1) / k - ∫ y, f y ∂volume.tilted fun x => -U x) ^ 2 ∂Q ≤
-          2 * (2 * Fintype.card J) * γn / h * ((∫ x, ⟪X x, cov w' ξ x (X x)⟫ ∂volume.tilted fun x => -U x) + ε) :=
-  CovaCost.optimal hU gr hs α0 inw κ0 hN w0 w1 hξ m0 g0 lo hν (poisson_batch hU gr hs α0 inw w0 hξ g0 lo) hj hf hA sX l z₀ ε0
-
 end algorithm
 
 /-- **A bound for the main term** by a field `X` with `∇ · X + s · X = f - E_π f`, for the friction matrix `Γ(x)` of the algorithm with the lower
@@ -153,28 +132,6 @@ theorem field (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s 
     (fun g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero]) (CovaCost.SC_bd (ExplSize.quadN (E := E)).nonneg bG)
     (fun x a b => by rw [fe, fe, inner_add_right, inner_add_right, inner_smul_right, inner_smul_right, inner_smul_right, inner_smul_right,
       cov_symm, real_inner_comm]) g0 lo t e hf.1 sX (fun g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero]) l
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **A limit of the case without a refresh.** The errors of `N ≤ D` data have mean zero, so there is a direction in which none of them acts, and
-the covariance has no positive lower bound. -/
-theorem few_data (x : E) (hw : ∃ i, w' i ≠ 0) (m0 : ∑ i, w' i • ξ i x = 0) (hι : Fintype.card ι ≤ Module.finrank ℝ E) :
-    (∃ a : E, a ≠ 0 ∧ cov w' ξ x a = 0) ∧ ¬ ∃ g₀ : ℝ, 0 < g₀ ∧ ∀ a, g₀ * ‖a‖ ^ 2 ≤ ⟪a, cov w' ξ x a⟫ := by
-  have dep : ¬ LinearIndependent ℝ fun i => ξ i x := Fintype.not_linearIndependent_iff.mpr ⟨w', m0, hw⟩
-  have lt : Module.finrank ℝ (Submodule.span ℝ (Set.range fun i => ξ i x)) < Fintype.card ι :=
-    lt_of_le_of_ne (finrank_range_le_card _) fun h => dep (linearIndependent_iff_card_eq_finrank_span.mpr h.symm)
-  have ne : Submodule.span ℝ (Set.range fun i => ξ i x) ≠ ⊤ := fun h => by
-    rw [h, finrank_top] at lt; omega
-  have ob : (Submodule.span ℝ (Set.range fun i => ξ i x))ᗮ ≠ ⊥ := fun h => ne (Submodule.orthogonal_eq_bot_iff.mp h)
-  obtain ⟨a, ha, a0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot ob
-  have z : cov w' ξ x a = 0 := by
-    rw [cov_apply]
-    refine sum_eq_zero fun i _ => ?_
-    rw [(Submodule.mem_orthogonal _ a).mp ha _ (Submodule.subset_span ⟨i, rfl⟩), zero_smul, smul_zero]
-  refine ⟨⟨a, a0, z⟩, fun ⟨g, g0, lo⟩ => ?_⟩
-  have := lo a
-  rw [z, inner_zero_right] at this
-  have : 0 < g * ‖a‖ ^ 2 := by have := norm_pos_iff.mpr a0; positivity
-  linarith
 
 section instances
 
@@ -246,19 +203,6 @@ theorem logistic_mean {I : Type w} [Fintype I] [Nonempty I] (a : I → E) (y : I
   gcongr
 
 variable [Nontrivial E] {η lam : ℝ}
-
-/-- **Errors whose covariance depends on the position**: `± √D (1 + σ(e_j · x)) e_j` with the logistic function `σ`. The refresh friction may be
-zero, and the order of the error is `h`. No hypothesis is left. -/
-theorem wave_run (T : Target U s η lam) (g1 : 0 ≤ γr) (g2 : 0 < γn) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J) :
-    ∃ (ν : Measure ((J → Ix E) × (J → Ix E))) (_ : IsProbabilityMeasure ν), (∀ b, ν.real {b} = pp (pr (wx E)) b) ∧
-      StrongRunM.{w} (J := J) ν κ γr γn s wave (fric (wx E) wave γr γn) (volume.tilted fun x => -U x) 2 := by
-  obtain ⟨S, hs⟩ := T.force
-  obtain ⟨α, ζ, α0, inw⟩ := T.inward
-  refine CovaInst.wave_run.{u, v, w} T g1 g2 κ0 hN (poisson (g₀ := γn) g1 g2.le T.smooth T.grad hs α0 inw wx_pos wave_bd g2 fun x a => ?_)
-  have e : fric (wx E) wave γr γn x a = γr • a + γn • cov (wx E) wave x a := by rw [fric_apply, cov_apply]
-  rw [e, inner_add_right, inner_smul_right, inner_smul_right, real_inner_self_eq_norm_sq]
-  have := mul_le_mul_of_nonneg_left (wave_low x a) g2.le
-  nlinarith [mul_nonneg g1 (sq_nonneg ‖a‖)]
 
 /-- **The cost of the posterior mean without a refresh** for these errors, in the direction `e`. There is a field `X` of the class with
 `∇ · X + s · X = e · x - E_π (e · x)`. For every such field and every large friction parameter `γn` there is a run from `z₀` for every small step

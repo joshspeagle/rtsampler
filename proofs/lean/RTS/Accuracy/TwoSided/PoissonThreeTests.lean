@@ -5,11 +5,11 @@ import RTS.Accuracy.BiasSize.PoissonGradientEveryFriction
 
 Let `gen φ = f - c` with `f` a function of the position and `Λ = Δ + s · ∇`. Under the reference law the transport is antisymmetric and
 the refreshment is symmetric (`form`). The Poisson equation is tested with three functions:
-* `low_id` (test function `u(x)`): `E_π [(f - c) u] = - E [∇_v φ · ∇u]`.
+* `low_form` (test function `u(x)`): `E [u gen φ] = - E [∇_v φ · ∇u]`, for every `φ` in the class.
 * `high_id` (test function `v · ∇u(x)`): `E [φ Λu] = - E [∇_v φ · (γ ∇u + ∇²u v)]`.
 * `energy` (test function `φ`): `E [φ (f - c)] = - γ E |∇_v φ|²`.
 The field `γ ∇u + ∇²u v` is `Kf γ u`, and `Kf_moment` is its second moment `γ² |∇u|² + |∇²u|²` over the velocity. The field `∇u(x)` is
-written as the velocity gradient of the function `v · ∇u(x)`. The bounds that follow are in the module `DuoBound`.
+written as the velocity gradient of the function `v · ∇u(x)`. The bound that follows from `high_id` is in the module `DuoBound`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -34,12 +34,6 @@ noncomputable def Kf (γ : ℝ) (u : E → ℝ) (z : E × E) : E :=
 theorem gvG_inner {u : E → ℝ} (cu : ContDiff ℝ ∞ u) (z : E × E) (w : E) :
     ⟪gv (fun z : E × E => fderiv ℝ u z.1 z.2) z, w⟫ = fderiv ℝ u z.1 w := by
   rw [gv_inner, (G_fd cu z (0, w)).2, map_zero]; simp
-
-theorem gvG_norm {u : E → ℝ} (cu : ContDiff ℝ ∞ u) (z : E × E) :
-    ‖gv (fun z : E × E => fderiv ℝ u z.1 z.2) z‖ ^ 2 = ‖fderiv ℝ u z.1‖ ^ 2 := by
-  rw [gv_norm, ← norm_d]
-  refine sum_congr rfl fun i _ => ?_
-  rw [(G_fd cu z _).2, map_zero]; simp [dir]
 
 theorem Kf_inner {u : E → ℝ} (cu : ContDiff ℝ ∞ u) (γ : ℝ) (z : E × E) (w : E) :
     ⟪Kf γ u z, w⟫ = γ * fderiv ℝ u z.1 w + fderiv ℝ (fderiv ℝ u) z.1 z.2 w := by
@@ -216,16 +210,6 @@ theorem low_form (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E 
   simp only [gu, g0, inner_zero_right, integral_zero, mul_zero, add_zero] at k
   rw [vel_grad Q P h t] at k
   linarith
-
-/-- **Test function `u(x)`.** `E_π [(f - c) u] = - E [∇_v φ · ∇u]`. -/
-theorem low_id (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s z.1) (ps : ∀ g ∈ Γ, ∀ x, s (x + g) = s x)
-    (h : Test V Γ φ) (e : ∀ z, gen s γ φ z = f z.1 - c) (t : Test V Γ fun z : E × E => u z.1) :
-    ∫ x, (f x - c) * u x ∂pr = -∫ z, ⟪gv φ z, gv (fun z : E × E => fderiv ℝ u z.1 z.2) z⟫ ∂pr.prod (stdGaussian E) := by
-  have k := low_form Q P scs ps h t γ
-  simp only [e] at k
-  rw [mean_fst P fun x => u x * (f x - c)] at k
-  simp only [mul_comm (f _ - c)]
-  exact k
 
 /-- **Test function `v · ∇u(x)`.** `E [φ Λu] = - E [∇_v φ · (γ ∇u + ∇²u v)]`. -/
 theorem high_id (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s z.1) (ps : ∀ g ∈ Γ, ∀ x, s (x + g) = s x)

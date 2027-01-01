@@ -13,7 +13,6 @@ divided by `σ₁²`, and `val U f Σ⁻¹` is the constant of the information b
   `|t| ≤ c / √m`, and its questions follow the target.
 * `lower`: every method whose questions follow the target has a mean squared error of at least `(val U f Σ⁻¹ - η) / ((1 + η) m)` at one of these targets.
 * `minimax`: both bounds hold for the same `ψ`, the same targets and the same errors.
-* `compare`: the largest error of Algorithm 2 at these targets is at most `1 + ρ` times that of any such method.
 The proof of the upper bound is in the modules `LamUp`, `LamKit`, `LamStep`, `LamDrift` and `LamNorm`. That of the lower bound is in `OptUnif` and `InfoMain`.
 The modules `LamMeth` and `LamMainUsed` show that Algorithm 2 is a method in the sense of the lower bound and that its questions follow the target. Instances
 are in `LamEx`.
@@ -197,50 +196,5 @@ theorem minimax [Nontrivial E] (T : Target U s) (C : Cov S P g₀ Λ) (bA : BD A
   rw [one_div_mul_eq_div, le_div_iff₀ (by positivity), one_mul] at k
   rw [hm, le_div_iff₀ (by positivity)]
   linarith
-
-/-- **The largest error of Algorithm 2 on the nearby targets is at most `1 + ρ` times that of any other method.** Let `f` not be constant. For every `ρ > 0`
-there are `η ∈ (0, 1]` and `ψ`, `c`, `p`, `Γ` as in `minimax` such that the questions of Algorithm 2 follow the target, and for every method with this property
-there is a target `π_t` with `|t| ≤ c / √m` such that at all of these targets the mean squared error of Algorithm 2 is at most `1 + ρ` times the mean squared
-error of the method at `π_t`. In particular no such method is better than Algorithm 2 by more than the factor `1 + ρ` at all of these targets. -/
-theorem compare [Nontrivial E] (T : Target U s) (C : Cov S P g₀ Λ) (bA : BD A) (hA : ∀ x a, A x (ContinuousLinearMap.adjoint (A x) a) = S x a)
-    (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J) (hf : Cx f) (nc : ∃ x y, f x ≠ f y) {q : ℕ} {A₀ : ℝ} (hp : ∀ x, |f x| ≤ A₀ * (1 + ‖x‖ ^ 2) ^ q) {ρ : ℝ}
-    (ρ0 : 0 < ρ) :
-    ∃ η > 0, η ≤ 1 ∧ ∃ ψ : E → ℝ, CS ψ ∧ 0 < frm U P ψ ψ ∧ ∃ cψ : ContDiff ℝ 1 ψ, ∃ c > 0, ∃ p > 0, ∃ Γ > 0, ∀ γn : ℝ, Γ ≤ γn →
-      ∀ (p₀ : Measure (E × E)) [IsProbabilityMeasure p₀], (∃ θ : ℝ, 0 < θ ∧ ∫⁻ z, ENNReal.ofReal (exp (θ * ‖z‖ ^ 2)) ∂p₀ < ⊤) →
-      ∃ δ : ℝ, 0 < δ ∧ ∀ h : ℝ, 0 < h → h ≤ δ → ∀ n : ℕ, 1 ≤ δ * (n * h) →
-        n * h * h ^ 2 ≤ δ → ∀ (σ₁ : ℝ) (σ0 : 0 < σ₁), σ₁ ^ 2 = 2 * (2 * Fintype.card J) * γn / h → ∀ m : ℝ, m = n * h / (2 * γn) →
-          Follows (alg J h 0 κ n p₀ hf.1.continuous.measurable) (scores T cψ bA.1.continuous (root_unit C hA) σ0) (gain P ψ)
-            ((1 + η) * (m * σ₁ ^ 2 * frm U P ψ ψ)) p ∧
-          ∀ M : Method.{u, w} E, Follows M (scores T cψ bA.1.continuous (root_unit C hA) σ0) (gain P ψ) ((1 + η) * (m * σ₁ ^ 2 * frm U P ψ ψ)) p →
-            ∃ t, |t| ≤ c / √m ∧ ∀ t', |t'| ≤ c / √m →
-              (alg J h 0 κ n p₀ hf.1.continuous.measurable).mse (scores T cψ bA.1.continuous (root_unit C hA) σ0) t' (mean U ψ f t') ≤
-                ENNReal.ofReal (1 + ρ) * M.mse (scores T cψ bA.1.continuous (root_unit C hA) σ0) t (mean U ψ f t) := by
-  have v0 := val_pos T C hf nc
-  obtain ⟨V, hV⟩ : ∃ V, V = val U f P := ⟨_, rfl⟩
-  rw [← hV] at v0
-  obtain ⟨η, hη⟩ : ∃ η, η = min 1 (ρ * V / (3 + V + ρ)) := ⟨_, rfl⟩
-  have η0 : 0 < η := by rw [hη]; positivity
-  have η1 : η ≤ 1 := by rw [hη]; exact min_le_left _ _
-  have η2 : η * (3 + V + ρ) ≤ ρ * V := by
-    rw [← le_div_iff₀ (by positivity), hη]; exact min_le_right _ _
-  obtain ⟨ψ, hψ, F0, cψ, c, c0, p, p0, Γ, Γ0, H⟩ := minimax.{u, v, w} (J := J) T C bA hA κ0 hN hf hp η0
-  refine ⟨η, η0, η1, ψ, hψ, F0, cψ, c, c0, p, p0, Γ, Γ0, fun γn hγ p₀ _ hp₀ => ?_⟩
-  have γ0 : 0 < γn := lt_of_lt_of_le Γ0 hγ
-  obtain ⟨δ, δ0, K⟩ := H γn hγ p₀ hp₀
-  refine ⟨δ, δ0, fun h h0 hh n k₁ k₂ σ₁ σ0 hσ m hm => ?_⟩
-  obtain ⟨⟨a, b⟩, l⟩ := K h h0 hh n k₁ k₂ σ₁ σ0 hσ m hm
-  refine ⟨a, fun M hM => ?_⟩
-  obtain ⟨t, ht, k⟩ := l M hM
-  refine ⟨t, ht, fun t' ht' => (b t' ht').trans (le_trans ?_ (mul_le_mul_right k _))⟩
-  have n1 : (0 : ℝ) < n := by
-    rcases Nat.eq_zero_or_pos n with z | z
-    · rw [z] at k₁; norm_num at k₁
-    · exact_mod_cast z
-  have m1 : 0 < m := by rw [hm]; positivity
-  rw [← hV, ← ENNReal.ofReal_mul (by linarith)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [mul_div_assoc', div_le_div_iff₀ m1 (by positivity)]
-  have : (V + η) * (1 + η) ≤ (1 + ρ) * (V - η) := by nlinarith
-  nlinarith
 
 end RTS.LamMain

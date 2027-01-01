@@ -1,9 +1,5 @@
-import RTS.Concentration.LimitMap.StepInPlaneForm
-import RTS.Concentration.LimitMap.LyapunovAlongFlow
 import RTS.Concentration.LimitMap.LimitMapFixedPoint
-import RTS.Concentration.LimitMap.LimitMapSmallSteps
 import RTS.Concentration.LimitMap.CircularOrbitContraction
-import RTS.Concentration.LimitMap.CircularOrbitAttracts
 import RTS.Concentration.LimitMap.GlobalAttraction
 import RTS.Concentration.LimitMap.AdaptedDistance
 import RTS.Concentration.LimitMap.LargeRadiusKick
@@ -23,12 +19,9 @@ import RTS.Concentration.FixedStep.ConcentrationStatement
 import RTS.Concentration.FixedStep.ConditionalStepMean
 import RTS.Concentration.FixedStep.MeanRadiusRate
 import RTS.Concentration.FixedStep.RotationInvariantStationary
-import RTS.Concentration.FixedStep.RealMoments
-import RTS.Concentration.FixedStep.NoisyJointLimit
 import RTS.Concentration.FixedStep.ConcentrationSequences
 import RTS.Concentration.FixedStep.OrbitRadiusExpansion
 import RTS.Concentration.FixedStep.NoisyOrbitRadius
-import RTS.Concentration.FixedStep.DriftRadiusUniform
 import RTS.Concentration.UniformStep.KickCoefficients
 import RTS.Concentration.UniformStep.KickInvariantVariables
 import RTS.Concentration.UniformStep.NearConstantVariables
@@ -45,7 +38,6 @@ import RTS.Concentration.UniformStep.RadialLyapunov
 import RTS.Concentration.UniformStep.RadialLyapunovKick
 import RTS.Concentration.UniformStep.FarDriftCosh
 import RTS.Concentration.UniformStep.FarDriftOneStep
-import RTS.Concentration.UniformStep.UniformDimensionRate
 import RTS.Concentration.UniformStep.UniformMean
 import RTS.Concentration.UniformStep.UniformMeanRate
 import RTS.Concentration.UniformStep.UniformExistence
@@ -67,17 +59,12 @@ import RTS.Concentration.GeneralCovariance.DriftGivesMoments
 import RTS.Concentration.GeneralCovariance.CovMoments
 import RTS.Concentration.GeneralCovariance.CovMeans
 import RTS.Concentration.GeneralCovariance.CovUniformConcentration
-import RTS.Concentration.GeneralCovariance.CovJointLimit
 import RTS.Concentration.GeneralCovariance.CycleMomentsUniform
-import RTS.Concentration.GeneralCovariance.CycleMeansOneStep
-import RTS.Concentration.GeneralCovariance.CycleMeansUniform
-import RTS.Concentration.GeneralCovariance.CycleUniformStatements
 import RTS.Concentration.Coordinates.AnisotropicNoiseMoments
 import RTS.Concentration.Coordinates.AnisotropicNoiseDrift
 import RTS.Concentration.Coordinates.AnisotropicConcentration
 import RTS.Concentration.Coordinates.ObservableConcentration
 import RTS.Concentration.Coordinates.KrylovBogoliubov
-import RTS.Concentration.Coordinates.MidpointScalars
 import RTS.Concentration.Coordinates.CoordinateSecondMoments
 import RTS.Concentration.Coordinates.CoordinateStep
 import RTS.Concentration.Coordinates.LimitChainStable
@@ -114,8 +101,6 @@ import RTS.Concentration.FullRefreshes.RefreshAutocorrelations
 import RTS.Concentration.UTurn.GaussianFlowHighDim
 import RTS.Concentration.UTurn.UTurnCriterion
 import RTS.Concentration.UTurn.SquaredCoordinateFlow
-import RTS.Concentration.UTurn.UTurnFlowLimits
-import RTS.Concentration.UTurn.UTurnFirstZeros
 import RTS.Concentration.GeneralCovariance.BoundedRadiusDecrease
 import RTS.Concentration.GeneralCovariance.FixedPointRate
 import RTS.Concentration.GeneralCovariance.OneFunctionOfState
@@ -138,12 +123,12 @@ import RTS.Concentration.UnequalScales.VariancesWithFullRefreshes
 /-!
 # Concentration: the Gaussian target in high dimension with noise, at a fixed step
 
-* `LimitMap`: the limit map of radius and cosine and its Lyapunov function (14 files)
-* `FixedStep`: concentration onto the noisy circular orbit at a fixed step (17 files)
-* `UniformStep`: the same with constants that do not depend on the step (23 files)
-* `GeneralCovariance`: the same for noise of any covariance and for full refreshes (23 files)
-* `Coordinates`: single coordinates of the noisy chain in high dimension (20 files)
+* `LimitMap`: the limit map of radius and cosine and its Lyapunov function (10 files)
+* `FixedStep`: concentration onto the noisy circular orbit at a fixed step (14 files)
+* `UniformStep`: the same with constants that do not depend on the step (22 files)
+* `GeneralCovariance`: the same for noise of any covariance and for full refreshes (19 files)
+* `Coordinates`: single coordinates of the noisy chain in high dimension (19 files)
 * `UnequalScales`: the bias of the steps for unequal curvatures in high dimension (15 files)
 * `FullRefreshes`: the noisy chain with full velocity refreshes (19 files)
-* `UTurn`: velocity orthogonality and the U-turn criterion (5 files)
+* `UTurn`: the flow on the Gaussian in high dimension, and rotations (3 files)
 -/

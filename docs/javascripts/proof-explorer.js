@@ -86,7 +86,7 @@
       '  <thead><tr><th>Paper</th><th>Statement</th><th>Label</th><th>Kind</th><th>Status</th><th>Links</th></tr></thead>',
       '  <tbody data-stmt-body></tbody>',
       '</table></div>',
-      '<h2>16-Topic Archive Dependency Graph (' + data.summary.non_index_modules.toLocaleString() + ' Non-Index Modules)</h2>',
+      '<h2>15-Topic Archive Dependency Graph (' + data.summary.non_index_modules.toLocaleString() + ' Non-Index Modules)</h2>',
       '<p>Select any topic box to highlight its direct Lean import dependencies and browse every module inside that topic.</p>',
       '<div class="rts-dag-legend">' +
         '<span><i class="rts-swatch rts-swatch-sel"></i>Selected topic</span>' +

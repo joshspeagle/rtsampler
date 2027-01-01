@@ -78,3 +78,41 @@ A Lean name such as `ThermoRefresh.refresh` is a proof for all values of its var
 | `prop:f-long` | S37, Runs of any length. `BigLongEver.always` with the conclusion `BigLongAll.Ever` (definition), for the algorithm with the safeguard `BigLongAll.safe` (definition). Exactly one stationary law: `BigLongStat.stat`. Instance: `BigLongEx.cauchy_ever` | Nothing. |
 | `prop:f-epoch-price` | S38, Cost of shuffled epochs. Part (i): `CostShuffled.variance_limits`, `CostShuffled.excess_limit`, and the lower bounds `CostExcess.excess_ge` and `EpoExcessBelow.excess_low`. Part (ii): `CostDraws.average_unchanged`, `CostDraws.free_correlation`, `CostDraws.draw_times`. Part (iii): `CostPrice.price_bounds`, `CostPrice.price_cubic`, `CostPrice.best_design`. Instances: `CostShuffled.data_exist`, `CostShuffled.variance_limits_example` | Nothing. |
 | `prop:f-symmetric` | S39, Cost of symmetric epochs. Part (i): `CostDoubleEpoch.symmetric_limit`, `CostSymmetricLimit.symmetric_excess_limit`. Part (ii): `CostSymmetric.symExcess_bounds`. Part (iii): `CostSymmetricBest.symPrice_limit`, `CostSymmetricBest.symPrice_limit_wide`, `CostSymmetricPrice.sym_design`. Part (iv): `CostSymmetricBest.shortPrice_bounds`. Instance: `CostSymmetricDraws.symmetric_example` | Nothing. |
+
+## Claims without a number
+
+Claims in the running text, the tables, and the software that have a proof in Lean. A cleanup of the library keeps every proof that this ledger or a LaTeX file names. A place is a file below `papers/thermostat/`, or a file of the repository if it begins with `docs/`, `src/`, or `proofs/`.
+
+| Claim | Place | Checked by |
+|---|---|---|
+| The mean of $\Sigma_1$ in a linear regression at the true parameters is $(N - 1)H_{\rm d}$ | paper/sections/2_heating, supplement/proofs/02_one_friction, supplement/further/08_reference_points | `CostRegression.plain` |
+| The rank of $\Sigma_1$ is at most $N - 1$, and that of an estimate from $J$ data at most $J - 1$ | paper/sections/1_introduction, paper/sections/2_heating, paper/sections/7_practice, supplement/proofs/02_one_friction, src/rtsampler/kicks.py | `OneDatum.rank_scatter`, `AlgoTwo.rank_le` |
+| The eigenvalues of \eqref{eq:fisher-share} lie between zero and one | paper/sections/2_heating | `CostText.share` |
+| A Nosé-Hoover thermostat fixes the mean kinetic energy | paper/sections/2_heating, src/rtsampler/baselines.py | `TextDirTemp.energy_one` |
+| The mean reading of the thermometer is a weighted average of the directional temperatures, and it lies between the bounds on the velocities | paper/sections/2_heating, paper/sections/5_step, paper/sections/8_advice, supplement/proofs/08_automatic, supplement/further/12_experiments | `Thermometer.second_moment`, `Thermometer.reading_mean`, `RevTCost.reading` |
+| The posterior of a logistic regression with errors in the labels satisfies the hypotheses of the theorem with one parameter | proofs/lean/RTS/Paper/Thermostat/OneParameter.lean | `HypoFlip.flip_target` |
+| The printed definition of a descent field and the one in Lean are equivalent | supplement/proofs/05_bias | `MdlNetPaper.model_iff` |
+| Under the assumptions of the appendix on the bias $F(x) = x$ is a descent field, after a constant has been added to $L$ | supplement/proofs/05_bias | `MdlRunLin.model` |
+| If a scale has a half-normal prior and its logarithm is the coordinate, the hierarchical models of \cref{tab:models} have no descent field, centered or not | paper/sections/4_bias | `MdlHierLog.log_scale`, `MdlHierLog.noncentered`, `MdlHierLog.centered` |
+| The funnel of \cref{tab:models} has no descent field. It has no Poincaré inequality either, which is not in the text | paper/sections/4_bias | `MdlHierFunnel.not_model`, `MdlHierFunnel.grad_tendsto`, `MdlHierFunnel.no_poincare` |
+| A step smaller by the factor $\theta\le1$ lowers the part of the noise that the cap removes at least by the factor $\theta^2$ (\eqref{eq:s-shrink}) | supplement/proofs/08_automatic | `HeatAboveCap.removed_shrink` |
+| A variable that differs from zero only for batches of the total probability $\epsilon$ has $\chi\ge1/\epsilon$ | supplement/proofs/08_automatic | `WarmRule.spread_seen` |
+| The error of the average of a run is $H^{-1}$ times the average error of the batches up to terms from the ends (\eqref{eq:long-run}), and its variance does not depend on the step, for the kick with the exact covariance | paper/sections/6_cost | `Midpoint.telescope`, `Midpoint.average_error`, `MidpointLaw.average_limit`, `MidpointLaw.cost` |
+| If the empirical Fisher information is equal to the mean Hessian, the noise costs one pass over the data for one effective sample, in every direction | paper/sections/6_cost | `BigCostPass.passes_one` |
+| The factor 1.361 tends to one for small steps, for errors with finitely many values | paper/sections/6_cost, supplement/proofs/11_cost | `CostHalves.algo2_small` |
+| The refresh adds at most $(2\gamma B/h)\operatorname{Var}(w\cdot x)$ to the cost, for $H = I$ | paper/sections/6_cost | `CostText.iso_refresh` |
+| Control variates leave the scores unbiased | paper/sections/6_cost | `TextDirPlane.cv_unbiased` |
+| For $H = mI$ and isotropic noise the variance along a direction costs at large friction half as much as the mean | paper/sections/6_cost, supplement/further/06_nonlinear | `DuoEx.quad_all`, `DuoEx.quad_var` |
+| The data set with Cauchy errors: its loss is not convex, its first three derivatives are bounded, and it satisfies the assumptions of the theorem | supplement/proofs/09_many_data | `BigDataEx.cauchy_data`, `BigDataEx.not_convex`, `BigDataHessEx.iter_le` |
+| For errors $\pm\sigma$ the midrange is better than the bound | supplement/proofs/10_price | `CostLocation.midrange` |
+| Eigenvalues of at most $\beta$ give \eqref{eq:f-zeta}, and the value of $\beta$ for normal fourth moments | supplement/further/03_noise_limit | `NoiseLimit.spread_of_max`, `MidpointOrder.zeta_gauss` |
+| The number $1/\nu$ of steps that the reference chain needs is of the order $N$, with the leading terms $2.2/(\gamma h)$ and $0.74\,\bar z/(h^2\lambda_{\min}(H))$ | supplement/further/03_noise_limit, paper/sections/5_step | `BigDataRate.time` |
+| \eqref{eq:f-heavy}, the inequality behind it, and the upper bound that part (iii) matches | supplement/further/04_unseen_errors | `HeavyTail.tail`, `HeavyTail.exc_tail`, `HeavyTail.La_moment`, `HeavyTail.heavy_limit` |
+| With $Z = 0.4$ and $\gamma h\le0.28$ no friction that is computed from the batch is accurate both with and without rare errors: one of the two variances is wrong by at least a quarter | supplement/further/04_unseen_errors | `HeavyTail.quarter` |
+| The number of gradients times the squared error is at most $(2B/h)\operatorname E[\nabla_v\phi\cdot\Gamma\nabla_v\phi]$ to leading order for large $T$ and small $hT$ | supplement/further/06_nonlinear | `CovaMain.cost` |
+| The explicit bound holds for $h\le1/(5\sqrt\Lambda) - 1/\gamma$, and for every friction $\gamma>\sqrt\Lambda - \sqrt\lambda$ at all small steps | supplement/further/07_explicit_bias | `RateExample.geo_of`, `ExplLowFull.smallL_all` |
+| The condition on the reference point follows from $(m - x_0)\cdot H(m - x_0)\le t_0^2$ | supplement/further/08_reference_points | `CostRegression.shift_le` |
+| The time for an effective sample (\eqref{eq:h-draw}) is largest along the widest direction | supplement/further/11_short_epochs | `CostDraws.drawTime_max` |
+| For halves without repeated data the noise of a half has the covariance of independent draws times $(N - B/2)/(N - 1)$, and the estimate with the factor $1 - B/(2N)$ is unbiased | src/rtsampler/core.py, src/rtsampler/kicks.py, src/rtsampler/steps.py | `BatchNoReplace.mean`, `BatchNoReplace.unbiased`, `BatchNoReplace.cov`, `BatchNoReplace.half_cov`, `BatchNoReplace.whole` |
+
+Worked examples, which show that the hypotheses of theorems above can hold: `FricEx.bounds`, `FricEx.poisson`, `FricEx.inst`, `FricEx.inst_poisson`, `BigWarm.rate`, `BigWarmEx.cauchy_window`, `InfoSharp.sharp`, `BigLongWarmEx.cauchy_warm_ever`, `RvDNear.near_line`, `GsrFar.far`, `BigCostPassEx.logit_warm`, `LamNorm.kicks_example`, `LamDriftEx.contracts`, `CovaInst.wave_law`, `BigLogitIid.design`, `BigLogitIid.sequence_ex`, `MdlRunTwoEx.models_ge`, `RvBEx.counts_tail`, `GrowSlow.cond_slow`, `BigDataEx.cauchy`, `NearEx.logistic_low`.

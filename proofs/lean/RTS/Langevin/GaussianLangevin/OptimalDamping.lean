@@ -4,7 +4,7 @@ import RTS.Dynamics.LinearLangevin.LangevinFullRefresh
 # The choice of the damping (paper: `prop:damping`)
 
 `worst s γₙ γ` is the larger of the costs `(γ/γₙ) s` and `s (γ + 1/γ)/(2γₙ)` of `x₁` and `x₁²` at total friction `γ`, with
-`s = σ₁²` and the noise friction `γₙ` (`LangevinTimes.costs`). `theta0 γ` is the first zero of the autocorrelation of `x₁`.
+`s = σ₁²` and the noise friction `γₙ`. `theta0 γ` is the first zero of the autocorrelation of `x₁`.
 -/
 
 open Real Set Filter Topology
@@ -33,17 +33,6 @@ theorem lt_worst (hs : 0 < s) (hn : 0 < γn) (h0 : 0 < γ) (h1 : γ ≠ 1) : s /
   rw [div_lt_div_iff₀ hn (by positivity)]
   have := mul_lt_mul_of_pos_left h2 (mul_pos hs hn)
   linarith
-
-/-- `prop:damping`(i): without refreshes the worst cost is `s` exactly for `γₙ ≥ 1`, and it is larger for `γₙ < 1`. -/
-theorem refresh_free (hs : 0 < s) (hn : 0 < γn) : (worst s γn γn = s ↔ 1 ≤ γn) ∧ s ≤ worst s γn γn := by
-  have k : 1 ≤ γn → worst s γn γn = s := fun h => by rw [worst_of_one_le hs hn h, div_self hn.ne', one_mul]
-  refine ⟨⟨fun h => ?_, k⟩, ?_⟩
-  · by_contra h1
-    have h2 := lt_worst (γ := γn) hs hn hn (by linarith)
-    rw [h, div_lt_iff₀ hn] at h2
-    nlinarith
-  · refine le_max_of_le_left ?_
-    rw [div_self hn.ne', one_mul]
 
 /-- `prop:damping`(ii): total friction one has worst cost `s/γₙ`, and every other total friction, the noise friction alone
 included, costs more. -/
@@ -167,14 +156,5 @@ theorem full_refresh : ∃ c, (∃! γ, γ ∈ Ioo (0 : ℝ) 2 ∧ theta0 γ = 2
     constructor
     · intro h; nlinarith
     · intro h; nlinarith
-
-/-- Between `γₙ = 0` and `γ_c` the factor `½ θ₀(γₙ)` lies between `π/4` and one. -/
-theorem factor_range {c : ℝ} (hc : c < 2) (h : theta0 c = 2) (h0 : 0 ≤ γn) (h1 : γn ≤ c) :
-    π / 4 ≤ 1 / 2 * theta0 γn ∧ 1 / 2 * theta0 γn ≤ 1 := by
-  have m := theta0_strictMono.monotoneOn
-  have l1 := m ⟨le_rfl, two_pos⟩ ⟨h0, h1.trans_lt hc⟩ h0
-  have l2 := m ⟨h0, h1.trans_lt hc⟩ ⟨h0.trans h1, hc⟩ h1
-  rw [theta0_zero] at l1; rw [h] at l2
-  constructor <;> linarith
 
 end RTS.DampingChoice

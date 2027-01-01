@@ -6,7 +6,7 @@ import RTS.Adjusted.GeneralAcceptance.RejectionOverSegments
 
 One iteration of the chain applies a kernel `Q` that preserves `ρ`, such as a refresh of the direction or the identity, and then runs a path of steps
 and refreshes with one test at its end: it accepts the end with probability `min {1, e^{-W}}` and flips the state at the start of the path otherwise.
-With a path of one step and `Q` the identity this is the chain of `thm:exactness` (`AccTeleFree.tested_eq`).
+With a path of one step and `Q` the identity this is the chain of `thm:exactness`.
 
 `counted` is the chain with the number of rejections as a second component, and `fst_law` says that its first component is the chain. Suppose that the
 start has a density of at most `β` with respect to `ρ`. The law at every iteration then has this property as well (`law_le`), because the iteration
@@ -49,8 +49,6 @@ theorem law_le {κ : Kernel Z Z} (hκ : κ.Invariant ρ) (h : μ₀ ≤ β • �
 
 /-- The probability that a path from `z` is rejected. -/
 noncomputable def reject (l : List (Kernel (Z × ℝ) (Z × ℝ))) (z : Z) : ℝ≥0∞ := ∫⁻ y, (1 - min 1 (ENNReal.ofReal (exp (-y.2)))) ∂runK l (z, 0)
-
-theorem rej_eq_reject (l : List (Kernel (Z × ℝ) (Z × ℝ))) : rej ρ l = ∫⁻ z, reject l z ∂ρ := rfl
 
 theorem measurable_reject (l : List (Kernel (Z × ℝ) (Z × ℝ))) : Measurable (reject l) :=
   (measurable_test (Z := Z)).lintegral_kernel.comp (measurable_id.prodMk measurable_const)

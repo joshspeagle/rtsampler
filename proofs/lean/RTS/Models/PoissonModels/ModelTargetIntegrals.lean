@@ -226,8 +226,4 @@ theorem mean_zero (h : Model L F) (gr : ∀ x w, fderiv ℝ L x w = -⟪s x, w�
   simp only [sym]
   ring
 
-/-- The law is a reference law in the sense of `StepBias.Ref`. -/
-theorem ref (h : Model L F) (gr : ∀ x w, fderiv ℝ L x w = -⟪s x, w⟫) (cs : Continuous s) (γ : ℝ) :
-    Ref (Nm L) {0} s γ (law L) := ⟨prob h, fun _ hf => sc_int h hf, fun _ hφ => mean_zero h gr cs γ hφ.1⟩
-
 end RTS.MdlCutLaw

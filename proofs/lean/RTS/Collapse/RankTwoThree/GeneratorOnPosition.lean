@@ -62,8 +62,6 @@ theorem J.gen (h : J V c τ r s z f v A B) : gen (1 / 2) c τ s (fun _ => r • 
 theorem J.of_eq (h : J V c τ r s z f v A B) (hv : v = v') (hA : A = A') (hB : B = B') : J V c τ r s z f v' A' B' := by
   subst hv hA hB; exact h
 
-theorem J.congr (h : J V c τ r s z f v A B) (e : f₁ =ᶠ[𝓝 (z.1, (z.2 : E))] f) : J V c τ r s z f₁ v A B := Jet.congr h e
-
 theorem J.const (a : ℝ) : J V c τ r s z (fun _ => a) 0 0 0 := (Jet.const a).of_eq rfl fun j => by ring
 
 theorem J.add (h₁ : J V c τ r s z f₁ v₁ A₁ B₁) (h₂ : J V c τ r s z f₂ v₂ A₂ B₂) :

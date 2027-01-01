@@ -3,9 +3,8 @@ import RTS.Models.Posteriors.TriangularDescentField
 /-!
 # Potentials with a triangular block structure are models
 
-`model` is the abstract theorem behind the results on networks (`MdlNet.model`) and on hierarchical models with half-normal priors on the
-scales (`MdlHierHalf.model`). The proof looks at the block `x_k` closest to the output with `|x_k| ≥ δ s_k`. Its term in `⟪x, F x⟫` is at
-least a multiple of `s_l`, the smallest of the scales.
+`model` is the abstract theorem behind the results on networks (`MdlNet.model`). The proof looks at the block `x_k`
+closest to the output with `|x_k| ≥ δ s_k`. Its term in `⟪x, F x⟫` is at least a multiple of `s_l`, the smallest of the scales.
 -/
 
 open Real Finset Filter Topology

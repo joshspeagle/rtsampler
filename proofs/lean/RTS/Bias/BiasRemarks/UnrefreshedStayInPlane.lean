@@ -8,7 +8,6 @@ import RTS.Bias.BiasRemarks.FlowRemarks
 `orientation`: it also keeps the sign of every component of `x ∧ u`, so the sense of rotation in that plane is fixed.
 `not_ergodic`: without refreshes `ρ₀` is therefore not ergodic. There is a set `A` with `0 < ρ₀(A) ≤ 1/2` that every trajectory leaves invariant.
 `refresh_needed`: the statement for the exact score of a potential `L(x) = g(|x|²)`.
-`circular_radius`: on the Gaussian the flow has a ray of constant radius `r` only for `r² = D - 1`.
 -/
 
 open MeasureTheory Measure ProbabilityTheory Real Set Filter Topology
@@ -156,31 +155,6 @@ theorem refresh_needed {g g' : ℝ → ℝ} (dg : ∀ r, HasDerivAt g (g' r) r) 
   refine ⟨fun l z => run_mem_span hr _ z, ?_⟩
   obtain ⟨A, h1, h2, h3⟩ := not_ergodic hr cL hD
   exact ⟨A, h1, fun l => h2 _, h3⟩
-
-/-- Section 2.3: a ray of constant radius `r` on `N(0, I_D)` needs `r² = D - 1`, the balance of `1/r` and `c r`. -/
-theorem circular_radius (hD : 2 ≤ Module.finrank ℝ E) {γ : ℝ → Phase E} (h : IsRay (fun x => (cod E : ℝ)⁻¹ • -x) γ) {r : ℝ}
-    (hr : ∀ t, ‖(γ t).1‖ = r) : r ^ 2 = (Module.finrank ℝ E : ℝ) - 1 := by
-  have hc : (cod E : ℝ) = (Module.finrank ℝ E : ℝ) - 1 := by
-    unfold cod; rw [Nat.cast_sub (by omega), Nat.cast_one]
-  have hn : (0 : ℝ) < cod E := by
-    have : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hD
-    rw [hc]; linarith
-  have q0 : ∀ t, ⟪(γ t).1, ((γ t).2 : E)⟫ = 0 := by
-    intro t
-    have d := (h t).1.norm_sq
-    have e : (fun t => ‖(γ t).1‖ ^ 2) = fun _ => r ^ 2 := by funext t; rw [hr]
-    rw [e] at d
-    have := d.unique (hasDerivAt_const t (r ^ 2))
-    linarith
-  have d := (h 0).1.inner ℝ (h 0).2
-  have e : (fun t => ⟪(γ t).1, ((γ t).2 : E)⟫) = fun _ => 0 := funext q0
-  rw [e] at d
-  have h1 := d.unique (hasDerivAt_const (0 : ℝ) (0 : ℝ))
-  rw [real_inner_self_eq_norm_sq, norm_dir, tang, inner_sub_right, real_inner_smul_right, real_inner_smul_right, inner_neg_right,
-    real_inner_self_eq_norm_sq, hr, q0 0] at h1
-  rw [← hc]
-  field_simp at h1
-  linarith
 
 end measure
 

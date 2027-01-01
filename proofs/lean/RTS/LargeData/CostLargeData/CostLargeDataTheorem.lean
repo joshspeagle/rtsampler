@@ -9,7 +9,8 @@ is Gaussian, so `thm:cost-law` gives the cost of one effective sample.
 
 * `law`, `main`: the cost of the reference chain. The two bounds of the cost law, the size of the cost, and the cost of the first `K` positions from every start.
 * `near`: the averages of the algorithm and of the reference chain, for all `K ≤ T N` at the same time.
-* `core`, `window`: the average of the algorithm in units of the standard deviation that the cost predicts, for all `K ≤ T N` and all directions at the same time. `BigCost.AvgErr.tail` turns it into a bound for the error.
+* `core`, `window`: the average of the algorithm in units of the standard deviation that the cost predicts, for all `K ≤ T N` and all directions
+  at the same time.
 -/
 
 open Finset Real MeasureTheory Measure ProbabilityTheory

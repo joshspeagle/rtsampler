@@ -169,12 +169,6 @@ theorem fst_int {f : E → ℝ} (hf : Integrable f pr) :
   simp only [mul_one, integral_const, probReal_univ, smul_eq_mul] at a b
   exact ⟨a, b⟩
 
-theorem snd_int {g : E → ℝ} (hg : Integrable g (stdGaussian E)) :
-    Integrable (fun p : E × E => g p.2) (pr.prod (stdGaussian E)) ∧ ∫ p, g p.2 ∂pr.prod (stdGaussian E) = ∫ v, g v ∂stdGaussian E := by
-  obtain ⟨a, b⟩ := prod_int (integrable_const (μ := pr) (1 : ℝ)) hg
-  simp only [one_mul, integral_const, probReal_univ, smul_eq_mul] at a b
-  exact ⟨a, b⟩
-
 end pair
 
 end RTS.NearMom

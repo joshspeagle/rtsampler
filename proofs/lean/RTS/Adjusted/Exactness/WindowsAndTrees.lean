@@ -1,13 +1,12 @@
 import RTS.Basics.Metropolis.ReversalPairedMaps
 
 /-!
-# Multinomial windows and doubling trees (paper: `prop:tree-exactness`)
+# Orbits and doubling trees (paper: `prop:tree-exactness`)
 
 An orbit is a finite family of maps `T i` applied to a base point `b`, with weights `μ i b`. The
 sampler puts the current state at a uniformly drawn position `i`, so `b = (T i)⁻¹ z`, and moves
-to position `j` with probability `A b i j`. It is exact as soon as `A b` preserves the weights,
-whatever else it depends on along the orbit. Multinomial selection and biased progressive
-sampling on a doubling tree with a stopping rule are two such `A`.
+to position `j` with probability `A b i j`. Biased progressive sampling on a doubling tree with a
+stopping rule is such an `A` (`treeK`), and it preserves the weights (`treeK_reversible`).
 -/
 
 open MeasureTheory Real Finset
@@ -27,54 +26,6 @@ structure Orbit (P : Measure Ω) (T : ι → Ω ≃ᵐ Ω) (μ : ι → Ω → �
   pos : ∀ i b, 0 < μ i b
   cov : ∀ i, ∀ g : Ω → ℝ≥0∞, Measurable g →
     ∫⁻ b, g (T i b) * ENNReal.ofReal (μ i b) ∂P = ∫⁻ b, g b ∂P
-
-variable {T : ι → Ω ≃ᵐ Ω} {μ : ι → Ω → ℝ}
-
-/-- Uniform root and a weight-preserving choice of the new position preserve `P`. -/
-theorem orbit_invariant (h : Orbit P T μ) {A : Ω → ι → ι → ℝ}
-    (hA : ∀ i j, Measurable fun b => A b i j) (hA0 : ∀ b i j, 0 ≤ A b i j)
-    (hstat : ∀ b j, ∑ i, μ i b * A b i j = μ j b) {g : Ω → ℝ≥0∞} (hg : Measurable g) :
-    (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, ∫⁻ z, ∑ j, ENNReal.ofReal (A ((T i).symm z) i j) *
-      g (T j ((T i).symm z)) ∂P = ∫⁻ z, g z ∂P := by
-  have mA : ∀ i j, Measurable fun b => ENNReal.ofReal (A b i j) := fun i j => (hA i j).ennreal_ofReal
-  have mg : ∀ j, Measurable fun b => g (T j b) := fun j => hg.comp (T j).measurable
-  have mt : ∀ i j, Measurable fun b => ENNReal.ofReal (μ i b * A b i j) * g (T j b) := fun i j =>
-    (((h.meas i).mul (hA i j)).ennreal_ofReal).mul (mg j)
-  have e1 : ∀ i, ∫⁻ z, ∑ j, ENNReal.ofReal (A ((T i).symm z) i j) * g (T j ((T i).symm z)) ∂P =
-      ∑ j, ∫⁻ b, ENNReal.ofReal (μ i b * A b i j) * g (T j b) ∂P := by
-    intro i
-    have m : Measurable fun z => ∑ j, ENNReal.ofReal (A ((T i).symm z) i j) *
-        g (T j ((T i).symm z)) :=
-      Finset.measurable_fun_sum _ fun j _ =>
-        ((mA i j).comp (T i).symm.measurable).mul ((mg j).comp (T i).symm.measurable)
-    rw [← h.cov i _ m, ← lintegral_finsetSum _ fun j _ => mt i j]
-    refine lintegral_congr fun b => ?_
-    simp only [MeasurableEquiv.symm_apply_apply]
-    rw [sum_mul]
-    refine sum_congr rfl fun j _ => ?_
-    rw [ENNReal.ofReal_mul (h.pos i b).le]; ring
-  simp only [e1]
-  rw [sum_comm]
-  have e2 : ∀ j, ∑ i, ∫⁻ b, ENNReal.ofReal (μ i b * A b i j) * g (T j b) ∂P = ∫⁻ z, g z ∂P := by
-    intro j
-    rw [← lintegral_finsetSum _ fun i _ => mt i j, ← h.cov j g hg]
-    refine lintegral_congr fun b => ?_
-    rw [← sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun i _ =>
-      mul_nonneg (h.pos i b).le (hA0 b i j), hstat, mul_comm]
-  simp only [e2, sum_const, card_univ, nsmul_eq_mul]
-  rw [← mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), one_mul]
-
-/-- `prop:tree-exactness`(i): multinomial selection over the window. -/
-theorem multinomial_invariant (h : Orbit P T μ) {g : Ω → ℝ≥0∞} (hg : Measurable g) :
-    (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, ∫⁻ z, ∑ j,
-      ENNReal.ofReal (μ j ((T i).symm z) / ∑ r, μ r ((T i).symm z)) *
-        g (T j ((T i).symm z)) ∂P = ∫⁻ z, g z ∂P := by
-  have hs : ∀ b, 0 < ∑ r, μ r b := fun b => sum_pos (fun r _ => h.pos r b) univ_nonempty
-  refine orbit_invariant h (A := fun b _ j => μ j b / ∑ r, μ r b)
-    (fun i j => (h.meas j).div (Finset.measurable_fun_sum _ fun r _ => h.meas r))
-    (fun b i j => div_nonneg (h.pos j b).le (hs b).le) (fun b j => ?_) hg
-  rw [← sum_mul]
-  field_simp [(hs b).ne']
 
 end Orbit
 
@@ -232,21 +183,6 @@ theorem measurable_treeK : (n : ℕ) → {μ : Leaf n → Ω → ℝ} → (∀ i
     · exact Measurable.ite ok (mba.mul ((h _).div sa)) measurable_const
     · exact (Measurable.ite ok (measurable_const.sub mba) measurable_const).mul (hb i j)
 
-/-- `prop:tree-exactness`(ii): a doubling tree with uniform directions (equivalently a uniform
-root position), any stopping rule that depends only on the path, and biased progressive sampling
-preserves `P`. -/
-theorem tree_invariant {n : ℕ} {T : Leaf n → Ω ≃ᵐ Ω} {μ : Leaf n → Ω → ℝ} (h : Orbit P T μ)
-    {f : Ω → Flags n} (hf : MeasFlags n f) {g : Ω → ℝ≥0∞} (hg : Measurable g) :
-    (Fintype.card (Leaf n) : ℝ≥0∞)⁻¹ * ∑ i, ∫⁻ z, ∑ j,
-      ENNReal.ofReal (treeK n (fun k => μ k ((T i).symm z)) (f ((T i).symm z)) i j) *
-        g (T j ((T i).symm z)) ∂P = ∫⁻ z, g z ∂P := by
-  refine orbit_invariant h (A := fun b => treeK n (fun k => μ k b) (f b))
-    (measurable_treeK n h.meas hf) (fun b => treeK_nonneg n _ (fun k => h.pos k b) _)
-    (fun b j => ?_) hg
-  have hp := fun k => h.pos k b
-  simp_rw [treeK_reversible n (fun k => μ k b) hp (f b) _ j]
-  rw [← mul_sum, treeK_sum n _ hp, mul_one]
-
 /-! ### Orbits of a noisy trajectory -/
 
 /-- `k` steps of `S`. -/
@@ -320,8 +256,7 @@ theorem shift_preserving (Ξ : Measure B) [IsProbabilityMeasure Ξ] :
   rw [MeasurableEquiv.coe_piCongrLeft]
   simpa using e.symm
 
-/-- The path space of a sampler that satisfies `thm:exactness` gives an orbit, so that
-`multinomial_invariant` and `tree_invariant` apply to it. -/
+/-- The path space of a sampler that satisfies `thm:exactness` gives an orbit. -/
 theorem path_orbit (h : Paired ρ Ξ Ψ R ι V) {κ : Type*} (p : κ → ℕ) :
     Orbit (ρ.prod (Measure.infinitePi fun _ : ℤ => Ξ)) (fun i => iter (pathStep h) (p i))
       (fun i => iterWeight (pathStep h) (fun q => V (q.2 0) q.1) (p i)) := by

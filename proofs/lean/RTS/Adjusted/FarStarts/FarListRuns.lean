@@ -143,11 +143,6 @@ theorem cone_st (η0 : 0 < η) : Tendsto (run (fd s) (sb h false)) (Cone s η) (
 
 /-! ### Trajectories -/
 
-theorem al_run (l : List Bool) : Tendsto (run (fd s) (wd h l)) (Al s) (Al s) := by
-  induction l with
-  | nil => exact tendsto_id
-  | cons b l ih => exact (ih.comp (al_st hF n0 b)).congr fun z => (run_cons b l z).symm
-
 /-- Aligned states have small energy errors. -/
 theorem word_al (l : List Bool) {ε : ℝ} (ε0 : 0 < ε) : ∀ᶠ z in Al s, |energy L (fd s) (wd h l) z| ≤ l.length * τ + ε := by
   induction l generalizing ε with

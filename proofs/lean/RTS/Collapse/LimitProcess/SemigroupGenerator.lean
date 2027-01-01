@@ -26,9 +26,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 def IsGen (ν : Measure Ω) (Φ : ℝ → Phase E → Ω → Phase E) (f ℓ : Phase E → ℝ) : Prop :=
   ∀ ε > 0, ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ z, |Op ν (Φ h) f z - f z - h * ℓ z| ≤ ε * h
 
-theorem Cls.int' {φ : Phase E → ℝ} {B₀ : ℝ} (hφ : Cls φ B₀) (μ : Measure (Phase E)) [IsFiniteMeasure μ] : Integrable φ μ :=
-  integrable_cls hφ μ
-
 /-- Telescoping: `n` steps of the averaged step against the first-order expansion. -/
 theorem tele (S : Scheme ν ζ Φ G B η) {f ℓ : Phase E → ℝ} {B₁ B₂ : ℝ} (hf : Cls f B₁) (hℓ : Cls ℓ B₂) {h ε a : ℝ} (h0 : 0 < h)
     (h1 : h ≤ 1) (he : ∀ z, |Op ν (Φ h) f z - f z - h * ℓ z| ≤ ε * h) (z : Phase E) (n : ℕ)

@@ -1,16 +1,11 @@
 import RTS.Dynamics.Step.RayTracer
 
 /-!
-# Kinetic temperatures: averages, hot directions and the Nosé-Hoover thermostat (paper: Section 7, running text)
+# Kinetic temperatures: the average over the directions and the Nosé-Hoover thermostat (paper: Section 7, running text)
 
 `average_one`: the directional temperatures of any law of a unit direction average to one.
-`exists_hot`: some direction is at least as hot as a weighted average of the temperatures, such as the mean thermometer reading.
-`halves`: the average of the two half-batch scores is the full-batch score.
 `increment_mean`: a stationary sequence whose increments are bounded below has integrable increments of mean zero.
 `energy_one`: every stationary law of SGNHT has `E ‖p‖² = D`, for every target and every gradient noise.
-`null_invariant`, `collapsed_energy`: if score and noise stay in a subspace `V` of dimension `k`, SGNHT keeps position and
-momentum in `V`, and under a stationary law on `V` the temperature averages to `D/k` over the directions of `V`.
-`cholesky_rotation`: the map `x = Lᵀ θ` with `J = L Lᵀ` differs from `J^{1/2} θ` by an orthogonal matrix.
 -/
 
 open MeasureTheory Measure ProbabilityTheory Filter Topology Real Set
@@ -49,25 +44,6 @@ theorem average_one (hD : 0 < Module.finrank ℝ E) (P : Measure (Dir E)) [IsPro
   rw [← Finset.mul_sum, e]; field_simp
 
 end average
-
-/-- A weighted average of temperatures is at most the largest one. With `prop:thermometer`(i) a mean reading of the
-split-batch thermometer is such an average, so some direction is at least as hot as the mean reading. -/
-theorem exists_hot {ι : Type*} [Fintype ι] [Nonempty ι] {w T : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (h1 : ∑ i, w i = 1) :
-    ∃ i, ∑ j, w j * T j ≤ T i := by
-  obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ T Finset.univ_nonempty
-  refine ⟨i, ?_⟩
-  calc ∑ j, w j * T j ≤ ∑ j, w j * T i := Finset.sum_le_sum fun j hj => mul_le_mul_of_nonneg_left (hi j hj) (hw j)
-    _ = T i := by rw [← Finset.sum_mul, h1, one_mul]
-
-/-- The average of the two half-batch means is the mean over the full batch. -/
-theorem halves {E : Type*} [AddCommGroup E] [Module ℝ E] {m : ℕ} (hm : 0 < m) (g : Fin m ⊕ Fin m → E) :
-    (1 / 2 : ℝ) • ((m : ℝ)⁻¹ • ∑ i, g (.inl i) + (m : ℝ)⁻¹ • ∑ i, g (.inr i)) =
-      (Fintype.card (Fin m ⊕ Fin m) : ℝ)⁻¹ • ∑ i, g i := by
-  have h : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
-  rw [Fintype.sum_sum_type, ← smul_add, smul_smul]
-  congr 1
-  simp only [Fintype.card_sum, Fintype.card_fin, Nat.cast_add]
-  field_simp; norm_num
 
 section increments
 
@@ -231,48 +207,6 @@ theorem energy_one {h Q : ℝ} (h0 : 0 < h) (hQ : 0 < Q) (hD : 0 < Module.finran
   rw [integral_const_mul, integral_add (iY.const_mul _) (integrable_const _), integral_const_mul, eY]
   simp [hD'.ne']
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace W] in
-/-- If the score and its noise at points of `V` lie in `V`, SGNHT keeps position and momentum in `V`. For the target
-`N(0, I)` and noise of rank `k` the other coordinates then stay at zero with zero velocity. -/
-theorem null_invariant {V : Submodule ℝ E} {F : E → W → E} (hF : ∀ x ∈ V, ∀ w, F x w ∈ V) (h Q : ℝ) {z : E × E × ℝ}
-    (hx : z.1 ∈ V) (hp : z.2.1 ∈ V) (w : W) : (nht h Q F z w).1 ∈ V ∧ (nht h Q F z w).2.1 ∈ V := by
-  have h1 : z.1 + h • z.2.1 ∈ V := V.add_mem hx (V.smul_mem _ hp)
-  exact ⟨h1, V.add_mem (V.smul_mem _ hp) (V.smul_mem _ (hF _ h1 w))⟩
-
-/-- Under a stationary law of SGNHT with its momentum in `V`, `k = dim V`, the temperatures `E (p · b_i)²` average to `D/k`
-over the directions of `V`. The global reading `E |p|²/D` is one. -/
-theorem collapsed_energy {h Q : ℝ} (h0 : 0 < h) (hQ : 0 < Q) (hD : 0 < Module.finrank ℝ E) {F : E → W → E}
-    (mF : Measurable fun q : E × W => F q.1 q.2) (γ : Measure W) [IsProbabilityMeasure γ]
-    (μ : Measure (E × E × ℝ)) [IsProbabilityMeasure μ] (hs : (μ.prod γ).map (fun q => nht h Q F q.1 q.2) = μ)
-    {V : Submodule ℝ E} (hV : ∀ᵐ z ∂μ, z.2.1 ∈ V) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V) :
-    (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∫ z, ⟪z.2.1, (b i : E)⟫ ^ 2 ∂μ = Module.finrank ℝ E / Fintype.card ι := by
-  obtain ⟨i2, e⟩ := energy_one h0 hQ hD mF γ μ hs
-  have hD' : (Module.finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast hD.ne'
-  have hi : ∀ i, Integrable (fun z : E × E × ℝ => ⟪z.2.1, (b i : E)⟫ ^ 2) μ := fun i => by
-    refine i2.mono' (by fun_prop) (.of_forall fun z => ?_)
-    rw [Real.norm_eq_abs, abs_pow]
-    have h1 : ‖(b i : E)‖ = 1 := by rw [← b.norm_eq_one i]; rfl
-    have := abs_real_inner_le_norm z.2.1 (b i : E)
-    rw [h1, mul_one] at this
-    gcongr
-  have s : ∑ i, ∫ z, ⟪z.2.1, (b i : E)⟫ ^ 2 ∂μ = ∫ z, ‖z.2.1‖ ^ 2 ∂μ := by
-    rw [← integral_finsetSum _ fun i _ => hi i]
-    refine integral_congr_ae (hV.mono fun z hz => ?_)
-    have h := b.sum_sq_norm_inner_left ⟨z.2.1, hz⟩
-    simp only [Real.norm_eq_abs, sq_abs, Submodule.coe_inner] at h
-    simpa using h
-  rw [s, (div_eq_one_iff_eq hD').mp e]; ring
-
 end thermostat
-
-/-- The two whitening maps agree up to an orthogonal matrix: if `J = L Lᵀ = S²` with `S` symmetric and invertible, then
-`Lᵀ = R S` with `Rᵀ R = 1`. -/
-theorem cholesky_rotation {n : Type*} [Fintype n] [DecidableEq n] {L S : Matrix n n ℝ} (hS : S.transpose = S)
-    (hu : IsUnit S.det) (h : L * L.transpose = S * S) :
-    ∃ R : Matrix n n ℝ, R.transpose * R = 1 ∧ L.transpose = R * S := by
-  refine ⟨L.transpose * S⁻¹, ?_, ?_⟩
-  · rw [Matrix.transpose_mul, Matrix.transpose_nonsing_inv, hS, Matrix.transpose_transpose, Matrix.mul_assoc,
-      ← Matrix.mul_assoc L, h, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hu, Matrix.mul_one, Matrix.nonsing_inv_mul _ hu]
-  · rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hu, Matrix.mul_one]
 
 end RTS.TextDirTemp

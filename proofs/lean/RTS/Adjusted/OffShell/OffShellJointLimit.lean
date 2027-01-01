@@ -1,14 +1,10 @@
 import RTS.Adjusted.OffShell.OffShellCompositions
 
 /-!
-# The joint limit of small steps and high dimension (paper: `prop:off-shell`(iii))
+# The acceptance rate if `W/h²` is close to a constant (paper: `prop:off-shell`(iii))
 
-All steps are palindromic compositions with nonnegative arcs and with the same constant `β₂ = β`, in any order, and
-`κ = β (r² - m(θ))`.
-
-* `joint`: if `D → ∞`, `h/√D → 0`, `K h/√D → θ` and `|x|/√D → r`, then `W/h² → κ` in probability.
-* `formula`: if `κ ≠ 0`, the acceptance rate differs from `min 1 (exp (-h² κ))` by at most `ε` in this limit, uniformly in `h`.
-* `quarter`: with `h² = ℓ² √D (1 + o(1))`, `W/√D → ℓ² κ` in probability.
+* `rate_close`: if `W/h²` is close to `κ ≠ 0` with high probability, the mean of `min 1 (exp (-W))` is close to `min 1 (exp (-h² κ))`.
+* `reject_of`, `accept_of`: a rate close to `min 1 (exp (-h² κ))` is small for large `h` if `κ > 0`, and close to one if `κ < 0`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -16,35 +12,10 @@ open scoped RealInnerProductSpace ENNReal
 
 namespace RTS.ShelJoint
 
-open Sampler FlowSteps MixtWord MixtLimit ShelPlane ShelLim ShelFlow ShelSign ShelScale ShelRand ShelList
+open Sampler FlowSteps MixtWord MixtLimit ShelPlane ShelLim ShelFlow ShelSign ShelRand ShelList
 open GaussianStart (L0)
 
 variable {J : Type*} [Fintype J] {l : J → List Sub}
-
-/-- **The joint limit** for steps with one constant, from the limit for every list (`ShelList.joint`). -/
-theorem joint (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) (r θ : ℝ) {ε : ℝ} (ε0 : 0 < ε) :
-    ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (x : E) (h : ℝ), 0 < h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
-        |‖x‖ / √(Module.finrank ℝ E : ℝ) - r| ≤ d → |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
-          unif E {u : Dir E | ε ≤ |en L0 ((steps l ω).map (scale h)) (x, u) / h ^ 2 - β * (r ^ 2 - ShelFlow.mt r θ)|} ≤
-            ENNReal.ofReal ε := by
-  have cm : ContinuousAt (fun s => β * (r ^ 2 - ShelFlow.mt r s)) θ := ((continuousAt_const).sub (dm r θ).continuousAt).const_mul β
-  obtain ⟨δ, δ0, hδ⟩ := Metric.continuousAt_iff.mp cm (ε / 2) (half_pos ε0)
-  obtain ⟨d₁, d10, D₁, hD₁, H1⟩ := ShelList.joint hl r (show 0 < |θ| + 1 by positivity) (half_pos ε0)
-  obtain ⟨d₂, d20, D₂, H2⟩ := ShelList.cod_close θ δ0
-  refine ⟨min d₁ (min d₂ 1), by positivity, max D₁ D₂, hD₁.trans (le_max_left _ _), ?_⟩
-  intro E _ _ _ _ _ hD K ω x h h0 h1 hx hK
-  obtain ⟨hK2, hK3⟩ := le_min_iff.mp (hK.trans (min_le_right _ _))
-  have a := H1 E ((le_max_left _ _).trans hD) K ω x h h0 (h1.trans (min_le_left _ _)) (hx.trans (min_le_left _ _))
-    (by linarith [(abs_le.mp hK3).2, le_abs_self θ])
-  have b := hδ (x := K * (h / √(cod E : ℝ))) (by rw [Real.dist_eq, ← mul_div_assoc]; exact H2 _ ((le_max_right _ _).trans hD) _ hK2)
-  rw [Real.dist_eq] at b
-  refine (measure_mono fun u hu => ?_).trans (a.trans (ENNReal.ofReal_le_ofReal (by linarith)))
-  rw [mem_setOf_eq, kap_one hβ]
-  rw [mem_setOf_eq] at hu
-  linarith [abs_sub_le (en L0 ((steps l ω).map (scale h)) (x, u) / h ^ 2) (β * (r ^ 2 - ShelFlow.mt r (K * (h / √(cod E : ℝ)))))
-    (β * (r ^ 2 - ShelFlow.mt r θ))]
 
 /-- `min 1 (exp (-s))` for `s = h² κ'` with `κ'` close to `κ ≠ 0`, uniformly in `h`. -/
 theorem close {κ κ' ε : ℝ} (hκ : κ ≠ 0) (ε0 : 0 < ε) (hc : |κ' - κ| < |κ| / 2) (hc' : |κ' - κ| < |κ| * ε / 2) (h : ℝ) :
@@ -134,80 +105,5 @@ theorem accept_of {κ ε h : ℝ} (hκ : κ < 0) (ε0 : 0 < ε) {p : ℝ≥0∞}
   rw [min_eq_left (one_le_exp (by nlinarith [sq_nonneg h]))] at a
   rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ ε0.le, ← ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hp)]
   exact ENNReal.ofReal_le_ofReal (by linarith [(abs_le.mp a).1])
-
-/-- **The acceptance rate.** If `κ = β (r² - m(θ))` is not zero, the rate is close to `min 1 (exp (-h² κ))`, uniformly in `h`. -/
-theorem formula (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ : ℝ}
-    (hκ : β * (r ^ 2 - ShelFlow.mt r θ) ≠ 0) {ε : ℝ} (ε0 : 0 < ε) : ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (x : E) (h : ℝ), 0 < h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
-        |‖x‖ / √(Module.finrank ℝ E : ℝ) - r| ≤ d → |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
-          |(rate ((steps l ω).map (scale h)) x).toReal - min 1 (exp (-(h ^ 2 * (β * (r ^ 2 - ShelFlow.mt r θ)))))| ≤ ε := by
-  have κ0 := abs_pos.mpr hκ
-  obtain ⟨d, d0, D₀, hD₀, H⟩ := joint hl hβ r θ (lt_min (half_pos ε0) (lt_min (half_pos κ0) (half_pos (mul_pos κ0 (half_pos ε0)))))
-  refine ⟨d, d0, D₀, hD₀, ?_⟩
-  intro E _ _ _ _ _ hD K ω x h h0 h1 hx hK
-  have := FarRate.nontriv (hD₀.trans hD)
-  exact rate_close (meas_en _ h x) hκ ε0 h0 (min_le_left _ _) ((min_le_right _ _).trans (min_le_left _ _))
-    ((min_le_right _ _).trans (min_le_right _ _)) (H E hD K ω x h h0 h1 hx hK)
-
-/-- **Steps of the order `D^{1/4}`**: if `h²/√D` is close to `ℓ²`, then `W/√D` is close to `ℓ² β (r² - m(θ))`. -/
-theorem quarter (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) (r θ ℓ : ℝ) {ε : ℝ} (ε0 : 0 < ε) :
-    ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (x : E) (h : ℝ), 0 < h →
-        |h ^ 2 / √(Module.finrank ℝ E : ℝ) - ℓ ^ 2| ≤ d →
-        |‖x‖ / √(Module.finrank ℝ E : ℝ) - r| ≤ d → |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
-          unif E {u : Dir E | ε ≤ |en L0 ((steps l ω).map (scale h)) (x, u) / √(Module.finrank ℝ E : ℝ) -
-            ℓ ^ 2 * (β * (r ^ 2 - ShelFlow.mt r θ))|} ≤ ENNReal.ofReal ε := by
-  obtain ⟨κ, hk⟩ : ∃ κ, κ = β * (r ^ 2 - ShelFlow.mt r θ) := ⟨_, rfl⟩
-  obtain ⟨ε', he⟩ : ∃ ε', ε' = min ε (ε / (2 * (ℓ ^ 2 + 1))) := ⟨_, rfl⟩
-  have e0 : 0 < ε' := by rw [he]; positivity
-  obtain ⟨d, d0, D₀, hD₀, H⟩ := joint hl hβ r θ e0
-  obtain ⟨D₁, hD₁⟩ := eventually_atTop.mp (tendsto_natCast_atTop_atTop (R := ℝ) |>.eventually_ge_atTop (((ℓ ^ 2 + 1) / d ^ 2) ^ 2))
-  refine ⟨min d (min 1 (ε / (2 * (|κ| + 1)))), by positivity, max D₀ (max D₁ 1), hD₀.trans (le_max_left _ _), ?_⟩
-  intro E _ _ _ _ _ hD K ω x h h0 h1 hx hK
-  have D1 : ((ℓ ^ 2 + 1) / d ^ 2) ^ 2 ≤ (Module.finrank ℝ E : ℝ) :=
-    hD₁ _ ((le_max_left _ _).trans ((le_max_right _ _).trans hD))
-  have D0 : (0 : ℝ) < Module.finrank ℝ E := by
-    exact_mod_cast (Nat.one_pos.trans_le ((le_max_right _ _).trans ((le_max_right _ _).trans hD)))
-  obtain ⟨s, hs⟩ : ∃ s, s = √(Module.finrank ℝ E : ℝ) := ⟨_, rfl⟩
-  have s0 : 0 < s := by rw [hs]; exact sqrt_pos.mpr D0
-  have s1 : (ℓ ^ 2 + 1) / d ^ 2 ≤ s := by rw [hs]; exact le_sqrt_of_sq_le D1
-  rw [← hs] at h1 hx hK ⊢
-  have h3 : h ^ 2 / s ≤ ℓ ^ 2 + 1 := by
-    have := (abs_le.mp h1).2
-    linarith [(min_le_right d (min 1 (ε / (2 * (|κ| + 1))))).trans (min_le_left _ _)]
-  have h2 : h / s ≤ d := by
-    rw [div_le_iff₀ (by positivity)] at s1 h3
-    have : h ^ 2 ≤ (d * s) ^ 2 := by nlinarith
-    rw [div_le_iff₀ s0]
-    exact le_of_sq_le_sq this (by positivity)
-  have a := H E ((le_max_left _ _).trans hD) K ω x h h0 (by rw [← hs]; exact h2) (by rw [← hs]; exact hx.trans (min_le_left _ _))
-    (by rw [← hs]; exact hK.trans (min_le_left _ _))
-  rw [← hk] at a ⊢
-  refine le_trans (measure_mono fun u hu => ?_) (a.trans (ENNReal.ofReal_le_ofReal (by rw [he]; exact min_le_left _ _)))
-  rw [mem_setOf_eq] at hu ⊢
-  by_contra hc
-  rw [not_le] at hc
-  refine absurd hu (not_le.mpr ?_)
-  have h4 : 0 ≤ h ^ 2 / s := by positivity
-  have e : en L0 ((steps l ω).map (scale h)) (x, u) / s - ℓ ^ 2 * κ =
-      h ^ 2 / s * (en L0 ((steps l ω).map (scale h)) (x, u) / h ^ 2 - κ) + (h ^ 2 / s - ℓ ^ 2) * κ := by field_simp; ring
-  rw [e]
-  have b1 : |h ^ 2 / s * (en L0 ((steps l ω).map (scale h)) (x, u) / h ^ 2 - κ)| < ε / 2 := by
-    rw [abs_mul, abs_of_nonneg h4]
-    have p : 0 < ℓ ^ 2 + 1 := by positivity
-    calc _ ≤ (ℓ ^ 2 + 1) * |en L0 ((steps l ω).map (scale h)) (x, u) / h ^ 2 - κ| := by gcongr
-      _ < (ℓ ^ 2 + 1) * ε' := by gcongr
-      _ ≤ (ℓ ^ 2 + 1) * (ε / (2 * (ℓ ^ 2 + 1))) := by gcongr; rw [he]; exact min_le_right _ _
-      _ = ε / 2 := by field_simp
-  have b2 : |(h ^ 2 / s - ℓ ^ 2) * κ| ≤ ε / 2 := by
-    rw [abs_mul]
-    calc _ ≤ ε / (2 * (|κ| + 1)) * (|κ| + 1) := by
-          gcongr
-          · exact h1.trans ((min_le_right _ _).trans (min_le_right _ _))
-          · linarith
-      _ = ε / 2 := by field_simp
-  exact (abs_add_le _ _).trans_lt (by linarith)
 
 end RTS.ShelJoint

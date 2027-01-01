@@ -6,12 +6,10 @@ import RTS.Langevin.GeneralTargets.RayTracerFollowsLangevin
 `W₁` and `W₂` are independent Brownian motions (`BM2`). The kick of the step `n` uses the scaled increment of `W₁` as the normal vector of the score noise, and
 the refresh of the step `n` uses the scaled increment of `W₂`. The friction is `γ`, the share `c₁²` of it comes from the noise of the score and
 the share `c₂² = 1 - c₁²` from the refresh. The Langevin equation is driven by `W = c₁ W₁ + c₂ W₂`, which is a Brownian motion (`BM2.comb`), so all
-theorems about the equation with one Brownian motion apply to it (`GelOde.sol_unique`, `GelStat.lang_law`, `GelIndep.copies_sol`,
-`GelStat.equi_copies`).
+theorems about the equation with one Brownian motion apply to it (`GelOde.sol_unique`, `GelStat.lang_law`, `GelIndep.copies_sol`).
 
 * `langevin`: the ray tracer with refreshes differs from the solution by `C κ (1/D + h²)` in the mean square per coordinate.
 * `exists_langevin`: the objects of this theorem exist for every target with a Lipschitz score, and `split` gives `c₁` and `c₂` for two given frictions.
-* `rayP_zero`: without refresh the chain is the ray tracer of `GelLang.langevin`.
 -/
 open MeasureTheory Measure Real ProbabilityTheory
 open scoped RealInnerProductSpace ENNReal NNReal
@@ -41,14 +39,6 @@ theorem split {a b : ℝ} (a0 : 0 ≤ a) (b0 : 0 ≤ b) :
 /-- The size `ν` of the refresh in the form of the paper, `ν² = 2 γ_r h / D`. -/
 theorem nu_eq (c0 : 0 ≤ c₂) (D : ℝ) (D0 : 0 ≤ D) : c₂ * (√(2 * γ * h) / √D) = √(2 * (c₂ ^ 2 * γ) * h / D) := by
   rw [← sqrt_div' _ D0, show 2 * (c₂ ^ 2 * γ) * h / D = c₂ ^ 2 * (2 * γ * h / D) by ring, sqrt_mul (sq_nonneg _), sqrt_sq c0]
-
-/-- Without refresh the chain is the ray tracer. -/
-theorem rayP_zero (z : Phase E) (ω : E × E) (σ : ℝ) : rayP s h σ 0 z ω = ray s h σ z ω.1 := by
-  have n1 := norm_dir (ray s h σ z ω.1).2
-  have n0 : ((ray s h σ z ω.1).2 : E) ≠ 0 := by intro e; rw [e, norm_zero] at n1; exact zero_ne_one n1
-  refine Prod.ext rfl (Subtype.ext ?_)
-  change ((NoisyStep.nrm (ray s h σ z ω.1).2 (((ray s h σ z ω.1).2 : E) + (0 : ℝ) • ω.2) : Dir E) : E) = ((ray s h σ z ω.1).2 : E)
-  rw [zero_smul, add_zero, NoisyStep.nrm_coe n0, n1, inv_one, one_smul]
 
 /-- The pair of the scaled increments of two paths. -/
 noncomputable def nz2 (h : ℝ) (w₁ w₂ : ℝ → E) (m : ℕ) : E × E := (nz h w₁ m, nz h w₂ m)

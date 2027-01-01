@@ -4,12 +4,10 @@ import RTS.Bias.ReferenceSamplers.ConstantFrictionChain
 import RTS.Bias.Shadow.RayTracerFlows
 
 /-!
-# Stationary laws of the refreshed chain with exact gradients (paper: `hyp:L`)
+# Stationary laws of the refreshed chain with exact gradients
 
-`HypL h K R` is the statement `hyp:L`: for large `D` every stationary law of the refreshed DKD chain on `N(0, I_D)` has `|x|²/D`
-close to `R`, in probability and in mean. It holds with `R = R_c(h)` for `h ≤ h₀` and `ϑ₀ ≤ K h ≤ ϑ₁ < π/√2` (`hypL`), and in
-the same range there is a stationary law that is invariant under rotations (`exists_stationary`). For such a law every
-coordinate has the second moment `E |x|²/D` (`coord_sq`).
+For `h ≤ h₀`, `ϑ₀ ≤ K h ≤ ϑ₁ < π/√2` and large `D` the refreshed DKD chain on `N(0, I_D)` has a stationary law that is invariant
+under rotations (`exists_stationary`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Set Filter Topology
@@ -127,86 +125,5 @@ theorem exists_stationary {ϑ₀ ϑ₁ : ℝ} (hϑ : 0 < ϑ₀) (h01 : ϑ₀ ≤
     (ENNReal.ofReal_le_ofReal (by simp only [rad, norm_zero]; norm_num; linarith))
   have i2 := spin_invariant mR (ray_equiv _ _) (invariant_of_push mR inv)
   exact ⟨spin μ, inferInstance, i2, spin_rot μ⟩
-
-/-- **`hyp:L`** at the step `h`, with `K` steps per trajectory and the radius `R`: when `D` is large, every stationary law of the
-chain has `|x|²/D` close to `R` in probability and in mean. -/
-def HypL (h : ℝ) (K : ℕ) (R : ℝ) : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ D₀ : ℕ, ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E], D₀ ≤ Module.finrank ℝ E → ∀ (μ : Measure E) [IsProbabilityMeasure μ],
-    (ends (ray E (√(Module.finrank ℝ E) * h) K)).Invariant μ → Integrable (fun x => ‖x‖ ^ 2) μ ∧
-      μ {x | ε ≤ |‖x‖ ^ 2 / Module.finrank ℝ E - R|} ≤ ENNReal.ofReal ε ∧ |(∫ x, ‖x‖ ^ 2 ∂μ) / Module.finrank ℝ E - R| ≤ ε
-
-/-- **`hyp:L` holds** for `h ≤ h₀` and `ϑ₀ ≤ K h ≤ ϑ₁ < π/√2`, with `R = R_c(h) = δ / sinh δ`. -/
-theorem hypL {ϑ₀ ϑ₁ : ℝ} (hϑ : 0 < ϑ₀) (h01 : ϑ₀ ≤ ϑ₁) (hϑ₁ : ϑ₁ * √2 < π) :
-    ∃ h₀, 0 < h₀ ∧ ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ h₀ → ϑ₀ ≤ K * h → K * h ≤ ϑ₁ → ∀ δ, 0 < δ → 2 * δ * tanh (δ / 2) = h ^ 2 →
-      HypL h K (δ / sinh δ) := by
-  obtain ⟨h₀, h00, -, H⟩ := concentration hϑ h01 hϑ₁
-  obtain ⟨C, C0, D₀, h480, hC⟩ := H 1
-  refine ⟨h₀, h00, fun h K h0 hh k0 k1 δ d0 hd ε hε => ?_⟩
-  obtain ⟨n, hn⟩ := exists_nat_ge ((C / (ε * min ε 1)) ^ 2)
-  refine ⟨max D₀ n, ?_⟩
-  intro E _ _ _ _ _ hE μ _ inv
-  have main := hC E ((le_max_left _ _).trans hE) h K h0 hh k0 k1 μ inv δ d0 hd
-  obtain ⟨D, eD⟩ : ∃ D : ℝ, D = Module.finrank ℝ E := ⟨_, rfl⟩
-  rw [← eD] at main ⊢
-  have D480 : 480 ≤ D := by rw [eD]; exact_mod_cast h480.trans ((le_max_left _ _).trans hE)
-  have Dn : (C / (ε * min ε 1)) ^ 2 ≤ D := by rw [eD]; exact hn.trans (by exact_mod_cast (le_max_right _ _).trans hE)
-  have D0 : 0 < D := by linarith
-  have m0 : 0 < min ε 1 := lt_min hε one_pos
-  have small : C * (1 / √D) ≤ ε * min ε 1 := by
-    have := (le_sqrt (by positivity) D0.le).mpr Dn
-    rw [div_le_iff₀ (by positivity)] at this
-    rw [mul_one_div, div_le_iff₀ (sqrt_pos.mpr D0)]; linarith
-  have e1 : ε * min ε 1 ≤ ε := mul_le_of_le_one_right hε.le (min_le_right _ _)
-  have e2 : ε * min ε 1 ≤ ε * ε := mul_le_mul_of_nonneg_left (min_le_left _ _) hε.le
-  simp only [pow_one] at main
-  have mX : Measurable fun x : E => ‖x‖ ^ 2 / D - δ / sinh δ := by fun_prop
-  have I : Integrable (fun x : E => ‖x‖ ^ 2 / D - δ / sinh δ) μ := by
-    refine ⟨mX.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_norm]
-    simp only [Real.norm_eq_abs]
-    exact main.trans_lt ENNReal.ofReal_lt_top
-  have I2 : Integrable (fun x : E => ‖x‖ ^ 2) μ := by
-    have := (I.add (integrable_const (δ / sinh δ))).mul_const D
-    refine this.congr (ae_of_all _ fun x => ?_)
-    simp only [Pi.add_apply, sub_add_cancel]
-    exact div_mul_cancel₀ _ D0.ne'
-  refine ⟨I2, ?_, ?_⟩
-  · have mk := mul_meas_ge_le_lintegral₀ (μ := μ) (f := fun x : E => ENNReal.ofReal |‖x‖ ^ 2 / D - δ / sinh δ|)
-      (by fun_prop) (ENNReal.ofReal ε)
-    have es : {x : E | ENNReal.ofReal ε ≤ ENNReal.ofReal |‖x‖ ^ 2 / D - δ / sinh δ|} = {x | ε ≤ |‖x‖ ^ 2 / D - δ / sinh δ|} := by
-      ext x; exact ENNReal.ofReal_le_ofReal_iff (abs_nonneg _)
-    rw [es] at mk
-    have k2 : ENNReal.ofReal ε * μ {x | ε ≤ |‖x‖ ^ 2 / D - δ / sinh δ|} ≤ ENNReal.ofReal ε * ENNReal.ofReal ε := by
-      refine mk.trans (main.trans ?_)
-      rw [← ENNReal.ofReal_mul hε.le]
-      exact ENNReal.ofReal_le_ofReal (small.trans e2)
-    exact (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.mpr hε).ne' ENNReal.ofReal_ne_top).mp k2
-  · have e3 : (∫ x, ‖x‖ ^ 2 ∂μ) / D - δ / sinh δ = ∫ x, (‖x‖ ^ 2 / D - δ / sinh δ) ∂μ := by
-      rw [integral_sub (I2.div_const D) (integrable_const _), integral_div]; simp
-    rw [e3]
-    refine (abs_integral_le_integral_abs (f := fun x : E => ‖x‖ ^ 2 / D - δ / sinh δ)).trans ?_
-    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x => abs_nonneg _) mX.abs.aestronglyMeasurable]
-    exact ENNReal.toReal_le_of_le_ofReal hε.le (main.trans (ENNReal.ofReal_le_ofReal (small.trans e1)))
-
-/-- The coordinates of a rotation-invariant law share the second moment of the radius. -/
-theorem coord_sq {μ : Measure E} (h : Rot μ) {e : E} (he : ‖e‖ = 1) :
-    (Module.finrank ℝ E : ℝ≥0∞) * ∫⁻ x, ENNReal.ofReal (⟪x, e⟫ ^ 2) ∂μ = ∫⁻ x, ENNReal.ofReal (‖x‖ ^ 2) ∂μ := by
-  let b := stdOrthonormalBasis ℝ E
-  have one : ∀ i, ∫⁻ x, ENNReal.ofReal (⟪x, b i⟫ ^ 2) ∂μ = ∫⁻ x, ENNReal.ofReal (⟪x, e⟫ ^ 2) ∂μ := fun i => by
-    obtain ⟨g, hg⟩ := LargeSquare.exists_rot (a := b i) (b := e) (by rw [he, b.norm_eq_one])
-    conv_rhs => rw [← h g, lintegral_map (by fun_prop) g.continuous.measurable]
-    refine lintegral_congr fun x => ?_
-    rw [← hg, LinearIsometryEquiv.inner_map_map]
-  calc (Module.finrank ℝ E : ℝ≥0∞) * ∫⁻ x, ENNReal.ofReal (⟪x, e⟫ ^ 2) ∂μ
-      = ∑ i, ∫⁻ x, ENNReal.ofReal (⟪x, b i⟫ ^ 2) ∂μ := by
-        simp only [one, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    _ = ∫⁻ x, ∑ i, ENNReal.ofReal (⟪x, b i⟫ ^ 2) ∂μ := (lintegral_finsetSum _ fun i _ => by fun_prop).symm
-    _ = _ := by
-      refine lintegral_congr fun x => ?_
-      rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => sq_nonneg _]
-      congr 1
-      rw [← b.sum_sq_norm_inner_left x]
-      simp [sq_abs]
 
 end RTS.RadiusMean

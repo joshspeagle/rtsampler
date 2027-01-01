@@ -117,49 +117,6 @@ end project
 def He3 (x : ℝ) : ℝ := x ^ 3 - 3 * x
 def He4 (x : ℝ) : ℝ := x ^ 4 - 6 * x ^ 2 + 3
 
-/-- The coefficient `c₄(γ)` of the paper is the coefficient for a noise friction equal to the friction. -/
-theorem ku_one (Γ : ℝ) : ku Γ 1 = 3 * (18 * Γ ^ 4 + 15 * Γ ^ 2 + 1) / ((2 * Γ ^ 2 + 1) * (3 * Γ ^ 2 + 4)) := by
-  unfold ku sk; field_simp; ring
-
-/-- `c₄ ≥ 3/4`, with strict inequality at every positive friction. -/
-theorem ku_lower {Γ : ℝ} (hΓ : 0 < Γ) : 3 / 4 < ku Γ 1 := by
-  rw [ku_one, div_lt_div_iff₀ (by norm_num) (by positivity)]
-  nlinarith [sq_nonneg (Γ ^ 2), pow_pos hΓ 2, pow_pos hΓ 4]
-
-/-- `c₄` increases with the friction. -/
-theorem ku_mono {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) : ku a 1 < ku b 1 := by
-  rw [ku_one, ku_one, div_lt_div_iff₀ (by positivity) (by positivity)]
-  have h2 : a ^ 2 < b ^ 2 := by gcongr
-  have a2 := sq_nonneg a
-  obtain ⟨p, hp⟩ : ∃ p, p = a ^ 2 := ⟨_, rfl⟩
-  obtain ⟨q, hq⟩ : ∃ q, q = b ^ 2 := ⟨_, rfl⟩
-  rw [show a ^ 4 = p ^ 2 by rw [hp]; ring, show b ^ 4 = q ^ 2 by rw [hq]; ring, ← hp, ← hq]
-  rw [← hp, ← hq] at h2
-  rw [← hp] at a2
-  have : 0 < (q - p) * (108 * p * q + 66 * (p + q) + 49) := by
-    have : 0 < q := by linarith
-    have : 0 < q - p := by linarith
-    positivity
-  linarith
-
-/-- The limits of `c₄` at small and at large friction. -/
-theorem ku_limits : Tendsto (fun Γ => ku Γ 1) (𝓝 0) (𝓝 (3 / 4)) ∧ Tendsto (fun Γ => ku Γ 1) atTop (𝓝 9) := by
-  constructor
-  · have c : Continuous fun Γ : ℝ => 3 * (18 * Γ ^ 4 + 15 * Γ ^ 2 + 1) / ((2 * Γ ^ 2 + 1) * (3 * Γ ^ 2 + 4)) := by
-      fun_prop (disch := intro x; positivity)
-    have l := c.tendsto 0
-    simp only [← ku_one] at l
-    rwa [show ku 0 1 = 3 / 4 by rw [ku_one]; norm_num] at l
-  · have i2 : Tendsto (fun Γ : ℝ => (Γ ^ 2)⁻¹) atTop (𝓝 0) := (tendsto_pow_atTop two_ne_zero).inv_tendsto_atTop
-    have l : Tendsto (fun Γ : ℝ => 3 * (18 + 15 * (Γ ^ 2)⁻¹ + (Γ ^ 2)⁻¹ ^ 2) / ((2 + (Γ ^ 2)⁻¹) * (3 + 4 * (Γ ^ 2)⁻¹))) atTop
-        (𝓝 (3 * (18 + 15 * 0 + 0 ^ 2) / ((2 + 0) * (3 + 4 * 0)))) :=
-      Tendsto.div ((((i2.const_mul 15).const_add 18).add (i2.pow 2)).const_mul 3)
-        ((i2.const_add 2).mul ((i2.const_mul 4).const_add 3)) (by norm_num)
-    rw [show (3 * (18 + 15 * 0 + 0 ^ 2) / ((2 + 0) * (3 + 4 * 0)) : ℝ) = 9 by norm_num] at l
-    refine l.congr' ((eventually_gt_atTop 0).mono fun Γ hΓ => ?_)
-    change _ = ku Γ 1
-    rw [ku_one]; field_simp
-
 /-- **`res:const-friction`(i), (ii).** The chain of `eq:sghmc` on `N(0, I_D)` with the noise variance `v T(⟪a, x⟫)`,
 the total friction `Γ = k γₙ` for `γₙ = v h / 2`, and the added noise `Q₀ = 2 (Γ - γₙ) h`. For small `h` a stationary law
 exists, and under every stationary law the third and fourth Hermite moments of the coordinate along `a` have the stated

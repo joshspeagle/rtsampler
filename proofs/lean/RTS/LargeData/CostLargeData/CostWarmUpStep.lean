@@ -2,13 +2,12 @@ import RTS.LargeData.CostLargeData.CostLargeDataTheorem
 import RTS.LargeData.Window.PickedStepManyData
 
 /-!
-# The cost of averages with the step of the warm-up (paper: `cor:ld-cost`, `thm:warm-up`)
+# The step of the warm-up for many data (paper: `cor:ld-cost`, `thm:warm-up`)
 
-For many data the warm-up at a point `q₀` near the mode picks a step `ĥ` of the order `1 / N`. Except with a probability that is exponentially small in the number of batches, the cost law holds for every step between `β₀ / N` and `ĥ`, with the
-numbers `1.361` and `0.707` of the step rule.
+For many data the warm-up at a point `q₀` near the mode picks a step `ĥ` of the order `1 / N`. Except with a probability that is exponentially small
+in the number of batches, every step between `β₀ / N` and `ĥ` satisfies the rule for many data.
 
 * `good`: all steps up to `ĥ` satisfy the rule for many data `BigWinSoft.Soft`. This is the argument of `BigWarmOf.rate_of`, without the conclusion on the stationary law.
-* `main`: the cost law and the error of the average of the algorithm for these steps.
 -/
 
 open Finset Real MeasureTheory Measure ProbabilityTheory
@@ -95,34 +94,5 @@ theorem good (hN : 2 ≤ Fintype.card J) {κ l ς r γ₀ γ₁ C₀ Λ : ℝ} (
     have h3 : h ≤ hp := h2.trans hh.2
     have h4 : Fintype.card ι * h ≤ β₁ := le_trans (by gcongr) pb
     exact ⟨h4, soft h h0.le h3, (start_mom (by exact_mod_cast card0) h0.le h4 hq).trans (ENNReal.ofReal_le_ofReal (by rw [hC₁]; exact le_max_right _ _))⟩
-
-/-- **The cost of averages after the warm-up.** `R` batches at the point `q₀` and ten steps of power iteration with a matrix `H₀` give the step `ĥ`. The constants `β₀`, `c` and `C` do not depend on the data set, `T₀` depends in addition on the
-accuracy `δ`, and `N₀` on `δ` and on the horizon `T`. For `N ≥ N₀` data the following holds except with probability `exp (-c R)`. The step `ĥ` is at least `β₀ / N`. For every step `h` between `β₀ / N` and `ĥ`, in particular for `h = ĥ`, the cost
-of the reference chain satisfies the bounds of the cost law with the numbers `1.361` and `0.707` of the step rule. It is of the order `N`, and at most `1.361 + C / N` times the cost of the noise. For the run that starts at `q₀` with a
-standard normal velocity the cost of the first `K` positions of the reference chain differs from it by at most the factor `C N / K`, and the error of the average of the algorithm is that of the reference chain up to `δ` standard
-deviations, except with probability `δ`, for all `K ≤ T N` and all directions. -/
-theorem main (hN : 2 ≤ Fintype.card J) {κ l ς r γ₀ γ₁ C₀ Λ : ℝ} (γ0 : 0 < γ₀) : ∃ β₀ c C : ℝ, 0 < β₀ ∧ 0 < c ∧ 0 < C ∧ ∀ δ : ℝ, 0 < δ → ∃ T₀ : ℝ, 0 < T₀ ∧ ∀ T : ℝ, ∃ N₀ : ℕ, 0 < N₀ ∧
-    ∀ {ι : Type u} [Fintype ι] [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))], N₀ ≤ Fintype.card ι → ∀ {g : ι → E → E} {m : E}
-    {H : E →L[ℝ] E}, Data g m H κ l ς r → ∀ q₀, √(Fintype.card ι) * ‖q₀ - m‖ ≤ C₀ → ∀ (ν : Measure ((J → ι) × (J → ι))) [IsProbabilityMeasure ν],
-    (∀ b, ν.real {b} = pp (pr (unif ι)) b) → ∀ γ, γ₀ ≤ γ → γ ≤ γ₁ → ∀ H₀ : E →L[ℝ] E, (∀ x y, ⟪H₀ x, y⟫ = ⟪x, H₀ y⟫) → (∀ x, x ≠ 0 → 0 < ⟪H₀ x, x⟫) →
-    (∀ x, ⟪H₀ x, x⟫ ≤ Fintype.card ι * Λ * ‖x‖ ^ 2) → ∀ R : ℕ,
-    (WarmUp.draws R ν E).real {ω | ¬ (β₀ ≤ Fintype.card ι * WarmUp.step (fun i => err g i q₀) H₀ γ ω ∧
-      ∀ h, β₀ ≤ Fintype.card ι * h → h ≤ WarmUp.step (fun i => err g i q₀) H₀ γ ω → ∃ (I : E →L[ℝ] E) (k : Bool → E → ℝ), IsCost J g m H q₀ h γ I k ∧
-        Bounds J g H q₀ h γ I 1.361 0.707 C k ∧ Size J g q₀ h γ I C ∧ Conv g m H q₀ h γ I ν ((dirac q₀).prod (stdGaussian E)) C (k false) ∧
-        AvgErr g m H q₀ ν h γ ((dirac q₀).prod (stdGaussian E)) m (fun w => ⟪w, I w⟫) (k false) δ T₀ T)} ≤ exp (-(c * R)) := by
-  obtain ⟨β₀, β₁, C₁, β0, CC, good⟩ := good.{u, v, w} (E := E) (J := J) (κ := κ) (l := l) (ς := ς) (r := r) (γ₁ := γ₁) (C₀ := C₀) (Λ := Λ) hN γ0
-  obtain ⟨f, C, η, C0, η0, N₁, N1, law⟩ := BigCost.law.{u, v, w} (E := E) (J := J) (κ := κ) (l := l) (ς := ς) (r := r) (β₁ := β₁) (γ₁ := γ₁) (C₀ := C₁) hN β0 γ0
-  obtain ⟨c, c0, N₂, N2, good⟩ := good η η0
-  refine ⟨β₀, c, C, β0, c0, C0, fun δ δ0 => ?_⟩
-  obtain ⟨T₀, T0, win⟩ := BigCost.window.{u, v, w} (E := E) (J := J) (κ := κ) (l := l) (ς := ς) (r := r) (β₁ := β₁) (γ₁ := γ₁) (C₀ := C₁) hN β0 γ0 δ0
-  refine ⟨T₀, T0, fun T => ?_⟩
-  obtain ⟨N₃, N3, win⟩ := win T
-  refine ⟨N₁ + N₂ + N₃, by omega, ?_⟩
-  intro ι _ _ _ hn g m H D q₀ hq ν _ hν γ g1 g2 H₀ sH pH tH R
-  refine (measureReal_mono fun ω hω => ?_).trans (good (by omega) D q₀ hq ν hν γ g1 g2 H₀ sH pH tH R)
-  refine fun ⟨w1, w2⟩ => hω ⟨w1, fun h h1 h2 => ?_⟩
-  obtain ⟨h4, s, mom⟩ := w2 h h1 h2
-  obtain ⟨I, k, k1, -, soft, -, k3, k4⟩ := law (by omega) D q₀ (hq.trans CC) ν hν h γ h1 h4 g1 g2
-  exact ⟨I, k, k1, soft s, k3, k4 _ mom, win (by omega) D q₀ (hq.trans CC) ν hν h γ h1 h4 g1 g2 I k k1 _ mom⟩
 
 end RTS.BigCostWarm

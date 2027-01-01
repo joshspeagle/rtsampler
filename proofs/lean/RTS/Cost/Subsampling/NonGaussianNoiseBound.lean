@@ -99,16 +99,6 @@ theorem least (mρ : Measurable ρ) (ρ0 : ∀ z, 0 < ρ z) {u : E} {I : ℝ} (I
   rw [← mul_div_assoc, le_div_iff₀ (by positivity)]
   linarith
 
-/-- The bound for the law `ρ` is at most the bound for Gaussian errors with the same covariance: `⟪w, δ⟫² / I ≤ Var ⟪z, H⁻¹ w⟫`.
--/
-theorem floor_le (mρ : Measurable ρ) (ρ0 : ∀ z, 0 < ρ z) {H J : E →L[ℝ] E} (HJ : ∀ x, H (J x) = x)
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫)
-    {δ : E} {I : ℝ} (I0 : 0 < I) (hI : HasInfo ρ (H δ) I) (w : E) (h2 : MemLp (fun z : E => ⟪z, J w⟫) 2 (lawOf ρ)) :
-    ⟪w, δ⟫ ^ 2 / I ≤ Var[fun z : E => ⟪z, J w⟫; lawOf ρ] := by
-  have := least mρ ρ0 I0.le hI (J w) h2
-  rw [sH, HJ, real_inner_comm] at this
-  rwa [div_le_iff₀ I0]
-
 /-! ### Two-point errors -/
 
 /-- The answers for the center `c` with the errors `±σ`. -/

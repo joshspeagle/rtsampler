@@ -66,27 +66,4 @@ theorem energy_DKD_third (hL : ContDiff ℝ 6 L) (hD : 2 ≤ Module.finrank ℝ 
   rw [defect_rho0, ← F3_eq hL z, mul_comm (h ^ 3)]
   exact this
 
-/-- `F₃ = -φ̇`: along the flow, `(𝒜 + ℬ) φ = -F₃` for `φ = φ^DKD`, with `𝒜 φ`, `ℬ φ` the derivatives of `φ` along a
-drift and a kick from `z`. -/
-theorem F3_transport (hL : ContDiff ℝ 6 L) (hD : 2 ≤ Module.finrank ℝ E) (z : Phase E) :
-    ∃ a b : ℝ, a + b = -F3 L z ∧
-      HasDerivAt (fun t : ℝ => phiD (Hess L) (scr L) (cod E : ℝ)⁻¹ (z.1 + t • (z.2 : E)) z.2) a 0 ∧
-      HasDerivAt (fun t : ℝ => phiD (Hess L) (scr L) (cod E : ℝ)⁻¹ z.1 (KK (t • fld (scr L) z.1) z.2)) b 0 := by
-  have h := tgt hL
-  have e : ∀ y : Phase E, phiD (Hess L) (scr L) (cod E : ℝ)⁻¹ y.1 y.2 =
-      1 / 24 * q1 (scr L) y.1 y.2 + 1 / 12 * q2 (scr L) y.1 y.2 := fun y => by
-    have := congrFun (phi_eq h (cod_ne hD) (-(1 / 24)) (1 / 12)) y
-    rw [hess_eq, phiD_eq] at this
-    rw [← this]
-    change _ = 1 / 24 * q1 (scr L) y.1 y.2 + 1 / 12 * q2 (scr L) y.1 y.2
-    change -(-(1 / 24)) * q1 (scr L) y.1 y.2 + 1 / 12 * q2 (scr L) y.1 y.2 = _
-    ring
-  have a1 := ((A_q1 h.cd z.1 z.2 0).const_mul (1 / 24)).fun_add ((A_q2 h.cd z.1 z.2 0).const_mul (1 / 12))
-  have b1 := ((B_q1 h.symm z.1 z.2 0).const_mul (1 / 24)).fun_add ((B_q2 (s := scr L) z.1 z.2 0).const_mul (1 / 12))
-  refine ⟨_, _, ?_, a1.congr_of_eventuallyEq (.of_forall fun t => e (z.1 + t • (z.2 : E), z.2)),
-    b1.congr_of_eventuallyEq (.of_forall fun t => e (z.1, KK (t • fld (scr L) z.1) z.2))⟩
-  rw [← F3_eq hL z, const_DKD.1, const_DKD.2]
-  simp only [zero_smul, add_zero, KK_zero]
-  ring
-
 end RTS.ShadowThird

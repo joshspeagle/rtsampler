@@ -4,8 +4,8 @@ import RTS.Bias.NoisySchemes.NoisyRandomStepDensity
 # The noise shift of other splittings (paper: `prop:noisy-scheme`)
 
 Every step of the refreshed chain draws one of finitely many steps, each with a kick of arc `α j` at both ends and a
-palindromic inner word `T j`. End kicks that meet are one kick with one noise vector. `radial_x`: for a radial target in
-dimension `D ≥ 3` the chains are uniformly ergodic, and the bias of the stationary law is `h² ∑ p_j ⟨a_j, f⟩ + κ̄ η Cov(f, L)
+palindromic inner word `T j`. End kicks that meet are one kick with one noise vector. `bias_x`: if the chains
+satisfy a drift condition and are uniformly ergodic, the bias of the stationary law is `h² ∑ p_j ⟨a_j, f⟩ + κ̄ η Cov(f, L)
 + o(h²)` with `η = c σ² h²/12`, uniformly for bounded noise levels and over all test functions with the weight.
 -/
 
@@ -209,29 +209,5 @@ theorem bias_x (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (hT : 
   have := H.choose_spec.2.2
   rw [← es] at this
   exact this hK
-
-/-- **`prop:noisy-scheme`(i), (ii)** for radial targets. Every step draws its scheme with probability `P {j}`, independently
-of everything else. -/
-theorem radial_x (hrot : ∀ (g : E ≃ₗᵢ[ℝ] E) x, L (g x) = L x) (h : Tame L m b M Γ γ) (hD : 3 ≤ Module.finrank ℝ E)
-    (hT : ∀ j, Stp (α j) (T j)) {S Sg lam : ℝ} (S0 : 0 < S) (Sg0 : 0 ≤ Sg) (l0 : 0 < lam) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → ℝ → Measure E, ∃ a : J → E → ℝ,
-      (∀ K ≥ K₀, ∀ σ, 0 ≤ σ → σ ≤ Sg → Erg (Xk L α T S K σ P) (wt lam) C ρ M' (μ K σ) ∧ ∀ g : E ≃ₗᵢ[ℝ] E,
-          (μ K σ).map g = μ K σ) ∧
-      (∀ j, Pot L S lam (src L (fw (α j) (T j)) S) (a j)) ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ σ, 0 ≤ σ → σ ≤ Sg → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        |∫ y, f y ∂μ K σ - ∫ y, f y ∂pos L - (S / K) ^ 2 * (∑ j, P.real {j} * ∫ x, a j x * f x ∂pos L +
-          nn⁻¹ * σ ^ 2 / 12 * kb α T P * covL L f)| ≤ ε * (S / K) ^ 2 := by
-  have hD2 : 2 ≤ Module.finrank ℝ E := by omega
-  obtain ⟨q, K₁, C, ρ, M₁, K₀, H⟩ := erg_x P hrot h hD hT S0 Sg0 l0
-  have H' : ∀ K ≥ K₀, ∀ σ, 0 ≤ σ → σ ≤ Sg → Drift (Xk L α T S K σ P) (wt lam) q K₁ ∧
-      ∃ μ, Erg (Xk L α T S K σ P) (wt lam) C ρ M₁ μ ∧ ∀ g : E ≃ₗᵢ[ℝ] E, μ.map g = μ := fun K hK σ σ0 σ1 =>
-    H K hK σ (by rw [abs_of_nonneg σ0]; exact σ1)
-  choose! μ hμ using fun K hK σ σ0 σ1 => (H' K hK σ σ0 σ1).2
-  have pt : ∀ j, ∃ a, Pot L S lam (src L (fw (α j) (T j)) S) a := fun j => by
-    obtain ⟨-, -, -, -, -, a, -, -, a1, a2, a3, a4, -⟩ := BiasGauss.radial_clean hrot h hD (stp_scheme h hD2 (hT j)) S0 l0
-    exact ⟨a, a1, a2, a3, a4⟩
-  choose a ha using pt
-  refine ⟨C, ρ, M₁, K₀, μ, a, hμ, ha, fun ε ε0 => eventually_atTop.mp ?_⟩
-  exact bias_x P h hD2 hT S0 Sg0 l0 (fun K hK σ σ0 σ1 => (H' K hK σ σ0 σ1).1) (fun K hK σ σ0 σ1 => (hμ K hK σ σ0 σ1).1) ha ε0
 
 end RTS.NmixMain

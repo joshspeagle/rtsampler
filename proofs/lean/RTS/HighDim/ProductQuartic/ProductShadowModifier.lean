@@ -211,8 +211,6 @@ theorem Bn_sq (P : Po L l l1) (H : Ex L ε) : ∃ C, 0 ≤ C ∧ ∀ n : ℕ, 1 
       gcongr
     _ = _ := by ring
 
-theorem fl_cont1 (P : Po L l l1) (θ : ℝ) : Continuous (fl l n θ) := (fl_cont P).comp (Continuous.prodMk_right θ)
-
 theorem Ph_mem (P : Po L l l1) (hn : 1 ≤ n) : Continuous (Ph L n) ∧ MemLp (Ph L n) 2 (rh L n) := by
   obtain ⟨ε, H⟩ := exists_ex P
   obtain ⟨C, C0, hC⟩ := Bn_sq P H

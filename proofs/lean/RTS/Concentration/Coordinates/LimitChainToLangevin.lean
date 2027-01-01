@@ -24,8 +24,6 @@ variable {γn γr c : ℝ} {h σ T R : ℕ → ℝ}
 /-- Temperature of a coordinate whose gradient noise is `c` times larger. -/
 noncomputable def temp (γn γr c : ℝ) : ℝ := (c ^ 2 * γn + γr) / (γn + γr)
 
-theorem temp_one (hγ : 0 < γn + γr) : temp γn γr 1 = 1 := by rw [temp, one_pow, one_mul, div_self hγ.ne']
-
 theorem drift_trace (γ : ℝ) : (drift γ).trace = -γ := by simp [drift, Matrix.trace_fin_two]
 
 theorem drift_det (γ : ℝ) : (drift γ).det = 1 := by simp [drift, Matrix.det_fin_two]
@@ -80,11 +78,6 @@ theorem limit (H : LimitLinear.Regime γn γr h σ T R) (hn : 0 ≤ γn) (hr : 0
       (fun p : (Fin 2 → ℝ) × Ω' => WithLp.toLp 2 fun q : ι × Fin 2 => Z p.1 p.2 (τ q.1) q.2)
       (fun j => (LinearLaw.block ℝ (s j)).prod P) ((therm (temp γn γr c)).prod P') :=
   LinChainFdd.fdd_limit (by unfold temp; positivity) hσ hB hZ hw H.h_pos H.h_lim (matrix_limit H) st (covariance_limit H hγ st) hτ
-
-/-- The chain in `limit` applies `next` in each step. -/
-theorem run_next (h σ T R c : ℝ) (z : Fin 2 → ℝ) (ω : Ω) (k : ℕ) :
-    run (M h σ T R) (N h σ T R c) w z ω (k + 1) = next h σ T R c (run (M h σ T R) (N h σ T R c) w z ω k) fun a => w (k, a) ω := by
-  rw [next_eq]; rfl
 
 /-! ### At the orbit `(R_σ, 0)` -/
 

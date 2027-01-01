@@ -4,7 +4,7 @@ import RTS.Models.Posteriors.ActivationFunctions
 # Loss functions
 
 A loss is the negative logarithm of the likelihood of one observation, as a function of the output `t` of the model. The class `Loss`
-is the assumption on the data in all theorems on models: `MdlNetConvex`, `MdlHier`, `MdlNet`. The derivatives may be as large as a
+is the assumption on the data in all theorems on models: `MdlHier`, `MdlNet`. The derivatives may be as large as a
 power of the loss itself. This includes the Poisson likelihood with the log link, where the loss grows exponentially.
 * `Loss.of_convex`: convex functions `≥ 0` satisfy the second condition of the class.
 * `normal`, `logistic`, `poisson`: the usual likelihoods. The module `MdlNetMore` adds `softmax` and `student`.
@@ -151,31 +151,6 @@ theorem Loss.lin {ℓ : H → ℝ} (h : Loss ℓ) (T : H' →L[ℝ] H) (hT : ‖
       (by linarith [nT t]) m) A0))
     rw [prod_const]
     exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hT)
-
-/-- Independent observations: sums of losses. -/
-theorem Loss.add {ℓ₁ ℓ₂ : H → ℝ} (h1 : Loss ℓ₁) (h2 : Loss ℓ₂) : Loss fun t => ℓ₁ t + ℓ₂ t := by
-  refine ⟨h1.smooth.add h2.smooth, fun t => add_nonneg (h1.nonneg t) (h2.nonneg t), ?_,
-    Gw.add h1.nonneg h2.nonneg (fun t => by linarith [h2.nonneg t]) (fun t => by linarith [h1.nonneg t]) h1.smooth h2.smooth
-      h1.growth h2.growth⟩
-  obtain ⟨C, hC⟩ := h1.inward
-  obtain ⟨D, hD⟩ := h2.inward
-  refine ⟨C + D, fun t => ?_⟩
-  rw [fderiv_fun_add (h1.smooth.differentiable (by simp) t) (h2.smooth.differentiable (by simp) t)]
-  refine (norm_add_le _ _).trans ?_
-  have e : (fderiv ℝ ℓ₁ t + fderiv ℝ ℓ₂ t) t = fderiv ℝ ℓ₁ t t + fderiv ℝ ℓ₂ t t := rfl
-  rw [e]
-  linarith [hC t, hD t]
-
-theorem Loss.zero : Loss fun _ : H => (0 : ℝ) :=
-  ⟨contDiff_const, fun _ => le_rfl, ⟨0, fun t => by simp⟩, Gw.of_temp (fun _ => le_rfl) (.const 0)⟩
-
-theorem Loss.sum {ι : Type*} (s : Finset ι) {ℓ : ι → H → ℝ} (h : ∀ i ∈ s, Loss (ℓ i)) : Loss fun t => ∑ i ∈ s, ℓ i t := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using Loss.zero
-  | insert a s ha ih =>
-    simp only [sum_insert ha]
-    exact (h a (mem_insert_self _ _)).add (ih fun i hi => h i (mem_insert_of_mem hi))
 
 /-- **The loss of a slow output is slow** relative to every potential `V` that is at least as large as this loss. -/
 theorem Loss.sm {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] {V : Z → ℝ} (hV : ∀ x, 0 ≤ V x) {ℓ : H → ℝ} (h : Loss ℓ)

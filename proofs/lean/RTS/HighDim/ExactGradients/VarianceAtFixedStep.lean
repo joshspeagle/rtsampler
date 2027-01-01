@@ -15,7 +15,6 @@ the positions at the trajectory ends.
 * `variance_at_fixed_step`: the theorem. Part (i) is the equation for the variance `R` with its solution and its series, and part (ii) has the existence of a stationary
   distribution that is invariant under rotations, the convergence of `|x|²/D` to `R` in mean, and the normal limit of finitely many coordinates.
 * `stationary_radius`: the convergence in mean with the rate `D^{-1/2}`, in every large dimension.
-* `positions_of_states`: the positions of a stationary distribution of the states of Algorithm 1 have a stationary distribution in the sense of this file.
 * `conditions_hold`: the conditions on `h` and `K` can hold.
 -/
 

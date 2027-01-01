@@ -1,5 +1,5 @@
 import RTS.Langevin.SquareTimes.ObservableErgodicity
-import RTS.Langevin.CoordinateTimes.AutocorrelationTime
+import RTS.Langevin.CoordinateTimes.CoordinateAutocorrelation
 import RTS.HighDim.ExactGradients.ObservableAutocorrelations
 
 /-!

@@ -1,5 +1,5 @@
 import RTS.Concentration.Coordinates.CoordinatesNoFullRefresh
-import RTS.Basics.LinearChains.IndependentNoiseExists
+import RTS.Basics.LinearChains.BrownianMotionExists
 
 /-!
 # First `D → ∞`, then `h → 0` (paper: `def:limit`, `thm:limit`, `prop:temperatures`(i),(ii))
@@ -225,11 +225,6 @@ theorem diag_noise {C : Fin D → ℝ} {c : ℝ} (h0 : ∀ i, 0 ≤ C i) (hc : �
       exact mul_le_mul_of_nonneg_right (hc i) (by positivity)
     calc _ ≤ √c ^ 2 := pow_le_pow_left₀ (norm_nonneg _) b 2
       _ = c := Real.sq_sqrt cp
-
-/-- The coordinate `(x_i, √D u_i)` of the state in the directions of the standard basis. -/
-theorem co_basis (d : ℝ) (s : EuclideanSpace ℝ (Fin D) × Dir (EuclideanSpace ℝ (Fin D))) (i : Fin D) :
-    co d (EuclideanSpace.basisFun (Fin D) ℝ i) s = ![d * s.1 i, d * (s.2 : EuclideanSpace ℝ (Fin D)) i] := by
-  simp [co, EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left]
 
 end diagonal
 

@@ -13,4 +13,3 @@ import RTS.Adjusted
 import RTS.Optimality
 import RTS.LargeData
 import RTS.Paper
-import RTS.Extras

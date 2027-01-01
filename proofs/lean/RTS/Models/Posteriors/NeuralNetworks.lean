@@ -9,8 +9,6 @@ A fully connected network with `l` hidden layers of any widths. `ι k` is the se
 layer `l + 1` the output. The parameter vector `θ` contains all weights and biases, and they have independent normal priors.
 * `model`: the potential of the posterior is a model in the sense of `MdlDefs.Model`, for every activation function of the class `Act`
   and all losses of the class `Loss`.
-* `regression`, `classification`, `counts`: a normal likelihood with `tanh`, a softmax likelihood with the sigmoid linear unit, and a
-  Poisson likelihood with `softplus`.
 
 The proof is in `MdlNetBlock` and `MdlNetField` (the field), `MdlNetLayer` (derivatives of the network) and `MdlNetData` (layered models).
 -/
@@ -129,36 +127,5 @@ theorem decay {J : Type*} [Fintype J] (lam : ℝ) (θ : EuclideanSpace ℝ J) :
   rw [EuclideanSpace.real_norm_sq_eq, mul_sum]
   refine sum_congr rfl fun w _ => ?_
   rw [sub_zero, div_eq_mul_inv, mul_inv, one_div, inv_inv]; ring
-
-section examples
-variable (x : S → ι 0 → ℝ) {lam : ℝ} (l0 : 0 < lam)
-include l0
-
-/-- **Regression** with the activation function `tanh`, normal noise with standard deviation `sd`, and weight decay. The value `y s` is an
-observation of the output unit `o s`. -/
-theorem regression (o : S → ι (l + 1)) (y : S → ℝ) (sd : ℝ) : ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε, 0 < ε → ε ≤ ε₀ →
-    Model (fun θ : EuclideanSpace ℝ (Wts ι l) => 1 + ∑ s, (net tanh θ (x s) (o s) - y s) ^ 2 / (2 * sd ^ 2) + lam / 2 * ‖θ‖ ^ 2)
-      (field ε) := by
-  have h := (model (l := l) act_tanh x (ℓ := fun s f => (f (o s) - y s) ^ 2 / (2 * sd ^ 2)) (fun s => unit (normal (y s) sd) (o s))
-    (fun _ => 0) (v := fun _ => 1 / lam) (fun _ => by positivity) le_rfl).1
-  simpa only [decay] using h
-
-/-- **Classification** with the sigmoid linear unit, the softmax likelihood and weight decay. The class of the data point `s` is `y s`. -/
-theorem classification (y : S → ι (l + 1)) : ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε, 0 < ε → ε ≤ ε₀ →
-    Model (fun θ : EuclideanSpace ℝ (Wts ι l) =>
-      1 + ∑ s, (log (∑ j, exp (net silu θ (x s) j)) - net silu θ (x s) (y s)) + lam / 2 * ‖θ‖ ^ 2) (field ε) := by
-  have h := (model (l := l) act_silu x (ℓ := fun s f => log (∑ j, exp (f j)) - f (y s)) (fun s => softmax (y s))
-    (fun _ => 0) (v := fun _ => 1 / lam) (fun _ => by positivity) le_rfl).1
-  simpa only [decay] using h
-
-/-- **Counts** with the softplus function, the Poisson likelihood with the log link, and weight decay. -/
-theorem counts (o : S → ι (l + 1)) (n : S → ℕ) : ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε, 0 < ε → ε ≤ ε₀ →
-    Model (fun θ : EuclideanSpace ℝ (Wts ι l) => 1 + ∑ s, (exp (net softplus θ (x s) (o s)) - n s * net softplus θ (x s) (o s) +
-      log (n s).factorial) + lam / 2 * ‖θ‖ ^ 2) (field ε) := by
-  have h := (model (l := l) act_softplus x (ℓ := fun s f => exp (f (o s)) - n s * f (o s) + log (n s).factorial)
-    (fun s => unit (poisson (n s)) (o s)) (fun _ => 0) (v := fun _ => 1 / lam) (fun _ => by positivity) le_rfl).1
-  simpa only [decay] using h
-
-end examples
 
 end RTS.MdlNet

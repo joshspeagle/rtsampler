@@ -95,13 +95,10 @@ theorem trajectory_word [MeasurableSpace E] [BorelSpace E] (hL : ContDiff ℝ 6 
       have : h ^ 4 = |h| ^ 4 := by rw [← abs_pow, abs_of_nonneg (by positivity)]
       rw [this]; ring
 
-/-! ### The two schemes -/
+/-! ### DKD -/
 
 theorem phiD_eq (z : Phase E) : phiW (-(1 / 24)) (1 / 12) (Hess L) (scr L) z =
     phiD (Hess L) (scr L) (cod E : ℝ)⁻¹ z.1 z.2 := by rw [phiW, phiD]; ring
-
-theorem phiK_eq (z : Phase E) : phiW (1 / 12) (-(1 / 24)) (Hess L) (scr L) z =
-    phiK (Hess L) (scr L) (cod E : ℝ)⁻¹ z.1 z.2 := by rw [phiW, phiK]; ring
 
 /-- `thm:shadow`(i), DKD. -/
 theorem shadow_DKD (hL : ContDiff ℝ 6 L) (hD : 2 ≤ Module.finrank ℝ E) {U : Set (Phase E)} (hU : IsCompact U) :
@@ -112,17 +109,6 @@ theorem shadow_DKD (hL : ContDiff ℝ 6 L) (hD : 2 ≤ Module.finrank ℝ E) {U 
   refine ⟨C, hC, fun h hh z hz => ?_⟩
   have := hb h hh z hz
   rw [shadowDefect, const_DKD.1, const_DKD.2, funext (phiD_eq (L := L)), ← DKD_scale] at this
-  exact this
-
-/-- `thm:shadow`(i), KDK. -/
-theorem shadow_KDK (hL : ContDiff ℝ 6 L) (hD : 2 ≤ Module.finrank ℝ E) {U : Set (Phase E)} (hU : IsCompact U) :
-    ∃ C, 0 ≤ C ∧ ∀ h, |h| ≤ 1 → ∀ z ∈ U,
-      |defect (dens L (fun z => phiK (Hess L) (scr L) (cod E : ℝ)⁻¹ z.1 z.2) h) (fld (scr L)) (KDK h) z| ≤
-        C * |h| ^ 5 := by
-  obtain ⟨C, hC, hb⟩ := shadow_word hL hD (l := KDK 1) rfl KDK_sums.1 KDK_sums.2 hU
-  refine ⟨C, hC, fun h hh z hz => ?_⟩
-  have := hb h hh z hz
-  rw [shadowDefect, const_KDK.1, const_KDK.2, funext (phiK_eq (L := L)), ← KDK_scale] at this
   exact this
 
 /-- `thm:shadow`(ii), DKD: the energy error `eq:W` of a trajectory of `K` steps that stays in `U` is
@@ -139,19 +125,5 @@ theorem trajectory_DKD [MeasurableSpace E] [BorelSpace E] (hL : ContDiff ℝ 6 L
   rw [DKD_scale] at hz ⊢
   have := hb h hh K z hz
   rwa [const_DKD.1, const_DKD.2, phiD_eq, phiD_eq] at this
-
-/-- `thm:shadow`(ii), KDK. -/
-theorem trajectory_KDK [MeasurableSpace E] [BorelSpace E] (hL : ContDiff ℝ 6 L) (hD : 2 ≤ Module.finrank ℝ E)
-    {U : Set (Phase E)} (hU : IsCompact U) :
-    ∃ C, 0 ≤ C ∧ ∀ h, |h| ≤ 1 → ∀ (K : ℕ) (z : Phase E), (∀ k < K, (st (fld (scr L)) (KDK h))^[k] z ∈ U) →
-      |energy L (fun _ : Unit => fld (scr L)) (moves (KDK h) fun _ : Fin K => ()) z -
-        -h ^ 2 * (phiK (Hess L) (scr L) (cod E : ℝ)⁻¹ ((st (fld (scr L)) (KDK h))^[K] z).1
-          ((st (fld (scr L)) (KDK h))^[K] z).2 - phiK (Hess L) (scr L) (cod E : ℝ)⁻¹ z.1 z.2)| ≤
-        C * (K * |h|) * h ^ 4 := by
-  obtain ⟨C, hC, hb⟩ := trajectory_word hL hD (l := KDK 1) rfl KDK_sums.1 KDK_sums.2 hU
-  refine ⟨C, hC, fun h hh K z hz => ?_⟩
-  rw [KDK_scale] at hz ⊢
-  have := hb h hh K z hz
-  rwa [const_KDK.1, const_KDK.2, phiK_eq, phiK_eq] at this
 
 end RTS.ShadowThm

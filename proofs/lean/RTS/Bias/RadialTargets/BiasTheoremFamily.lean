@@ -35,31 +35,6 @@ structure Fam (pr : Measure E) {Θ : ℕ → Type*} [∀ K, MeasurableSpace (Θ 
   rev : ∀ K, Rev pr (ν K) (F K) (W K)
   path : ∀ K p, ‖F K p‖ ≤ ‖p.1‖ + S₀
 
-/-- Uniform drift and minorization. -/
-structure UErg {X : Type*} [MeasurableSpace X] (T : ℕ → Kernel X X) (V : X → ℝ) (lam K₁ R ε : ℝ) (n₀ : ℕ) : Prop where
-  l0 : 0 ≤ lam
-  l1 : lam < 1
-  K0 : 0 < K₁
-  e0 : 0 < ε
-  n1 : 1 ≤ n₀
-  R0 : 4 * (K₁ / (1 - lam)) / (1 - lam) + 1 ≤ R
-  drift : ∀ᶠ K in atTop, Drift (T K) V lam K₁
-  minor : ∀ᶠ K in atTop, ∃ η : Measure X, ENNReal.ofReal ε ≤ η univ ∧ ∀ z, V z ≤ R → η ≤ (T K ^ n₀) z
-
-/-- Uniform geometric ergodicity. -/
-theorem UErg.erg {X : Type*} [MeasurableSpace X] [Nonempty X] {T : ℕ → Kernel X X} [∀ K, IsMarkovKernel (T K)] {V : X → ℝ} {lam K₁ R ε : ℝ}
-    {n₀ : ℕ} (h : UErg T V lam K₁ R ε n₀) : ∃ C ρ : ℝ, 0 < C ∧ 0 < ρ ∧ ρ < 1 ∧ ∃ μ : ℕ → Measure X,
-      ∀ᶠ K in atTop, Erg (T K) V C ρ (K₁ / (1 - lam)) (μ K) := by
-  obtain ⟨C, ρ, H⟩ := erg_of (X := X) h.l0 h.l1 h.K0 h.e0 h.n1 h.R0
-  have H' : ∀ᶠ K in atTop, ∃ μ, Erg (T K) V C ρ (K₁ / (1 - lam)) μ := by
-    filter_upwards [h.drift, h.minor] with K h1 h2
-    exact H (T K) V h1 h2
-  obtain ⟨K, μ, hμ⟩ := H'.exists
-  classical
-  refine ⟨C, ρ, hμ.C0, hμ.r0, hμ.r1, fun K => if h : ∃ μ, Erg (T K) V C ρ (K₁ / (1 - lam)) μ then h.choose else 0, ?_⟩
-  filter_upwards [H'] with K hK
-  rw [dif_pos hK]; exact hK.choose_spec
-
 theorem main {pr : Measure E} [IsProbabilityMeasure pr] (hT : ∀ C : ℝ, Integrable (fun x => exp (C * ‖x‖)) pr) {lw : ℝ} (lw0 : 0 ≤ lw)
     {Θ : ℕ → Type*} [∀ K, MeasurableSpace (Θ K)] {ν : ∀ K, Measure (Θ K)} {F : ∀ K, E × Θ K → E}
     {W : ∀ K, E × Θ K → ℝ} {S₀ : ℝ} (hF : Fam pr ν F W S₀) {P : Kernel E E} [IsMarkovKernel P] {lam K₁ C ρ M : ℝ} {μ : ℕ → Measure E}

@@ -1,5 +1,4 @@
 import RTS.Langevin.CoordinateTimes.RunAverageAnyCenter
-import RTS.Langevin.CoordinateTimes.AutocorrelationTime
 
 /-!
 # The autocorrelation time of the limit linear chain at every step (addition to `thm:chain-times`(iv) and `cor:attained`)
@@ -8,8 +7,6 @@ At a fixed point `(R, 0)` of the limit map the first component of the limit line
 integrated autocorrelation time in closed form,
 `R τ = σ² + (1 - ρ)/(1 + ρ) (2R/h)²` with `ρ = (1 + T)^(-1/2)`, at every step. Without refresh `ρ = 1` and `R τ = σ²` (`orbit_free`).
 
-* `cost`: `R B τ_D → (1 + (γᵣ/γₙ) R²/(1 - γᵣ h/2)) σ₁²` as `D → ∞` at every fixed step `h ≤ h₀`, uniformly over the stationary laws
-  that are invariant under rotations. Without refresh the limit is `σ₁²`.
 * `attained`: `cor:attained` at every fixed step `h ≤ h₁`, where `h₁` depends on `γₙ` alone. The limit `h → 0` is not needed.
 -/
 
@@ -88,44 +85,6 @@ theorem orbit_free (h0 : 0 < h) (hR : 0 < R) (hσ : 0 < σ) (hF : Fl h σ 0 (R, 
   have a := orbit_iat h0 hR hσ le_rfl hF
   have e : rf 0 = 1 := by simp [rf]
   rwa [e, sub_self, zero_div, zero_mul, add_zero] at a
-
-/-- **The cost of an effective sample at every step.** With batches of `B` data, `σ² = σ₁²/B`, and at a fixed step `h ≤ h₀`, the product
-of `R`, the limit of the variance of a coordinate, and the cost `B τ_D` of an effective sample tends to
-`(1 + (γᵣ/γₙ) R²/(1 - γᵣ h/2)) σ₁²` as `D → ∞`, if the refresh factor is exactly `1 - γᵣ h`. Without refresh this is `σ₁²`. -/
-theorem cost (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ h σ T, Scaled γn γr h σ T → rf T = 1 - γr * h → h ≤ h0 →
-    ∃ R, 0 < R ∧ Fl h σ T (R, 0) = (R, 0) ∧ ∀ ε : ℝ, 0 < ε → ∃ D₀ δ : ℝ, 0 < δ ∧
-      ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-        (d κ ν : ℝ), Par E h σ T d κ ν → D₀ ≤ d → |ν ^ 2 * d ^ 2 - T| ≤ δ → ∀ μ : Measure (E × Dir E),
-        IsProbabilityMeasure μ → Stationary h σ d κ ν μ → Inv μ → ∀ e : E, ‖e‖ = 1 → ∀ B σ1 : ℝ, 0 < B → σ ^ 2 = σ1 ^ 2 / B →
-          |R * (B * iat (rho h σ d κ ν μ e)) - (1 + γr / γn * (R ^ 2 / (1 - γr * h / 2))) * σ1 ^ 2| ≤ ε * σ1 ^ 2 := by
-  obtain ⟨h0, h00, C₀, C₀0, H⟩ := IatMain.chain_times hγ hr
-  refine ⟨h0, h00, fun h σ T S rr hh => ?_⟩
-  obtain ⟨R, R0, -, F, -, Lim⟩ := H h σ T S hh
-  refine ⟨R, R0, F, fun ε hε => ?_⟩
-  have hp := S.h0
-  have s0 := S.hσ
-  obtain ⟨D₀, δ, δ0, K⟩ := Lim _ _ _ CoordLangevin.noise_seq (ε * σ ^ 2 / R) (by positivity)
-  refine ⟨D₀, δ, δ0, fun E _ _ _ _ _ d κ ν P hd hν μ pμ hμ inv e he B σ1 hB hs => ?_⟩
-  have k := K E d κ ν P hd hν μ pμ hμ inv e he
-  rw [show acf (seqL CoordChain.γ2) CoordLangevin.wseq h σ T R (fun x => x) = fun k => (M h σ T R ^ k) 0 0 from
-    funext fun k => acf_eq hp s0 S.hT R0 F CoordLangevin.noise_seq k] at k
-  have I := orbit_iat hp R0 s0 S.hT F
-  obtain ⟨t, ht⟩ : ∃ t, t = iat (fun k => (M h σ T R ^ k) 0 0) := ⟨_, rfl⟩
-  obtain ⟨x, hx⟩ : ∃ x, x = iat (rho h σ d κ ν μ e) := ⟨_, rfl⟩
-  rw [← ht] at k I
-  rw [← hx] at k ⊢
-  have ρ0 := rf_pos S.hT
-  have p1 : 0 < 1 - γr * h / 2 := by linarith
-  have eB : B * σ ^ 2 = σ1 ^ 2 := by rw [hs]; field_simp
-  have val : B * (R * t) = (1 + γr / γn * (R ^ 2 / (1 - γr * h / 2))) * σ1 ^ 2 := by
-    have γe : γn = σ ^ 2 * h / 2 := by linarith [S.noise]
-    have p2 : (1 + (1 - γr * h)) = 2 * (1 - γr * h / 2) := by ring
-    rw [I, rr, p2, γe, ← eB]
-    field_simp
-    ring
-  rw [← val, ← eB, show R * (B * x) - B * (R * t) = B * (R * (x - t)) by ring, abs_mul, abs_mul, abs_of_pos hB, abs_of_pos R0]
-  calc B * (R * |x - t|) ≤ B * (R * (ε * σ ^ 2 / R)) := by gcongr
-    _ = _ := by field_simp
 
 /-- **`cor:attained` at every fixed step.** `h₁` depends on `γₙ` alone. For every step `h ≤ h₁`, every `ε` and every center `c`, the
 average of the first `n` positions along `e` has the mean `⟪e, c⟫`, and `n B Var(xbar)` is within `ε σ₁²` of `σ₁²` for large `D` and
