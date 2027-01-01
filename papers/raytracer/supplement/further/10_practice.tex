@@ -196,23 +196,9 @@ It remains to prove part~(iv). The factor of $h^2$ in the last formula is linear
 
 \subsection{Full Refreshes at Equal and Unequal Scales}\label{sec:f-full}
 
-\Cref{prop:s-full-refreshes} compares the refresh rules on a target with equal scales. There full refreshes after time $\vartheta_0(\gn)$ are cheaper than partial ones for $\gn<0.638$, and they save less than the fraction $1 - \frac\cpi4$ or $22$ percent of the cost. No refresh time saves more than this fraction, which we now show. By \cref{thm:s-refreshes}(ii) the autocorrelations of $x_1$ and $x_1^2$ at successive refreshes are the powers of $\mathcal C = \mathcal C(\vartheta)$ and of $\mathcal C^2$ in the limit, so that effective samples of $x_1$ and $x_1^2$ cost
-\[
-\frac{\sigma_1^2}{2\gn}\,\vartheta\,\frac{1 + \mathcal C}{1 - \mathcal C}\qquad\text{and}\qquad\frac{\sigma_1^2}{2\gn}\,\vartheta\,\frac{1 + \mathcal C^2}{1 - \mathcal C^2}
-\]
-gradients. The best partial refresh costs $\sigma_1^2/\min\{1, \gn\}$ by \cref{M-prop:refreshes}.
+\Cref{prop:s-full-refreshes} compares the refresh rules on a target with equal scales. There full refreshes after time $\vartheta_0(\gn)$ are cheaper than partial ones for $\gn<\gamma_c\approx0.638$, and for $\gn\ge\gamma_c$ no refresh time makes them cheaper. For $\gn\le1$ the time $\vartheta_0(\gn)$ is the best one for the larger cost of $x_1$ and $x_1^2$. Since $\vartheta_0(\gn)>\frac\cpi2$, no refresh time saves more than the fraction $1 - \frac\cpi4$ or $22$ percent of the cost (\lean{RTS.Paper.RayTracer.every\_refresh\_time}).
 
-We begin with $\gn\ge1$. By \eqref{eq:s-oscillator} the derivative of $1 - \mathcal C(t)^2 - \dot{\mathcal C}(t)^2$ is $2\gn\dot{\mathcal C}(t)^2$, and the Cauchy--Schwarz inequality gives
-\[
-\bigl(1 - \mathcal C(\vartheta)\bigr)^2 = \Bigl(\int_0^\vartheta\dot{\mathcal C}(t)\dd t\Bigr)^2\le\vartheta\int_0^\vartheta\dot{\mathcal C}(t)^2\dd t\le\frac\vartheta{2\gn}\,\bigl(1 - \mathcal C(\vartheta)^2\bigr) .
-\]
-The last integral is positive, because $\dot{\mathcal C}$ does not vanish on the whole interval. So $\abs{\mathcal C(\vartheta)}<1$, and both costs are finite. The first cost is therefore at least $\sigma_1^2$ for every $\gn$, and for $\gn\ge1$ full refreshes save nothing.
-
-Now let $\gn<1$. For $\vartheta\ge\frac\cpi2$ the second cost is at least $\frac\cpi4\sigma_1^2/\gn$, because its last factor is at least one. For $\vartheta<\frac\cpi2$ we compare $\mathcal C$ with the cosine. Let $0<t\le\frac\cpi2$, and suppose that $\mathcal C\ge0$ between $0$ and $t$. The derivative of $e^{\gn r}\dot{\mathcal C}(r)$ is $-e^{\gn r}\mathcal C(r)$, and hence $\dot{\mathcal C}\le0$ between $0$ and $t$. The function
-\[
-\bigl(\mathcal C(r) - \cos r\bigr)\cos(t - r) + \bigl(\dot{\mathcal C}(r) + \sin r\bigr)\sin(t - r),\qquad0\le r\le t,
-\]
-has derivative $-\gn\dot{\mathcal C}(r)\sin(t - r)\ge0$. It is zero at $r = 0$ and equal to $\mathcal C(t) - \cos t$ at $r = t$, so $\mathcal C(t)\ge\cos t$. At a first zero of $\mathcal C$ before $\frac\cpi2$ this would give $0\ge\cos t>0$. Therefore $\mathcal C$ has no zero before $\frac\cpi2$, and $\mathcal C(\vartheta)\ge\cos\vartheta$. The cosine is concave on $[0, \frac\cpi2]$, so $\cos\vartheta\ge1 - 2\vartheta/\cpi$. This gives $1 - \mathcal C(\vartheta)\le2\vartheta/\cpi$, and with $\mathcal C(\vartheta)\ge0$ the first cost is at least $\frac\cpi4\sigma_1^2/\gn$. For every refresh time the larger cost is thus at least $\frac\cpi4$ times the cost with the best partial refresh (\lean{CostAtEveryRefreshTime.every\_refresh\_time}).
+The comparison needs both functions. For weak noise and times close to $\cpi$ the correlation $\mathcal C(\vartheta)$ is close to $-1$, and $x_1$ alone is then cheap, whereas the cost of $x_1^2$ is high.
 
 These costs refer to the positions at the refreshes. For weak noise an average over all positions of the trajectories has no advantage over partial refreshes. In the limit $\gn\to0$ the path after a refresh is $x_1(t) = x_1(0)\cos t + v_1(0)\sin t$, and summation over the trajectories gives autocorrelation times $4/\vartheta$ for $x_1$ and $\vartheta + (1 + \vartheta\cot\vartheta)^2/(2\vartheta)$ for $x_1^2$. The larger one is at least two for every $\vartheta$, and two is the time with the best partial refresh.
 

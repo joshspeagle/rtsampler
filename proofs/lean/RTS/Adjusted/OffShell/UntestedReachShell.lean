@@ -7,9 +7,9 @@ import RTS.HighDim.ExactGradients.LimitMapFollowsFlow
 
 `TT θ R` is the squared radius after one trajectory of the flow from `(R, 0)`.
 
-* `conv`: for `0 < θ < π/√2` the iterates of `TT θ` tend to `1` from every `R ≥ 0`.
+* `conv`: for `0 < θ ≤ π/√2` the iterates of `TT θ` tend to `1` from every `R ≥ 0`.
 * `free`: one trajectory with a full refresh and without the test, seen in the position.
-* `warm`: for `0 < θ < π/√2` and every start at `|x| ≈ r √D`, among them the mode, the chain without the test is at
+* `warm`: for `0 < θ ≤ π/√2` and every start at `|x| ≈ r √D`, among them the mode, the chain without the test is at
   `|x| ≈ √D` after `n ≥ n₀` trajectories with probability close to one, in high dimension.
 -/
 
@@ -36,7 +36,7 @@ theorem iter_nonneg {θ R : ℝ} (h : 0 ≤ R) (n : ℕ) : 0 ≤ (TT θ)^[n] R :
   | succ n ih => rw [Function.iterate_succ_apply']; exact TT_nonneg ih
 
 /-- `R e^{-R}` does not decrease. -/
-theorem W_step {θ R : ℝ} (h : 0 ≤ R) (θ0 : 0 < θ) (hθ : θ * √2 < π) : RadiusFlow.W R ≤ RadiusFlow.W (TT θ R) := by
+theorem W_step {θ R : ℝ} (h : 0 ≤ R) (θ0 : 0 < θ) (hθ : θ * √2 ≤ π) : RadiusFlow.W R ≤ RadiusFlow.W (TT θ R) := by
   rcases eq_or_ne R 1 with rfl | h1
   · have : TT θ 1 = 1 := by unfold TT; rw [RadiusMap.Phi_one]
     rw [this]
@@ -57,7 +57,7 @@ theorem W_tail {R : ℝ} (h : 0 < R) : RadiusFlow.W R ≤ 2 / R := by
   nlinarith
 
 /-- **The iterates tend to the shell.** -/
-theorem conv {θ R : ℝ} (hR : 0 ≤ R) (θ0 : 0 < θ) (hθ : θ * √2 < π) {ε : ℝ} (ε0 : 0 < ε) :
+theorem conv {θ R : ℝ} (hR : 0 ≤ R) (θ0 : 0 < θ) (hθ : θ * √2 ≤ π) {ε : ℝ} (ε0 : 0 < ε) :
     ∃ n₀ : ℕ, ∀ n ≥ n₀, |(TT θ)^[n] R - 1| ≤ ε := by
   obtain ⟨S, hS⟩ : ∃ S : ℕ → ℝ, S = fun n => (TT θ)^[n] R := ⟨_, rfl⟩
   have S0 : ∀ n, 0 ≤ S n := fun n => by rw [hS]; exact iter_nonneg hR n
@@ -246,9 +246,10 @@ theorem free_path (hl : ∀ j, Comp (l j)) {θ : ℝ} (θ0 : 0 < θ) (n : ℕ) :
           exact (a y (shell_mono hy (min_le_left _ _))).trans (measure_mono mono)
       _ ≤ _ := setLIntegral_le_lintegral _ _
 
-/-- **Warm-up without the test.** Let `0 < θ < π/√2`. For every `r ≥ 0` and every `ρ > 0` there is an `n₀` such that for every `n ≥ n₀`
-the chain from `|x| ≈ r √D` is within `ρ √D` of `|x| = √D` after `n` trajectories, with a probability that tends to one. -/
-theorem warm (hl : ∀ j, Comp (l j)) {θ : ℝ} (θ0 : 0 < θ) (hθ : θ * √2 < π) {r : ℝ} (r0 : 0 ≤ r) {ρ : ℝ} (ρ0 : 0 < ρ) :
+/-- **Warm-up without the test.** Let `0 < θ ≤ π/√2`. For every `r ≥ 0` and every `ρ > 0` there is an `n₀` such that for every
+`n ≥ n₀` the chain from `|x| ≈ r √D` is within `ρ √D` of `|x| = √D` after `n` trajectories, with a probability that tends to
+one. -/
+theorem warm (hl : ∀ j, Comp (l j)) {θ : ℝ} (θ0 : 0 < θ) (hθ : θ * √2 ≤ π) {r : ℝ} (r0 : 0 ≤ r) {ρ : ℝ} (ρ0 : 0 < ρ) :
     ∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ {ε : ℝ}, 0 < ε → ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
     ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
       D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (x : E) (h : ℝ), 0 < h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
@@ -278,7 +279,7 @@ theorem warm (hl : ∀ j, Comp (l j)) {θ : ℝ} (θ0 : 0 < θ) (hθ : θ * √2
   linarith
 
 /-- The same from the mode. -/
-theorem warm_mode (hl : ∀ j, Comp (l j)) {θ : ℝ} (θ0 : 0 < θ) (hθ : θ * √2 < π) {ρ : ℝ} (ρ0 : 0 < ρ) :
+theorem warm_mode (hl : ∀ j, Comp (l j)) {θ : ℝ} (θ0 : 0 < θ) (hθ : θ * √2 ≤ π) {ρ : ℝ} (ρ0 : 0 < ρ) :
     ∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ {ε : ℝ}, 0 < ε → ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
     ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
       D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (h : ℝ), 0 < h → h / √(Module.finrank ℝ E : ℝ) ≤ d →

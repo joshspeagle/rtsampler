@@ -19,7 +19,7 @@ To re-verify every compiled `.olean` proof term independently of Lean's kernel u
 bash proofs/recheck.sh
 ```
 
-Expected success output from `Audit.lean` reports `audited 21900 theorems in 1691 modules: standard axioms only` (`propext`, `Classical.choice`, and `Quot.sound`).
+Expected success output from `Audit.lean` reports `audited 21916 theorems in 1691 modules: standard axioms only` (`propext`, `Classical.choice`, and `Quot.sound`).
 
 ## Step 2: Read the 25 Main-Paper Wrappers (15 Minutes)
 

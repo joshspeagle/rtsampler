@@ -1,12 +1,14 @@
 import RTS.Adjusted.FarStarts.FarStartStatements
 
 /-!
-# Starts far from the mode: random lists of steps (paper: `prop:far-start`)
+# Starts far from the mode: random lists of steps (paper: `prop:f-far`)
 
-Every trajectory draws the list `b i :: W i` of its steps, with at most `k + 1` steps, and then its direction. `q = P {b = false}`
-is the probability that the first step is KDK. `up`, `low`: the acceptance rate `a(x)` satisfies `limsup a ≤ q` and
-`liminf a ≥ q exp(-(k + 1) τ)`. `lim`: on targets with exact quadrature, such as the standard normal target, `a → q`. `fail`: if `q = 0`,
-the chain is not geometrically ergodic. This covers random numbers of DKD steps.
+Every trajectory draws the list `b i :: W i` of its steps, with at most `k + 1` steps, and then its direction.
+`q = P {b = false}` is the probability that the first step is KDK. `limits`, `limits_grad`: the acceptance rate `a(x)` satisfies
+`limsup a ≤ q` and `liminf a ≥ q * share e ((k + 1) τ)`, where `share e κ` is the mean of `min {1, e^{-κ} (2/(1+α))^{D-1}}` over
+the cosine `α` of a uniform direction with the unit vector `e`, and `share e κ ≥ 1 - (4κ/(D-1))^{(D-1)/2}`. `lim`: on targets
+with exact quadrature, such as the standard normal target, `a → q`. `fail`: if `q = 0`, the chain is not geometrically ergodic.
+This covers random numbers of DKD steps.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -113,41 +115,54 @@ theorem up {ε : ℝ} (ε0 : 0 < ε) : ∀ᶠ x in cocompact E, rateR L s h P b 
         · exact (hx (W i) (hW i)).trans le_add_self
     _ = _ := by rw [lintegral_add_right _ measurable_const, lintegral_indicator_one mb]; simp
 
-/-- The lower bound. -/
-theorem low {c : ℝ} (hc : c < exp (-((k + 1) * τ))) :
-    ∀ᶠ x in cocompact E, ENNReal.ofReal c * P {i | b i = false} ≤ rateR L s h P b W x := by
-  have τ0 := tau_nonneg hF hD
-  have ev : ∀ᶠ x in cocompact E, ∀ w ∈ {w : List Bool | w.length ≤ k}, ENNReal.ofReal c ≤ rate L s h (false :: w) x :=
-    (eventually_all_finite (List.finite_length_le Bool k)).mpr fun w hw => far_kdk hF hs hD w (hc.trans_le (by
-      refine exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right ?_ τ0))
-      have : (w.length : ℝ) ≤ k := by exact_mod_cast hw
-      linarith))
-  filter_upwards [ev] with x hx
-  rw [← lintegral_indicator_const mb]
-  refine lintegral_mono fun i => ?_
-  rcases hb : b i with _ | _
-  · rw [indicator_of_mem (show i ∈ {i | b i = false} from hb)]; exact hx (W i) (hW i)
-  · rw [indicator_of_notMem (by simp [hb])]; exact zero_le
+/-- **`prop:f-far`**: as `‖x‖ → ∞`, the limits of the acceptance rate lie between `q * share e (K τ)` and `q`, where `q` is the
+probability that the first step is KDK and `K = k + 1` bounds the number of steps. -/
+theorem limits {e : E} (he : ‖e‖ = 1) : limsup (rateR L s h P b W) (cocompact E) ≤ P {i | b i = false} ∧
+    P {i | b i = false} * share e ((k + 1) * τ) ≤ liminf (rateR L s h P b W) (cocompact E) := by
+  constructor <;> refine ENNReal.le_of_forall_pos_le_add fun ε ε0 _ => ?_
+  · exact limsup_le_of_le (h := by simpa using up (P := P) mb hW hF hs hD (NNReal.coe_pos.mpr ε0))
+  · have τ0 := tau_nonneg hF hD
+    have ev : ∀ᶠ x in cocompact E, ∀ w ∈ {w : List Bool | w.length ≤ k},
+        share e ((k + 1) * τ) ≤ rate L s h (false :: w) x + ENNReal.ofReal ε :=
+      (eventually_all_finite (List.finite_length_le Bool k)).mpr fun w hw => by
+        obtain ⟨R, hR⟩ := rate_kdk hF hD he w (NNReal.coe_pos.mpr ε0)
+        filter_upwards [hs.eventually_ge_atTop R] with x hx
+        refine (lintegral_mono fun u => ENNReal.ofReal_le_ofReal (min_le_min le_rfl ?_)).trans (hR x hx)
+        have hw' : (w.length : ℝ) ≤ k := by exact_mod_cast hw
+        have : 0 ≤ 1 + ⟪(u : E), e⟫ := by linarith [(abs_le.mp (RadialLaw.abs_cosine_le he u)).1]
+        gcongr
+    rw [← tsub_le_iff_right]
+    refine le_liminf_of_le (h := ?_)
+    filter_upwards [ev] with x hx
+    rw [tsub_le_iff_right, mul_comm, ← lintegral_indicator_const mb]
+    calc _ ≤ ∫⁻ i, (rate L s h (b i :: W i) x + ε) ∂P := lintegral_mono fun i => by
+          rcases hb : b i with _ | _
+          · rw [indicator_of_mem (show i ∈ {i | b i = false} from hb)]; simpa using hx (W i) (hW i)
+          · rw [indicator_of_notMem (by simp [hb])]; exact zero_le
+      _ = _ := by rw [lintegral_add_right _ measurable_const]; simp [rateR]
+
+omit hF in
+/-- **`prop:f-far` for potentials with an `M`-Lipschitz gradient** and at most `K = k + 1` steps of arc `h`: the limits of the
+acceptance rate lie between `q * share e (K M h²/4)` and `q`, and `share e (K M h²/4) ≥ 1 - (K M h²/(D-1))^{(D-1)/2}`. -/
+theorem limits_grad (gr : ∀ x, HasFDerivAt L (-(innerSL ℝ (s x))) x) (hl : ∀ x y, ‖s x - s y‖ ≤ M * ‖x - y‖)
+    (M0 : 0 ≤ M) (h0 : 0 < h) {e : E} (he : ‖e‖ = 1) :
+    limsup (rateR L s h P b W) (cocompact E) ≤ P {i | b i = false} ∧
+      P {i | b i = false} * share e ((k + 1) * (M * h ^ 2 / 4)) ≤ liminf (rateR L s h P b W) (cocompact E) ∧
+      1 - ENNReal.ofReal (√((k + 1) * M * h ^ 2 / cod E) ^ cod E) ≤ share e ((k + 1) * (M * h ^ 2 / 4)) := by
+  obtain ⟨h1, h2⟩ := limits (P := P) mb hW (Far.of_grad gr hl M0 h0) hs hD he
+  have := share_ge hD he (κ := (k + 1) * (M * h ^ 2 / 4)) (by positivity)
+  rw [show 4 * ((k + 1) * (M * h ^ 2 / 4)) = (k + 1) * M * h ^ 2 by ring] at this
+  exact ⟨h1, h2, this⟩
 
 /-- **The limit of the acceptance rate for exact quadrature** is the probability that the first step is KDK. -/
 theorem lim (hτ : τ = 0) : Tendsto (rateR L s h P b W) (cocompact E) (𝓝 (P {i | b i = false})) := by
-  refine (ENNReal.tendsto_nhds (measure_ne_top _ _)).mpr fun ε ε0 => ?_
-  obtain ⟨r, r0, r1, hr⟩ : ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ENNReal.ofReal r ≤ ε := by
-    rcases eq_or_ne ε ⊤ with rfl | he
-    · exact ⟨1 / 2, by norm_num, by norm_num, le_top⟩
-    · refine ⟨min ε.toReal (1 / 2), lt_min (ENNReal.toReal_pos ε0.ne' he) (by norm_num), (min_le_right _ _).trans_lt (by norm_num), ?_⟩
-      calc ENNReal.ofReal (min ε.toReal (1 / 2)) ≤ ENNReal.ofReal ε.toReal := ENNReal.ofReal_le_ofReal (min_le_left _ _)
-        _ = ε := ENNReal.ofReal_toReal he
-  filter_upwards [up (P := P) mb hW hF hs hD r0, low (P := P) mb hW hF hs hD (c := 1 - r) (by rw [hτ]; simp [r0])] with x h1 h2
-  refine ⟨?_, h1.trans (by gcongr)⟩
-  refine tsub_le_iff_right.mpr ?_
-  calc P {i | b i = false} = (ENNReal.ofReal (1 - r) + ENNReal.ofReal r) * P {i | b i = false} := by
-        rw [← ENNReal.ofReal_add (by linarith) r0.le]; simp
-    _ ≤ rateR L s h P b W x + ε := by
-        rw [add_mul]
-        refine add_le_add h2 ?_
-        calc ENNReal.ofReal r * P {i | b i = false} ≤ ENNReal.ofReal r * 1 := by gcongr; exact prob_le_one
-          _ ≤ ε := by rw [mul_one]; exact hr
+  have := nontriv hD
+  obtain ⟨e⟩ := SphereMoments.dir_nonempty (E := E)
+  obtain ⟨h1, h2⟩ := limits (P := P) mb hW hF hs hD (norm_dir e)
+  have h3 := exp_le_share hD (norm_dir e) le_rfl
+  rw [neg_zero, exp_zero, ENNReal.ofReal_one] at h3
+  rw [hτ, mul_zero] at h2
+  exact tendsto_of_le_liminf_of_limsup_le ((le_mul_of_one_le_right zero_le h3).trans h2) h1
 
 end rates
 
@@ -201,8 +216,9 @@ theorem markov_posR (hD : 2 ≤ Module.finrank ℝ E) : IsMarkovKernel (posR ms 
   haveI := nontriv hD
   exact ExactChain.markov_draw _ _ _ fun p => ac_le _ _
 
-/-- **`prop:far-start`(iii)**: if every trajectory begins with a DKD step and has at most `k + 1` steps, the adjusted chain stays far from the
-mode for `n` iterations with probability at least `ρ^n`, for every `ρ < 1`, and it is not geometrically ergodic. -/
+/-- **The text after `prop:f-far`**: if every trajectory begins with a DKD step and has at most `k + 1` steps, the adjusted
+chain stays far from the mode for `n` iterations with probability at least `ρ^n`, for every `ρ < 1`, and it is not geometrically
+ergodic. -/
 theorem fail {k : ℕ} {W : ι → List Bool} (hW : ∀ i, (W i).length ≤ k) (hF : Far L s M h τ)
     (hs : Tendsto (fun x => ‖s x‖) (cocompact E) atTop) (hD : 2 ≤ Module.finrank ℝ E) :
     (∀ ρ : ℝ, ρ < 1 → ∀ᶠ x in cocompact E, ∀ n : ℕ,

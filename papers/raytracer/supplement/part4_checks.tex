@@ -25,10 +25,10 @@ Script & Sections & Formulas, bounds, and numerical constants verified \\
 \texttt{strong.py} & \Cref{sec:s-strong} & Four-term turn/refresh expansions, coupled one-step bounds, Lyapunov drift identity, and five inequalities. \\
 \texttt{strong\_step.py} & \Cref{sec:s-strong} & Mean-square per-coordinate discrepancy between one ray-tracer step and the kinetic Langevin SDE. \\
 \texttt{times.py} & \Cref{sec:s-times} & Planar map $F_h$, fixed point $R_\sigma$, patched Lyapunov functions, and high-$D$ autocorrelation times. \\
-\texttt{price.py} & \Cref{sec:s-refreshes,sec:s-floor} & Damped oscillator autocorrelations, first zero $\vartheta_0(\gn)$, variance balance, density ratio, and exact cost. \\
+\texttt{price.py} & \Cref{sec:s-refreshes,sec:s-floor} & Damped oscillator autocorrelations, first zero $\vartheta_0(\gn)$, the largest $\gn$ with $e^{\gn\vartheta_0/2}\le2\vartheta_0$, minimum of the cost \eqref{eq:s-refresh-cost}, variance balance, density ratio, and exact cost. \\
 \texttt{directions.py} & \Cref{sec:s-temperatures,sec:s-collapse,sec:s-position} & Coordinate temperatures, collapse generator identities, $k$-dimensional reduced ray tracer, SGHMC moments. \\
 \texttt{test.py} & \Cref{sec:s-test,sec:s-batch-test} & Midpoint energy error, $D=3$ spherical quadrature bounds, acceptance constants, and mini-batch MH lower bound. \\
-\texttt{mode.py} & \Cref{sec:s-mode} & Exact-gradient energy error on $\Normal(0, I)$, no-return identity, radial map $\mathsf T$, and quarter-turn distances. \\
+\texttt{mode.py} & \Cref{sec:s-mode} & Exact-gradient energy error on $\Normal(0, I)$, tail bound \eqref{eq:s-cosine-tail}, no-return identity, radial map $\mathsf T$, and quarter-turn distances. \\
 \texttt{versions.py} & \Cref{sec:f-versions} & Version~B energy error, turn weights $\kappa_e$, uniform state bounds, and both theoretical curves in \Cref{M-fig:puzzle}. \\
 \texttt{normal.py} & \Cref{sec:f-normal} & SymPy power series of $R(\alpha,\beta)$ in \eqref{eq:f-variance-series}, score rescaling residual \eqref{eq:f-rescaled}, refreshed map attraction. \\
 \texttt{acceptance.py} & \Cref{sec:f-acceptance} & High-$D$ MH radial chain, optimal $\ell=1.39$ ($84\%$ acceptance, $1.71\,D^{1/4}$), unadjusted $7.35$, and $D=341$ crossover. \\
@@ -38,7 +38,7 @@ Script & Sections & Formulas, bounds, and numerical constants verified \\
 \texttt{unequal\_full.py} & \Cref{sec:f-practice} & $O(h^2)$ variance bias coefficient under full refreshes with noise and unequal curvatures. \\
 \texttt{unequal\_search.py} & \Cref{sec:f-practice} & Spectrum search finding $3.0\times$ and $8.0\times$ exceedances over $\frac14\omega^2 h^2$ under fixed full refreshes. \\
 \texttt{resonance.py} & \Cref{sec:f-practice} & Proximity of $\omega_i\vartheta_0/\cpi$ to integers explaining full-refresh resonance spikes ($1/\gn^2$). \\
-\texttt{equilibrium.py} & \Cref{sec:f-equilibrium} & Eight quarter-turn distances \eqref{eq:f-distances}, slope $-0.606$, version~A/B signs, far starts, warm MH refreshes. \\
+\texttt{equilibrium.py} & \Cref{sec:f-equilibrium} & Eight quarter-turn distances \eqref{eq:f-distances}, slope $-0.606$, version~A/B signs, far starts with the bounds \eqref{eq:f-far}, warm MH refreshes. \\
 \texttt{strong\_further.py} & \Cref{sec:f-strong} & Fixed-$D$ strong-noise defect expansion \eqref{eq:f-defect}, partial-refresh variants, dilution $\Upsilon$ values ($0.15, 0.61$). \\
 \texttt{cost\_further.py} & \Cref{sec:f-cost} & Calibrated SGHMC lower bound, non-Gaussian error Fisher information, and finite-dataset bound. \\
 \texttt{batch\_tests.py} & \Cref{sec:f-batch-tests} & Ceperley--Dewing constant $\kappa'=3.01$, pair inequalities, sequential rules, and two-valued error counterexample. \\

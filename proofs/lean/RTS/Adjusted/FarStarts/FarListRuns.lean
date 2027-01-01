@@ -1,11 +1,12 @@
 import RTS.Adjusted.FarStarts.FarEnergyErrors
 
 /-!
-# Trajectories from states far from the mode (paper: `prop:far-start`)
+# Trajectories from states far from the mode (paper: `prop:f-far`)
 
 `wd h l` is the list of sub-moves of the steps `l`, where `true` is a DKD step and `false` a KDK step. `word_dkd`: if the first
 step is DKD, the energy error tends to infinity with the size of the score. `word_kdk`: if the first step is KDK, it is at most
-`K τ + o(1)`, and the trajectory runs along the score (`word_pos`).
+`K τ + (D-1) log ((1 + α)/2) + o(1)`, where `α` is the cosine between the first direction and the score, and the trajectory runs
+along the score (`word_pos`).
 -/
 
 open Real Set Filter Topology
@@ -140,20 +141,6 @@ theorem cone_st (η0 : 0 < η) : Tendsto (run (fd s) (sb h false)) (Cone s η) (
   have h0 := hF.h0
   exact (al_ki n0 (by positivity)).comp ((al_dr hF h0.le).comp (cone_ki n0 (by positivity) η0))
 
-/-- The energy error of a KDK step from the cone. -/
-theorem cone_en (η0 : 0 < η) {ε : ℝ} (ε0 : 0 < ε) : ∀ᶠ z in Cone s η, energy L (fd s) (sb h false) z ≤ τ + ε := by
-  have h0 := hF.h0
-  have t1 := cone_ki (s := s) n0 (a := h / 2) (by positivity) η0
-  have t2 := (al_dr hF h0.le).comp t1
-  have := ((al_tendsto.comp t1).add (al_tendsto.comp t2)).const_mul (h / 2)
-  rw [add_zero, mul_zero] at this
-  filter_upwards [this.eventually (gt_mem_nhds ε0)] with z hz
-  obtain ⟨e, e1, e2⟩ := split_k hF n0 z
-  have a1 := lk_le n0 (a := h / 2) (by positivity) (s z.1) z.2
-  have a2 := lk_le n0 (a := h / 2) (by positivity) (s (dr h (ki s (h / 2) z)).1) (ki s (h / 2) z).2
-  simp only [Function.comp] at hz
-  rw [e2]; linarith [le_abs_self e]
-
 /-! ### Trajectories -/
 
 theorem al_run (l : List Bool) : Tendsto (run (fd s) (wd h l)) (Al s) (Al s) := by
@@ -171,11 +158,22 @@ theorem word_al (l : List Bool) {ε : ℝ} (ε0 : 0 < ε) : ∀ᶠ z in Al s, |e
     refine (abs_add_le _ _).trans ?_
     push_cast [List.length_cons]; linarith
 
-/-- **A first KDK step**: the energy error is at most `K τ + o(1)`. -/
+/-- **A first KDK step**: the energy error is at most `K τ + (D-1) log ((1 + α)/2) + o(1)`. -/
 theorem word_kdk (l : List Bool) (η0 : 0 < η) {ε : ℝ} (ε0 : 0 < ε) :
-    ∀ᶠ z in Cone s η, energy L (fd s) (wd h (false :: l)) z ≤ (l.length + 1) * τ + ε := by
-  filter_upwards [cone_en hF n0 η0 (half_pos ε0), (cone_st hF n0 η0).eventually (word_al hF n0 l (half_pos ε0))] with z a1 a2
-  rw [en_cons]; linarith [le_abs_self (energy L (fd s) (wd h l) (run (fd s) (sb h false) z))]
+    ∀ᶠ z in Cone s η, energy L (fd s) (wd h (false :: l)) z ≤
+      (l.length + 1) * τ + cod E * log ((1 + ⟪(z.2 : E), sh s z.1⟫) / 2) + ε := by
+  have h0 := half_pos hF.h0
+  have t1 := cone_ki (s := s) n0 h0 η0
+  have := ((al_tendsto.comp t1).add (al_tendsto.comp ((al_dr hF hF.h0.le).comp t1))).const_mul (h / 2)
+  rw [add_zero, mul_zero] at this
+  have ε3 : 0 < ε / 3 := by positivity
+  filter_upwards [this.eventually (ge_mem_nhds ε3), cone_lk n0 h0 η0 ε3, (cone_st hF n0 η0).eventually (word_al hF n0 l ε3)]
+    with z a1 a2 a3
+  obtain ⟨e, e1, e2⟩ := split_k hF n0 z
+  have a4 := lk_le n0 h0 (s (dr h (ki s (h / 2) z)).1) (ki s (h / 2) z).2
+  simp only [Function.comp] at a1
+  rw [en_cons, e2]
+  linarith [le_abs_self e, le_abs_self (energy L (fd s) (wd h l) (Sampler.run (fd s) (sb h false) z))]
 
 /-- States with a large score and a cosine between `-1 + η` and `1 - η`. -/
 def Mid (s : E → E) (η : ℝ) : Filter (Phase E) := Big s ⊓ 𝓟 {z | |⟪(z.2 : E), s z.1⟫| ≤ (1 - η) * ‖s z.1‖}

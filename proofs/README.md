@@ -16,7 +16,7 @@ python3 proofs/check_ledger.py
 bash proofs/check.sh
 ```
 
-`check.sh` builds `RTS` with Lake, checks the full dependency graph (including Mathlib) for axioms and `sorry` (`audited 21900 theorems in 1691 modules: standard axioms only`), runs all 18 SymPy algebraic test suites (`proofs/sympy/`), and verifies that both ledgers match their LaTeX sources (`proofs/check_ledger.py`). The first run compiles every module and takes a few hours; later runs rebuild only modified modules.
+`check.sh` builds `RTS` with Lake, checks the full dependency graph (including Mathlib) for axioms and `sorry` (`audited 21916 theorems in 1691 modules: standard axioms only`), runs all 18 SymPy algebraic test suites (`proofs/sympy/`), and verifies that both ledgers match their LaTeX sources (`proofs/check_ledger.py`). The first run compiles every module and takes a few hours; later runs rebuild only modified modules.
 
 On a new machine, install [elan](https://github.com/leanprover/elan) first. The first run downloads the pinned Lean toolchain (`lean/lean-toolchain`) and prebuilt Mathlib caches (about 8 GB) into `${RTS_LEAN_BUILD:-$HOME/.cache/rts-verify/lean}`. Set `RTS_PYTHON` if your Python environment with `sympy`, `mpmath`, `numpy`, `scipy`, and `pytest` (or `pip install ".[proofs]"`) is not `python3`.
 

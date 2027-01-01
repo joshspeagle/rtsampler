@@ -8,7 +8,7 @@ import RTS.Bias.EveryLength.UniformErgodicEveryLength
 /-!
 # The adjusted chain with DKD and KDK steps (paper: `prop:kdk-ergodic`)
 
-The chain is the one of `prop:far-start` (`FarMix.posR`, see `link`). The list of the steps, `true` for DKD and `false` for KDK,
+The chain is the one of `prop:f-far` (`FarMix.posR`, see `link`). The list of the steps, `true` for DKD and `false` for KDK,
 is random and has a law that does not change when the list is reversed. Given the number of steps, the first step is KDK with
 probability at least `p > 0`. The target is regular and `D ≥ 2`.
 
@@ -73,7 +73,7 @@ theorem fd_fld (s : E → E) : FarRun.fd s = fun _ : Unit => fld s := by
 
 variable {ι : Type} [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] (P : Measure ι) [IsProbabilityMeasure P]
 
-/-- **The chain is the adjusted chain of `prop:far-start`** with the sub-moves of the random list. -/
+/-- **The chain is the adjusted chain of `prop:f-far`** with the sub-moves of the random list. -/
 theorem link (h : Tame L m b M Γ γ) (ms : Measurable (scr L)) (mL : Measurable L) (l : ι → List Bool) (t : ℝ) :
     Ka h P (fun i => mw dk t (l i)) = FarMix.posR ms mL P l t := by
   ext1 x
@@ -227,7 +227,7 @@ theorem fixed (h : Tame L m b M Γ γ) (ms : Measurable (scr L)) (mL : Measurabl
     rw [e, measure_empty]
 
 /-- **The same targets with DKD steps**: the adjusted chain with a fixed or a random number of DKD steps, at least one, is not
-geometrically ergodic at any step size `t`. This is `prop:far-start`(iii) for a regular target. -/
+geometrically ergodic at any step size `t`. This is the text after `prop:f-far` for a regular target. -/
 theorem dkd_fails (h : Tame L m b M Γ γ) (ms : Measurable (scr L)) (mL : Measurable L) (hD : 2 ≤ Module.finrank ℝ E) {t : ℝ}
     (t0 : 0 < t) {ι : Type} [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] (P : Measure ι)
     [IsProbabilityMeasure P] {n : ι → ℕ} {k : ℕ} (hn : ∀ i, n i ≤ k) :
@@ -254,7 +254,7 @@ section examples
 
 theorem score_L0 : Measurable (scr (L0 : E → ℝ)) := tame_L0.contScr.continuous.measurable
 
-/-- A single list: the chain of `prop:far-start` for a fixed list of steps. -/
+/-- A single list: the chain of `prop:f-far` for a fixed list of steps. -/
 theorem posR_unit (h : Tame L m b M Γ γ) (ms : Measurable (scr L)) (mL : Measurable L) (hD : 2 ≤ Module.finrank ℝ E)
     (v : List Bool)
     (t : ℝ) : FarMix.posR ms mL (dirac ()) (fun _ : Unit => v) t = FarChain.posK ms mL t v := by

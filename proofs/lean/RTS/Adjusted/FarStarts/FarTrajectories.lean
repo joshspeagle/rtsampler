@@ -1,7 +1,7 @@
 import RTS.Dynamics.Step.RayTracer
 
 /-!
-# Trajectories that start far from the mode (paper: `prop:far-start`)
+# Trajectories that start far from the mode (paper: `prop:f-far`)
 
 `L` has the gradient `-s`, and `s` is `M`-Lipschitz. A trajectory is a list of steps with exact gradients, each of them DKD
 (`true`) or KDK (`false`). When `‖s x‖` is large, one kick turns almost every direction into the direction of `s x`. After

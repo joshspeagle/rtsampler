@@ -1,3 +1,4 @@
+import RTS.Concentration.Coordinates.AnisotropicNoiseMoments
 import RTS.Dynamics.PolarGaussian.GaussianNormMoments
 import RTS.Dynamics.PolarGaussian.SphereMoments
 
@@ -5,8 +6,8 @@ import RTS.Dynamics.PolarGaussian.SphereMoments
 # The cosine between a fixed vector and a uniform direction (paper: `hyp:L`)
 
 For `u` uniform on the unit sphere of a space of dimension `D` and a unit vector `e`, every moment of `|u·e|` is of order
-`D^{-p/2}` (`cos_moment`), and `P(u·e > 1/2) ≤ 4 e^{-D/16}` for `D ≥ 16` (`cos_tail`). Both follow from the independence of the
-norm and the direction of a standard Gaussian vector.
+`D^{-p/2}` (`cos_moment`), and `P(|u·e| ≥ d) ≤ √2 e^{-D d²/4}` for every `d ≥ 0` (`cos_tail`). Both follow from the independence
+of the norm and the direction of a standard Gaussian vector.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Set
@@ -81,116 +82,49 @@ theorem cos_abs [Nontrivial E] (a : E) (p : ℕ) {d : ℝ} (hd : 0 < d) (hD : d 
     rw [← pow_mul, mul_comm p 2, mul_one_div, div_pow, pow_mul d]
   rw [mul_pow, sq_sqrt (mN_nonneg p), ← hD, e2, mul_div_assoc]
 
-/-- **The tail of the cosine.** -/
-theorem cos_tail [Nontrivial E] (hD : 16 ≤ Module.finrank ℝ E) {e : E} (he : ‖e‖ = 1) :
-    unif E {u | 1 / 2 < ⟪(u : E), e⟫} ≤ ENNReal.ofReal (4 * exp (-(Module.finrank ℝ E / 16 : ℝ))) := by
-  obtain ⟨D, hD'⟩ : ∃ D : ℝ, D = Module.finrank ℝ E := ⟨_, rfl⟩
-  have D16 : 16 ≤ D := by rw [hD']; exact_mod_cast hD
+/-- **The tail of the cosine**: `P(|u·e| ≥ d) ≤ √2 e^{-D d²/4}` for a uniform direction `u` and a unit vector `e`. -/
+theorem cos_tail [Nontrivial E] {e : E} (he : ‖e‖ = 1) {d : ℝ} (d0 : 0 ≤ d) :
+    unif E {u : Dir E | d ≤ |⟪(u : E), e⟫|} ≤ ENNReal.ofReal (√2 * exp (-(Module.finrank ℝ E * d ^ 2 / 4))) := by
+  obtain ⟨B, hB⟩ : ∃ B : Set (Dir E), B = {u : Dir E | d ≤ |⟪(u : E), e⟫|} := ⟨_, rfl⟩
+  rw [← hB]
+  rcases lt_or_ge 1 d with d1 | d1
+  · have : B = ∅ := eq_empty_of_forall_notMem fun u hu => by
+      rw [hB, mem_ofPred_eq] at hu
+      have := abs_real_inner_le_norm (u : E) e
+      rw [norm_dir, he] at this; linarith
+    rw [this, measure_empty]; exact zero_le
   obtain ⟨u₀⟩ := dir_nonempty (E := E)
-  have mA : MeasurableSet {u : Dir E | 1 / 2 < ⟪(u : E), e⟫} := by
-    have : Measurable fun u : Dir E => ⟪(u : E), e⟫ := by fun_prop
-    exact measurableSet_lt measurable_const this
-  have mB : MeasurableSet {r : ℝ | D / 2 ≤ r ^ 2 ∧ 0 ≤ r} :=
-    (measurableSet_le measurable_const (measurable_id.pow_const 2)).inter (measurableSet_le measurable_const measurable_id)
-  have P := SphereMoments.polar u₀ (f := {u : Dir E | 1 / 2 < ⟪(u : E), e⟫}.indicator 1) (measurable_one.indicator mA)
-    (g := {r : ℝ | D / 2 ≤ r ^ 2 ∧ 0 ≤ r}.indicator 1) (measurable_one.indicator mB)
-  rw [lintegral_indicator_one mA] at P
-  -- the norm is at least `√(D/2)` with probability one half
-  have half : ENNReal.ofReal (1 / 2) ≤ ∫⁻ x : E, {r : ℝ | D / 2 ≤ r ^ 2 ∧ 0 ≤ r}.indicator (1 : ℝ → ℝ≥0∞) ‖x‖ ∂stdGaussian E :=
-      by
-    have mC : MeasurableSet {x : E | D / 2 ≤ ‖x‖ ^ 2} := measurableSet_le measurable_const (measurable_norm.pow_const 2)
-    have e1 : ∀ x : E, {r : ℝ | D / 2 ≤ r ^ 2 ∧ 0 ≤ r}.indicator (1 : ℝ → ℝ≥0∞) ‖x‖ =
-        {x : E | D / 2 ≤ ‖x‖ ^ 2}.indicator 1 x := by
-      intro x; simp [indicator]
-    simp only [e1]
-    rw [lintegral_indicator_one mC]
-    have i2 : Integrable (fun x : E => ‖x‖ ^ 2) (stdGaussian E) := by
-      simpa using (IsGaussian.memLp_id (stdGaussian E) (2 : ℕ) (by simp)).integrable_norm_pow (by norm_num)
-    have i4 : Integrable (fun x : E => ‖x‖ ^ 4) (stdGaussian E) := by
-      simpa using (IsGaussian.memLp_id (stdGaussian E) (4 : ℕ) (by simp)).integrable_norm_pow (by norm_num)
-    obtain ⟨n2, n4⟩ := norm_moments (E := E)
-    rw [← hD'] at n2 n4
-    have ie : ∀ x : E, (‖x‖ ^ 2 - D) ^ 2 = ‖x‖ ^ 4 - 2 * D * ‖x‖ ^ 2 + D ^ 2 := fun x => by ring
-    have iq : Integrable (fun x : E => (‖x‖ ^ 2 - D) ^ 2) (stdGaussian E) := by
-      simp only [ie]; exact (i4.sub (i2.const_mul _)).add (integrable_const _)
-    have v : ∫ x : E, (‖x‖ ^ 2 - D) ^ 2 ∂stdGaussian E = 2 * D := by
-      simp only [ie]
-      have s1 := integral_add (μ := stdGaussian E) (f := fun x : E => ‖x‖ ^ 4 - 2 * D * ‖x‖ ^ 2) (g := fun _ => D ^ 2)
-        (i4.sub (i2.const_mul _)) (integrable_const _)
-      have s2 := integral_sub (μ := stdGaussian E) (f := fun x : E => ‖x‖ ^ 4) (g := fun x : E => 2 * D * ‖x‖ ^ 2) i4
-        (i2.const_mul _)
-      rw [s1, s2, integral_const_mul, n2, n4]; simp; ring
-    have ch := mul_meas_ge_le_integral_of_nonneg (μ := stdGaussian E) (ae_of_all _ fun x : E => sq_nonneg (‖x‖ ^ 2 - D)) iq
-      ((D / 2) ^ 2)
-    rw [v] at ch
-    have sub : {x : E | D / 2 ≤ ‖x‖ ^ 2}ᶜ ⊆ {x : E | (D / 2) ^ 2 ≤ (‖x‖ ^ 2 - D) ^ 2} := fun x hx => by
-      have : ‖x‖ ^ 2 < D / 2 := not_le.mp hx
-      change (D / 2) ^ 2 ≤ (‖x‖ ^ 2 - D) ^ 2
-      nlinarith
-    have b1 : (stdGaussian E).real {x : E | D / 2 ≤ ‖x‖ ^ 2}ᶜ ≤ 1 / 2 := by
-      refine (measureReal_mono sub).trans ?_
-      have : 0 < (D / 2) ^ 2 := by positivity
-      by_contra hc
-      push Not at hc
-      nlinarith [mul_lt_mul_of_pos_left hc this]
-    have b2 := measureReal_compl (μ := stdGaussian E) mC
-    rw [probReal_univ] at b2
-    rw [← ofReal_measureReal]
-    exact ENNReal.ofReal_le_ofReal (by linarith)
-  -- a large cosine with a large norm is a large normal variable
-  have big : ∫⁻ x : E, {u : Dir E | 1 / 2 < ⟪(u : E), e⟫}.indicator (1 : Dir E → ℝ≥0∞) (ProductStart.dir u₀ x) *
-      {r : ℝ | D / 2 ≤ r ^ 2 ∧ 0 ≤ r}.indicator (1 : ℝ → ℝ≥0∞) ‖x‖ ∂stdGaussian E ≤ ENNReal.ofReal (exp (-(D / 16))) := by
-    obtain ⟨s, hs⟩ : ∃ s, s = √(D / 2) / 2 := ⟨_, rfl⟩
-    have s0 : 0 < s := by rw [hs]; positivity
-    have s2 : s ^ 2 = D / 8 := by rw [hs, div_pow, sq_sqrt (by positivity)]; ring
-    calc _ ≤ ∫⁻ x : E, ENNReal.ofReal (exp (-(s * s))) * ENNReal.ofReal (exp (s * ⟪x, e⟫)) ∂stdGaussian E := by
-          refine lintegral_mono fun x => ?_
-          by_cases h1 : ProductStart.dir u₀ x ∈ {u : Dir E | 1 / 2 < ⟪(u : E), e⟫}
-          · by_cases h2 : ‖x‖ ∈ {r : ℝ | D / 2 ≤ r ^ 2 ∧ 0 ≤ r}
-            · rw [indicator_of_mem h1, indicator_of_mem h2, ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add]
-              simp only [Pi.one_apply, mul_one]
-              rw [← ENNReal.ofReal_one]
-              refine ENNReal.ofReal_le_ofReal (one_le_exp ?_)
-              have h1 : 1 / 2 < ⟪(ProductStart.dir u₀ x : E), e⟫ := h1
-              have r1 : √(D / 2) ≤ ‖x‖ := (sqrt_le_left h2.2).mpr h2.1
-              have e2 : ⟪x, e⟫ = ‖x‖ * ⟪(ProductStart.dir u₀ x : E), e⟫ := by
-                rw [← real_inner_smul_left, norm_smul_dir]
-              have : s ≤ ⟪x, e⟫ := by
-                rw [e2, hs]
-                have := sqrt_nonneg (D / 2)
-                nlinarith
-              nlinarith
-            · rw [indicator_of_notMem h2, mul_zero]; exact zero_le
-          · rw [indicator_of_notMem h1, zero_mul]; exact zero_le
-      _ = ENNReal.ofReal (exp (-(s * s))) * ∫⁻ x : E, ENNReal.ofReal (exp (s * ⟪x, e⟫)) ∂stdGaussian E :=
-          lintegral_const_mul _ (by fun_prop)
-      _ = ENNReal.ofReal (exp (-(s * s))) * ENNReal.ofReal (exp (s ^ 2 / 2)) := by
-          congr 1
-          have L := (unit_law (E := E) he).map_eq
-          have a1 : ∫⁻ x : E, ENNReal.ofReal (exp (s * ⟪x, e⟫)) ∂stdGaussian E =
-              ∫⁻ y, ENNReal.ofReal (exp (s * y)) ∂gaussianReal 0 1 := by
-            rw [← L, lintegral_map (by fun_prop) (by fun_prop)]
-          rw [a1, ← ofReal_integral_eq_lintegral_ofReal (integrable_exp_mul_gaussianReal s)
-              (ae_of_all _ fun y => (exp_pos _).le)]
-          congr 1
-          have := congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) s
-          simp only [mgf, id] at this
-          rw [this]; congr 1; norm_num
-      _ = _ := by
-          rw [← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add]
-          congr 2
-          rw [show s * s = s ^ 2 by ring, s2]; ring
-  have key : unif E {u | 1 / 2 < ⟪(u : E), e⟫} * ENNReal.ofReal (1 / 2) ≤ ENNReal.ofReal (exp (-(D / 16))) := by
-    refine le_trans ?_ (P.symm.le.trans big)
-    gcongr
-  have two : ENNReal.ofReal (1 / 2) * ENNReal.ofReal 2 = 1 := by
-    rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_one]; congr 1; norm_num
-  rw [← hD']
-  calc unif E {u | 1 / 2 < ⟪(u : E), e⟫} = unif E {u | 1 / 2 < ⟪(u : E), e⟫} * ENNReal.ofReal (1 / 2) * ENNReal.ofReal 2 := by
-        rw [mul_assoc, two, mul_one]
-    _ ≤ ENNReal.ofReal (exp (-(D / 16))) * ENNReal.ofReal 2 := by gcongr
-    _ ≤ _ := by
-        rw [← ENNReal.ofReal_mul (exp_pos _).le]
-        exact ENNReal.ofReal_le_ofReal (by nlinarith [exp_pos (-(D / 16))])
+  have mB : MeasurableSet B := by
+    rw [hB]; exact measurableSet_le measurable_const (by fun_prop)
+  -- the direction and the norm of a normal vector are independent
+  have P := SphereMoments.polar u₀ (f := B.indicator 1) (measurable_one.indicator mB)
+    (g := fun r => ENNReal.ofReal (exp (d ^ 2 / 4 * r ^ 2))) (by fun_prop)
+  rw [lintegral_indicator_one mB, NoiseMoments.lintegral_exp_sq (by nlinarith)] at P
+  have up : ∫⁻ x : E, B.indicator 1 (ProductStart.dir u₀ x) * ENNReal.ofReal (exp (d ^ 2 / 4 * ‖x‖ ^ 2)) ∂stdGaussian E ≤
+      ENNReal.ofReal √2 :=
+    calc _ ≤ ∫⁻ x : E, ENNReal.ofReal (exp (1 / 4 * ⟪x, e⟫ ^ 2)) ∂stdGaussian E := lintegral_mono fun x => by
+          by_cases hx : ProductStart.dir u₀ x ∈ B
+          · rw [indicator_of_mem hx, Pi.one_apply, one_mul]
+            rw [hB, mem_ofPred_eq] at hx
+            have e1 : ⟪x, e⟫ = ‖x‖ * ⟪(ProductStart.dir u₀ x : E), e⟫ := by rw [← real_inner_smul_left, norm_smul_dir]
+            have h2 := pow_le_pow_left₀ d0 hx 2
+            rw [sq_abs] at h2
+            refine ENNReal.ofReal_le_ofReal (exp_le_exp.mpr ?_)
+            rw [e1, mul_pow]; nlinarith [mul_le_mul_of_nonneg_left h2 (sq_nonneg ‖x‖)]
+          · rw [indicator_of_notMem hx, zero_mul]; exact zero_le
+      _ = ∫⁻ y, ENNReal.ofReal (exp (1 / 4 * y ^ 2)) ∂gaussianReal 0 1 := by
+          rw [← (unit_law he).map_eq, lintegral_map (by fun_prop) (by fun_prop)]
+      _ = ENNReal.ofReal √2 := by
+          rw [CoordNoise.lint_one (by norm_num), rpow_neg (by norm_num), ← sqrt_eq_rpow, ← sqrt_inv]; norm_num
+  rw [P] at up
+  have b0 : 0 < 1 - 2 * (d ^ 2 / 4) := by nlinarith
+  -- `(1 - d²/2)^{-D/2} ≥ e^{D d²/4}`
+  have lo : exp (Module.finrank ℝ E * d ^ 2 / 4) ≤ (1 - 2 * (d ^ 2 / 4)) ^ (-(Module.finrank ℝ E / 2 : ℝ)) := by
+    rw [rpow_def_of_pos b0]
+    refine exp_le_exp.mpr ?_
+    nlinarith [mul_le_mul_of_nonneg_right (log_le_sub_one_of_pos b0) (Nat.cast_nonneg (α := ℝ) (Module.finrank ℝ E))]
+  rw [exp_neg, ← div_eq_mul_inv, ENNReal.ofReal_div_of_pos (exp_pos _),
+    ENNReal.le_div_iff_mul_le (.inl (by simp [exp_pos])) (.inl ENNReal.ofReal_ne_top)]
+  exact (mul_le_mul_right (ENNReal.ofReal_le_ofReal lo) _).trans up
 
 end RTS.RadiusCos

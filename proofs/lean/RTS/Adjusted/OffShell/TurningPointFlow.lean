@@ -9,7 +9,7 @@ plane, at time `t` after a start with `|x| = r` and `x·u = 0`.
 * `inv`: `q² + m - log m` is conserved, and `key`: `r² q² ≤ (r² - 1)(r² - m)`. So `m ≤ r²` if `r > 1` and `m ≥ r²` if `r < 1`, and
   equality holds only if the flow is back at its start (`back`).
 * `no_return`: for `r ≠ 1` the flow is not back at its start at any time in `(0, √2 π)`. It follows from
-  `RadiusFlow.no_return`, by which `q` does not vanish at two times with a distance below `π/√2`.
+  `RadiusFlow.no_return`, by which `q` does not vanish at two times with a distance of at most `π/√2`.
 * `return_ge`: a time of return is at least `2 √(r² - log r² - 1)`.
 * `mode`: from `|x| = θ` the flow is not back at the time `θ`, for every `θ > 0` other than one.
 -/
@@ -128,7 +128,7 @@ theorem no_return (r0 : 0 < r) (r1 : r ≠ 1) {P : ℝ} (P0 : 0 < P) (hP : P < �
   have s0 : 0 < √(2 : ℝ) := by positivity
   have PP : t * √2 + (P - t) * √2 < 2 * π := by nlinarith
   rcases lt_or_ge (t * √2) π with hc | hc
-  · have := RadiusFlow.no_return s ht.1 hc (congrArg Prod.snd (spec r).1) q0
+  · have := RadiusFlow.no_return s ht.1 hc.le (congrArg Prod.snd (spec r).1) q0
     rw [(spec r).1] at this
     exact r2 this
   · have := RadiusFlow.no_return (z := fun u => flowR 1 (u + t) (r ^ 2, 0)) (fun u => (s (u + t)).comp_add_const u t) (sub_pos.mpr ht.2) (by linarith)

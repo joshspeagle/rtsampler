@@ -101,7 +101,7 @@ theorem close_step [Nontrivial E] (A : Att M₀ M₁ τ Λ N h 0 K c) (Λ0 : 0 �
 /-- **The drift of `exp (t |x|/√(D-1))`** with `t` proportional to the dimension. -/
 theorem drift_step [Nontrivial E] (A : Att M₀ M₁ τ Λ N h 0 K c) (hM₀ : 1 ≤ M₀) (es : s = (Module.finrank ℝ E : ℝ) - 1)
     (hs : 0 < s)
-    (h0 : 0 < h) (h16 : 16 ≤ Module.finrank ℝ E) {ϑ t : ℝ} (hϑ : K * h ≤ ϑ) (t0 : 0 ≤ t) (t1 : exp (-(t * τ)) ≤ 1 / 4)
+    (h0 : 0 < h) {ϑ t : ℝ} (hϑ : K * h ≤ ϑ) (t0 : 0 ≤ t) (t1 : exp (-(t * τ)) ≤ 1 / 4)
     (t2 : 4 * exp (t * ϑ - Module.finrank ℝ E / 16) ≤ 1 / 4) (x : E) :
     ∫⁻ y, ENNReal.ofReal (exp (t * √(rad s y))) ∂ends (ray E (√s * h) K) x ≤
       ENNReal.ofReal (1 / 2) * ENNReal.ofReal (exp (t * √(rad s x))) + ENNReal.ofReal (exp (t * (√M₀ + ϑ))) := by
@@ -140,7 +140,14 @@ theorem drift_step [Nontrivial E] (A : Att M₀ M₁ τ Λ N h 0 K c) (hM₀ : 1
           rw [lintegral_add_left measurable_const, lintegral_indicator_const mB]; simp
       _ ≤ ENNReal.ofReal (exp (-(t * τ)) * exp (t * √(rad s x))) +
           ENNReal.ofReal (exp (t * ϑ) * exp (t * √(rad s x))) * ENNReal.ofReal (4 * exp (-(Module.finrank ℝ E / 16 : ℝ))) := by
-          gcongr; exact cos_tail h16 e1
+          gcongr
+          have sub : {u : Dir E | 1 / 2 < ⟪(u : E), ax x⟫} ⊆ {u | 1 / 2 ≤ |⟪(u : E), ax x⟫|} := fun u hu => by
+            rw [mem_ofPred_eq] at hu ⊢
+            exact hu.le.trans (le_abs_self _)
+          refine (measure_mono sub).trans ((cos_tail e1 (by norm_num)).trans (ENNReal.ofReal_le_ofReal ?_))
+          rw [show (Module.finrank ℝ E : ℝ) * (1 / 2) ^ 2 / 4 = Module.finrank ℝ E / 16 by ring]
+          have : √(2 : ℝ) ≤ 4 := by rw [sqrt_le_left (by norm_num)]; norm_num
+          gcongr
       _ ≤ _ := by
           rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
             ← ENNReal.ofReal_mul (by positivity)]

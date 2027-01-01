@@ -4,6 +4,11 @@ import RTS.Basics.Analysis.ClosedFormInequalities
 # The first zero of the damped oscillator (paper: `prop:damping`(iii))
 
 With friction `γ = 2 sin α` the autocorrelation of `x₁` is `e^{-ϑ sin α} cos (ϑ cos α - α) / cos α`.
+
+* `first_zero`, `zero_strictMono`, `crossover`, `beats_iff`: the first zero `z`, and where it is below `2`.
+* `before`, `before_fails`: if `e^{z sin α} ≤ 2 z`, the autocorrelation at every time `t < z` is above `(z - t)/(z + t)`, and
+  otherwise it is below this number at some time `t < z`. The supplement of the ray tracer paper uses this for the best time
+  between full refreshes (`prop:s-full-refreshes`(iv)).
 -/
 
 open Real Set Filter Topology
@@ -114,5 +119,84 @@ theorem beats_iff {a : ℝ} (ha : a ∈ Ioo 0 (π / 2)) (h2 : zero a = 2) (h0 : 
   · intro h; have : zero α < 2 := by nlinarith
     linarith [e2.mpr (e1.mp this)]
   · intro h; have := e1.mpr (e2.mp (by linarith)); nlinarith
+
+/-! ### The correlation shortly before the first zero -/
+
+/-- The logarithm of `sin x / x` is strictly concave, because its second derivative is `1/x² - 1/sin² x`. -/
+theorem log_sinc_concave : StrictConcaveOn ℝ (Ico 0 π) fun x => log (sinc x) := by
+  refine strictConcaveOn_of_deriv2_neg (convex_Ico 0 π) (fun x hx => ?_) fun x hx => ?_
+  · have := sinc_pos (abs_lt.mpr ⟨by linarith [hx.1, pi_pos], hx.2⟩)
+    exact (continuous_sinc.continuousAt.log this.ne').continuousWithinAt
+  rw [interior_Ico] at hx
+  have d : ∀ y ∈ Ioo 0 π, deriv (fun x => log (sinc x)) y = cos y / sin y - y⁻¹ := fun y hy => by
+    have e : (fun x => log (sinc x)) =ᶠ[𝓝 y] fun x => log (sin x) - log x := by
+      filter_upwards [Ioo_mem_nhds hy.1 hy.2] with x hx
+      rw [sinc_of_ne_zero hx.1.ne', log_div (sin_pos_of_mem_Ioo hx).ne' hx.1.ne']
+    rw [e.deriv_eq]
+    exact (((hasDerivAt_sin y).log (sin_pos_of_mem_Ioo hy).ne').sub (hasDerivAt_log hy.1.ne')).deriv
+  have s0 := sin_pos_of_mem_Ioo hx
+  rw [Function.iterate_succ, Function.iterate_one, Function.comp_apply,
+    (Filter.eventuallyEq_of_mem (Ioo_mem_nhds hx.1 hx.2) d).deriv_eq,
+    (((hasDerivAt_cos x).fun_div (hasDerivAt_sin x) s0.ne').fun_sub (hasDerivAt_inv hx.1.ne')).deriv]
+  have l : (x ^ 2)⁻¹ < (sin x ^ 2)⁻¹ := by gcongr; exact sin_lt hx.1
+  have e : (-sin x * sin x - cos x * cos x) / sin x ^ 2 = -(sin x ^ 2)⁻¹ := by
+    field_simp; linarith [sin_sq_add_cos_sq x]
+  rw [e]; linarith
+
+/-- Before the first zero `z` the numbers `(z + t) 𝒞(t) - (z - t)` and `(z + t) sinc((z - t) cos α) - e^{t sin α}` have the same
+sign. -/
+theorem gap_eq (hc : 0 < cos α) (t : ℝ) {z : ℝ} (hz : z = zero α) :
+    (z + t) * C α t - (z - t) =
+      (z - t) * exp (-(t * sin α)) * ((z + t) * sinc ((z - t) * cos α) - exp (t * sin α)) := by
+  have e : t * cos α - α = π / 2 - (z - t) * cos α := by rw [hz, zero]; field_simp; ring
+  have k : C α t = (z - t) * exp (-(t * sin α)) * sinc ((z - t) * cos α) := by
+    rw [C, e, cos_pi_div_two_sub]
+    rcases eq_or_ne (z - t) 0 with h | h
+    · simp [h]
+    · rw [sinc_of_ne_zero (mul_ne_zero h hc.ne')]; field_simp
+  have u : exp (-(t * sin α)) * exp (t * sin α) = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+  rw [k]; linear_combination (z - t) * u
+
+/-- **Before the first zero** `z` of the correlation we have `𝒞(t) > (z - t)/(z + t)`, if `e^{z sin α} ≤ 2 z`. -/
+theorem before (h0 : 0 ≤ α) (h1 : α < π / 2) {z t : ℝ} (ez : z = zero α) (hz : exp (z * sin α) ≤ 2 * z)
+    (t0 : 0 < t) (t1 : t < z) : z - t < (z + t) * C α t := by
+  have hc := cos_pos' h0 h1
+  have z0 : 0 < z := t0.trans t1
+  have y : z * cos α = π / 2 + α := by rw [ez, zero]; field_simp
+  -- `z - t = l z`, and `l` is the weight in the concavity
+  obtain ⟨l, el⟩ : ∃ l, l = (z - t) / z := ⟨_, rfl⟩
+  have lz : l * z = z - t := by rw [el]; field_simp
+  have l0 : 0 < l := by rw [el]; exact div_pos (by linarith) z0
+  have l1 : 0 < 1 - l := by nlinarith
+  have a := log_sinc_concave.2 ⟨le_rfl, pi_pos⟩ (⟨by positivity, by linarith⟩ : z * cos α ∈ Ico 0 π) (by positivity)
+    l1 l0 (by ring)
+  have b := strictConcaveOn_log_Ioi.concaveOn.2 (mem_Ioi.mpr (by positivity : 0 < 2 * z)) (mem_Ioi.mpr z0) l1.le l0.le
+    (by ring)
+  have c := mul_le_mul_of_nonneg_left ((le_log_iff_exp_le (by positivity)).mpr hz) l1.le
+  have e : log (sinc (z * cos α)) = -log z := by
+    rw [sinc_of_ne_zero (by positivity), y, add_comm, sin_add_pi_div_two, add_comm, ← y, ← log_inv]; congr 1; field_simp
+  have w : l * (z * cos α) = (z - t) * cos α := by rw [← mul_assoc, lz]
+  simp only [smul_eq_mul, mul_zero, zero_add, sinc_zero, log_one, e, w] at a b
+  rw [show (1 - l) * (2 * z) + l * z = z + t by linarith] at b
+  rw [show (1 - l) * (z * sin α) = t * sin α by linear_combination (-sin α) * lz] at c
+  have s : 0 < sinc ((z - t) * cos α) :=
+    sinc_pos (abs_lt.mpr ⟨by nlinarith [pi_pos], by nlinarith [mul_pos t0 hc]⟩)
+  have m : exp (t * sin α) < (z + t) * sinc ((z - t) * cos α) := by
+    rw [← lt_log_iff_exp_lt (by positivity), log_mul (by positivity) s.ne']; linarith
+  have := mul_pos (mul_pos (sub_pos.mpr t1) (exp_pos (-(t * sin α)))) (sub_pos.mpr m)
+  linarith [gap_eq hc t ez]
+
+/-- If `2 z < e^{z sin α}`, the inequality fails shortly before the first zero. -/
+theorem before_fails (h0 : 0 ≤ α) (h1 : α < π / 2) {z : ℝ} (ez : z = zero α) (hz : 2 * z < exp (z * sin α)) :
+    ∃ t, 0 < t ∧ t < z ∧ (z + t) * C α t < z - t := by
+  have hc := cos_pos' h0 h1
+  have z0 : 0 < z := by rw [ez, zero]; positivity
+  have cont : Continuous fun t => (z + t) * sinc ((z - t) * cos α) - exp (t * sin α) := by
+    have := continuous_sinc; fun_prop
+  have n : ∀ᶠ t in 𝓝[<] z, (z + t) * sinc ((z - t) * cos α) - exp (t * sin α) < 0 :=
+    ((cont.tendsto z).mono_left nhdsWithin_le_nhds).eventually_lt_const (by simp; linarith)
+  obtain ⟨t, m, t0, t1⟩ := (n.and (Ioo_mem_nhdsLT z0)).exists
+  have := mul_neg_of_pos_of_neg (mul_pos (sub_pos.mpr t1) (exp_pos (-(t * sin α)))) m
+  exact ⟨t, t0, t1, by linarith [gap_eq hc t ez]⟩
 
 end RTS.FirstZero

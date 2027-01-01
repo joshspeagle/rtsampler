@@ -1,7 +1,7 @@
 import RTS.Adjusted.FarStarts.FarAcceptanceRates
 
 /-!
-# The adjusted chain far from the mode (paper: `prop:far-start`)
+# The adjusted chain far from the mode (paper: `prop:f-far`)
 
 `posK` is one iteration of the adjusted ray tracer with a full refresh, seen in the position. It is the position part of the
 chain of `thm:exactness` (`adjusted`). `Far.of_grad` covers every potential with a Lipschitz gradient, with `τ = M h²/4`, and
@@ -150,8 +150,8 @@ theorem markov_pow (hD : 2 ≤ Module.finrank ℝ E) (l : List Bool) (n : ℕ) :
   | zero => rw [pow_zero]; exact inferInstanceAs (IsMarkovKernel (Kernel.id : Kernel E E))
   | succ n ih => rw [pow_succ]; exact inferInstanceAs (IsMarkovKernel ((posK ms mL h l ^ n) ∘ₖ posK ms mL h l))
 
-/-- **`prop:far-start`(iii)**: far from the mode a chain with a first DKD step stays for `n` iterations with probability at least
-`ρ^n`, for every `ρ < 1`. -/
+/-- **The text after `prop:f-far`**: far from the mode a chain with a first DKD step stays for `n` iterations with probability
+at least `ρ^n`, for every `ρ < 1`. -/
 theorem far_stay (hF : Far L s M h τ) (hs : Tendsto (fun x => ‖s x‖) (cocompact E) atTop) (hD : 2 ≤ Module.finrank ℝ E)
     (l : List Bool) {ρ : ℝ} (ρ1 : ρ < 1) :
     ∀ᶠ x in cocompact E, ∀ n : ℕ, ENNReal.ofReal ρ ^ n ≤ (posK ms mL h (true :: l) ^ n) x {x} := by

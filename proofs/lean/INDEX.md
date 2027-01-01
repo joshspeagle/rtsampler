@@ -279,7 +279,7 @@ One kick, one step, the flow; energy error on Gaussian and product targets.
 | [OscillatorFirstZero](RTS/Dynamics/LinearLangevin/OscillatorFirstZero.lean) | The first zero of the damped oscillator (paper: `prop:damping`(iii)) | `FirstZero` |
 | [PartialRefreshCorrelation](RTS/Dynamics/LinearLangevin/PartialRefreshCorrelation.lean) | Partial-refresh correlation (paper: `prop:anu`) | `PartialRefresh` |
 | [SplittingConstants](RTS/Dynamics/LinearLangevin/SplittingConstants.lean) | Splitting constants, Langevin-limit cost and full-refresh autoregression | `Schemes` |
-| [CostAtEveryRefreshTime](RTS/Dynamics/LinearLangevin/CostAtEveryRefreshTime.lean) | Full refreshes at any time (paper on constant-speed samplers, online appendix, `sec:f-full`) | namespace `RTS.CostAtEveryRefreshTime` |
+| [CostAtEveryRefreshTime](RTS/Dynamics/LinearLangevin/CostAtEveryRefreshTime.lean) | The cost of a draw with full refreshes at any time (ray tracer paper, online supplement, `prop:s-full-refreshes`(iv)) | namespace `RTS.CostAtEveryRefreshTime` |
 
 ## Concentration
 
@@ -990,7 +990,7 @@ Exact gradients in high dimension.
 | [CleanLimitStability](RTS/HighDim/ExactGradients/CleanLimitStability.lean) | The limit map as the limit of the DKD step, and its stability (paper: `thm:limit-chain`(i)) | `LimitStability` |
 | [PeriodDoubling](RTS/HighDim/ExactGradients/PeriodDoubling.lean) | Period doubling of the limit map at `h = 2` (paper: `thm:limit-chain`(i)) | `LimitDoubling` |
 | [PeriodTwoCycle](RTS/HighDim/ExactGradients/PeriodTwoCycle.lean) | A cycle of period two of the limit map for `h > 2` (paper: `thm:limit-chain`(i)) | `LimitTwoCycle` |
-| [ReducedFlowNoReturn](RTS/HighDim/ExactGradients/ReducedFlowNoReturn.lean) | The reduced flow does not return to `Q = 0` before time `π/√2` (paper: `hyp:L`, first step) | `RadiusFlow` |
+| [ReducedFlowNoReturn](RTS/HighDim/ExactGradients/ReducedFlowNoReturn.lean) | The reduced flow does not return to `Q = 0` up to time `π/√2` (paper: `hyp:L`, first step) | `RadiusFlow` |
 | [LimitMapFollowsFlow](RTS/HighDim/ExactGradients/LimitMapFollowsFlow.lean) | Trajectories of the limit map follow the limit flow (paper: `hyp:L`) | `RadiusMap` |
 | [LimitMapAllNoise](RTS/HighDim/ExactGradients/LimitMapAllNoise.lean) | One step of the limit map for all noise levels `σ ≥ 0` (paper: `hyp:L`, `ass:C`) | `RadiusStep` |
 | [TrajectoryFromLargeRadius](RTS/HighDim/ExactGradients/TrajectoryFromLargeRadius.lean) | A trajectory from a large radius ends at a smaller one (paper: `hyp:L`, `ass:C`) | `RadiusFar` |
@@ -1746,13 +1746,13 @@ Metropolis tests, trees, acceptance.
 
 | file | content | former name |
 |---|---|---|
-| [FarTrajectories](RTS/Adjusted/FarStarts/FarTrajectories.lean) | Trajectories that start far from the mode (paper: `prop:far-start`) | `FarStep` |
-| [FarEnergyErrors](RTS/Adjusted/FarStarts/FarEnergyErrors.lean) | Energy errors far from the mode (paper: `prop:far-start`) | `FarWord` |
-| [FarListRuns](RTS/Adjusted/FarStarts/FarListRuns.lean) | Trajectories from states far from the mode (paper: `prop:far-start`) | `FarRun` |
-| [FarRandomLists](RTS/Adjusted/FarStarts/FarRandomLists.lean) | Starts far from the mode: random lists of steps (paper: `prop:far-start`) | `FarMix` |
-| [FarAdjustedChain](RTS/Adjusted/FarStarts/FarAdjustedChain.lean) | The adjusted chain far from the mode (paper: `prop:far-start`) | `FarChain` |
-| [FarStartStatements](RTS/Adjusted/FarStarts/FarStartStatements.lean) | Starts far from the mode, main statements (paper: `prop:far-start`) | `FarMain` |
-| [FarAcceptanceRates](RTS/Adjusted/FarStarts/FarAcceptanceRates.lean) | Acceptance rates far from the mode (paper: `prop:far-start`) | `FarRate` |
+| [FarTrajectories](RTS/Adjusted/FarStarts/FarTrajectories.lean) | Trajectories that start far from the mode (paper: `prop:f-far`) | `FarStep` |
+| [FarEnergyErrors](RTS/Adjusted/FarStarts/FarEnergyErrors.lean) | Energy errors far from the mode (paper: `prop:f-far`) | `FarWord` |
+| [FarListRuns](RTS/Adjusted/FarStarts/FarListRuns.lean) | Trajectories from states far from the mode (paper: `prop:f-far`) | `FarRun` |
+| [FarRandomLists](RTS/Adjusted/FarStarts/FarRandomLists.lean) | Starts far from the mode: random lists of steps (paper: `prop:f-far`) | `FarMix` |
+| [FarAdjustedChain](RTS/Adjusted/FarStarts/FarAdjustedChain.lean) | The adjusted chain far from the mode (paper: `prop:f-far`) | `FarChain` |
+| [FarStartStatements](RTS/Adjusted/FarStarts/FarStartStatements.lean) | Starts far from the mode, main statements (paper: `prop:f-far`) | `FarMain` |
+| [FarAcceptanceRates](RTS/Adjusted/FarStarts/FarAcceptanceRates.lean) | Acceptance rates far from the mode (paper: `prop:f-far`) | `FarRate` |
 | [KdkDriftMinorization](RTS/Adjusted/FarStarts/KdkDriftMinorization.lean) | Drift and minorization of an adjusted chain (paper: `prop:kdk-ergodic`) | `KergAcc` |
 | [KdkErgodicCases](RTS/Adjusted/FarStarts/KdkErgodicCases.lean) | The cases in which the adjusted chain is geometrically ergodic (paper: `prop:kdk-ergodic`) | `KergCase` |
 | [KdkAdjustedErgodic](RTS/Adjusted/FarStarts/KdkAdjustedErgodic.lean) | Geometric ergodicity of the adjusted chain, from a common part of the unadjusted chain (paper: `prop:kdk-ergodic`) | `KergErg` |

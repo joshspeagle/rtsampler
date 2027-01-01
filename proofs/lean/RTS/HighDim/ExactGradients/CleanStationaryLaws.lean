@@ -118,7 +118,7 @@ theorem exists_stationary {ϑ₀ ϑ₁ : ℝ} (hϑ : 0 < ϑ₀) (h01 : ϑ₀ ≤
     (by have := rad_measurable (E := E) (D - 1); fun_prop) (fun r hr => level_compact s0 t0 hr)
     (q := ENNReal.ofReal (1 / 2)) (b := ENNReal.ofReal B) (K := ENNReal.ofReal (2 * B))
     (fun x => by
-      have := drift_step At hM₀ es s0 q1 (by omega) q3 t0.le (by rw [ht]; exact r2) (by rw [ht, ← eD]; exact r3) x
+      have := drift_step At hM₀ es s0 q1 q3 t0.le (by rw [ht]; exact r2) (by rw [ht, ← eD]; exact r3) x
       rw [RadiusPolar.lint_ends mR (by have := rad_measurable (E := E) (D - 1); fun_prop), ← hB] at this
       exact this)
     (by rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by linarith) (by linarith)]

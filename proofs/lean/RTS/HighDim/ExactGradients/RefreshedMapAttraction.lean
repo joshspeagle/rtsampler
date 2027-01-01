@@ -183,7 +183,7 @@ theorem attract {ϑ₀ ϑ₁ vb : ℝ} (hϑ : 0 < ϑ₀) (hϑ₁ : ϑ₁ * √2 
   have m3 : M₀ ≤ (√M₀ + ϑ₁) ^ 2 := by nlinarith [sq_sqrt (by linarith : 0 ≤ M₀), sqrt_nonneg M₀]
   obtain ⟨h4, h40, C1, C10, hcl⟩ := close (vb := vb) M0 ϑ0
   obtain ⟨h5, h50, Λ, Λ0, hΛ⟩ := traj_lip (vb := vb) M0 ϑ0
-  obtain ⟨δ, δ0, hδ⟩ := uniform_drop M₁ hϑ hϑ₁ r0
+  obtain ⟨δ, δ0, hδ⟩ := uniform_drop M₁ hϑ hϑ₁.le r0
   obtain ⟨n₁, hn₁⟩ := exists_nat_gt (2 / δ)
   obtain ⟨j₀, hj₀⟩ := exists_pow_lt_of_lt_one (by norm_num : (0 : ℝ) < 1 / 8) q1
   obtain ⟨h₀, a0, a1, a2, a3, a4, a5, a6, a7⟩ : ∃ h₀, 0 < h₀ ∧ h₀ ≤ h1 ∧ h₀ ≤ h2 ∧ h₀ ≤ h3 ∧ h₀ ≤ h4 ∧ h₀ ≤ h5 ∧

@@ -6,7 +6,7 @@
 
 \MirrorHead The opposite friction preferences of $x_1$ (favoring small friction) and $x_1^2$ (favoring moderate friction near critical damping) form the central mixing mirror of kinetic Langevin dynamics. A second mirror compares partial and full refreshment: partial refreshes achieve uniform, resonance-free mixing across arbitrary scales, whereas full refreshes trade that robustness for a small isotropic-only discount that turns into severe $O(1/\gn^2)$ resonance spikes under unequal curvatures (\cref{sec:f-full}).
 
-\ArchitectureHead Three pieces establish the refresh comparison: (1)~\Cref{thm:s-refreshes}(i) and~(iii) optimize the exact partial-refresh costs from \Cref{sec:s-times} and solve for the first zero $\vartheta_0(\gn)$ of the damped oscillator; (2)~\Cref{prop:s-full-refreshes} bounds the resulting full-refresh savings uniformly by $4/\cpi$; and (3)~\Cref{lem:s-full} and the proof of \Cref{thm:s-refreshes}(ii) tackle the hardest step, augmenting the radial Lyapunov functions of \Cref{sec:s-times} with trajectory age $\varsigma = j/K$ so periodic full refreshes preserve radial concentration and yield an exact AR(1) coordinate limit.
+\ArchitectureHead Three pieces establish the refresh comparison: (1)~\Cref{thm:s-refreshes}(i) and~(iii) optimize the exact partial-refresh costs from \Cref{sec:s-times} and solve for the first zero $\vartheta_0(\gn)$ of the damped oscillator; (2)~\Cref{prop:s-full-refreshes} bounds the resulting full-refresh savings uniformly by $4/\cpi$ and shows that $\vartheta_0(\gn)$ is the best refresh time for $\gn\le1$; and (3)~\Cref{lem:s-full} and the proof of \Cref{thm:s-refreshes}(ii) tackle the hardest step, augmenting the radial Lyapunov functions of \Cref{sec:s-times} with trajectory age $\varsigma = j/K$ so periodic full refreshes preserve radial concentration and yield an exact AR(1) coordinate limit.
 
 \leancorr{\leanfile{RTS/Paper/RayTracer/Refreshes.lean}, \leanfile{RTS/Paper/RayTracer/FullRefreshes.lean}}{\lean{RayRefreshes.refreshes}, \lean{RayFullRefreshes.full\_refreshes}, \lean{RayRefreshCorrelations.refresh\_correlations}}{In \Cref{thm:s-refreshes}(ii), Lean passes directly to the refreshed Langevin limit (\lean{CoordRefreshedMain.langevin\_refreshed}) rather than iterating the fixed-step recursion \eqref{eq:s-coordinate-step} first}
 
@@ -34,19 +34,40 @@ It increases strictly with $\gn$ from $\vartheta_0(0) = \frac\cpi2$, and it is e
 Part~(i) contains \cref{M-prop:refreshes}. The larger cost is $\sigma_1^2\mathsf m(\gamma)/\gn$ with $\mathsf m(\gamma) = \max\{\gamma, \frac12(\gamma + \frac1\gamma)\}$. It is at least $\sigma_1^2/\min\{1, \gn\}$, because $\mathsf m(\gamma)\ge\frac12(\gamma + \frac1\gamma)\ge1$ and $\mathsf m(\gamma)\ge\gamma\ge\gn$. For $\gn<1$ equality requires $\mathsf m(\gamma) = 1$ and therefore $\gamma = 1$, that is $\gr = 1 - \gn$. For $\gn\ge1$ it requires $\mathsf m(\gamma) = \gn$ and therefore $\gr = 0$, and $\mathsf m(\gn) = \gn$ because $\frac1{\gn}\le\gn$. The other two parts lead to the comparison with full refreshes.
 
 \begin{proposition}[Full refreshes]\label{prop:s-full-refreshes}
-Let $\pi = \Normal(0, I)$, let the errors be Gaussian with $\sigma^2 = \sigma_1^2/B$, and let $D\to\infty$ and then $h\to0$ at a fixed $\gn$ with $0<\gn<2$.
+Let $\pi = \Normal(0, I)$, let the errors be Gaussian with $\sigma^2 = \sigma_1^2/B$, and let $D\to\infty$ and then $h\to0$ at a fixed $\gn>0$, where $\gn<2$ in (i) to (iii).
 \begin{enumerate}[label=(\roman*)]
 \item Full refreshes after the time $\vartheta_0(\gn)$ of \eqref{eq:s-first-zero} make the values of $x_1$ at successive refreshes independent.
 \item The positions at the refreshes then cost $\frac12\vartheta_0(\gn)\,\sigma_1^2/\gn$ gradients per effective sample.
 \item For $\gn<1$ this is less than the cost $\sigma_1^2/\gn$ with the best partial refresh exactly if $\gn<\gamma_c$. The best partial refresh always costs less than $4/\cpi\approx1.273$ times as much as these full refreshes.
+\item Consider $x_1$ and $x_1^2$ at full refreshes after any time $\vartheta>0$, in the limit \eqref{eq:s-autoregression}. Both autocorrelation times are finite, and the larger of the two costs per effective sample is
+\begin{equation}\label{eq:s-refresh-cost}
+\frac{\sigma_1^2}{2\gn}\,\vartheta\,\max\Bigl\{\frac{1 + \mathcal C(\vartheta)}{1 - \mathcal C(\vartheta)},\;\frac{1 + \mathcal C(\vartheta)^2}{1 - \mathcal C(\vartheta)^2}\Bigr\} .
+\end{equation}
+For $\gn\le1$ it has its only minimum at $\vartheta = \vartheta_0(\gn)$. For $\gn<2$ the time $\vartheta_0 = \vartheta_0(\gn)$ is the best one if and only if $e^{\gn\vartheta_0/2}\le2\vartheta_0$, and it is then the only best one. For every $\gn>0$ there is a time at which full refreshes cost less than the best partial refresh if and only if $\gn<\gamma_c$.
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
 Since $\mathcal C(\vartheta_0(\gn)) = 0$, the limit \eqref{eq:s-autoregression} consists of independent standard Gaussian numbers, and this is~(i). By \eqref{M-eq:unit-cost} a trajectory of duration $\vartheta_0(\gn)$ costs $\vartheta_0(\gn)B/h = \frac12\vartheta_0(\gn)\sigma_1^2/\gn$ gradients, which proves~(ii). For $\gn<1$ the cost $\sigma_1^2/\gn$ of the best partial refresh is $2/\vartheta_0(\gn)$ times this number. By \cref{thm:s-refreshes}(iii) $\vartheta_0(\gn)$ increases strictly from $\frac\cpi2$ and is equal to $2$ at $\gamma_c$. So the factor is always less than $4/\cpi$, and it is larger than one exactly if $\gn<\gamma_c$. For $\gn\ge1$ the best partial refresh is $\gr = 0$ and costs $\sigma_1^2$, which is $2\gn/\vartheta_0(\gn)$ times the cost in~(ii). Since $\gn(1 - \gn^2/4)^{1/2}\le1$, \eqref{eq:s-first-zero} gives $\vartheta_0(\gn)>\frac\cpi2\gn$, and this factor is less than $4/\cpi$ as well.
+
+For~(iv) let $\mathcal C = \mathcal C(\vartheta)$. One step of \eqref{eq:s-autoregression} takes the time $\vartheta$, and the autocorrelations of $x_1$ and $x_1^2$ at lag $j$ are $\mathcal C^j$ and $\mathcal C^{2j}$. By \eqref{eq:s-oscillator} the derivative of $1 - \mathcal C(t)^2 - \dot{\mathcal C}(t)^2$ is $2\gn\dot{\mathcal C}(t)^2$, and $\dot{\mathcal C}$ does not vanish on the whole interval $[0, \vartheta]$, so $\abs{\mathcal C}<1$. The geometric series give $\tau(x_1) = \vartheta(1 + \mathcal C)/(1 - \mathcal C)$ and $\tau(x_1^2) = \vartheta(1 + \mathcal C^2)/(1 - \mathcal C^2)$, and \eqref{M-eq:unit-cost} gives \eqref{eq:s-refresh-cost}. At $\vartheta_0$ the maximum is one.
+
+Longer times cost more, because the second fraction is at least one. Shorter times leave a positive correlation, and we show that the first fraction then outweighs the shorter trajectory. Let $\gn = 2\sin\alpha$, let $0<\vartheta<\vartheta_0$, and let $s = \vartheta_0 - \vartheta$. The first cost is higher than the cost at $\vartheta_0$ if and only if $(\vartheta_0 + \vartheta)\,\mathcal C>\vartheta_0 - \vartheta$. The formula for $\mathcal C$ in the proof of \cref{thm:s-refreshes}(iii) gives $\mathcal C = e^{-\vartheta\sin\alpha}\sin(s\cos\alpha)/\cos\alpha$, so this inequality is
+\[
+F(s) = s\sin\alpha + \log(2\vartheta_0 - s) + \log\frac{\sin(s\cos\alpha)}{s\cos\alpha}>\vartheta_0\sin\alpha .
+\]
+The function $F$ is strictly concave on $[0, \vartheta_0]$, because the second derivative of $\log\frac{\sin x}x$ is $\frac1{x^2} - \frac1{\sin^2x}<0$. We have $F(\vartheta_0) = \vartheta_0\sin\alpha$, because $\sin(\vartheta_0\cos\alpha) = \cos\alpha$, and $F(0) = \log(2\vartheta_0)$. If $\log(2\vartheta_0)\ge\vartheta_0\sin\alpha$, the inequality therefore holds for all $s$ between $0$ and $\vartheta_0$, and $\vartheta_0$ is the only best time. Otherwise it fails strictly for small $s>0$. The first cost is the larger one there, since $0<\mathcal C<1$, and it is lower than the cost at $\vartheta_0$.
+
+For $\gn\le1$ we have $\frac\cpi2<\vartheta_0\le\frac{4\cpi}{3\sqrt3}<3$. The convex function $e^{x/2}$ is at most $2x$ at $x = 1$ and at $x = 3$, and hence between them. So $e^{\gn\vartheta_0/2}\le e^{\vartheta_0/2}\le2\vartheta_0$. Numerically, the condition holds up to $\gn\approx1.226$ and fails for larger $\gn$.
+
+The last statement follows from~(iii) and the minimum at $\vartheta_0$ for $\gn<1$. For $\gn\ge1$ the best partial refresh costs $\sigma_1^2$, and by the Cauchy--Schwarz inequality
+\[
+\bigl(1 - \mathcal C\bigr)^2 = \Bigl(\int_0^\vartheta\dot{\mathcal C}(t)\dd t\Bigr)^2\le\vartheta\int_0^\vartheta\dot{\mathcal C}(t)^2\dd t\le\frac\vartheta{2\gn}\,\bigl(1 - \mathcal C^2\bigr)
+\]
+the first cost is at least $\sigma_1^2$ for every $\vartheta$.
 \end{proof}
 
-The time $\vartheta_0$ belongs to a target whose directions all have variance one. \Cref{sec:f-full} describes what happens in directions with unequal variances, where the same time can induce resonance. The formal versions of \cref{M-prop:refreshes} and of \cref{prop:s-full-refreshes} are \lean{RTS.Paper.RayTracer.refreshes} and \lean{RTS.Paper.RayTracer.full\_refreshes}.
+The time $\vartheta_0$ belongs to a target whose directions all have variance one. \Cref{sec:f-full} describes what happens in directions with unequal variances, where the same time can induce resonance. The formal versions of \cref{M-prop:refreshes} and of \cref{prop:s-full-refreshes} are \lean{RTS.Paper.RayTracer.refreshes} and \lean{RTS.Paper.RayTracer.full\_refreshes}. Part~(iv) refers to the limit \eqref{eq:s-autoregression}. The autocorrelations of the chain converge to those of the limit at every lag by \cref{thm:s-refreshes}(ii) (\lean{RTS.Paper.RayTracer.autocorrelations\_converge}), and we do not prove that the sums over all lags converge.
 
 \begin{proof}[Proof of \cref{thm:s-refreshes}(i) and (iii)]
 A unit of time costs $B/h = \sigma_1^2/(2\gn)$ gradients, and an effective sample of a function $g$ takes the time $\tau(g)$. The two costs follow with $\tau(x_1) = 2\gamma$ and $\tau(x_1^2) = \gamma + 1/\gamma$ from \cref{thm:s-times}(ii). We have $\gamma\ge\frac12(\gamma + \frac1\gamma)$ if and only if $\gamma\ge1$ (\lean{CostOfFriction.larger}). On $[1, \infty)$ the larger cost is therefore proportional to $\gamma$ and strictly increasing (\lean{CostOfFriction.increasing}). On $(0, 1]$ it is proportional to $\gamma + \frac1\gamma$. For $0<a<b\le1$ we have

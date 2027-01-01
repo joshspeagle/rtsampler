@@ -1,4 +1,5 @@
 import RTS.Adjusted.OffShell.OffShellAdjustedChain
+import RTS.Concentration.LimitMap.UniformDirectionCosine
 
 /-!
 # The chain follows the limit map until it is rejected (paper: `prop:off-shell`(v))
@@ -8,6 +9,7 @@ limit `κ(r) = β̄ (r² - m(θ))`, then for large `D`
 
 * a trajectory from `|x| ≈ r √D` with `κ(r) < 0` is accepted and ends at `|x| ≈ √(Rt r θ) √D` (`follow`),
 * a chain at `|x| ≈ r √D` with `κ(r) > 0` stays where it is for any fixed number of iterations if `h` is large (`rest`),
+* the acceptance rate at such a point is at most `3 exp (-c h²)` for every `c < κ(r)` (`reject_rate`),
 * so the chain follows `r ↦ √(Rt r θ)` until the first radius with `κ > 0` and stays there (`path`, `from_mode`).
 -/
 
@@ -164,6 +166,82 @@ theorem transfer (r : ℝ) {θ : ℝ} (θ0 : 0 < θ) {d : ℝ} (d0 : 0 < d) {ε 
     refine (cheb he d0).trans (ENNReal.ofReal_le_ofReal ?_)
     rw [div_le_iff₀ (by positivity)] at q2 ⊢
     linarith
+
+/-- **Rejection with a rate.** For every `c < β (r² - m(θ))` the acceptance rate is at most `3 e^{-c h²}` if `D` is
+large, `h/√D` small, `|x|/√D` close to `r` and `K h/√D` close to `θ`. -/
+theorem reject_rate {J : Type*} [Fintype J] {l : J → List Sub} (hl : ∀ j, Comp (l j)) {β : ℝ}
+    (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ c : ℝ} (θ0 : 0 < θ) (c0 : 0 < c)
+    (hc : c < β * (r ^ 2 - ShelFlow.mt r θ)) : ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
+    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
+      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (x : E) (h : ℝ), 0 < h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
+        |‖x‖ / √(Module.finrank ℝ E : ℝ) - r| ≤ d → |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
+          rate ((steps l ω).map (scale h)) x ≤ ENNReal.ofReal (3 * exp (-(c * h ^ 2))) := by
+  have ε0 := half_pos (sub_pos.mpr hc)
+  have cm : ContinuousAt (fun s => β * (r ^ 2 - ShelFlow.mt r s)) θ :=
+    (continuousAt_const.sub (dm r θ).continuousAt).const_mul β
+  obtain ⟨δ, δ0, hδ⟩ := Metric.continuousAt_iff.mp cm _ ε0
+  obtain ⟨d₁, d10, d11, H⟩ := ShelList.near hl r (show 0 < θ + 1 by positivity) ε0
+  obtain ⟨d, d0, dd, dδ⟩ : ∃ d, 0 < d ∧ d ≤ d₁ ∧ d ≤ δ := ⟨min d₁ δ, lt_min d10 δ0, min_le_left _ _, min_le_right _ _⟩
+  obtain ⟨d', d'0, D₀, hD₀, T⟩ := transfer r θ0 d0 one_pos
+  refine ⟨min d' (d / (2 * √c)), by positivity, D₀, hD₀, fun E _ _ _ _ _ hD K ω x h h0 h1 hx hK => ?_⟩
+  have hD2 := hD₀.trans hD
+  have := FarRate.nontriv hD2
+  have n0 := FarRate.cod_pos hD2
+  have D0 : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast (by omega : 0 < Module.finrank ℝ E)
+  obtain ⟨-, T⟩ := T E hD
+  obtain ⟨t0, td, c1, c2, -⟩ := T K x h h0 (h1.trans (min_le_left _ _)) (hx.trans (min_le_left _ _))
+    (hK.trans (min_le_left _ _))
+  obtain ⟨t, ht⟩ : ∃ t, t = h / √(cod E : ℝ) := ⟨_, rfl⟩
+  rw [← ht] at t0 td c2
+  obtain ⟨B, hB⟩ : ∃ B : Set (Dir E), B = {u : Dir E | d ≤ |⟪x, (u : E)⟫ / ‖x‖|} := ⟨_, rfl⟩
+  have mB : MeasurableSet B := by rw [hB]; exact measurableSet_le measurable_const (by fun_prop)
+  -- outside of `B` the energy error is at least `c h²`
+  have key : ∀ u ∉ B, c * h ^ 2 ≤ en L0 ((steps l ω).map (scale h)) (x, u) := fun u hu => by
+    rw [hB, mem_ofPred_eq, not_le] at hu
+    have p := plane n0 cod_P2 (steps l ω) h (x, u) (ps (‖x‖ / √(cod E : ℝ)) (⟪x, (u : E)⟫ / ‖x‖))
+      (by rw [ps_norm, div_pow, sq_sqrt n0.le]) (by
+        rw [ps_inner _ (hu.le.trans (dd.trans d11))]
+        rcases eq_or_ne x 0 with rfl | hx0
+        · simp
+        · have := norm_ne_zero_iff.mpr hx0
+          field_simp)
+    have a := (abs_lt.mp (H K ω t _ _ t0 (td.trans_le dd) (c1.trans_le dd) (hu.trans_le dd)
+      (by linarith [(abs_lt.mp c2).2]))).1
+    have b := (abs_lt.mp (hδ (x := K * t) (by rw [Real.dist_eq]; exact c2.trans_le dδ))).1
+    rw [kap_one hβ] at a
+    have a' : c < en L0 ((steps l ω).map (scale t)) (ps (‖x‖ / √(cod E : ℝ)) (⟪x, (u : E)⟫ / ‖x‖)) / t ^ 2 := by linarith
+    rw [lt_div_iff₀ (by positivity)] at a'
+    have e : h ^ 2 = (cod E : ℝ) * t ^ 2 := by rw [ht, div_pow, sq_sqrt n0.le]; field_simp
+    rw [p, ← ht, e]
+    nlinarith
+  have hBm : unif E B ≤ ENNReal.ofReal (√2 * exp (-(c * h ^ 2))) := by
+    rcases eq_or_ne x 0 with rfl | hx0
+    · have : B = ∅ := eq_empty_of_forall_notMem fun u hu => by
+        rw [hB, mem_ofPred_eq, norm_zero, div_zero, abs_zero] at hu; exact hu.not_gt d0
+      rw [this, measure_empty]; exact zero_le
+    have he : ‖‖x‖⁻¹ • x‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx0)]
+    have s : B = {u : Dir E | d ≤ |⟪(u : E), ‖x‖⁻¹ • x⟫|} := by
+      rw [hB]; simp only [real_inner_smul_right, real_inner_comm, div_eq_inv_mul]
+    rw [s]
+    refine (RadiusCos.cos_tail he d0.le).trans (ENNReal.ofReal_le_ofReal ?_)
+    gcongr
+    have := h1.trans (min_le_right _ _)
+    rw [div_le_div_iff₀ (by positivity) (by positivity)] at this
+    have := pow_le_pow_left₀ (by positivity) this 2
+    rw [mul_pow, mul_pow, mul_pow, sq_sqrt c0.le, sq_sqrt D0.le] at this
+    linarith
+  calc rate ((steps l ω).map (scale h)) x ≤ ∫⁻ u, (ENNReal.ofReal (exp (-(c * h ^ 2))) + B.indicator 1 u) ∂unif E := by
+        refine lintegral_mono fun u => ?_
+        by_cases hu : u ∈ B
+        · rw [indicator_of_mem hu]; exact (acc_le _ _).trans le_add_self
+        · exact (ENNReal.ofReal_le_ofReal ((min_le_right _ _).trans (exp_le_exp.mpr (neg_le_neg (key u hu))))).trans le_self_add
+    _ = ENNReal.ofReal (exp (-(c * h ^ 2))) + unif E B := by
+        rw [lintegral_add_left measurable_const, lintegral_indicator_one mB]; simp
+    _ ≤ ENNReal.ofReal (exp (-(c * h ^ 2))) + ENNReal.ofReal (√2 * exp (-(c * h ^ 2))) := by gcongr
+    _ ≤ _ := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+        have : √(2 : ℝ) ≤ 2 := by rw [sqrt_le_left (by norm_num)]; norm_num
+        exact ENNReal.ofReal_le_ofReal (by nlinarith [exp_pos (-(c * h ^ 2))])
 
 /-- The end of the trajectory for large `D`. -/
 theorem end_norm {J : Type*} [Fintype J] {l : J → List Sub} (hl : ∀ j, Comp (l j)) (r : ℝ) {θ : ℝ} (θ0 : 0 < θ) {ε : ℝ} (ε0 : 0 < ε) :

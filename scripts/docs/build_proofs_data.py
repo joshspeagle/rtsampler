@@ -1964,8 +1964,8 @@ def render_all(
         "lean_files": total_files,
         "non_index_modules": len(modules),
         "lean_lines": total_lines,
-        "audited_declarations": 21900,
-        "explicit_theorems": 18409,
+        "audited_declarations": 21916,
+        "explicit_theorems": 18423,
         "sorry_count": 0,
         "external_checkers": ["nanoda", "con-ron", "con-leche"],
         "ledger_total": len(all_rows),
@@ -2075,7 +2075,7 @@ def _check_outputs(
         "core_definitions": 12,
         "lean_files": 1691,
         "non_index_modules": 1673,
-        "lean_lines": 409044,
+        "lean_lines": 409425,
         "sympy_suites": 18,
     }
     for key, exp in expected.items():
