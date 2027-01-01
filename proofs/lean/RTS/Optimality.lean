@@ -34,7 +34,7 @@ import RTS.Optimality.StrongBatchNoise.StrongNoiseWeightAverages
 import RTS.Optimality.StrongBatchNoise.StrongNoiseAverages
 import RTS.Optimality.StrongBatchNoise.StrongNoiseLeadingBias
 import RTS.Optimality.StrongBatchNoise.StrongNoiseAlgorithm
-import RTS.Optimality.StrongBatchNoise.StrongNoiseAlgorithmBias
+import RTS.Optimality.PositionCovariance.IsotropicErrors
 import RTS.Optimality.StrongBatchNoise.StrongNoiseOrderSharp
 import RTS.Optimality.StrongBatchNoise.StrongNoiseLogisticLaw
 import RTS.Optimality.StrongBatchNoise.StrongNoiseLogistic
@@ -111,8 +111,8 @@ import RTS.Optimality.BoundAttained.AttainedInstancesData
 # Optimality: the lower bound for averages on every target, and that Algorithm 2 attains it
 
 * `FrictionMatrix`: the Poisson equation with a friction matrix that depends on the position (22 files)
-* `StrongBatchNoise`: averages when the batches supply the friction (19 files)
-* `PositionCovariance`: the same for errors whose covariance depends on the position (12 files)
+* `StrongBatchNoise`: averages when the batches supply the friction (18 files)
+* `PositionCovariance`: the same for errors whose covariance depends on the position (13 files)
 * `LowerBound`: the information bound for averages on every target (24 files)
 * `BoundAttained`: the algorithm attains the information bound (31 files)
 -/

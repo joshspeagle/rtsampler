@@ -107,7 +107,7 @@ theorem concentration {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
   obtain ⟨h0, h00, C₀, C00, H⟩ := ConcentrationTheorem.concentration hγ hr
   obtain ⟨h₂, h20, C, C0, L⟩ := NfxRadius.limit_radius hγ.le C00
   refine ⟨min h0 h₂, lt_min h00 h20, C, C0, fun h σ T hh hh0 hσ hσγ hT hTγ => ?_⟩
-  obtain ⟨Rs, R0, R1, fix, -, -, H4, C₁, -, D₁, HM⟩ := H h σ T hh (hh0.trans (min_le_left _ _)) hσ hσγ hT hTγ
+  obtain ⟨Rs, R0, R1, fix, -, -, H4, C₁, -, D₁, HM⟩ := H h σ T hh (hh0.trans (min_le_left _ _)) hσ hσγ hT (.of_eq hTγ)
   refine ⟨Rs, R0, fix, (L h σ T Rs hh (hh0.trans (min_le_right _ _)) hσγ R1 fix).2.1, ?_⟩
   intro E _ _ _ _ _ ν μ S
   have inv0 : Tendsto (fun n => 1 / √(Module.finrank ℝ (E n) : ℝ)) atTop (𝓝 0) := tendsto_const_nhds.div_atTop S.sqrt_dim

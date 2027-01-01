@@ -1,7 +1,7 @@
 import RTS.Langevin.RadialOscillator.RadialLimitSmallSteps
 import RTS.HighDim.ExactGradients.ObservableAutocorrelations
 import RTS.HighDim.ExactGradients.RefreshedRadiusFluctuations
-import RTS.Concentration.UniformStep.UniformConcentration
+import RTS.Concentration.GeneralCovariance.CovUniformConcentration
 
 /-!
 # The radial fluctuations for `D → ∞` at fixed step (paper: `res:radial`)
@@ -25,8 +25,8 @@ open RadiusOsc (zR zQ zR_meas zQ_meas)
 open DstarJoint (rad)
 open Langevin (corr)
 
-/-- Stationary chains at fixed `h`, `σ` and `T` whose dimension tends to infinity, with the moment bounds of the concentration
-theorem (`DstarUniform.uniform`). -/
+/-- Stationary chains at fixed `h`, `σ` and `T` whose dimension tends to infinity, with the moment bounds of
+`StepUUniform.uniform_one`. -/
 structure HDim (h σ T R : ℝ) (E : ℕ → Type) [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)]
     [∀ i, FiniteDimensional ℝ (E i)] [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)] (d κ ν : ℕ → ℝ)
     (μ : ∀ i, Measure (E i × Dir (E i))) : Prop where

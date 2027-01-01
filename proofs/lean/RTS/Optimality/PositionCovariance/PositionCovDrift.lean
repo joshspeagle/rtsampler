@@ -3,7 +3,7 @@ import RTS.Optimality.StrongBatchNoise.StrongNoiseEnergy
 /-!
 # The energy with a friction matrix from the batches (paper: `thm:strong-general`)
 
-The kick changes the velocity by `r_b` of size `e`, with a mean `e² w` up to `O(e⁴)`. `StrnDrift` treats `w = s - γ_n v`. Here `w` is any
+The kick changes the velocity by `r_b` of size `e`, with a mean `e² w` up to `O(e⁴)`. Here `w` is any
 vector of size `O(√(1 + V))` that satisfies the dissipation inequality at the present state. So the friction matrix may be evaluated at a
 point that differs from the position, which is what the kick at the midpoint of a step needs. The weight `(1 + h V) ^ (θ / h)` with
 `h = e ^ 2` contracts (`drift`). The constants `γ`, `κ`, `K` of `Conf` play no role, only its bounds for the sizes and Taylor's formula.

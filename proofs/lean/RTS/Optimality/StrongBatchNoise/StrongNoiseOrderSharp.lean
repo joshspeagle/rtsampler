@@ -1,5 +1,6 @@
-import RTS.Optimality.StrongBatchNoise.StrongNoiseAlgorithmBias
-import RTS.Optimality.StrongBatchNoise.StrongNoiseExistence
+import RTS.Optimality.PositionCovariance.IsotropicErrors
+import RTS.Optimality.PositionCovariance.PositionCovBias
+import RTS.Optimality.PositionCovariance.PositionCovExistence
 import RTS.Accuracy.BiasSize.BiasCoefficientAlgorithm
 import RTS.Directional.MiniBatchBias.LogisticRegressionBias
 
@@ -8,7 +9,7 @@ import RTS.Directional.MiniBatchBias.LogisticRegressionBias
 
 The target is the standard Gaussian on the line, `f x = x³`, and the errors of the scores are `2` and `-1/2` with the probabilities
 `1/5` and `4/5`. They have mean zero, variance one and the third moment `3/2`. The solution `phi` of the Poisson equation is a cubic
-polynomial with `∂_v³ phi = -4 / (1 + 2 γ²)`, so the coefficient of `√h` in `StrnBias.algo_lead` is not zero. `value` gives the bias
+polynomial with `∂_v³ phi = -4 / (1 + 2 γ²)`, so the coefficient of `√h` in `CovaBias.algo_lead` is not zero. `value` gives the bias
 up to `O(h)`, and `sharp` concludes that it is at least a multiple of `√h`.
 -/
 
@@ -18,7 +19,7 @@ open scoped RealInnerProductSpace ContDiff ENNReal
 namespace RTS.StrnSharp
 
 open StepExpansion StepBias ChainStep ChainGenerator ChainBounds MinibatchTheorem BiasTerm BatchVar GrowData StrnExpand StrnAlgo
-  StrnThird StrnBias ExplGrad
+  StrnThird ExplGrad
 open CutSharp (BD pp law_batch)
 open GaussIBP (SC_linear slow_sq)
 
@@ -206,9 +207,11 @@ theorem value (g1 : 0 ≤ γr) (g2 : 0 < γn) (κ0 : 0 < κ) (hN : 2 ≤ Fintype
   have gb : ∀ x : ℝ, |x ^ 3| ≤ 1 * (1 + ‖x‖ ^ 2) ^ 2 := fun x => by
     rw [abs_pow, Real.norm_eq_abs]
     nlinarith [sq_nonneg (|x| - 1), abs_nonneg x, sq_nonneg (|x| * (|x| - 1)), sq_nonneg |x|]
-  obtain ⟨h₁, h10, EX⟩ := StrnStat.exists_law (J := J) g1 g2 hU gr hs' one_pos inw κ0 hN w0 w1 bd m0 iso hb
-  obtain ⟨h₂, h20, C, C0, H⟩ := algo_lead (J := J) (f := fun x : ℝ => x ^ 3) g1 g2 hU gr hs' one_pos inw κ0 hN w0 w1 bd m0 iso hb
-    test_cube gb (test_phi (γr + γn)) e
+  have g0 : 0 < γr + γn := by linarith
+  have lo := fun x a => (CovaInst.quad_iso (γr := γr) (γn := γn) iso x a).ge
+  obtain ⟨h₁, h10, EX⟩ := CovaStat.exists_law (J := J) g1 g2 hU gr hs' one_pos inw κ0 hN w0 w1 bd m0 g0 lo hb
+  obtain ⟨h₂, h20, C, C0, H⟩ := CovaBias.algo_lead (J := J) (f := fun x : ℝ => x ^ 3) g1 g2 hU gr hs' one_pos inw κ0 hN w0 w1 bd m0 g0 lo hb
+    (CovaInst.solv_iso g0 hU gr hs' one_pos inw iso) test_cube gb (test_phi (γr + γn)) fun z => by rw [CovaInst.gen_iso iso (test_phi _), e]
   simp only [cub_phi] at H
   have pb : IsProbabilityMeasure (volume.tilted fun x : ℝ => -(x ^ 2 / 2)) := by
     refine isProbabilityMeasure_tilted ?_

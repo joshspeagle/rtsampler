@@ -155,7 +155,7 @@ theorem halving {γn : ℝ} (hγ : 0 < γn) {a b : ℝ} (ha : 0 < a) (hb : 0 ≤
   have v8 : C3 * h ≤ c * τ / 2 := by
     have := hh0.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
     rw [le_div_iff₀ (by positivity)] at this; nlinarith
-  obtain ⟨Rs, Rs0, Rs1, fix, -⟩ := H1 h σ 0 hh v1 hσ hσγ le_rfl (by simp)
+  obtain ⟨Rs, Rs0, Rs1, fix, -⟩ := H1 h σ 0 hh v1 hσ hσγ le_rfl (.of_eq (by simp))
   have eF : F γn 0 h = Fl h σ 0 := by
     funext z
     have : σ ^ 2 * h ^ 2 = 2 * γn * h := by rw [← hσγ]; ring

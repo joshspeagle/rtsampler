@@ -29,11 +29,7 @@ theorem lim_e (hγ : 0 < γn) (hr : 0 ≤ γr) (C₀ : ℝ) {ε : ℝ} (hε : 0 
   choose h σ T R S hh R0 R1 F big using fun n : ℕ => hc (1 / ((n : ℝ) + 1)) (by positivity)
   have hl : Tendsto h atTop (𝓝 0) :=
     squeeze_zero (fun n => (S n).h0.le) hh tendsto_one_div_add_atTop_nhds_zero_nat
-  have Rl : Tendsto R atTop (𝓝 1) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) (fun n => R1 n) ?_)
-    simpa using hl.const_mul C₀
-  have Rg : LimitLinear.Regime γn γr h σ T R :=
-    ⟨fun n => (S n).h0, hl, fun n => (S n).hσ, fun n => (S n).noise, fun n => (S n).hT, fun n => (S n).refresh, R0, Rl⟩
+  have Rg := Scaled.regime S hl R0 R1
   have lim := (discrete_times Rg (by linarith) F CoordLangevin.noise_seq).2.2
   obtain ⟨n, hn⟩ := (Metric.tendsto_atTop.mp lim) ε hε
   have := hn n le_rfl
@@ -49,11 +45,7 @@ theorem lim_r (hγ : 0 < γn) (hr : 0 ≤ γr) (C₀ : ℝ) {ε : ℝ} (hε : 0 
   choose h σ T R S hh R0 R1 r b st pos sm big using fun n : ℕ => hc (1 / ((n : ℝ) + 1)) (by positivity)
   have hl : Tendsto h atTop (𝓝 0) :=
     squeeze_zero (fun n => (S n).h0.le) hh tendsto_one_div_add_atTop_nhds_zero_nat
-  have Rl : Tendsto R atTop (𝓝 1) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) (fun n => R1 n) ?_)
-    simpa using hl.const_mul C₀
-  have Rg : LimitLinear.Regime γn γr h σ T R :=
-    ⟨fun n => (S n).h0, hl, fun n => (S n).hσ, fun n => (S n).noise, fun n => (S n).hT, fun n => (S n).refresh, R0, Rl⟩
+  have Rg := Scaled.regime S hl R0 R1
   have lim := RadiusOscSmall.time_lim Rg (by linarith) (S := fun j => b j * (b j)ᵀ)
     (fun j => by rw [transpose_mul, transpose_transpose]) st
   obtain ⟨n, hn⟩ := (Metric.tendsto_atTop.mp lim) ε hε
@@ -130,7 +122,7 @@ theorem largest_cost (hγ : 0 < γn) {ε : ℝ} (hε : 0 < ε) : ∃ h1, 0 < h1 
   obtain ⟨h1, h10, H1⟩ := IatMain.cost hγ le_rfl hε
   obtain ⟨h2, h20, H2⟩ := observable_costs hγ le_rfl hε
   refine ⟨min h1 h2, lt_min h10 h20, fun h σ h0 hσ noise hh => ?_⟩
-  have S : Scaled γn 0 h σ 0 := ⟨h0, hσ, noise, le_rfl, by norm_num⟩
+  have S : Scaled γn 0 h σ 0 := ⟨h0, hσ, noise, le_rfl, .of_eq (by norm_num)⟩
   obtain ⟨D₁, δ₁, δ10, K1⟩ := H1 h σ 0 S (hh.trans (min_le_left _ _))
   obtain ⟨D₂, δ₂, δ20, K2⟩ := H2 h σ 0 S (hh.trans (min_le_right _ _))
   refine ⟨max D₁ D₂, ?_⟩
@@ -163,20 +155,22 @@ theorem chains_exist {h σ T R : ℝ} (S : Setup h σ T R) (D₀ : ℝ) {δ : �
   obtain ⟨i, h1, h2⟩ := (s.ev D₀ hδ).exists
   exact ⟨i + N, d i, κ i, ν i, μ i, e i, s.par i, h1, h2, s.prob i, s.stat i, inv i, s.unit i⟩
 
-/-- The scales of `thm:limit` for a given step. -/
-theorem scaled_exists (hγ : 0 < γn) (hr : 0 ≤ γr) {h : ℝ} (h0 : 0 < h) (h1 : γr * h < 1) : ∃ σ T, Scaled γn γr h σ T := by
+/-- The scales of `thm:limit` for a given step, with the refresh factor `1 - γᵣ h`. -/
+theorem scaled_exists (hγ : 0 < γn) (hr : 0 ≤ γr) {h : ℝ} (h0 : 0 < h) (h1 : γr * h < 1) : ∃ σ T, Scaled γn γr h σ T ∧ LimitLinear.rf T = 1 - γr * h := by
   have p : 0 < 1 - γr * h := by linarith
   have q : 1 - γr * h ≤ 1 := by have := mul_nonneg hr h0.le; linarith
-  refine ⟨√(2 * γn / h), (1 - γr * h)⁻¹ ^ 2 - 1, h0, by positivity, ?_, ?_, ?_⟩
+  have e : LimitLinear.rf ((1 - γr * h)⁻¹ ^ 2 - 1) = 1 - γr * h := by
+    rw [LimitLinear.rf, add_sub_cancel, sqrt_sq (by positivity), one_div, inv_inv]
+  refine ⟨√(2 * γn / h), (1 - γr * h)⁻¹ ^ 2 - 1, ⟨h0, by positivity, ?_, ?_, .of_eq e⟩, e⟩
   · rw [sq_sqrt (by positivity)]; field_simp
   · have : 1 ≤ (1 - γr * h)⁻¹ := one_le_inv_iff₀.mpr ⟨p, q⟩
     nlinarith
-  · rw [add_sub_cancel, sqrt_sq (by positivity), one_div, inv_inv]
 
 /-- **The theorem applies**: for every small step there are chains in arbitrarily high dimension with these costs. -/
 theorem costs_exist (hγ : 0 < γn) (hr : 0 ≤ γr) {ε : ℝ} (hε : 0 < ε) : ∃ h1, 0 < h1 ∧ ∀ h, 0 < h → h ≤ h1 → ∀ D₁ : ℝ,
     ∃ (σ T : ℝ) (N : ℕ) (d κ ν : ℝ) (μ : Measure (EuclideanSpace ℝ (Fin N) × Dir (EuclideanSpace ℝ (Fin N)))) (e : EuclideanSpace ℝ (Fin N)),
-      Scaled γn γr h σ T ∧ Par (EuclideanSpace ℝ (Fin N)) h σ T d κ ν ∧ D₁ ≤ d ∧ IsProbabilityMeasure μ ∧ Stationary h σ d κ ν μ ∧ ‖e‖ = 1 ∧
+      Scaled γn γr h σ T ∧ LimitLinear.rf T = 1 - γr * h ∧
+        Par (EuclideanSpace ℝ (Fin N)) h σ T d κ ν ∧ D₁ ≤ d ∧ IsProbabilityMeasure μ ∧ Stationary h σ d κ ν μ ∧ ‖e‖ = 1 ∧
         ∀ B σ1 : ℝ, 0 < B → σ ^ 2 = σ1 ^ 2 / B →
           |B * iat (cor h σ d κ ν μ (fE d e)) - (1 + (γn + γr) ^ 2) / (2 * (γn + γr) * γn) * σ1 ^ 2| ≤ ε * σ1 ^ 2 ∧
           |B * iat (cor h σ d κ ν μ (fR d e)) - (γn + γr) / (2 * γn) * σ1 ^ 2| ≤ ε * σ1 ^ 2 := by
@@ -186,11 +180,11 @@ theorem costs_exist (hγ : 0 < γn) (hr : 0 ≤ γr) {ε : ℝ} (hε : 0 < ε) :
   have hh1 := hh.trans (min_le_left _ _)
   have hh2 := hh.trans (min_le_right _ _)
   rw [le_div_iff₀ (by positivity)] at hh2
-  obtain ⟨σ, T, S⟩ := scaled_exists (γn := γn) hγ hr h0 (by nlinarith)
+  obtain ⟨σ, T, S, rr⟩ := scaled_exists (γn := γn) hγ hr h0 (by nlinarith)
   obtain ⟨SR, -⟩ := H h σ T S (hh1.trans (min_le_left _ _))
   obtain ⟨D₀, δ, δ0, K'⟩ := K h σ T S (hh1.trans (min_le_right _ _))
   obtain ⟨N, d, κ, ν, μ, e, P, hd, hν, pμ, hμ, -, he⟩ := chains_exist SR (max D₁ D₀) δ0
-  exact ⟨σ, T, N, d, κ, ν, μ, e, S, P, (le_max_left _ _).trans hd, pμ, hμ, he,
+  exact ⟨σ, T, N, d, κ, ν, μ, e, S, rr, P, (le_max_left _ _).trans hd, pμ, hμ, he,
     K' _ d κ ν P ((le_max_right _ _).trans hd) hν μ pμ hμ e he⟩
 
 end RTS.ObsCost

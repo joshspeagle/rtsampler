@@ -2,10 +2,9 @@ import RTS.Concentration.UniformStep.UniformDimensionRate
 import RTS.Concentration.FixedStep.RotationInvariantStationary
 
 /-!
-# Stationary laws exist for every step below `h₀` and every dimension above `D₀` (`thm:uniform`(i))
+# A one-step drift gives a stationary law that is invariant under rotations (`thm:uniform`(i))
 
-`exists_inv` is the averaging argument for a function `G` with a one-step drift. `exists_stationary` applies it to
-`f = cosh((|Y| + C₂ ph - l₀)₊)`. Here `D₀` does not depend on the step.
+`exists_inv` is the averaging argument for a function `G` with a one-step drift. `StepUMain.moments` applies it.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -149,78 +148,5 @@ theorem exists_inv [Nontrivial E] (P : Par E h σ T d κ ν) {G : E × Dir E →
     exact this
 
 end
-
-set_option maxHeartbeats 1000000 in
-/-- **Existence with constants that do not depend on the step.** At fixed frictions there are `h₀` and `D₀` such that the
-noisy ray tracer has a rotation-invariant stationary law for every `h ≤ h₀` and every `D ≥ D₀`. -/
-theorem exists_stationary {γn Γ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) : ∃ h₀ D₀ : ℝ, 0 < h₀ ∧ ∀ (E : Type) [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (h σ d κ ν : ℝ),
-    Reg E γn Γ h σ d κ ν → h ≤ h₀ → D₀ ≤ d ^ 2 →
-      ∃ μ : Measure (E × Dir E), IsProbabilityMeasure μ ∧ Stationary h σ d κ ν μ ∧ Inv μ := by
-  obtain ⟨C₂, l₀, C, h₁, C20, hl, C0, h10, h11, H⟩ := far_drift hγ hΓ
-  have l6 : 6 ≤ l₀ := by linarith
-  refine ⟨min h₁ (1 / (64 * (C + 1))), 64 * (C + 1), by positivity, ?_⟩
-  intro E _ _ _ _ _ h σ d κ ν P hh hD
-  have h0 := P.par.h0
-  have hh1 : h ≤ h₁ := hh.trans (min_le_left _ _)
-  have h1 : h ≤ 1 := hh1.trans h11
-  have D0 : 0 < d ^ 2 := by linarith [P.d16]
-  have c1 : C * h ≤ 1 / 64 := by
-    have := hh.trans (min_le_right _ _)
-    rw [le_div_iff₀ (by positivity)] at this
-    linarith
-  have c2 : C * (1 / d ^ 2) ≤ 1 / 64 := by
-    rw [mul_one_div, div_le_iff₀ D0]; linarith
-  have nt : Nontrivial E := Module.finrank_pos_iff.mp (lt_of_lt_of_le (by norm_num) P.par.h16)
-  -- the drift in one line
-  have dr : ∀ s : E × Dir E, ∫ ω, ff C₂ l₀ h (step h σ d κ ν s ω) ∂NL E ≤ (1 - h / 32) * ff C₂ l₀ h s + 3 := fun s => by
-    have b := (H E h σ d κ ν P hh1 s).2
-    have f1 := DstarGlue.ff_ge C₂ l₀ h s
-    have y0 := yp_nonneg C₂ l₀ h s
-    have hfc : ff C₂ l₀ h s = cosh (yp C₂ l₀ h s) := rfl
-    have e : C * (h ^ 2 + h / d ^ 2) * ff C₂ l₀ h s = (C * h + C * (1 / d ^ 2)) * (h * ff C₂ l₀ h s) := by ring
-    have hf0 : 0 ≤ h * ff C₂ l₀ h s := mul_nonneg h0.le (by linarith)
-    have b1 : C * (h ^ 2 + h / d ^ 2) * ff C₂ l₀ h s ≤ 1 / 32 * (h * ff C₂ l₀ h s) := by
-      rw [e]; exact mul_le_mul_of_nonneg_right (by linarith) hf0
-    rcases le_total 1 (yp C₂ l₀ h s) with hy | hy
-    · have s1 := DstarGlue.half_cosh_le hy
-      rw [← hfc] at s1
-      have s2 := mul_le_mul_of_nonneg_left s1 (by positivity : 0 ≤ h / 8)
-      linarith
-    · have s1 : 0 ≤ sinh (yp C₂ l₀ h s) := sinh_nonneg_iff.mpr y0
-      have s2 : 0 ≤ h / 8 * sinh (yp C₂ l₀ h s) := by positivity
-      have f2 : ff C₂ l₀ h s ≤ 2 := DstarGlue.cosh_le_two y0 hy
-      have f3 : h * ff C₂ l₀ h s ≤ 1 * 2 := mul_le_mul h1 f2 (by linarith) zero_le_one
-      linarith
-  have mf := measurable_ff (E := E) C₂ l₀ h
-  have q0 : 0 ≤ 1 - h / 32 := by linarith
-  refine exists_inv P.par (G := fun s => ENNReal.ofReal (ff C₂ l₀ h s)) mf.ennreal_ofReal (θ := ENNReal.ofReal (1 - h / 32))
-    (b := ENNReal.ofReal 3) (A := ENNReal.ofReal (96 / h)) ENNReal.ofReal_ne_top (fun s => ?_) ?_ (fun s hs => ?_) fun n => ?_
-  · have m : Measurable fun ω : E × E => step h σ d κ ν s ω := measurable_step.comp measurable_prodMk_left
-    have f0 : ∀ s : E × Dir E, 0 ≤ ff C₂ l₀ h s := fun s => (cosh_pos _).le
-    have e : PP h σ d κ ν (fun s => ENNReal.ofReal (ff C₂ l₀ h s)) s =
-        ENNReal.ofReal (∫ ω, ff C₂ l₀ h (step h σ d κ ν s ω) ∂NL E) := by
-      rw [ofReal_integral_eq_lintegral_ofReal (H E h σ d κ ν P hh1 s).1 (.of_forall fun ω => f0 _)]
-      exact (lintegral_prod _ ((mf.comp m).ennreal_ofReal).aemeasurable).symm
-    rw [e, ← ENNReal.ofReal_mul q0, ← ENNReal.ofReal_add (mul_nonneg q0 (f0 s)) (by norm_num)]
-    exact ENNReal.ofReal_le_ofReal (dr s)
-  · rw [← ENNReal.ofReal_mul q0, ← ENNReal.ofReal_add (mul_nonneg q0 (by positivity)) (by norm_num)]
-    refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
-    field_simp; ring
-  · refine ENNReal.ofReal_le_ofReal ?_
-    have a1 := (mid_norm h0.le s.1 s.2).2
-    have a2 := LL_le C20 (mid h s.1 s.2) s.2
-    have nx : ‖s.1‖ = 0 := by rw [hs, norm_zero]
-    have a3 : yp C₂ l₀ h s = 0 := max_eq_right (by linarith)
-    rw [ff, a3, cosh_zero, le_div_iff₀ h0]; linarith
-  · refine ⟨n + l₀ + 1, fun s hs => ?_⟩
-    have a1 := (mid_norm h0.le s.1 s.2).1
-    have a2 := LL_ge C20 (mid h s.1 s.2) s.2
-    have a4 : DstarRadial.LL C₂ (mid h s.1 s.2) s.2 - l₀ ≤ yp C₂ l₀ h s := le_max_left _ _
-    have a5 : ff C₂ l₀ h s < n := by
-      rw [← ENNReal.ofReal_natCast] at hs; exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (cosh_pos _).le).mp hs
-    have a6 : yp C₂ l₀ h s ≤ ff C₂ l₀ h s :=
-      (self_le_sinh_iff.mpr (yp_nonneg C₂ l₀ h s)).trans (sinh_lt_cosh _).le
-    linarith
 
 end RTS.DstarExist

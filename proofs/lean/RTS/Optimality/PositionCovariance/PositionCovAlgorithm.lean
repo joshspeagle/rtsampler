@@ -112,11 +112,8 @@ theorem batch {w : ι → ℝ} (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J) (w0 : 
     (m0 : ∀ x, ∑ i, w i • ξ i x = 0) (hν : ∀ b, ν.real {b} = pp (pr w) b) :
     ∃ M h₀ R, BatchP ({0} : Set E) (nB (J := J) ξ) (SB ξ) ν (KB κ fun _ => ξ) M h₀ R ∧
       ∀ x e, ∑ b, ν.real {b} • ⟪nB (J := J) ξ b x, e⟫ • nB ξ b x = ((1 / (2 * Fintype.card J) : ℝ) • cov w ξ x) e := by
-  obtain ⟨M, h₀, R, B⟩ := batch_ok (Γ := ({0} : Set E)) (S := fun (a : J → ι) x => Rb (fun i => ξ i x) 1 a)
-      (v := fun a x => av (fun i => ξ i x) a)
-    (fun x => half_batch (h := 1) w0 w1 (m0 x) hN) κ0 (fun a => bd_av hξ a) (fun a => bd_Rb hξ a)
-    (fun a g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero])
-        (fun a g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero]) hν
+  obtain ⟨M, h₀, R, B⟩ := algo2_batch ({0} : Set E) κ0 hN w0 w1 hξ m0
+    (fun i g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero]) hν
   refine ⟨M, h₀, R, B, fun x e => ?_⟩
   simp only [hν]
   refine cov_batch w1 (m0 x) hN (fun e => ?_) e
@@ -151,7 +148,7 @@ theorem order {w : ι → ℝ} (hN : 2 ≤ Fintype.card J) (w1 : ∑ i, w i = 1)
     · simp only [hν]; exact third_batch w1 (m0 x) (by omega) (t x) a b d
     · simp only [hν]; exact third_est w1 (m0 x) hN (t x) a b e
 
-/-- **The theorem for the algorithm** on the whole space, with the hypotheses of `StrnAlgo.algo`. In place of the covariance `I`, the friction
+/-- **The theorem for the algorithm** on the whole space, with the hypotheses of `NfxBias.algo2`. The friction
 matrix `G(x) = γr + γn Σ(x)` is uniformly positive, and its Poisson equation has solutions of slow growth (`hS`). The refresh friction may be zero.
 The order is `j = 1`, and `j = 2` if the third moments of the errors vanish. -/
 theorem algo {w : ι → ℝ} {U : E → ℝ} {S : ℕ → ℝ} {α ζ g₀ : ℝ} (g1 : 0 ≤ γr) (g2 : 0 < γn) (hU : ContDiff ℝ ∞ U)

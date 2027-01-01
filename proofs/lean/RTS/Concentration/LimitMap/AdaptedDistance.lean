@@ -1,4 +1,5 @@
 import RTS.Concentration.LimitMap.LimitMapFixedPoint
+import RTS.Concentration.LimitMap.RefreshFactor
 
 /-!
 # A distance to the fixed point that shrinks in one step (paper: `pf:concentration`)
@@ -144,17 +145,19 @@ theorem VA_growth (h0 : 0 < h) (hσ : 0 < σ) (hT : 0 ≤ T) (c : ℝ × ℝ) (n
 end Fl
 
 set_option maxHeartbeats 1000000 in
-/-- `prop:apx-attract` in the form used for the chain. -/
+/-- `prop:apx-attract` in the form used for the chain: the limit map halves the distance to its fixed point after finitely many steps, for every refresh factor
+close to `1 - γᵣ h` (`RefreshFactor.Near`). -/
 theorem halving {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
     ∃ h0, 0 < h0 ∧ ∃ C, 0 ≤ C ∧ ∀ h σ T, 0 < h → h ≤ h0 → 0 < σ → σ ^ 2 * h = 2 * γn → 0 ≤ T →
-      1 / √(1 + T) = 1 - γr * h →
+      RefreshFactor.Near γr h T →
       ∃ Rs, 0 < Rs ∧ |Rs - 1| ≤ C * h ∧ Fl h σ T (Rs, 0) = (Rs, 0) ∧
         ∀ M, ∃ n, n ≠ 0 ∧ ∀ z ∈ XM M,
           dist ((Fl h σ T)^[n] z) (Rs, 0) ≤ 2⁻¹ * dist z (Rs, 0) := by
-  obtain ⟨h0, h00, C, C0, q0, q00, c, c0, H⟩ := attraction hγ hr
-  refine ⟨h0, h00, C, C0, fun h σ T hh hh0 hσ hσγ hT hTγ => ?_⟩
-  obtain ⟨Rs, hR, fix, ch, loc, att⟩ := H h hh hh0
-  have eF : Attraction.F γn γr h = Fl h σ T := by
+  obtain ⟨h0, h00, C, C0, q0, q00, c, c0, H⟩ := attraction (K := 3 / 2 * γr ^ 2) hγ hr (by positivity)
+  refine ⟨h0, h00, C, C0, fun h σ T hh hh0 hσ hσγ hT hTr => ?_⟩
+  obtain ⟨γ', hr', hrr, hd, hTγ⟩ := hTr.rate hh hT
+  obtain ⟨Rs, hR, fix, ch, loc, att⟩ := H h γ' hh hh0 hr' hrr hd
+  have eF : Attraction.F γn γ' h = Fl h σ T := by
     funext z
     have : σ ^ 2 * h ^ 2 = 2 * γn * h := by rw [← hσγ]; ring
     simp only [Attraction.F, Fl, this, hTγ]
@@ -175,14 +178,14 @@ theorem halving {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
   let cX : X := ⟨(Rs, 0), by simpa using Rp.le⟩
   have Gc : Continuous G := by
     refine Continuous.subtype_mk (continuous_iff_continuousAt.mpr fun z => ?_) _
-    exact (Fl_smooth (T := T) hh hσ z.2).continuousAt.comp continuousAt_subtype_val
+    exact (Fl_smooth (T := T) hh hσ z.2).continuousAt.comp continuousAt_subtypeVal
   let q : ℝ × ℝ → ℝ := fun z => qE (γn + γr) (z.1 - Rs) z.2
   have qc : Continuous q := by unfold q qE; fun_prop
   let U : Set X := {z | q z < q0}
   have d1 : ∀ z : ℝ × ℝ, dist z (Rs, 0) ^ 2 ≤ (z.1 - Rs) ^ 2 + z.2 ^ 2 := by
     intro z
     rw [Prod.dist_eq, dist_eq, dist_eq, sub_zero]
-    rcases max_choice |z.1 - Rs| |z.2| with e | e <;> rw [e, sq_abs] <;> nlinarith [sq_nonneg z.2, sq_nonneg (z.1 - Rs)]
+    rcases max_choice |z.1 - Rs| |z.2| with e | e <;> rw [e, sq_abs] <;> linarith only [sq_nonneg z.2, sq_nonneg (z.1 - Rs)]
   have d2 : ∀ z : ℝ × ℝ, (z.1 - Rs) ^ 2 + z.2 ^ 2 ≤ 2 * dist z (Rs, 0) ^ 2 := by
     intro z
     rw [Prod.dist_eq, dist_eq, dist_eq, sub_zero]
@@ -200,8 +203,8 @@ theorem halving {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
       have := (loc _ ih.2).2
       have qn : 0 ≤ q ((Fl h σ T)^[k] z) := le_trans (by positivity) (qE_ge hg _ _)
       refine ⟨this.trans ?_, lt_of_le_of_lt (this.trans ?_) ih.2⟩
-      · rw [pow_succ']; nlinarith [mul_le_mul_of_nonneg_left ih.1 t0.le]
-      · nlinarith [mul_nonneg (mul_pos c0 hh).le qn]
+      · rw [pow_succ', mul_assoc]; exact mul_le_mul_of_nonneg_left ih.1 t0.le
+      · linarith only [mul_nonneg (mul_pos c0 hh).le qn]
   have hK : IsCompact {z : X | (z : ℝ × ℝ) ∈ XM M} := by
     have := XM_compact M
     refine Subtype.isCompact_iff.mpr ?_
@@ -210,11 +213,11 @@ theorem halving {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
     · rintro ⟨w, hw, rfl⟩; exact hw
     · intro hz; exact ⟨⟨z, hz.1⟩, hz, rfl⟩
   obtain ⟨n, hn⟩ := StationaryRate.uniform_halving (F := G) (c := cX) (U := U) hK Gc
-    (isOpen_lt (qc.comp continuous_subtype_val) continuous_const)
+    (isOpen_lt (qc.comp continuous_subtypeVal) continuous_const)
     (by show qE (γn + γr) (Rs - Rs) 0 < q0; rw [q00']; exact q00)
     (fun z hz => by have := (it z hz 1).2; exact this)
     (C := 4 * lam (γn + γr)) (ρ := √(1 - c * h)) (by positivity) (sqrt_nonneg _)
-    (by rw [sqrt_lt' one_pos]; nlinarith [mul_pos c0 hh])
+    (by rw [sqrt_lt' one_pos]; linarith only [mul_pos c0 hh])
     (by
       intro z hz k
       rw [Subtype.dist_eq, Subtype.dist_eq, Gi]

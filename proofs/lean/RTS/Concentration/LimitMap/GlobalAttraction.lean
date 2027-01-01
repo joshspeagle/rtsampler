@@ -4,7 +4,8 @@ import RTS.Concentration.LimitMap.CircularOrbitContraction
 /-!
 # Global attraction of the noisy circular orbit (paper: `prop:apx-attract`)
 
-Every orbit of the limit map that starts in `R > Q²` converges to `(R_σ, 0)`.
+Every orbit of the limit map that starts in `R > Q²` converges to `(R_σ, 0)`. The results hold for every refresh factor `1 - γ' h` with a rate `γ'` that may
+change with `h`, where `0 ≤ γ' ≤ γᵣ` and `γᵣ - γ' ≤ K h`.
 -/
 
 open Real Filter Topology
@@ -295,20 +296,98 @@ theorem mz_iter {γn γr h : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (h0 : 0 < h) 
   | zero => exact hz
   | succ n ih => rw [Function.iterate_succ_apply']; exact (step_pos hγ hr h0 h3 ih).1
 
-set_option maxHeartbeats 1600000 in
-/-- `prop:apx-attract`, in the form used for the rate: every orbit reaches the ellipse
-`‖z - (R_σ, 0)‖_E² < q₀`, whose size does not depend on `h`, and the map contracts there. -/
-theorem attraction {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
-    ∃ h0, 0 < h0 ∧ ∃ C, 0 ≤ C ∧ ∃ q0, 0 < q0 ∧ ∃ c, 0 < c ∧ ∀ h, 0 < h → h ≤ h0 →
-      ∃ Rs, |Rs - 1| ≤ C * h ∧ F γn γr h (Rs, 0) = (Rs, 0) ∧ c * h < 1 ∧
-        (∀ z : ℝ × ℝ, qE (γn + γr) (z.1 - Rs) z.2 < q0 → 0 < mz z ∧
-          qE (γn + γr) ((F γn γr h z).1 - Rs) (F γn γr h z).2 ≤
-            (1 - c * h) * qE (γn + γr) (z.1 - Rs) z.2) ∧
-        ∀ z : ℝ × ℝ, 0 < mz z →
-          ∃ n, qE (γn + γr) (((F γn γr h)^[n] z).1 - Rs) ((F γn γr h)^[n] z).2 < q0 := by
+/-- **The map contracts near its fixed point** (`local_contraction`), for every such rate. -/
+theorem contraction {γn γr K : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (hK : 0 ≤ K) :
+    ∃ r, 0 < r ∧ ∃ h6, 0 < h6 ∧ ∃ c, 0 < c ∧ ∃ C, 0 ≤ C ∧ ∀ h γ', 0 < h → h ≤ h6 → 0 ≤ γ' → γ' ≤ γr → γr - γ' ≤ K * h →
+      (∃ Rs, |Rs - 1| ≤ C * h ∧ F1 h (2 * γn * h) Rs 0 = Rs ∧ F2 h (2 * γn * h) (1 - γ' * h) Rs 0 = 0) ∧
+      ∀ R Q R' Q' : ℝ, |R - 1| ≤ r → |Q| ≤ r → |R' - 1| ≤ r → |Q'| ≤ r →
+        qE (γn + γr) (F1 h (2 * γn * h) R Q - F1 h (2 * γn * h) R' Q')
+          (F2 h (2 * γn * h) (1 - γ' * h) R Q - F2 h (2 * γn * h) (1 - γ' * h) R' Q') ≤
+          (1 - c * h) * qE (γn + γr) (R - R') (Q - Q') := by
   have hg : 0 < γn + γr := by linarith
   have l0 := lam_pos hg
   obtain ⟨r, r0, h6, h60, c, c0, C, C0, loc⟩ := local_contraction hγ hr
+  obtain ⟨A, hA⟩ : ∃ A, A = 2 * K * (1 / 2 + 9 / (2 * (γn + γr))) * (8 * lam (γn + γr)) := ⟨_, rfl⟩
+  have A0 : 0 ≤ A := by rw [hA]; positivity
+  refine ⟨r, r0, min h6 (min (1 / (2 * (γr + K + 1))) (c / (2 * (A + 1)))), by positivity, c / 2, by positivity, C, C0, fun h γ' h0 hh hr' hrr hd => ?_⟩
+  have hh6 : h ≤ h6 := hh.trans (min_le_left _ _)
+  have hh1 := hh.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hh2 := hh.trans ((min_le_right _ _).trans (min_le_right _ _))
+  rw [le_div_iff₀ (by positivity)] at hh1 hh2
+  have k0 : 0 ≤ K * h := by positivity
+  have g0 : 0 ≤ γr * h := by positivity
+  have ρ0 : 1 / 2 ≤ 1 - γr * h := by linarith
+  have K1 : K * h ≤ 1 / 2 := by linarith
+  have h1 : h ≤ 1 / 2 := by linarith
+  have Ah : A * h ≤ c / 2 := by linarith
+  obtain ⟨⟨Rs, a1, a2, a3⟩, con⟩ := loc h h0 hh6
+  refine ⟨⟨Rs, a1, a2, ?_⟩, fun R Q R' Q' b1 b2 b3 b4 => ?_⟩
+  · have : ee h (2 * γn * h) Rs 0 + h / 2 = 0 := by
+      rcases mul_eq_zero.mp (show (1 - γr * h) * (ee h (2 * γn * h) Rs 0 + h / 2) = 0 from a3) with e | e
+      · linarith
+      · exact e
+    rw [F2, this, mul_zero]
+  · have H := con R Q R' Q' b1 b2 b3 b4
+    obtain ⟨a, ha⟩ : ∃ a, a = F1 h (2 * γn * h) R Q - F1 h (2 * γn * h) R' Q' := ⟨_, rfl⟩
+    obtain ⟨b, hb⟩ : ∃ b, b = F2 h (2 * γn * h) (1 - γr * h) R Q - F2 h (2 * γn * h) (1 - γr * h) R' Q' := ⟨_, rfl⟩
+    -- The ratio of the two factors is `1 + δ`.
+    obtain ⟨δ, hδ⟩ : ∃ δ, δ = (γr - γ') * h / (1 - γr * h) := ⟨_, rfl⟩
+    have δ0 : 0 ≤ δ := by rw [hδ]; exact div_nonneg (mul_nonneg (by linarith) h0.le) (by linarith)
+    have δ1 : δ ≤ 2 * K * h * h := by
+      rw [hδ, div_le_iff₀ (by linarith)]
+      calc (γr - γ') * h ≤ K * h * h := by gcongr
+        _ = 2 * K * h * h * (1 / 2) := by ring
+        _ ≤ 2 * K * h * h * (1 - γr * h) := by gcongr
+    have δ2 : δ ≤ 1 := by linarith only [δ1, mul_le_mul_of_nonneg_right K1 h0.le, h1]
+    have eb : F2 h (2 * γn * h) (1 - γ' * h) R Q - F2 h (2 * γn * h) (1 - γ' * h) R' Q' = (1 + δ) * b := by
+      have : (1 + δ) * (1 - γr * h) = 1 - γ' * h := by rw [hδ]; field_simp; ring
+      rw [hb]; simp only [F2]; linear_combination (-(ee h (2 * γn * h) R Q - ee h (2 * γn * h) R' Q')) * this
+    rw [← ha, ← hb] at H
+    rw [← ha, eb]
+    have lo := qE_ge hg a b
+    rw [one_div, inv_mul_le_iff₀ (by positivity)] at lo
+    have q0 : 0 ≤ qE (γn + γr) a b := by
+      have : 0 ≤ a ^ 2 + b ^ 2 := by positivity
+      exact nonneg_of_mul_nonneg_right (this.trans lo) (by positivity)
+    have q1 : 0 ≤ qE (γn + γr) (R - R') (Q - Q') := by
+      have := qE_ge hg (R - R') (Q - Q')
+      exact le_trans (by positivity) this
+    have st : qE (γn + γr) a ((1 + δ) * b) ≤ qE (γn + γr) a b + δ * ((1 / 2 + 9 / (2 * (γn + γr))) * (a ^ 2 + b ^ 2)) := by
+      have e : qE (γn + γr) a ((1 + δ) * b) = qE (γn + γr) a b + δ * (a * b + 3 / (2 * (γn + γr)) * ((2 + δ) * b ^ 2)) := by
+        simp only [qE]; ring
+      have p : 0 < 3 / (2 * (γn + γr)) := by positivity
+      have m1 : a * b ≤ 1 / 2 * (a ^ 2 + b ^ 2) := by linarith only [sq_nonneg (a - b)]
+      have m2 : (2 + δ) * b ^ 2 ≤ 3 * (a ^ 2 + b ^ 2) := by linarith only [sq_nonneg a, mul_le_mul_of_nonneg_right δ2 (sq_nonneg b)]
+      have m3 := mul_le_mul_of_nonneg_left m2 p.le
+      rw [e]
+      refine add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_ δ0)
+      calc _ ≤ 1 / 2 * (a ^ 2 + b ^ 2) + 3 / (2 * (γn + γr)) * (3 * (a ^ 2 + b ^ 2)) := add_le_add m1 m3
+        _ = _ := by ring
+    have s1 : δ * ((1 / 2 + 9 / (2 * (γn + γr))) * (a ^ 2 + b ^ 2)) ≤ A * h * h * qE (γn + γr) a b := by
+      calc _ ≤ 2 * K * h * h * ((1 / 2 + 9 / (2 * (γn + γr))) * (8 * lam (γn + γr) * qE (γn + γr) a b)) := by gcongr
+        _ = _ := by rw [hA]; ring
+    have s2 : A * h * h * qE (γn + γr) a b ≤ c / 2 * h * qE (γn + γr) (R - R') (Q - Q') := by
+      have ch : 0 ≤ c * h := by positivity
+      have u1 : qE (γn + γr) a b ≤ qE (γn + γr) (R - R') (Q - Q') := H.trans (by linarith only [mul_nonneg ch q1])
+      have : A * h * h ≤ c / 2 * h := by gcongr
+      calc _ ≤ c / 2 * h * qE (γn + γr) a b := by gcongr
+        _ ≤ _ := by gcongr
+    linarith
+
+set_option maxHeartbeats 1600000 in
+/-- `prop:apx-attract`, in the form used for the rate: every orbit reaches the ellipse
+`‖z - (R_σ, 0)‖_E² < q₀`, whose size does not depend on `h`, and the map contracts there. -/
+theorem attraction {γn γr K : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (hK : 0 ≤ K) :
+    ∃ h0, 0 < h0 ∧ ∃ C, 0 ≤ C ∧ ∃ q0, 0 < q0 ∧ ∃ c, 0 < c ∧ ∀ h γ', 0 < h → h ≤ h0 → 0 ≤ γ' → γ' ≤ γr → γr - γ' ≤ K * h →
+      ∃ Rs, |Rs - 1| ≤ C * h ∧ F γn γ' h (Rs, 0) = (Rs, 0) ∧ c * h < 1 ∧
+        (∀ z : ℝ × ℝ, qE (γn + γr) (z.1 - Rs) z.2 < q0 → 0 < mz z ∧
+          qE (γn + γr) ((F γn γ' h z).1 - Rs) (F γn γ' h z).2 ≤
+            (1 - c * h) * qE (γn + γr) (z.1 - Rs) z.2) ∧
+        ∀ z : ℝ × ℝ, 0 < mz z →
+          ∃ n, qE (γn + γr) (((F γn γ' h)^[n] z).1 - Rs) ((F γn γ' h)^[n] z).2 < q0 := by
+  have hg : 0 < γn + γr := by linarith
+  have l0 := lam_pos hg
+  obtain ⟨r, r0, h6, h60, c, c0, C, C0, loc⟩ := contraction hγ hr hK
   obtain ⟨s, s0, s1, s2⟩ : ∃ s, 0 < s ∧ s ≤ r ∧ s ≤ 1 / 4 :=
     ⟨min r (1 / 4), by positivity, min_le_left _ _, min_le_right _ _⟩
   obtain ⟨q0, hq0⟩ : ∃ q0, q0 = 1 / (8 * lam (γn + γr)) * (s / 2) ^ 2 := ⟨_, rfl⟩
@@ -321,7 +400,7 @@ theorem attraction {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
   have ρ30 : 0 < ρ3 := by rw [hρ3]; positivity
   obtain ⟨ρ5, hρ5⟩ : ∃ ρ5, ρ5 = ρ3 + 1 + 2 / (γn / 20) := ⟨_, rfl⟩
   have ρ50 : 0 < ρ5 := by rw [hρ5]; positivity
-  obtain ⟨h5, h50, C5, C50, ly⟩ := lyapunov_decrease hγ hr ((ρ5 + 1) ^ 2)
+  obtain ⟨h5, h50, C5, C50, ly⟩ := lyapunov_decrease hγ hr hK ((ρ5 + 1) ^ 2)
   obtain ⟨ε, hε⟩ : ∃ ε, ε = min (γn / 8) (γn / (4 * (γn + γr) ^ 2)) := ⟨_, rfl⟩
   have ε0 : 0 < ε := by rw [hε]; positivity
   rw [← hε] at ly
@@ -336,96 +415,100 @@ theorem attraction {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
     (small C5 (ε * τ / 24) (by positivity)))))))))
   obtain ⟨u, hu, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).mp ev
   have hu : 0 < u := hu
-  refine ⟨u / 2, by linarith, C, C0, q0, q00, c, c0, fun h h0 hh => ?_⟩
+  refine ⟨u / 2, by linarith, C, C0, q0, q00, c, c0, fun h γ' h0 hh hr' hrr hd => ?_⟩
   obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9⟩ := hsub ⟨h0, by linarith⟩
   rw [one_mul] at e1 e2
   have r' : 0 ≤ γr * h := by positivity
   have h384 : h ≤ 1 / 384 := by linarith
-  obtain ⟨⟨Rs, a1, a2, a3⟩, con⟩ := loc h h0 e1
-  have fix : F γn γr h (Rs, 0) = (Rs, 0) := Prod.ext a2 a3
+  have g' : γ' * h ≤ γr * h := mul_le_mul_of_nonneg_right hrr h0.le
+  have e8' : (1 + γ') * h ≤ 1 / 384 := by linarith
+  obtain ⟨⟨Rs, a1, a2, a3⟩, con⟩ := loc h γ' h0 e1 hr' hrr hd
+  have fix : F γn γ' h (Rs, 0) = (Rs, 0) := Prod.ext a2 a3
   refine ⟨Rs, a1, fix, by linarith, fun z hz => ?_, fun z hz => ?_⟩
   · have lo := qE_ge hg (z.1 - Rs) z.2
     have k : (z.1 - Rs) ^ 2 + z.2 ^ 2 < (s / 2) ^ 2 := by
       have := lo.trans_lt hz
       rw [hq0] at this
       exact lt_of_mul_lt_mul_left this (by positivity)
-    have b1 := abs_lt.mp (abs_lt_of_sq_lt_sq (by nlinarith [sq_nonneg z.2] :
+    have b1 := abs_lt.mp (abs_lt_of_sq_lt_sq (by linarith only [k, sq_nonneg z.2] :
       (z.1 - Rs) ^ 2 < (s / 2) ^ 2) (by positivity))
-    have b2 := abs_lt.mp (abs_lt_of_sq_lt_sq (by nlinarith [sq_nonneg (z.1 - Rs)] :
+    have b2 := abs_lt.mp (abs_lt_of_sq_lt_sq (by linarith only [k, sq_nonneg (z.1 - Rs)] :
       z.2 ^ 2 < (s / 2) ^ 2) (by positivity))
     have b3 := abs_le.mp (a1.trans e4)
     refine ⟨?_, ?_⟩
-    · simp only [mz]; nlinarith [sq_nonneg (z.1 - Rs)]
+    · simp only [mz]
+      linarith only [b1.1, b3.1, k, sq_nonneg (z.1 - Rs), s2, mul_nonneg s0.le (sub_nonneg.mpr s2)]
     · have := con z.1 z.2 Rs 0 (abs_le.mpr ⟨by linarith, by linarith⟩)
         (abs_le.mpr ⟨by linarith, by linarith⟩) (abs_le.mpr ⟨by linarith, by linarith⟩)
         (by simpa using r0.le)
       rw [a2, a3, sub_zero, sub_zero] at this
       exact this
-  · have pos := mz_iter hγ hr h0 (by linarith) hz
-    have suc : ∀ n, (F γn γr h)^[n + 1] z = F γn γr h ((F γn γr h)^[n] z) := fun n =>
+  · have pos := mz_iter hγ hr' h0 (by linarith) hz
+    have suc : ∀ n, (F γn γ' h)^[n + 1] z = F γn γ' h ((F γn γ' h)^[n] z) := fun n =>
       Function.iterate_succ_apply' _ _ _
     have c5 : 2 * (1 / (γn / 20)) = 2 / (γn / 20) := by ring
-    obtain ⟨N, hN⟩ := eventually_below (ρ := fun n => rad h ((F γn γr h)^[n] z))
-      (t := fun n => cs h ((F γn γr h)^[n] z)) (c := γn / 20) (ρ3 := ρ3) h0 (by linarith)
+    obtain ⟨N, hN⟩ := eventually_below (ρ := fun n => rad h ((F γn γ' h)^[n] z))
+      (t := fun n => cs h ((F γn γ' h)^[n] z)) (c := γn / 20) (ρ3 := ρ3) h0 (by linarith)
       (by positivity) ρ30
-      (fun n => by simp only [suc]; exact rad_le hγ hr h0 (by linarith) (pos n))
+      (fun n => by simp only [suc]; exact rad_le hγ hr' h0 (by linarith) (pos n))
       (fun n a b => by
         simp only [suc]
-        exact (large_step hγ hr h0 (by linarith) e8 (pos n) (by linarith) (by linarith)).1 b)
+        exact (large_step hγ hr' h0 (by linarith) e8' (pos n) (by linarith) (by linarith)).1 b)
       (fun n a b => by
         simp only [suc]
-        exact ((large_step hγ hr h0 (by linarith) e8 (pos n) (by linarith) (by linarith)).2 b).1)
+        exact ((large_step hγ hr' h0 (by linarith) e8' (pos n) (by linarith) (by linarith)).2 b).1)
       (fun n a d b => by
         simp only [suc]
         have p0 := (rad_spec (h := h) (pos n)).1
-        refine (((large_step hγ hr h0 (by linarith) e8 (pos n) (by linarith)
+        refine (((large_step hγ hr' h0 (by linarith) e8' (pos n) (by linarith)
           (by linarith)).2 b).2 ?_).trans_eq (by ring)
         rw [← hρ5] at d
-        have q : h * rad h ((F γn γr h)^[n] z) ≤ 1 / 2 := by nlinarith
+        have q : h * rad h ((F γn γ' h)^[n] z) ≤ 1 / 2 := by linarith only [mul_le_mul_of_nonneg_left d h0.le, e6]
         have := pow_le_pow_left₀ (by positivity) q 2
-        nlinarith)
+        linarith only [this, e7])
       (fun n => ⟨(rad_spec (h := h) (pos n)).2.2.2.1, (rad_spec (h := h) (pos n)).2.2.2.2⟩)
     rw [← hρ5] at hN
-    have hR : ∀ n, N ≤ n → ((F γn γr h)^[n] z).1 ≤ (ρ5 + 1) ^ 2 := fun n hn => by
+    have hR : ∀ n, N ≤ n → ((F γn γ' h)^[n] z).1 ≤ (ρ5 + 1) ^ 2 := fun n hn => by
       obtain ⟨p0, p1, p2, p3, -⟩ := rad_spec (h := h) (pos n)
       have := hN n hn
       simp only [rr, pp] at p1 p2
-      have p4 : ((F γn γr h)^[n] z).1 ≤ (rad h ((F γn γr h)^[n] z) + h) ^ 2 := by
-        nlinarith [mul_nonneg (mul_pos h0 p0).le (by linarith : 0 ≤ cs h ((F γn γr h)^[n] z) + 1)]
+      have p4 : ((F γn γ' h)^[n] z).1 ≤ (rad h ((F γn γ' h)^[n] z) + h) ^ 2 := by
+        nlinarith only [mul_nonneg (mul_pos h0 p0).le (by linarith only [p3] : 0 ≤ cs h ((F γn γ' h)^[n] z) + 1), p1, p2, p0, h0]
       exact p4.trans (pow_le_pow_left₀ (by positivity) (by linarith) 2)
     by_contra hc
     push Not at hc
-    have far : ∀ n, τ < (((F γn γr h)^[n] z).1 - 1) ^ 2 + ((F γn γr h)^[n] z).2 ^ 2 := fun n => by
+    have far : ∀ n, τ < (((F γn γ' h)^[n] z).1 - 1) ^ 2 + ((F γn γ' h)^[n] z).2 ^ 2 := fun n => by
       by_contra hf
       push Not at hf
       have k1 := (hc n).trans (qE_le hg _ _)
       have k2 : (Rs - 1) ^ 2 ≤ τ := by
         rw [← sq_abs]
         have := pow_le_pow_left₀ (abs_nonneg _) (a1.trans e5) 2
-        nlinarith
-      have k3 : (((F γn γr h)^[n] z).1 - Rs) ^ 2 + ((F γn γr h)^[n] z).2 ^ 2 ≤ 4 * τ := by
-        nlinarith [sq_nonneg ((((F γn γr h)^[n] z).1 - 1) + (Rs - 1)),
-          sq_nonneg ((F γn γr h)^[n] z).2]
+        linarith only [this, mul_nonneg τ0.le (sub_nonneg.mpr τ1)]
+      have k3 : (((F γn γ' h)^[n] z).1 - Rs) ^ 2 + ((F γn γ' h)^[n] z).2 ^ 2 ≤ 4 * τ := by
+        linarith only [sq_nonneg ((((F γn γ' h)^[n] z).1 - 1) + (Rs - 1)), sq_nonneg ((F γn γ' h)^[n] z).2, hf, k2]
       have := mul_le_mul_of_nonneg_left k3 l0.le
       linarith
     obtain ⟨κ, κ0, κ1, κ2⟩ : ∃ κ, 0 < κ ∧ κ ≤ 1 / 20 ∧ κ ≤ ε * τ / 24 * h :=
       ⟨min (1 / 20) (ε * τ / 24 * h), by positivity, min_le_left _ _, min_le_right _ _⟩
-    have dec : ∀ k : ℕ, VV ε ((F γn γr h)^[N + k] z).1 ((F γn γr h)^[N + k] z).2 ≤
-        VV ε ((F γn γr h)^[N] z).1 ((F γn γr h)^[N] z).2 - k * κ := by
+    have dec : ∀ k : ℕ, VV ε ((F γn γ' h)^[N + k] z).1 ((F γn γ' h)^[N + k] z).2 ≤
+        VV ε ((F γn γ' h)^[N] z).1 ((F γn γ' h)^[N] z).2 - k * κ := by
       intro k
       induction k with
       | zero => simp
       | succ k ih =>
         rw [← add_assoc, suc]
-        have L := ly h _ _ h0 e2 (pos (N + k)) (hR (N + k) (by omega))
-        have m1 : τ ≤ min 1 ((((F γn γr h)^[N + k] z).1 - 1) ^ 2 +
-            ((F γn γr h)^[N + k] z).2 ^ 2) := le_min τ1 (far _).le
+        have L := ly h γ' _ _ h0 e2 hr' hrr hd (pos (N + k)) (hR (N + k) (by omega))
+        have m1 : τ ≤ min 1 ((((F γn γ' h)^[N + k] z).1 - 1) ^ 2 +
+            ((F γn γ' h)^[N + k] z).2 ^ 2) := le_min τ1 (far _).le
         have m2 := mul_le_mul_of_nonneg_left m1 (by positivity : 0 ≤ ε * h / 12)
         have m3 := mul_le_mul_of_nonneg_right e9 h0.le
         simp only [F] at ih ⊢
         push_cast
-        rcases L with L | L <;> nlinarith
-    obtain ⟨k, hk⟩ := exists_nat_gt ((VV ε ((F γn γr h)^[N] z).1 ((F γn γr h)^[N] z).2 + ε ^ 2) / κ)
+        rcases L with L | L
+        · linarith only [L, ih, κ1]
+        · linarith only [L, ih, m2, m3, κ2]
+    obtain ⟨k, hk⟩ := exists_nat_gt ((VV ε ((F γn γ' h)^[N] z).1 ((F γn γ' h)^[N] z).2 + ε ^ 2) / κ)
     rw [div_lt_iff₀ κ0] at hk
     linarith [dec k, VV_ge (ε := ε) ε0.le (pos (N + k))]
 

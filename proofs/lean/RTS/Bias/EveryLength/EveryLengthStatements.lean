@@ -54,35 +54,11 @@ theorem random (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 
   haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨T, Ts, T0⟩ := pos_len H ne
   refine ⟨?_, by obtain ⟨-, -, C, ρ, M', -, e⟩ := erg_any_flow h hD S0 l0 H Ts T0; exact ⟨C, ρ, M', e⟩⟩
-  have loc : ∀ a₁ ∈ Icc (1 / 2 : ℝ) 2, ∃ C ρ M' a₀ : ℝ, ∃ K₀ : ℕ, 0 < a₀ ∧ (∀ K ≥ K₀, ∀ sg : E → ℝ, Lev2 sg sb Ls Gs → ∀ a : ℝ, |a / a₁ - 1| ≤ a₀ →
-      ∃ μ, Erg (Vk L sg a (S / K) (p K) K) (wt lam) C ρ M' μ) := fun a₁ ha₁ => by
-    have p1 : 0 < a₁ := by linarith [ha₁.1]
-    obtain ⟨C₀, h₁⟩ := tame_scale h p1
-    obtain ⟨q₁, K₁, C, ρ, M', a₀, K₀, a00, -, HK⟩ := erg_any h₁ hD (sb := a₁ * sb) (Ls := a₁ * Ls) (Gs := a₁ * Gs) S0 (by positivity) (by positivity) (by positivity) l0 H Ts T0
-    refine ⟨C, ρ, M', a₀, K₀, a00, fun K hK sg hsg a ha => ?_⟩
-    rw [Vk_scale h sg a C₀ _ p1.ne']
-    exact (HK K hK _ (lev2_mul hsg (by rw [abs_of_pos p1])) _ ha).2
-  choose! C ρ M' a₀ K₀ a00 HL using loc
-  obtain ⟨t, tB, ht⟩ := (isCompact_Icc (a := (1 / 2 : ℝ)) (b := 2)).elim_nhds_subcover (fun a₁ => {a : ℝ | |a / a₁ - 1| < a₀ a₁}) fun a₁ ha₁ => by
-    have p1 : a₁ ≠ 0 := by have := ha₁.1; intro h0; rw [h0] at this; norm_num at this
-    refine (isOpen_lt (by fun_prop) continuous_const).mem_nhds ?_
-    change |a₁ / a₁ - 1| < a₀ a₁
-    rw [div_self p1, sub_self, abs_zero]; exact a00 a₁ ha₁
-  have tn : t.Nonempty := by
-    obtain ⟨i, hi, -⟩ := mem_iUnion₂.mp (ht (show (1 : ℝ) ∈ Icc (1 / 2 : ℝ) 2 by constructor <;> norm_num))
-    exact ⟨i, hi⟩
-  obtain ⟨j, jt, hj⟩ := t.exists_mem_eq_sup' tn ρ
-  have cst : Lev2 (fun _ : E => (0 : ℝ)) sb Ls Gs :=
-    ⟨⟨measurable_const, fun _ => by simpa using sb0, fun _ _ => by simp only [sub_self, abs_zero]; positivity⟩,
-      fun _ => 0, fun x => by simpa using hasGradientAt_const x (0 : ℝ), fun _ _ => by simp only [sub_self, norm_zero]; positivity⟩
-  have own : ∀ a₁ ∈ Icc (1 / 2 : ℝ) 2, |a₁ / a₁ - 1| ≤ a₀ a₁ := fun a₁ ha₁ => by
-    have p1 : a₁ ≠ 0 := by have := ha₁.1; intro h0; rw [h0] at this; norm_num at this
-    rw [div_self p1, sub_self, abs_zero]; exact (a00 a₁ ha₁).le
-  have rr : t.sup' tn ρ < 1 := by rw [hj]; exact (HL j (tB j jt) (K₀ j) le_rfl _ cst j (own j (tB j jt))).choose_spec.r1
-  refine ⟨t.sup' tn C, t.sup' tn ρ, t.sup' tn M', t.sup' tn K₀, fun K hK sg hsg a a1 a2 => ?_⟩
-  obtain ⟨a₁, ha₁, ha⟩ := mem_iUnion₂.mp (ht ⟨a1, a2⟩)
-  obtain ⟨μ, e⟩ := HL a₁ (tB a₁ ha₁) K ((Finset.le_sup' K₀ ha₁).trans hK) sg hsg a (le_of_lt ha)
-  exact ⟨μ, erg_up e (Finset.le_sup' C ha₁) (Finset.le_sup' ρ ha₁) rr (Finset.le_sup' M' ha₁)⟩
+  obtain ⟨_, _, C, ρ, M', K₀, HK⟩ := all_factors h sb0 Ls0 Gs0 (fun L sg a K => Vk L sg a (S / K) (p K) K)
+    (fun sg a C _ a10 K => Vk_scale h sg a C _ a10 _ K) fun h₁ s0 t0 u0 => by
+    obtain ⟨q, K₁, C, ρ, M', a₀, K₀, a00, -, HK⟩ := erg_any h₁ hD S0 s0 t0 u0 l0 H Ts T0
+    exact ⟨q, K₁, C, ρ, M', a₀, K₀, a00, HK⟩
+  exact ⟨C, ρ, M', K₀, fun K hK sg hsg a a1 a2 => (HK K hK sg hsg a a1 a2).2⟩
 
 /-! ### Exact gradients -/
 

@@ -1,5 +1,4 @@
 import RTS.Directional.MiniBatchBias.LogisticRegressionBias
-import RTS.Directional.MiniBatchBias.FullGradientCase
 
 /-!
 # One solution of the Poisson equation for both chains (paper: `thm:minibatch`)
@@ -7,7 +6,8 @@ import RTS.Directional.MiniBatchBias.FullGradientCase
 `Statement` is the theorem of the paper in one piece. For every small step the mini-batch chain and the full-gradient chain have
 one stationary law each, the Poisson equation `gen φ = f - E f` has a solution, the full-gradient chain has a bias coefficient
 `b₀`, and for EVERY solution `φ` one has `b₀ = -E T₀ φ` and the coefficient of the mini-batch chain is `b₀ - E (noise term) φ`.
-`space` and `torus` prove it for a target on the whole space and on a torus, `algo2` for the algorithm with two halves and a cut,
+`space` and `torus` prove it for a target on the whole space and on a torus, `algo2` and `algo2_torus` for the algorithm with two
+halves and a cut. In the full-gradient chain one batch has no noise and no damping (`batch0`, `noiseTerm_zero`).
 `bounded_scores` and `logistic` for Bayesian models with bounded scores and for logistic regression.
 -/
 
@@ -21,55 +21,12 @@ section core
 open StepLyap ChainLyap ChainStep StepSplitting SplitStep KineticRefresh StepExpansion StepBias ChainDecay ChainBounds
   ChainPoisson ChainGenerator Schedules StationaryLaw TargetLaw BiasFormula MinibatchBias DerivNorm MinibatchTheorem
   MinibatchInstances
-open CutSharp (BatchP small small_eq small_pK noiseP)
-
-section every
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {V : E × E → ℝ} {Γ : Set E} {Cv γ κ K θ₀ : ℝ} {n₀ : ℕ}
-  {Sb : ℕ → ℝ} {s : E → E} {pr : Measure E}
-variable {β : Type*} [Fintype β] [MeasurableSpace β] [MeasurableSingletonClass β] {n : β → E → E}
-  {S : β → E → E →L[ℝ] E} {ν : Measure β} [IsProbabilityMeasure ν] {Kh : ℝ → β → E → E →L[ℝ] E} {h₀ R : ℝ}
-
-/-- The bias expansion for every solution `φ` of the Poisson equation (`MinibatchBias.minibatch_bias` picks one). -/
-theorem bias_every (Y : Sys s Sb γ V κ K θ₀ Cv n₀ Γ) (P : Prd V Γ s pr) (H : Noise V Γ s n S ν Kh h₀ R)
-    (hh : h₀ ≤ 1) {θ : ℝ} (hθ : 0 < θ) {B : ℝ} (hB : 0 ≤ B) {g φ : E × E → ℝ} (hg : Test V Γ g) (t : Test V Γ φ)
-    (e : ∀ z, gen s γ φ z = g z - ∫ y, g y ∂pr.prod (stdGaussian E)) :
-    ∃ C, 0 ≤ C ∧ ∀ h, 0 < h → h ≤ h₀ → ∀ μ : Measure (E × E), IsProbabilityMeasure μ →
-      Stat Γ (Qk s n ν Kh γ h) μ → ∫⁻ z, ENNReal.ofReal (exp (θ * V z)) ∂μ ≤ ENNReal.ofReal B →
-      |∫ z, g z ∂μ - (∫ z, g z ∂pr.prod (stdGaussian E) +
-        h ^ 2 * (-∫ z, T0 s γ φ z ∂pr.prod (stdGaussian E) -
-          ∫ z, noiseTerm s n S ν φ z ∂pr.prod (stdGaussian E)))| ≤ C * h ^ 3 := by
-  have Q := quad_of_sys Y
-  obtain ⟨mk, ex⟩ := Qk_expands Q Y.fric hh H
-  have ex' := expands_congr ex fun φ hφ => (step_coeffs (γ := γ) Q H ⟨φ, hφ⟩).1
-  have hρ : Ref V Γ s γ (pr.prod (stdGaussian E)) :=
-    ⟨by have := P.prob; infer_instance, P.int, fun φ hφ => int_gen Q P H hφ γ⟩
-  obtain ⟨C, C0, hC⟩ := bias Y hρ hh ex' (fun φ hφ => second_mean Q P H γ hφ) hθ hB hg t e
-  refine ⟨C, C0, fun h h0 h1 μ hμ hs hm => ?_⟩
-  have := hC h h0 h1 μ hμ hs hm
-  rw [third_mean Q P H γ t] at this
-  refine le_trans (le_of_eq ?_) this
-  congr 1
-  simp only [T0]; ring
-
-end every
+open CutSharp (BatchP small small_eq)
 
 section state
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 variable {β : Type*} [Fintype β] [MeasurableSpace β]
-
-/-- The kernel `k` has exactly one stationary law, as a law of functions with the periods `Γ`. -/
-def One (Γ : Set E) (k : Kernel (E × E) (E × E)) : Prop :=
-  (∃ μ : Measure (E × E), IsProbabilityMeasure μ ∧ Stat Γ k μ) ∧
-    ∀ μ μ' : Measure (E × E), IsProbabilityMeasure μ → IsProbabilityMeasure μ' → Stat Γ k μ → Stat Γ k μ' →
-      ∀ f : E × E → ℝ≥0∞, Measurable f → InvE Γ f → ∫⁻ z, f z ∂μ = ∫⁻ z, f z ∂μ'
-
-/-- The stationary mean of `f(x)` under the kernel `k h` is `E f + h² b + O(h³)` for `h ≤ h₁`. -/
-def Order2 (Γ : Set E) (pr : Measure E) (k : ℝ → Kernel (E × E) (E × E)) (h₁ : ℝ) (f : E → ℝ) (b : ℝ) : Prop :=
-  ∃ D, 0 ≤ D ∧ ∀ h, 0 < h → h ≤ h₁ → ∀ μ : Measure (E × E), IsProbabilityMeasure μ → Stat Γ (k h) μ →
-    Integrable (fun z => f z.1) μ ∧ |∫ z, f z.1 ∂μ - (∫ x, f x ∂pr + h ^ 2 * b)| ≤ D * h ^ 3
 
 /-- The full-gradient chain: one batch without noise and without damping. -/
 noncomputable def fullG (s : E → E) (γ h : ℝ) : Kernel (E × E) (E × E) :=
@@ -135,57 +92,32 @@ variable {β : Type*} [Fintype β] [MeasurableSpace β] {Γ : Set E} {n : β →
 
 /-- The full gradient satisfies the conditions on the batch. -/
 theorem batch0 (Γ : Set E) : BatchP Γ (fun (_ : Unit) (_ : E) => (0 : E)) (fun _ _ => 0) (dirac ())
-    (fun _ _ _ => 1) (fun _ => 0) 1 0 := by
-  have B := FullGradient.batch Γ
-  exact ⟨B.h0, B.R0, B.sn, B.sS, B.dn, B.dS, B.pn, B.pS, fun h _ _ => B.pK h, B.mean, B.cov, B.damp, fun h _ _ => B.lipK h⟩
+    (fun _ _ _ => 1) (fun _ => 0) 1 0 where
+  h0 := one_pos
+  R0 := le_rfl
+  sn := fun _ => contDiff_const
+  sS := fun _ => contDiff_const
+  dn := fun _ k x => by simp [show (fun _ : E => (0 : E)) = 0 from rfl]
+  dS := fun _ k x => by simp [show (fun _ : E => (0 : E →L[ℝ] E)) = 0 from rfl]
+  pn := fun _ _ _ _ => rfl
+  pS := fun _ _ _ _ => rfl
+  pK := fun _ _ _ _ _ _ _ => rfl
+  mean := fun _ => by simp
+  cov := fun _ _ => by simp
+  damp := fun h _ _ _ _ => by simp
+  lipK := fun h _ _ _ x y => by simp
+
+theorem noiseTerm_zero (s : E → E) (φ : E × E → ℝ) (z : E × E) :
+    noiseTerm s (fun (_ : Unit) (_ : E) => (0 : E)) (fun _ _ => 0) (dirac ()) φ z = 0 := by
+  have z0 : ∀ ψ : E × E → ℝ, along (BiasTerm.nf (fun (_ : Unit) (_ : E) => (0 : E)) ()) ψ = fun _ => 0 := fun ψ => by
+    funext y
+    simp only [along, BiasTerm.nf]
+    exact map_zero _
+  have e : ((0 : E), (0 : E)) = 0 := rfl
+  simp [noiseTerm, z0, e]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasurableSingletonClass β] {r : E → E}
   {m : Measure E} {U : E → ℝ} {s g : E → E} {W : E → ℝ} {S : ℕ → ℝ} {a κ K L C : ℝ} [IsProbabilityMeasure ν]
-
-/-- The bias of the chain with the damping `small h₀ Kh`, for every solution of the Poisson equation. -/
-theorem everyS (T : Space Γ r m U s g W S γ a κ K L C) (B : BatchP Γ n Sh ν Kh M h₀ R) :
-    ∃ h₁, 0 < h₁ ∧ (∀ h, 0 < h → h ≤ h₁ → One Γ (Pk s n ν (small h₀ Kh) γ h)) ∧
-      ∀ f : E → ℝ, Test (Vq a W) Γ (fun z : E × E => f z.1) → ∀ φ, Test (Vq a W) Γ φ →
-        (∀ z, gen s γ φ z = f z.1 - ∫ x, f x ∂m.tilted fun x => -U x) →
-        Order2 Γ (m.tilted fun x => -U x) (Pk s n ν (small h₀ Kh) γ) h₁ f
-          (-∫ z, T0 s γ φ z ∂(m.tilted fun x => -U x).prod (stdGaussian E) -
-              ∫ z, noiseTerm s n Sh ν φ z ∂(m.tilted fun x => -U x).prod (stdGaussian E)) ∧
-          ((∀ x a b c : E, ∑ i, ν.real {i} * (⟪n i x, a⟫ * ⟪n i x, b⟫ * ⟪n i x, c⟫) = 0) →
-            (∀ x a b w : E, ∑ i, ν.real {i} * (⟪Sh i x w, a⟫ * ⟪n i x, b⟫) = 0) →
-            ∀ z, noiseTerm s n Sh ν φ z = 1 / 4 * fderiv ℝ φ z (0, ∑ i, ν.real {i} • Sh i z.1 (s z.1))) := by
-  obtain ⟨κ', K', θ₀, Cv, n₀, Y⟩ := sys T
-  obtain ⟨R', l, N, Li, hl⟩ := noiseP T B
-  have hh : 0 < min h₀ 1 := lt_min B.h0 one_pos
-  obtain ⟨h₁, θ, A, h10, h11, θ0, A0, F⟩ := law T.conf N hh (min_le_right _ _) Li hl (small_pK B) T.pV T.recur T.red
-  obtain ⟨θ', θ'0, iV⟩ := T.iV
-  have P : Prd (Vq a W) Γ s (m.tilted fun x => -U x) :=
-    prd (quad_of_sys Y) T.base T.smooth T.grad T.pU T.iU (scs T) θ'0 iV
-  have pp := P.prob
-  have mV := (Vq_cont T.conf).measurable
-  refine ⟨h₁, h10, fun h h0 h1 => ⟨(F h h0 h1).1, (F h h0 h1).2.1⟩, fun f hf φ t e =>
-    ⟨?_, fun h3 h2 z => noiseTerm_symm N (Vq_nonneg T.conf) t.1 z (h3 z.1) (h2 z.1)⟩⟩
-  have mf : Measurable f := by
-    have := hf.1.1.continuous.measurable.comp (measurable_prodMk_right (y := (0 : E)))
-    exact this
-  have ef : ∫ z : E × E, f z.1 ∂(m.tilted fun x => -U x).prod (stdGaussian E) = ∫ x, f x ∂m.tilted fun x => -U x := by
-    rw [integral_fun_fst (μ := m.tilted fun x => -U x) (ν := stdGaussian E) f]; simp
-  rw [← ef] at e
-  obtain ⟨D, D0, hD⟩ := bias_every Y P N (min_le_right _ _) θ0 A0 hf t e
-  rw [ef] at hD
-  refine ⟨D, D0, fun h h0 h1 μ hμ sμ => ?_⟩
-  obtain ⟨bμ, μ', hμ', sμ', bμ', eq⟩ := (F h h0 h1).2.2 μ hμ sμ
-  have i1 : Integrable (fun z : E × E => f z.1) μ := slow_int (mf.comp measurable_fst) mV hf.1.slow' θ0
-    ENNReal.ofReal_ne_top bμ
-  have i2 : Integrable (fun z : E × E => f z.1) μ' := slow_int (mf.comp measurable_fst) mV hf.1.slow' θ0
-    ENNReal.ofReal_ne_top bμ'
-  have pf : ∀ g ∈ Γ, ∀ x, f (x + g) = f x := fun g hg x => by simpa using hf.2 g hg (x, 0)
-  have : ∫ z, f z.1 ∂μ = ∫ z, f z.1 ∂μ' := by
-    rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part i1, integral_eq_lintegral_pos_part_sub_lintegral_neg_part i2]
-    rw [eq (fun x => ENNReal.ofReal (f x)) (by fun_prop) fun g hg x => by simp only [pf g hg x],
-      eq (fun x => ENNReal.ofReal (-f x)) (by fun_prop) fun g hg x => by simp only [pf g hg x]]
-  refine ⟨i1, ?_⟩
-  rw [this]
-  exact hD h h0 (h1.trans h11) μ' hμ' sμ' bμ'
 
 /-- **The bias for every solution of the Poisson equation**, for a target as in `Good`. -/
 theorem every {N : E × E → ℝ} (G : Good N Γ r m U s γ) (B : BatchP Γ n Sh ν Kh M h₀ R) :
@@ -229,7 +161,7 @@ theorem statement {N : E × E → ℝ} (G : Good N Γ r m U s γ) (B : BatchP Γ
       Order2 Γ (m.tilted fun x => -U x) (fullG s γ) (min h₁ h₂) f
         (-∫ z, T0 s γ φ z ∂(m.tilted fun x => -U x).prod (stdGaussian E)) := fun φ t q => by
     have := (B2 f hf φ t q).1
-    simp only [FullGradient.noiseTerm_zero, integral_zero, sub_zero] at this
+    simp only [noiseTerm_zero, integral_zero, sub_zero] at this
     exact this.mono (min_le_right _ _)
   obtain ⟨φ₀, t₀, q₀⟩ := G.solvable _ hf
   have ef : ∫ z : E × E, f z.1 ∂(m.tilted fun x => -U x).prod (stdGaussian E) = ∫ x, f x ∂m.tilted fun x => -U x := by
@@ -283,12 +215,24 @@ theorem algo2 {w : ι → ℝ} {ξ : ι → E → E} {U : E → ℝ} {s : E → 
     Statement (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -U x) s (fun b x => nv (av fun i => ξ i x) b)
       (fun (b : (J → ι) × (J → ι)) x => (1 / 2 : ℝ) • (Rb (fun i => ξ i x) 1 b.1 + Rb (fun i => ξ i x) 1 b.2)) ν
       (Kx κ fun a x => Rb (fun i => ξ i x) 1 a) γ := by
-  obtain ⟨M, h₀, R, B⟩ := batch_ok (Γ := ({0} : Set E)) (S := fun (a : J → ι) x => Rb (fun i => ξ i x) 1 a)
-      (v := fun a x => av (fun i => ξ i x) a)
-    (fun x => half_batch (h := 1) w0 w1 (m0 x) hN) κ0 (fun a => bd_av hξ a) (fun a => bd_Rb hξ a)
-    (fun a g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero])
-        (fun a g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero]) hν
+  obtain ⟨M, h₀, R, B⟩ := algo2_batch ({0} : Set E) κ0 hN w0 w1 hξ m0
+    (fun i g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero]) hν
   exact space hγ hU gr hs α0 inw B
+
+/-- **The bias of the algorithm on a torus.** The potential and the errors of the scores are periodic with respect to a lattice. -/
+theorem algo2_torus {κ' : Type*} [Fintype κ'] (b : Module.Basis κ' ℝ E) {w : ι → ℝ} {ξ : ι → E → E} {U : E → ℝ} {s : E → E}
+    {γ κ : ℝ} (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ ∞ s) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫)
+    (pU : ∀ g ∈ TargetLaw.lat b, ∀ x, U (x + g) = U x) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J)
+    (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∀ i, BD (ξ i)) (m0 : ∀ x, ∑ i, w i • ξ i x = 0)
+    (pξ : ∀ i, ∀ g ∈ TargetLaw.lat b, ∀ x, ξ i (x + g) = ξ i x)
+    [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] {ν : Measure ((J → ι) × (J → ι))}
+    [IsProbabilityMeasure ν] (hν : ∀ b, ν.real {b} = pp (pr w) b) :
+    Statement (fun z : E × E => ‖z.2‖ ^ 2) (TargetLaw.lat b) ((volume.restrict (ZSpan.fundamentalDomain b)).tilted fun x => -U x) s
+      (fun b x => nv (av fun i => ξ i x) b)
+      (fun (b : (J → ι) × (J → ι)) x => (1 / 2 : ℝ) • (Rb (fun i => ξ i x) 1 b.1 + Rb (fun i => ξ i x) 1 b.2)) ν
+      (Kx κ fun a x => Rb (fun i => ξ i x) 1 a) γ := by
+  obtain ⟨M, h₀, R, B⟩ := algo2_batch (TargetLaw.lat b) κ0 hN w0 w1 hξ m0 pξ hν
+  exact torus b hγ hU hs gr pU B
 
 /-- **Bounded per-datum scores and a Gaussian prior**, with one `φ` for the algorithm and the full-gradient chain. -/
 theorem bounded_scores [Nonempty ι] {l : ι → E → ℝ} {r : ι → E → E} (hl : ∀ i, ContDiff ℝ ∞ (l i)) (hr : ∀ i, BD (r i))
@@ -318,18 +262,8 @@ theorem bounded_scores [Nonempty ι] {l : ι → E → ℝ} {r : ι → E → E}
   refine ⟨ν, hν, h, ?_⟩
   refine algo2 (U := fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) hγ ?_ ?_ hS (half_pos l0) hζ κ0 hN w0 w1 bξ (fun x => ?_) h
   · exact (ContDiff.sum fun i _ => hl i).add (contDiff_const.mul (contDiff_norm_sq ℝ))
-  · intro x w
-    have a : HasFDerivAt (fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) (∑ i, fderiv ℝ (l i) x + (lam / 2) • (2 • innerSL ℝ x)) x :=
-      (HasFDerivAt.fun_sum fun i _ => ((hl i).differentiable (by simp) x).hasFDerivAt).add
-        ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (lam / 2))
-    rw [a.fderiv]
-    simp only [add_apply, _root_.sum_apply, Finset.sum_apply, gr, smul_apply, innerSL_apply_apply, LogisticBias.full,
-      inner_sub_left,
-      sum_inner, inner_smul_left]
-    simp only [sum_neg_distrib, smul_eq_mul, nsmul_eq_mul, conj_trivial]
-    push_cast; ring
-  · simp only [err, ← smul_sum, smul_sub, sum_sub_distrib, sum_const, card_univ]
-    rw [smul_smul, inv_mul_cancel₀ N0, one_smul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ N0, one_smul, sub_self]
+  · exact LogisticBias.energy_grad hl gr lam
+  · rw [← smul_sum, LogisticBias.err_sum, smul_zero]
 
 /-- **Logistic regression with a Gaussian prior**, with one `φ` for the algorithm and the full-gradient chain. By
 `LogisticBias.logistic_step` the chain is the algorithm with the batch estimates of the full score. -/
@@ -351,3 +285,12 @@ theorem logistic [Nonempty ι] (a : ι → E) (y : ι → ℝ) {lam γ κ : ℝ}
 end final
 
 end RTS.NfxBias
+
+/-! ### The same theorems in the namespaces of the algorithm and of the data model -/
+
+alias RTS.CutSharp.minibatch_space := RTS.NfxBias.space
+alias RTS.CutSharp.minibatch_torus := RTS.NfxBias.torus
+alias RTS.CutSharp.algo2_bias := RTS.NfxBias.algo2
+alias RTS.CutSharp.algo2_bias_torus := RTS.NfxBias.algo2_torus
+alias RTS.LogisticBias.bounded_scores := RTS.NfxBias.bounded_scores
+alias RTS.LogisticBias.logistic := RTS.NfxBias.logistic

@@ -126,17 +126,7 @@ theorem cb_ne {γn γr : ℝ} (hγ : 0 < γn) (C : ℝ) : ∃ h₁ : ℝ, 0 < h�
     fun j => hc _ (by positivity)
   choose h σ T R a b c e f using c
   have l : Tendsto h atTop (𝓝 0) := squeeze_zero (fun j => (a j).h0.le) b tendsto_one_div_add_atTop_nhds_zero_nat
-  have H : LimitLinear.Regime γn γr h σ T R := {
-    h_pos := fun j => (a j).h0
-    h_lim := l
-    s_pos := fun j => (a j).hσ
-    noise := fun j => (a j).noise
-    T_nonneg := fun j => (a j).hT
-    refresh := fun j => by rw [rf]; exact (a j).refresh
-    R_pos := c
-    R_lim := by
-      refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun j => norm_nonneg _) e ?_)
-      simpa using l.const_mul C }
+  have H := CoordNoisy.Scaled.regime a l c e
   have t := (coeff_limits H).2.2.2.1
   have z : (fun j => cb (h j) (σ j) (R j) ^ 2 / h j) = fun _ => (0 : ℝ) := funext fun j => by rw [f j]; simp
   rw [z] at t

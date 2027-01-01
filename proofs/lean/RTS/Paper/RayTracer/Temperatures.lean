@@ -73,7 +73,7 @@ theorem pairs_meas {D k : ℕ} (w : Fin k → EuclideanSpace ℝ (Fin D)) : Meas
 
 /-- The parameters of the paper in the units of the archive. -/
 theorem scaled_of {γn γr h σ : ℝ} (gr : 0 ≤ γr) (h0 : 0 < h) (hσ : 0 < σ) (e : noiseFriction σ h = γn) :
-    PaperRefresh.Scaled γn γr h σ (2 * γr * h) := ⟨h0, hσ, sq_of_friction e, by positivity, rfl⟩
+    CoordNoisy.Scaled γn γr h σ (2 * γr * h) := .of_level gr h0 hσ (sq_of_friction e) rfl
 
 /-- The pairs from the records of the archive at one time. -/
 def readPairs {k : ℕ} (q : Fin k → Fin 1 → Fin 2 → ℝ) (a : Fin k) : ℝ × ℝ := (q a 0 0, q a 0 1)
@@ -191,9 +191,9 @@ theorem temperatures {γn γr : ℝ} (gn : 0 < γn) (gr : 0 ≤ γr) :
     -- (ii) As `h → 0`, the covariance `Σ_h(c)` converges to `T I`, and the normal laws converge.
     ∀ c : ℝ, 0 ≤ c → Tendsto (fun h => c • Matrix.diagonal ![R h, 1] + (1 - c) • S h) (𝓝[>] 0) (𝓝 (temperature γn γr c • 1)) ∧
       Tendsto (fun h => normalPair (c • Matrix.diagonal ![R h, 1] + (1 - c) • S h)) (𝓝[>] 0) (𝓝 (normalPair (temperature γn γr c • 1))) := by
-  obtain ⟨h₁, h10, H⟩ := PaperRefresh.coordinates gn gr
+  obtain ⟨h₁, h10, H⟩ := CoordNoisy.coordinates gn gr
   obtain ⟨h₂, C, R, S, h20, st, rad, lim⟩ := shares gn gr
-  obtain ⟨h₃, h30, C₀, -, X⟩ := PaperRefresh.concentrates gn gr
+  obtain ⟨h₃, h30, C₀, -, X⟩ := CoordNoisy.concentrates gn gr
   have l2 : min h₁ (min h₂ h₃) ≤ h₂ := (min_le_right _ _).trans (min_le_left _ _)
   -- The facts about every small step.
   have at_step : ∀ h, 0 < h → h ≤ h₂ → AtStep γr h √(2 * γn / h) (R h) (S h) := fun h h0 hh =>

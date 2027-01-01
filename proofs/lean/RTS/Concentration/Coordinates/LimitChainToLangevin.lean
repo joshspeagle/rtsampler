@@ -137,9 +137,10 @@ theorem discrete_times (H : LimitLinear.Regime γn γr h σ T R) (hγ : 0 < γn 
 
 /-! ### The regime is not empty -/
 
-/-- Along every sequence of small steps, the parameters of `thm:concentration` satisfy `Regime` and the fixed-point equation. -/
+/-- Along every sequence of small steps, the parameters of `thm:concentration` satisfy `Regime` and the fixed-point equation, with the refresh factor
+`1 - γᵣ h`. -/
 theorem exists_regime (hn : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ h : ℕ → ℝ, (∀ j, 0 < h j) → (∀ j, h j ≤ h0) → Tendsto h atTop (𝓝 0) →
-    ∃ σ T R : ℕ → ℝ, LimitLinear.Regime γn γr h σ T R ∧ ∀ j, Fl (h j) (σ j) (T j) (R j, 0) = (R j, 0) := by
+    ∃ σ T R : ℕ → ℝ, LimitLinear.Regime γn γr h σ T R ∧ (∀ j, rf (T j) = 1 - γr * h j) ∧ ∀ j, Fl (h j) (σ j) (T j) (R j, 0) = (R j, 0) := by
   obtain ⟨h1, h1p, C, hC, key⟩ := AdaptedDistance.halving hn hr
   refine ⟨min h1 (1 / (2 * (γr + 1))), by positivity, fun h hp hle hl => ?_⟩
   have small : ∀ j, γr * h j ≤ 1 / 2 := fun j => by
@@ -160,8 +161,8 @@ theorem exists_regime (hn : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ h
   have Tr : ∀ j, 1 / √(1 + T j) = 1 - γr * h j := fun j => by
     simp only [T]
     rw [add_sub_cancel, Real.sqrt_div zero_le_one, Real.sqrt_one, Real.sqrt_sq (rp j).le, one_div_one_div]
-  choose R hR using fun j => key (h j) (σ j) (T j) (hp j) ((hle j).trans (min_le_left _ _)) (σp j) (σh j) (T0 j) (Tr j)
-  refine ⟨σ, T, R, ⟨hp, hl, σp, σh, T0, Tr, fun j => (hR j).1, ?_⟩, fun j => (hR j).2.2.1⟩
+  choose R hR using fun j => key (h j) (σ j) (T j) (hp j) ((hle j).trans (min_le_left _ _)) (σp j) (σh j) (T0 j) (.of_eq (Tr j))
+  refine ⟨σ, T, R, ⟨hp, hl, σp, σh, T0, RefreshFactor.Near.tendsto hp hl fun j => .of_eq (Tr j), fun j => (hR j).1, ?_⟩, Tr, fun j => (hR j).2.2.1⟩
   refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) (fun j => (hR j).2.1) ?_)
   simpa using hl.const_mul C
 

@@ -371,7 +371,7 @@ theorem mobs_dist {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (
 bound `c` on `‖K‖²` one set of constants serves every dimension, every `K` and every stationary law. -/
 theorem concentration {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
     ∃ h0, 0 < h0 ∧ ∃ C₀, 0 ≤ C₀ ∧ ∀ h σ T : ℝ, 0 < h → h ≤ h0 → 0 < σ → σ ^ 2 * h = 2 * γn → 0 ≤ T →
-      1 / √(1 + T) = 1 - γr * h → ∃ Rs, 0 < Rs ∧ |Rs - 1| ≤ C₀ * h ∧ Fl h σ T (Rs, 0) = (Rs, 0) ∧ ∀ c : ℝ,
+      RefreshFactor.Near γr h T → ∃ Rs, 0 < Rs ∧ |Rs - 1| ≤ C₀ * h ∧ Fl h σ T (Rs, 0) = (Rs, 0) ∧ ∀ c : ℝ,
       -- a stationary law exists
       (∃ D₀, ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
         [MeasurableSpace E] [BorelSpace E] (d κ ν : ℝ) (K : E →L[ℝ] E), Par E h σ T d κ ν → Nrm K c → D₀ ≤ d →

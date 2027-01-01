@@ -32,7 +32,7 @@ variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measur
   [IsProbabilityMeasure P'] {w : ℕ × Fin 2 → Ω → ℝ} {B : ℝ≥0 → Ω' → ℝ}
 
 /-- **`thm:limit`(ii) and (iii)**. `R j` is the squared radius `R_σ` of the noisy circular orbit at the step `h j`, `σ j` the
-noise with `σ² h / 2 = γₙ`, and `T j` the refresh with `(1 + T)^(-1/2) = 1 - γᵣ h`. The chain is `e:limitchain`
+noise with `σ² h / 2 = γₙ`, and `T j` the refresh, whose factor `(1 + T)^(-1/2)` is `1 - γᵣ h` up to `(3/2) (γᵣ h)²`. The chain is `e:limitchain`
 (`LangevinLimit.run_next`), and `Z` is the solution of the kinetic Langevin equation with friction `γₙ + γᵣ`. -/
 theorem limit_linear_chain (hn : 0 < γn) (hr : 0 ≤ γr) (H : LimitLinear.Regime γn γr h σ T R)
     (hF : ∀ j, Fl (h j) (σ j) (T j) (R j, 0) = (R j, 0)) (hw : Noise w P) (hB : IsBrownianReal B P')

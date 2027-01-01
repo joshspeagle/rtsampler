@@ -52,7 +52,7 @@ These files contain statements of the Online Supplement. The table gives their l
 | Bias of the steps for unequal curvatures | `prop:f-unequal-steps` | `StepBias.lean` | `unequal_steps` |
 
 `RefreshUnique.lean` proves a step of `thm:s-refreshes`(ii): the positions at the full refreshes have at most one stationary distribution, and it is invariant
-under rotations. `Process.lean` says what the convergence to a process means in Theorem 9 and Proposition 10. The files `Lemmas`, `Endpoints`, `OrbitAttracts`,
-`SmallStepLimit`, `CoordinateLimit`, `TimesLimit`, `PositionLimit`, `TemperatureLaw` and `CollapseTime` contain steps of proofs. `PositionLimit.lean` also defines
+under rotations. `Process.lean` says what the convergence to a process means in Theorem 9 and Proposition 10. The files `Lemmas`, `Endpoints`, `TimesLimit`,
+`PositionLimit`, `TemperatureLaw` and `CollapseTime` contain steps of proofs. `PositionLimit.lean` also defines
 the operator `diffusionOperator` of the limit processes in Theorem 9 and Proposition 10.
 -/

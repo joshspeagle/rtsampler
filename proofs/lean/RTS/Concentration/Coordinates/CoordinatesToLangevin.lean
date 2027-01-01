@@ -111,15 +111,14 @@ def HighDim (h σ T : ℝ) {k : ℕ} (s₀ : Fin k → ℝ) {m : ℕ} (n : Fin m
 γₙ + γᵣ))^(1/2) W'` at the times `τ`, where `s₀ a ^ 2 = C_aa`. The stationary law of number `a` is `N(0, T_a I₂)` with `T_a =
 (C_aa γₙ + γᵣ)/(γₙ + γᵣ)`. -/
 theorem langevin (hγ : 0 < γn) (hr : 0 ≤ γr) (hB : IsBrownianReal B P) : ∃ h0, 0 < h0 ∧ ∀ (h σ T R : ℕ → ℝ),
-    LimitLinear.Regime γn γr h σ T R → (∀ j, h j ≤ h0) → (∀ j, Fl (h j) (σ j) (T j) (R j, 0) = (R j, 0)) →
+    (∀ j, Scaled γn γr (h j) (σ j) (T j)) → LimitLinear.Regime γn γr h σ T R → (∀ j, h j ≤ h0) → (∀ j, Fl (h j) (σ j) (T j) (R j, 0) = (R j, 0)) →
     ∀ (k : ℕ) (s₀ : Fin k → ℝ) (Z : Fin k → (Fin 2 → ℝ) → Ω → ℝ → Fin 2 → ℝ),
       (∀ a, IsSolution (γn + γr) √(2 * (s₀ a ^ 2 * γn + γr)) B P (Z a)) → ∀ (m : ℕ) (τ : Fin m → ℝ), (∀ q, 0 ≤ τ q) →
       ∃ ρ : ℕ → ProbabilityMeasure (Fin k → Fin m → Fin 2 → ℝ), (∀ j, HighDim (h j) (σ j) (T j) s₀ (fun q => ⌊τ q / h j⌋₊)
         (ρ j)) ∧
         Tendsto ρ atTop (𝓝 (ProbabilityMeasure.pi fun a => solAt (Z a) P (therm (LangevinLimit.temp γn γr (s₀ a))) τ)) := by
   obtain ⟨h0, h00, H⟩ := coordinates hγ hr
-  refine ⟨h0, h00, fun h σ T R G hh fix k s₀ Z hZ m τ hτ => ?_⟩
-  have S : ∀ j, Scaled γn γr (h j) (σ j) (T j) := fun j => ⟨G.h_pos j, G.s_pos j, G.noise j, G.T_nonneg j, G.refresh j⟩
+  refine ⟨h0, h00, fun h σ T R S G hh fix k s₀ Z hZ m τ hτ => ?_⟩
   have ex := fun j a => exists_stat_nx (stable (G.h_pos j) (G.R_pos j) (G.s_pos j) (G.T_nonneg j) (fix j)) (s₀ a)
   choose r b hb hl using ex
   refine ⟨fun j => ProbabilityMeasure.pi fun a => lawAt (nx (h j) (σ j) (T j) (R j) (s₀ a)) γ2 (LinearLaw.block ℝ (b j a))
@@ -148,17 +147,17 @@ end limit
 /-- **`prop:temperatures`(i),(ii)**: as `D → ∞` and then `h → 0`, `k` coordinates `(x·e_a, √D u·e_a)` of the stationary chain
 with noise factors `s₀ a ^ 2 = C_aa` become independent with laws `N(0, T_a I₂)`, `T_a = (C_aa γₙ + γᵣ)/(γₙ + γᵣ)`. -/
 theorem temperatures {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ (h σ T R : ℕ → ℝ),
-    LimitLinear.Regime γn γr h σ T R → (∀ j, h j ≤ h0) → (∀ j, Fl (h j) (σ j) (T j) (R j, 0) = (R j, 0)) → ∀ (k : ℕ)
+    (∀ j, Scaled γn γr (h j) (σ j) (T j)) → LimitLinear.Regime γn γr h σ T R → (∀ j, h j ≤ h0) → (∀ j, Fl (h j) (σ j) (T j) (R j, 0) = (R j, 0)) → ∀ (k : ℕ)
       (s₀ : Fin k → ℝ),
       ∃ ρ : ℕ → ProbabilityMeasure (Fin k → Fin 1 → Fin 2 → ℝ), (∀ j, HighDim (h j) (σ j) (T j) s₀ (fun _ => 0) (ρ j)) ∧
         Tendsto ρ atTop (𝓝 (ProbabilityMeasure.pi fun a =>
           ⟨(therm ((s₀ a ^ 2 * γn + γr) / (γn + γr))).map fun z _ => z, inferInstance⟩)) := by
   obtain ⟨Ω, _, P, B, _, hB⟩ := BrownianExists.exists_brownian
   obtain ⟨h0, h00, H⟩ := langevin hγ hr hB
-  refine ⟨h0, h00, fun h σ T R G hh fix k s₀ => ?_⟩
+  refine ⟨h0, h00, fun h σ T R S G hh fix k s₀ => ?_⟩
   have ex := fun a : Fin k => exists_isSolution (γn + γr) √(2 * (s₀ a ^ 2 * γn + γr)) hB
   choose Z hZ using ex
-  obtain ⟨ρ, h1, h2⟩ := H h σ T R G hh fix k s₀ Z hZ 1 (fun _ => 0) fun _ => le_rfl
+  obtain ⟨ρ, h1, h2⟩ := H h σ T R S G hh fix k s₀ Z hZ 1 (fun _ => 0) fun _ => le_rfl
   refine ⟨ρ, fun j => ?_, ?_⟩
   · simpa using h1 j
   · have e : ∀ a, solAt (Z a) P (therm (LangevinLimit.temp γn γr (s₀ a))) (fun _ : Fin 1 => (0 : ℝ)) =

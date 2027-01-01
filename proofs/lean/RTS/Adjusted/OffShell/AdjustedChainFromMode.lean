@@ -7,11 +7,13 @@ import RTS.Adjusted.FarStarts.FarAdjustedChain
 
 * `en_ray`, `step_ray`: along a ray through the origin every palindromic composition with unit sums has energy error zero.
 * `from_mode`: a trajectory of `K` steps from the mode ends at distance `K h` with `W = 0`, for every dimension.
-* `pos`: one iteration of the adjusted ray tracer with a full refresh, seen in the position. It is the position part of the chain
-  of `thm:exactness` (`adjusted`).
+* `draw_stay`, `draw_accept`, `stay_in`: a chain with a test stays at a point for `n` iterations with probability at least `(1 - a)ⁿ`, where `a` is the
+  acceptance rate there.
+* `pos`: one iteration of the adjusted ray tracer with a full refresh, seen in the position. `ShelChain.pos_fixed` and `ShelChain.position`
+  identify it with the position part of the chain of `thm:exactness`.
 * `low`, `high`: the acceptance rate for `h → ∞`, `h/√D → 0`.
 * `stuck`: if `β₂ > 0` and `θ > 1` or `β₂ < 0` and `θ < 1`, the chain from the mode accepts the first trajectory and then stays for
-  any fixed number of iterations with probability close to one.
+  any fixed number of iterations with probability close to one (`stuck_law` for the law from the mode).
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -107,6 +109,79 @@ theorem from_mode (hn : 0 < (cod E : ℝ)) (hl : ∀ j, Comp (l j)) {K : ℕ} (�
 
 end ray
 
+/-! ### Chains with a test -/
+
+section draw
+
+variable {Z B : Type*} [MeasurableSpace Z] [MeasurableSpace B] {Ξ : Measure B} [IsProbabilityMeasure Ξ] {a : Z × B → ℝ≥0∞} {f : Z × B → Z}
+
+/-- A chain that accepts its moves from `z` with the rate `∫ a` is still at `z` after `n` iterations with probability at least `(1 - ∫ a)ⁿ`. -/
+theorem draw_stay [MeasurableSingletonClass Z] (ha : Measurable a) (hf : Measurable f) (a1 : ∀ p, a p ≤ 1) (z : Z) (n : ℕ) :
+    (1 - ∫⁻ b, a (z, b) ∂Ξ) ^ n ≤ (ExactChain.draw Ξ a f Prod.fst ha hf measurable_fst ^ n) z {z} := by
+  obtain ⟨Q, hQ⟩ : ∃ Q, Q = ExactChain.draw Ξ a f Prod.fst ha hf measurable_fst := ⟨_, rfl⟩
+  have one : 1 - ∫⁻ b, a (z, b) ∂Ξ ≤ Q z {z} := by
+    have ma : Measurable fun b => a (z, b) := ha.comp measurable_prodMk_left
+    have fi : ∫⁻ b, a (z, b) ∂Ξ ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top ((lintegral_mono fun b => a1 (z, b)).trans (by simp))
+    have e : 1 - ∫⁻ b, a (z, b) ∂Ξ = ∫⁻ b, (1 - a (z, b)) ∂Ξ := by
+      rw [lintegral_sub ma fi (.of_forall fun b => a1 _), lintegral_one, measure_univ]
+    rw [e, ← lintegral_indicator_one (measurableSet_singleton z), hQ,
+      ExactChain.lintegral_draw _ _ _ (measurable_one.indicator (measurableSet_singleton z))]
+    refine lintegral_mono fun b => ?_
+    simp only [indicator_of_mem (mem_singleton z), Pi.one_apply, mul_one]
+    exact le_add_self
+  rw [← hQ]
+  induction n with
+  | zero =>
+    rw [pow_zero, pow_zero]
+    change (1 : ℝ≥0∞) ≤ (Kernel.id : Kernel Z Z) z {z}
+    rw [Kernel.id_apply, dirac_apply' _ (measurableSet_singleton z)]; simp
+  | succ n ih =>
+    rw [Kernel.pow_succ_apply_eq_lintegral _ _ _ (measurableSet_singleton z), pow_succ, mul_comm]
+    calc _ ≤ Q z {z} * (Q ^ n) z {z} := mul_le_mul' one ih
+      _ = ∫⁻ y in {z}, Q y {z} ∂(Q ^ n) z := (lintegral_singleton (μ := (Q ^ n) z) (fun y => Q y {z}) z).symm
+      _ ≤ _ := setLIntegral_le_lintegral _ _
+
+/-- A chain that accepts every move from `z` and moves into `S` is in `S` after one iteration. -/
+theorem draw_accept (ha : Measurable a) (hf : Measurable f) {S : Set Z} (mS : MeasurableSet S) (z : Z) (H : ∀ b, a (z, b) = 1 ∧ f (z, b) ∈ S) :
+    ExactChain.draw Ξ a f Prod.fst ha hf measurable_fst z S = 1 := by
+  rw [← lintegral_indicator_one mS, ExactChain.lintegral_draw _ _ _ (measurable_one.indicator mS)]
+  have pt : ∀ b, a (z, b) * S.indicator 1 (f (z, b)) + (1 - a (z, b)) * S.indicator 1 (z, b).1 = 1 := fun b => by
+    rw [(H b).1, indicator_of_mem (H b).2]; simp
+  simp only [pt]
+  simp
+
+/-- A chain that leaves a point with a probability of at most `δ` stays there for `n` iterations with probability at least `1 - ε`. -/
+theorem pow_close (n : ℕ) {ε : ℝ} (ε0 : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ ∀ p : ℝ≥0∞, p ≤ ENNReal.ofReal δ → 1 - ENNReal.ofReal ε ≤ (1 - p) ^ n := by
+  obtain ⟨δ, δ0, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧ n * δ ≤ min ε 1 := ⟨min ε 1 / (n + 1), by positivity, by
+    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]; nlinarith [lt_min ε0 one_pos]⟩
+  refine ⟨δ, δ0, fun p a => ?_⟩
+  refine le_trans ?_ (pow_le_pow_left' (tsub_le_tsub_left a 1) n)
+  rcases le_or_gt δ 1 with h' | h'
+  · rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ δ0.le, ← ENNReal.ofReal_sub _ ε0.le, ← ENNReal.ofReal_pow (by linarith)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -δ by linarith) n
+    have e := hδ.trans (min_le_left _ _)
+    rw [← sub_eq_add_neg] at this
+    linarith
+  · have n0 : n = 0 := by
+      by_contra hn
+      have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
+      have := hδ.trans (min_le_right _ _)
+      nlinarith
+    rw [n0, pow_zero]; exact tsub_le_self
+
+/-- A chain that moves from `z` into `S` and then stays at each point of `S` for `n` iterations with probability at least `p` is in `S` after `n + 1`
+iterations with probability at least `p`. -/
+theorem stay_in {Q : Kernel Z Z} [IsMarkovKernel Q] {S : Set Z} (mS : MeasurableSet S) {z : Z} {p : ℝ≥0∞} {n : ℕ} (a : Q z S = 1)
+    (b : ∀ x ∈ S, p ≤ (Q ^ n) x {x}) : p ≤ (Q ^ (n + 1)) z S := by
+  rw [add_comm n 1, Kernel.pow_add_apply_eq_lintegral _ 1 n z mS, pow_one]
+  calc p = ∫⁻ x in S, p ∂Q z := by rw [setLIntegral_const, a, mul_one]
+    _ ≤ ∫⁻ x in S, (Q ^ n) x S ∂Q z :=
+        setLIntegral_mono' mS fun x hx => (b x hx).trans (measure_mono (singleton_subset_iff.mpr hx))
+    _ ≤ _ := setLIntegral_le_lintegral _ _
+
+end draw
+
 section chain
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -122,101 +197,14 @@ noncomputable def pos (T : List Sub) (h : ℝ) : Kernel E E :=
   ExactChain.draw (unif E) (ShelLim.acc (T.map (scale h))) (fun z => (st (fld (scr (L0 : E → ℝ))) (T.map (scale h)) z).1) Prod.fst
     (meas_acc T h) (meas_end T h) measurable_fst
 
-theorem markov (hD : 2 ≤ Module.finrank ℝ E) (T : List Sub) (h : ℝ) : IsMarkovKernel (pos (E := E) T h) := by
-  haveI := FarRate.nontriv hD
-  exact ExactChain.markov_draw _ _ _ (fun z => ShelLim.acc_le _ z)
-
-/-- A rejected trajectory leaves the position where it is. -/
-theorem stay (hD : 2 ≤ Module.finrank ℝ E) (T : List Sub) (h : ℝ) (x : E) : 1 - rate (T.map (scale h)) x ≤ pos T h x {x} := by
-  haveI := FarRate.nontriv hD
-  have ma : Measurable fun u : Dir E => ShelLim.acc (T.map (scale h)) (x, u) := (meas_acc T h).comp measurable_prodMk_left
-  have fin : ∫⁻ u, ShelLim.acc (T.map (scale h)) (x, u) ∂unif E ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (rate_le _ x)
-  have e : 1 - rate (T.map (scale h)) x = ∫⁻ u, (1 - ShelLim.acc (T.map (scale h)) (x, u)) ∂unif E := by
-    rw [lintegral_sub ma fin (.of_forall fun u => ShelLim.acc_le _ _), lintegral_one, measure_univ]; rfl
-  rw [e, ← lintegral_indicator_one (measurableSet_singleton x), pos,
-    ExactChain.lintegral_draw _ _ _ (measurable_one.indicator (measurableSet_singleton x))]
-  refine lintegral_mono fun u => ?_
-  simp only [indicator_of_mem (mem_singleton x), Pi.one_apply, mul_one]
-  exact le_add_self
-
-theorem stay_pow (hD : 2 ≤ Module.finrank ℝ E) (T : List Sub) (h : ℝ) (x : E) (n : ℕ) :
-    (1 - rate (T.map (scale h)) x) ^ n ≤ (pos T h ^ n) x {x} := by
-  induction n with
-  | zero =>
-    rw [pow_zero, pow_zero]
-    change (1 : ℝ≥0∞) ≤ (Kernel.id : Kernel E E) x {x}
-    rw [Kernel.id_apply, dirac_apply' _ (measurableSet_singleton x)]; simp
-  | succ n ih =>
-    rw [Kernel.pow_succ_apply_eq_lintegral _ _ _ (measurableSet_singleton x), pow_succ, mul_comm]
-    calc (1 - rate (T.map (scale h)) x) * (1 - rate (T.map (scale h)) x) ^ n ≤ pos T h x {x} * (pos T h ^ n) x {x} := by
-          gcongr; exact stay hD T h x
-      _ = ∫⁻ y in {x}, pos T h y {x} ∂(pos T h ^ n) x :=
-          (lintegral_singleton (μ := (pos T h ^ n) x) (fun y => pos T h y {x}) x).symm
-      _ ≤ _ := setLIntegral_le_lintegral _ _
-
-/-- The first iteration from the mode ends at distance `K h` with probability one. -/
-theorem first (hD : 2 ≤ Module.finrank ℝ E) {J : Type*} {l : J → List Sub} (hl : ∀ j, Comp (l j)) {K : ℕ} (ω : Fin K → J) {h : ℝ}
-    (h0 : 0 ≤ h) : pos (steps l ω) h (0 : E) {x | ‖x‖ = K * h} = 1 := by
-  haveI := FarRate.nontriv hD
-  have mS : MeasurableSet {x : E | ‖x‖ = K * h} := measurableSet_eq_fun measurable_norm measurable_const
-  rw [← lintegral_indicator_one mS, pos, ExactChain.lintegral_draw _ _ _ (measurable_one.indicator mS)]
-  have pt : ∀ u : Dir E, ShelLim.acc ((steps l ω).map (scale h)) ((0 : E), u) * {x : E | ‖x‖ = K * h}.indicator 1
-      (st (fld (scr (L0 : E → ℝ))) ((steps l ω).map (scale h)) ((0 : E), u)).1 +
-      (1 - ShelLim.acc ((steps l ω).map (scale h)) ((0 : E), u)) * {x : E | ‖x‖ = K * h}.indicator 1 ((0 : E), u).1 = 1 := fun u => by
-    obtain ⟨a, b⟩ := from_mode (FarRate.cod_pos hD) hl ω h u
-    have a1 : ShelLim.acc ((steps l ω).map (scale h)) ((0 : E), u) = 1 := by rw [ShelLim.acc, a]; simp
-    have b1 : (K * h) • (u : E) ∈ {x : E | ‖x‖ = K * h} := by
-      rw [mem_setOf_eq, norm_smul, norm_dir, mul_one, Real.norm_of_nonneg (by positivity)]
-    rw [a1, b, indicator_of_mem b1]; simp
-  simp only [pt]
-  simp
-
-/-- `pos` is the position part of a full refresh followed by the adjusted chain of `thm:exactness`, for palindromic lists. -/
-theorem adjusted {T : List Sub} (hT : T.reverse = T) (h : ℝ) : ∃ (m : ℕ) (t : Fin m → Sub) (_ : ∀ i, t (Fin.rev i) = t i)
-    (_ : MeasurePreserving (fun ω : Fin m → Unit => ω ∘ Fin.rev) (dirac fun _ => ()) (dirac fun _ => ())),
-    List.ofFn t = T.map (scale h) ∧ ∃ H : Paired (rho (L0 : E → ℝ)) (dirac fun _ : Fin m => ())
-      (fun ω => Sampler.run (fun _ : Unit => fld (scr (L0 : E → ℝ))) (List.ofFn fun i => (t i, ω i))) Sampler.flip (fun ω => ω ∘ Fin.rev)
-      (fun ω => energy L0 (fun _ : Unit => fld (scr (L0 : E → ℝ))) (List.ofFn fun i => (t i, ω i))), ∀ (_ : Nontrivial E) (z : Phase E),
-      ((ExactChain.adjusted H ∘ₖ LargeRadialChain.refr (unif E)) z).map Prod.fst = pos T h z.1 := by
-  obtain ⟨w, hw⟩ : ∃ w, w = T.map (scale h) := ⟨_, rfl⟩
-  have rv : w.reverse = w := by rw [hw, ← List.map_reverse, hT]
-  let t : Fin w.length → Sub := fun i => w.get i
-  have ht : ∀ i, t (Fin.rev i) = t i := fun i => by
-    have a : (Fin.rev i).1 = w.length - 1 - i.1 := by rw [Fin.val_rev]; omega
-    have h1 : i.1 < w.reverse.length := by rw [List.length_reverse]; exact i.2
-    have b : w.reverse[i.1] = w[(Fin.rev i).1] := by rw [List.getElem_reverse]; simp only [a]
-    have c : w.reverse[i.1] = w[i.1] := by simp only [rv]
-    simp only [t, List.get_eq_getElem]
-    rw [← b, c]
-  have mr : Measurable fun ω : Fin w.length → Unit => ω ∘ Fin.rev :=
-    measurable_pi_iff.mpr fun i => measurable_pi_apply (Fin.rev i)
-  have hω : MeasurePreserving (fun ω : Fin w.length → Unit => ω ∘ Fin.rev) (dirac fun _ => ()) (dirac fun _ => ()) :=
-    ⟨mr, Measure.map_dirac' mr _⟩
-  have e0 : List.ofFn t = w := by
-    refine List.ext_getElem (by simp) fun i h1 h2 => ?_
-    simp [t]
-  have e3 : (List.ofFn fun i => (t i, ())) = w.map fun m => (m, ()) := by
-    calc (List.ofFn fun i => (t i, ())) = (List.ofFn t).map fun m => (m, ()) := by rw [List.map_ofFn]; rfl
-      _ = _ := by rw [e0]
-  have cf : Continuous (fld (scr (L0 : E → ℝ))) := by
-    unfold fld; rw [ShadowGauss.scr_L0]; fun_prop
-  have mg : Measurable fun p : E × Unit => (fun _ : Unit => fld (scr (L0 : E → ℝ))) p.2 p.1 := cf.measurable.comp measurable_fst
-  have mL : Measurable (L0 : E → ℝ) := by unfold L0; fun_prop
-  have H : Paired (rho (L0 : E → ℝ)) (dirac fun _ : Fin w.length => ())
-      (fun ω => Sampler.run (fun _ : Unit => fld (scr (L0 : E → ℝ))) (List.ofFn fun i => (t i, ω i))) Sampler.flip (fun ω => ω ∘ Fin.rev)
-      (fun ω => energy L0 (fun _ : Unit => fld (scr (L0 : E → ℝ))) (List.ofFn fun i => (t i, ω i))) := ray_paired mg mL ht hω
-  have e1 : ∀ p : Phase E, ShelLim.acc (T.map (scale h)) p =
-      ENNReal.ofReal (min 1 (exp (-energy L0 (fun _ : Unit => fld (scr (L0 : E → ℝ))) (List.ofFn fun i => (t i, ())) p))) := fun p => by
-    rw [e3, hw]; rfl
-  have e2 : ∀ p : Phase E, (st (fld (scr (L0 : E → ℝ))) (T.map (scale h)) p).1 =
-      (Sampler.run (fun _ : Unit => fld (scr (L0 : E → ℝ))) (List.ofFn fun i => (t i, ())) p).1 := fun p => by
-    rw [e3, hw]; rfl
-  refine ⟨w.length, t, ht, hω, e0.trans hw, H, fun hD z => ?_⟩
-  exact LargeRadialChain.position_law H (fun z => rfl) (meas_acc T h) (meas_end T h) e1 e2 z
+/-- The trajectory from the mode is accepted, and it ends at distance `K h`. -/
+theorem accept_mode {J : Type*} {l : J → List Sub} (hn : 0 < (cod E : ℝ)) (hl : ∀ j, Comp (l j)) {K : ℕ} (ω : Fin K → J) {h : ℝ} (h0 : 0 ≤ h) (u : Dir E) :
+    ShelLim.acc ((steps l ω).map (scale h)) ((0 : E), u) = 1 ∧ ‖(st (fld (scr (L0 : E → ℝ))) ((steps l ω).map (scale h)) ((0 : E), u)).1‖ = K * h := by
+  obtain ⟨a, b⟩ := from_mode hn hl ω h u
+  refine ⟨by rw [ShelLim.acc, a]; simp, ?_⟩
+  rw [b, norm_smul, norm_dir, mul_one, Real.norm_of_nonneg (by positivity)]
 
 end chain
-
-section rates
 
 variable {J : Type*} [Fintype J] {l : J → List Sub}
 
@@ -227,24 +215,11 @@ theorem low (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l
       D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (x : E) (h : ℝ), H₀ ≤ h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
         |‖x‖ / √(Module.finrank ℝ E : ℝ) - r| ≤ d → |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
           rate ((steps l ω).map (scale h)) x ≤ ENNReal.ofReal ε := by
-  obtain ⟨κ, hk⟩ : ∃ κ, κ = β * (r ^ 2 - ShelFlow.mt r θ) := ⟨_, rfl⟩
   obtain ⟨d, d0, D₀, hD₀, H⟩ := formula hl hβ hκ.ne' (half_pos ε0)
-  rw [← hk] at hκ H
-  refine ⟨d, d0, max 1 (-log (ε / 2) / κ), by positivity, D₀, hD₀, ?_⟩
-  intro E _ _ _ _ _ hD K ω x h h0 h1 hx hK
-  haveI := FarRate.nontriv (hD₀.trans hD)
-  have hp : 1 ≤ h := (le_max_left _ _).trans h0
-  have a := (abs_le.mp (H E hD K ω x h (by linarith) h1 hx hK)).2
-  have b : exp (-(h ^ 2 * κ)) ≤ ε / 2 := by
-    have c := (le_max_right 1 (-log (ε / 2) / κ)).trans h0
-    rw [div_le_iff₀ hκ] at c
-    calc exp (-(h ^ 2 * κ)) ≤ exp (log (ε / 2)) := exp_le_exp.mpr (by nlinarith [mul_pos hκ hκ, mul_nonneg hκ.le (by nlinarith : 0 ≤ h ^ 2 - h)])
-      _ = ε / 2 := exp_log (by positivity)
-  have c : (rate ((steps l ω).map (scale h)) x).toReal ≤ ε := by
-    have := min_le_right 1 (exp (-(h ^ 2 * κ)))
-    linarith
-  rw [← ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top (rate_le ((steps l ω).map (scale h)) x))]
-  exact ENNReal.ofReal_le_ofReal c
+  refine ⟨d, d0, max 1 (-log (ε / 2) / (β * (r ^ 2 - ShelFlow.mt r θ))), zero_lt_one.trans_le (le_max_left _ _), D₀, hD₀,
+    fun E _ _ _ _ _ hD K ω x h h0 h1 hx hK => ?_⟩
+  have := FarRate.nontriv (hD₀.trans hD)
+  exact reject_of hκ ε0 h0 (rate_le _ x) (H E hD K ω x h (zero_lt_one.trans_le ((le_max_left _ _).trans h0)) h1 hx hK)
 
 /-- **Acceptance.** If `κ = β (r² - m(θ)) < 0`, the acceptance rate is at least `1 - ε` as soon as `h/√D` is small. -/
 theorem high (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ : ℝ}
@@ -253,17 +228,10 @@ theorem high (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (
       D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (x : E) (h : ℝ), 0 < h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
         |‖x‖ / √(Module.finrank ℝ E : ℝ) - r| ≤ d → |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
           1 - ENNReal.ofReal ε ≤ rate ((steps l ω).map (scale h)) x := by
-  obtain ⟨κ, hk⟩ : ∃ κ, κ = β * (r ^ 2 - ShelFlow.mt r θ) := ⟨_, rfl⟩
   obtain ⟨d, d0, D₀, hD₀, H⟩ := formula hl hβ hκ.ne ε0
-  rw [← hk] at hκ H
-  refine ⟨d, d0, D₀, hD₀, ?_⟩
-  intro E _ _ _ _ _ hD K ω x h h0 h1 hx hK
-  haveI := FarRate.nontriv (hD₀.trans hD)
-  have a := (abs_le.mp (H E hD K ω x h h0 h1 hx hK)).1
-  rw [min_eq_left (one_le_exp (by nlinarith [sq_nonneg h]))] at a
-  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ ε0.le,
-    ← ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top (rate_le ((steps l ω).map (scale h)) x))]
-  exact ENNReal.ofReal_le_ofReal (by linarith)
+  refine ⟨d, d0, D₀, hD₀, fun E _ _ _ _ _ hD K ω x h h0 h1 hx hK => ?_⟩
+  have := FarRate.nontriv (hD₀.trans hD)
+  exact accept_of hκ ε0 (rate_le _ x) (H E hD K ω x h h0 h1 hx hK)
 
 /-- The sign of `β (θ² - m(θ))` for a start at `r = θ`. -/
 theorem sign_mode {β θ : ℝ} (θ0 : 0 < θ) (hs : 0 < β ∧ 1 < θ ∨ β < 0 ∧ θ < 1) : 0 < β * (θ ^ 2 - ShelFlow.mt θ θ) := by
@@ -282,29 +250,13 @@ theorem stuck (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta 
         |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
           pos (steps l ω) h (0 : E) {x | ‖x‖ = K * h} = 1 ∧
             ∀ x : E, ‖x‖ = K * h → 1 - ENNReal.ofReal ε ≤ (pos (steps l ω) h ^ n) x {x} := by
-  obtain ⟨δ, δ0, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧ n * δ ≤ min ε 1 := ⟨min ε 1 / (n + 1), by positivity, by
-    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]; nlinarith [lt_min ε0 one_pos]⟩
+  obtain ⟨δ, δ0, hδ⟩ := pow_close n ε0
   obtain ⟨d, d0, H₀, H0, D₀, hD₀, H⟩ := low hl hβ (sign_mode θ0 hs) δ0
-  refine ⟨d, d0, H₀, H0, D₀, hD₀, ?_⟩
-  intro E _ _ _ _ _ hD K ω h h0 h1 hK
-  have hD2 := hD₀.trans hD
-  refine ⟨first hD2 hl ω (H0.le.trans h0), fun x hx => ?_⟩
-  have a := H E hD K ω x h h0 h1 (by rw [hx]; exact hK) hK
-  refine le_trans ?_ (stay_pow hD2 (steps l ω) h x n)
-  refine le_trans ?_ (pow_le_pow_left' (tsub_le_tsub_left a 1) n)
-  rcases le_or_gt δ 1 with h' | h'
-  · rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ δ0.le, ← ENNReal.ofReal_sub _ ε0.le, ← ENNReal.ofReal_pow (by linarith)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -δ by linarith) n
-    have e := hδ.trans (min_le_left _ _)
-    rw [← sub_eq_add_neg] at this
-    linarith
-  · have n0 : n = 0 := by
-      by_contra hn
-      have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
-      have := hδ.trans (min_le_right _ _)
-      nlinarith
-    rw [n0, pow_zero]; exact tsub_le_self
+  refine ⟨d, d0, H₀, H0, D₀, hD₀, fun E _ _ _ _ _ hD K ω h h0 h1 hK => ?_⟩
+  have := FarRate.nontriv (hD₀.trans hD)
+  exact ⟨draw_accept (meas_acc _ h) (meas_end _ h) (measurableSet_eq_fun measurable_norm measurable_const) 0
+      fun u => accept_mode (FarRate.cod_pos (hD₀.trans hD)) hl ω (H0.le.trans h0) u,
+    fun x hx => (hδ _ (H E hD K ω x h h0 h1 (by rw [hx]; exact hK) hK)).trans (draw_stay (meas_acc _ h) (meas_end _ h) (fun z => ShelLim.acc_le _ z) x n)⟩
 
 /-- The same for the chain from the mode: after `n + 1` iterations it is at distance `K h`, where the first iteration has put it, with
 probability at least `1 - ε`. -/
@@ -316,19 +268,10 @@ theorem stuck_law (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.b
         |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
           1 - ENNReal.ofReal ε ≤ (pos (steps l ω) h ^ (n + 1)) (0 : E) {x | ‖x‖ = K * h} := by
   obtain ⟨d, d0, H₀, H0, D₀, hD₀, H⟩ := stuck hl hβ θ0 hs n ε0
-  refine ⟨d, d0, H₀, H0, D₀, hD₀, ?_⟩
-  intro E _ _ _ _ _ hD K ω h h0 h1 hK
+  refine ⟨d, d0, H₀, H0, D₀, hD₀, fun E _ _ _ _ _ hD K ω h h0 h1 hK => ?_⟩
+  have := FarRate.nontriv (hD₀.trans hD)
+  have : IsMarkovKernel (pos (E := E) (steps l ω) h) := ExactChain.markov_draw _ _ _ fun z => ShelLim.acc_le _ z
   obtain ⟨a, b⟩ := H E hD K ω h h0 h1 hK
-  have mS : MeasurableSet {x : E | ‖x‖ = K * h} := measurableSet_eq_fun measurable_norm measurable_const
-  haveI := markov (hD₀.trans hD) (steps l ω) h
-  rw [add_comm n 1, Kernel.pow_add_apply_eq_lintegral (pos (steps l ω) h) 1 n (0 : E) mS, pow_one]
-  calc 1 - ENNReal.ofReal ε = ∫⁻ x in {x : E | ‖x‖ = K * h}, (1 - ENNReal.ofReal ε) ∂pos (steps l ω) h (0 : E) := by
-        rw [setLIntegral_const, a, mul_one]
-    _ ≤ ∫⁻ x in {x : E | ‖x‖ = K * h}, (pos (steps l ω) h ^ n) x {x | ‖x‖ = K * h} ∂pos (steps l ω) h (0 : E) := by
-        refine setLIntegral_mono' mS fun x hx => (b x hx).trans (measure_mono ?_)
-        intro y hy; rw [mem_singleton_iff.mp hy]; exact hx
-    _ ≤ _ := setLIntegral_le_lintegral _ _
-
-end rates
+  exact stay_in (measurableSet_eq_fun measurable_norm measurable_const) a b
 
 end RTS.ShelMode

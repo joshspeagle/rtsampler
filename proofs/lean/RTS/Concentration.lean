@@ -11,6 +11,7 @@ import RTS.Concentration.LimitMap.NoiseSecondOrder
 import RTS.Concentration.LimitMap.CleanLimitMap
 import RTS.Concentration.LimitMap.CleanFixedOrbit
 import RTS.Concentration.LimitMap.UniformDirectionCosine
+import RTS.Concentration.LimitMap.RefreshFactor
 import RTS.Concentration.FixedStep.RotationalSymmetry
 import RTS.Concentration.FixedStep.LargeRadiusReturn
 import RTS.Concentration.FixedStep.NoisyStepBounds
@@ -137,7 +138,7 @@ import RTS.Concentration.UnequalScales.VariancesWithFullRefreshes
 /-!
 # Concentration: the Gaussian target in high dimension with noise, at a fixed step
 
-* `LimitMap`: the limit map of radius and cosine and its Lyapunov function (13 files)
+* `LimitMap`: the limit map of radius and cosine and its Lyapunov function (14 files)
 * `FixedStep`: concentration onto the noisy circular orbit at a fixed step (17 files)
 * `UniformStep`: the same with constants that do not depend on the step (23 files)
 * `GeneralCovariance`: the same for noise of any covariance and for full refreshes (23 files)

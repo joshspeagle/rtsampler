@@ -36,11 +36,11 @@ variable {β : Type*} [Fintype β] [MeasurableSpace β] [MeasurableSingletonClas
 /-- The third-order coefficient of the full-gradient step. -/
 noncomputable def T0 (s : E → E) (γ : ℝ) (φ : E × E → ℝ) (z : E × E) : ℝ := (palF (tO γ) tA (tF s)).2.2 φ z
 
-/-- **The mini-batch bias.** Every stationary law with a bounded exponential moment has the mean
-`E g + h² b + O(h³)`, where `b = -E T₀ φ - E (noise term) φ` and `φ` solves the Poisson equation. -/
-theorem minibatch_bias (Y : Sys s Sb γ V κ K θ₀ Cv n₀ Γ) (P : Prd V Γ s pr) (H : Noise V Γ s n S ν Kh h₀ R)
-    (hh : h₀ ≤ 1) {θ : ℝ} (hθ : 0 < θ) {B : ℝ} (hB : 0 ≤ B) {g : E × E → ℝ} (hg : Test V Γ g) :
-    ∃ φ, Test V Γ φ ∧ (∀ z, gen s γ φ z = g z - ∫ y, g y ∂pr.prod (stdGaussian E)) ∧
+/-- **The mini-batch bias.** Every stationary law with a bounded exponential moment has the mean `E g + h² b + O(h³)`, where
+`b = -E T₀ φ - E (noise term) φ`, for every solution `φ` of the Poisson equation. -/
+theorem bias_every (Y : Sys s Sb γ V κ K θ₀ Cv n₀ Γ) (P : Prd V Γ s pr) (H : Noise V Γ s n S ν Kh h₀ R)
+    (hh : h₀ ≤ 1) {θ : ℝ} (hθ : 0 < θ) {B : ℝ} (hB : 0 ≤ B) {g φ : E × E → ℝ} (hg : Test V Γ g) (t : Test V Γ φ)
+    (e : ∀ z, gen s γ φ z = g z - ∫ y, g y ∂pr.prod (stdGaussian E)) :
     ∃ C, 0 ≤ C ∧ ∀ h, 0 < h → h ≤ h₀ → ∀ μ : Measure (E × E), IsProbabilityMeasure μ →
       Stat Γ (Qk s n ν Kh γ h) μ → ∫⁻ z, ENNReal.ofReal (exp (θ * V z)) ∂μ ≤ ENNReal.ofReal B →
       |∫ z, g z ∂μ - (∫ z, g z ∂pr.prod (stdGaussian E) +
@@ -51,9 +51,8 @@ theorem minibatch_bias (Y : Sys s Sb γ V κ K θ₀ Cv n₀ Γ) (P : Prd V Γ s
   have ex' := expands_congr ex fun φ hφ => (step_coeffs (γ := γ) Q H ⟨φ, hφ⟩).1
   have hρ : Ref V Γ s γ (pr.prod (stdGaussian E)) :=
     ⟨by have := P.prob; infer_instance, P.int, fun φ hφ => int_gen Q P H hφ γ⟩
-  obtain ⟨φ, t, e⟩ := solve Y hρ hg
   obtain ⟨C, C0, hC⟩ := bias Y hρ hh ex' (fun φ hφ => second_mean Q P H γ hφ) hθ hB hg t e
-  refine ⟨φ, t, e, C, C0, fun h h0 h1 μ hμ hs hm => ?_⟩
+  refine ⟨C, C0, fun h h0 h1 μ hμ hs hm => ?_⟩
   have := hC h h0 h1 μ hμ hs hm
   rw [third_mean Q P H γ t] at this
   refine le_trans (le_of_eq ?_) this
@@ -180,3 +179,5 @@ theorem noiseTerm_symm (H : Noise V Γ s n S ν Kh h₀ R) {φ : E × E → ℝ}
   rw [sp, cube, mix, ← drag]; ring
 
 end RTS.MinibatchBias
+
+alias RTS.NfxBias.bias_every := RTS.MinibatchBias.bias_every

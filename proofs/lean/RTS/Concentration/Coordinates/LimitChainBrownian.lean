@@ -208,7 +208,7 @@ theorem measurable_sol (hB : Good B P) (hγ : 0 < γn) (c : ℝ) :
   obtain ⟨σ, T, R, G, -⟩ := H (fun j => h0 / ((j : ℝ) + 1)) (fun j => by positivity)
     (fun j => div_le_self h00.le (by linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)])) hl
   have G' : LimitLinear.Regime γn 0 (fun j => h0 / (j + 1)) σ (fun _ => 0) R :=
-    ⟨G.h_pos, G.h_lim, G.s_pos, G.noise, fun _ => le_rfl, fun j => by rw [rf_zero]; ring, G.R_pos, G.R_lim⟩
+    ⟨G.h_pos, G.h_lim, G.s_pos, G.noise, fun _ => le_rfl, RefreshFactor.Near.tendsto G.h_pos G.h_lim fun j => .of_eq (by norm_num), G.R_pos, G.R_lim⟩
   have g0 : 0 < √(2 * γn) := Real.sqrt_pos.mpr (by positivity)
   have ec : √(2 * γn) * (c / √(2 * γn)) = c := mul_div_cancel₀ _ g0.ne'
   refine measurable_of_tendsto_metrizable (f := fun (j : ℕ) (p : (Fin 2 → ℝ) × (Ω × ℝ)) =>

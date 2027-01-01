@@ -4,8 +4,8 @@ Every numbered proposition, theorem, lemma, corollary, and algorithm in both com
 
 ## Archive Summary
 
-- **Lean 4 modules:** 1,691 `.lean` files under `proofs/lean/RTS/` (1,673 non-index modules inside the 16 topic folders, plus 16 topic index files and 2 paper-collection index files `RayTracer.lean` and `Thermostat.lean`), totaling 412,618 lines.
-- **Checked declarations:** 21,950 audited declarations (18,441 explicit `theorem` declarations plus generated instances and structure fields), with 0 `sorry`.
+- **Lean 4 modules:** 1,688 `.lean` files under `proofs/lean/RTS/` (1,670 non-index modules inside the 16 topic folders, plus 16 topic index files and 2 paper-collection index files `RayTracer.lean` and `Thermostat.lean`), totaling 407,952 lines.
+- **Checked declarations:** 21,853 audited declarations (18,366 explicit `theorem` declarations plus generated instances and structure fields), with 0 `sorry`.
 - **Axiom footprint:** Only Lean's three standard axioms (`propext`, `Classical.choice`, and `Quot.sound`) across the full dependency graph including Mathlib, audited by `proofs/lean/Audit.lean`.
 - **Independent kernel checks:** Three external type-checkers (`nanoda`, `con-ron`, and `con-leche`) re-verify every compiled `.olean` proof term via `bash proofs/recheck.sh`.
 - **Algebraic suites:** 18 SymPy and interval-arithmetic test suites under `proofs/sympy/` certify exact series expansions, coefficients, and numerical digits.
@@ -17,8 +17,8 @@ You can verify all main-paper claims without reading 1,600+ internal proof modul
 
 <div class="rts-funnel" role="list" aria-label="Lean 4 audit funnel">
   <div class="rts-funnel-step" role="listitem">
-    <strong>1,691 Lean files</strong>
-    <span>Full internal library (412,618 lines, 21,950 audited declarations, 0 sorry)</span>
+    <strong>1,688 Lean files</strong>
+    <span>Full internal library (407,952 lines, 21,853 audited declarations, 0 sorry)</span>
   </div>
   <div class="rts-funnel-step" role="listitem">
     <strong>35 imported paper files</strong>

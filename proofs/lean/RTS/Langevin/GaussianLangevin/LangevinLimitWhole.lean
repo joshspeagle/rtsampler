@@ -4,7 +4,8 @@ import RTS.Langevin.GaussianLangevin.LangevinLimitInstance
 /-!
 # The Langevin limit in one statement (paper: `thm:limit`)
 
-The hypotheses are those of `thm:concentration`: `σ² h = 2 γₙ`, `(1 + T)^(-1/2) = 1 - γᵣ h` for the limit `T` of `ν² D`, and `h ≤ h₀(γₙ, γᵣ)`.
+The hypotheses are those of `thm:concentration`: `σ² h = 2 γₙ`, `(1 + T)^(-1/2)` is `1 - γᵣ h` up to `(3/2) (γᵣ h)²` for the limit `T` of `ν² D`, and
+`h ≤ h₀(γₙ, γᵣ)`.
 Part (i) is the limit `D → ∞` at a fixed step, for every stationary law of the sampler on `N(0, I_D)`. Parts (ii) and (iii) are the limit
 `h → 0` of the limit chain.
 -/
@@ -82,7 +83,7 @@ theorem limit (hn : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∃ C₀, 0 �
       refine tendsto_iff_dist_tendsto_zero.mpr (squeeze_zero' (Eventually.of_forall fun _ => dist_nonneg) (by simpa [Real.dist_eq] using ev) ?_)
       simpa using hl.const_mul C₀
     have G : LimitLinear.Regime γn γr h σ T R := ⟨fun j => (S j).h0, hl, fun j => (S j).hσ, fun j => (S j).noise, fun j => (S j).hT,
-      fun j => (S j).refresh, R0, Rl⟩
+      RefreshFactor.Near.tendsto (fun j => (S j).h0) hl fun j => (S j).refresh, R0, Rl⟩
     exact (LimitTheorem.limit_linear_chain hn hr G fix hw hB hZ).2
 
 end RTS.LimitWhole

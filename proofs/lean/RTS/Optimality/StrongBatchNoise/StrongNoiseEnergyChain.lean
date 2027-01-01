@@ -2,10 +2,11 @@ import RTS.Optimality.StrongBatchNoise.StrongNoiseEnergy
 import RTS.Optimality.StrongBatchNoise.StrongNoiseStepExpansion
 
 /-!
-# The energy along the chain with strong noise (paper: `thm:strong-general`)
+# The size of the kick with strong noise (paper: `thm:strong-general`)
 
-`Sk_drift`: the weight `(1 + e² V) ^ (θ / e²)` contracts along the chain with batch noise `(c / e) n_b` and the step `e ^ 2`, for
-every refresh friction `γ_r ≥ 0`. The friction in the energy is `γ_r + c² q / 2`, and its second part comes from the batches.
+`kick_size`: with the batch noise `(c / e) n_b` and the step `e ^ 2` the kick changes the velocity by at most a multiple of `e`, up to terms
+of second order in the energy. `coef` bounds the coefficients of the refresh for every friction `γ_r ≥ 0`. The weight contracts along the chain by
+`CovaKick.Sk_drift`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -91,45 +92,6 @@ theorem kick_size (H : Conf s g W γ a κ K L C) (B : Noise V Γ s n S ν Kh h�
   have p2 : 0 ≤ c * R * (e ^ 2 * P) := by positivity
   linarith
 
-/-- The kick acts on average as the force and a friction. -/
-theorem kick_mean [MeasurableSingletonClass β] [IsProbabilityMeasure ν] (H : Conf s g W γ a κ K L C)
-    (B : Noise V Γ s n S ν Kh h₀ R) (iso : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = q • w) (l0 : 0 ≤ l)
-    (hl : ∀ x y, ‖s x - s y‖ ≤ l * ‖x - y‖) (c0 : 0 < c) (e0 : 0 < e) (ce : c * e ≤ h₀) (z : E × E) :
-    ‖∑ b, ν.real {b} • rb s n Kh c e z b - e ^ 2 • (s z.1 - (c ^ 2 * q / 2) • z.2)‖ ≤
-      (R * c ^ 4 * (1 + C) + l * (1 + C)) * e ^ 4 * √(1 + Vq a W z) := by
-  have R0 := B.R0
-  have hv := (ChainLyap.root H z).2 (H.bv z)
-  have near := mid_near (e := e) H l0 hl z
-  obtain ⟨P, hP⟩ : ∃ P, P = √(1 + Vq a W z) := ⟨_, rfl⟩
-  rw [← hP] at hv near ⊢
-  obtain ⟨y, hy⟩ : ∃ y, y = mid (e ^ 2) z := ⟨_, rfl⟩
-  rw [← hy] at near
-  have m := GrowAverage.mass ν
-  let A : β → E := fun b => (Kh (c * e) b y - ((1 : E →L[ℝ] E) - ((c * e) ^ 2 / 2) • S b y)) z.2
-  have t : ∀ b, ν.real {b} • rb s n Kh c e z b = ν.real {b} • A b - ((c * e) ^ 2 / 2) • (ν.real {b} • S b y z.2) +
-      ν.real {b} • (e ^ 2 • s y) + (e * c) • (ν.real {b} • n b y) := fun b => by
-    rw [rb_eq e0.ne', ← hy]
-    simp only [A, _root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
-    module
-  have x : ∑ b, ν.real {b} • rb s n Kh c e z b - e ^ 2 • (s z.1 - (c ^ 2 * q / 2) • z.2) =
-      ∑ b, ν.real {b} • A b + e ^ 2 • (s y - s z.1) := by
-    simp only [t]
-    rw [sum_add_distrib, sum_add_distrib, sum_sub_distrib, ← smul_sum, ← smul_sum, ← sum_smul, m, B.mean, B.cov, iso]
-    module
-  rw [x]
-  refine (norm_add_le _ _).trans ?_
-  have a1 : ‖∑ b, ν.real {b} • A b‖ ≤ R * (c * e) ^ 4 * ((1 + C) * P) := by
-    calc _ ≤ ∑ b, ν.real {b} * (R * (c * e) ^ 4 * ((1 + C) * P)) := by
-          refine norm_sum_le_of_le _ fun b _ => ?_
-          rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
-          refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
-          exact (ContinuousLinearMap.le_opNorm _ _).trans
-            (mul_le_mul (B.damp (c * e) (by positivity) ce b y) hv (norm_nonneg _) (by positivity))
-      _ = _ := by rw [← sum_mul, m, one_mul]
-  have a2 : ‖e ^ 2 • (s y - s z.1)‖ ≤ e ^ 2 * (l * (e ^ 2 * ((1 + C) * P))) := by
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]; gcongr
-  linarith
-
 /-- The coefficients of the refresh, also without friction. -/
 theorem coef (g : 0 ≤ γr) {h : ℝ} (h0 : 0 ≤ h) (h1 : γr * h ≤ 1) :
     0 ≤ RefreshExpansion.ca γr h ∧ RefreshExpansion.ca γr h ≤ 1 ∧ |RefreshExpansion.ca γr h - 1 + γr * h| ≤ γr ^ 2 * h ^ 2 ∧
@@ -144,62 +106,5 @@ theorem coef (g : 0 ≤ γr) {h : ℝ} (h0 : 0 ≤ h) (h1 : γr * h ≤ 1) :
     unfold RefreshExpansion.cs
     rw [sq_sqrt (by linarith [exp_le_one_iff.mpr (by linarith : -2 * γr * h ≤ 0)])]
     linarith
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasurableSingletonClass β] [IsProbabilityMeasure ν]
-
-/-- **The weight contracts along the chain**, for every refresh friction `γr ≥ 0`. -/
-theorem Sk_drift (H : Conf s g W (γr + c ^ 2 * q / 2) a κ K L C) (B : Noise (Vq a W) Γ s n S ν Kh h₀ R) (h00 : 0 < h₀)
-    (iso : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = q • w) (q0 : 0 ≤ q) (l0 : 0 ≤ l)
-    (hl : ∀ x y, ‖s x - s y‖ ≤ l * ‖x - y‖) (g1 : 0 ≤ γr) (c0 : 0 < c) :
-    ∃ θ₀, 0 < θ₀ ∧ ∀ θ, 0 < θ → θ ≤ θ₀ → ∃ e₁, 0 < e₁ ∧ e₁ ≤ 1 ∧ ∃ c₁, 0 < c₁ ∧ ∃ D, 0 ≤ D ∧ ∀ e, 0 < e → e ≤ e₁ →
-      ∀ z, ∫⁻ y, ENNReal.ofReal (wt θ (e ^ 2) (Vq a W y)) ∂Sk s n ν Kh c γr e z ≤
-        ENNReal.ofReal ((1 - c₁ * e ^ 2) * wt θ (e ^ 2) (Vq a W z) + D * e ^ 2) := by
-  have R0 := B.R0
-  have C0 := H.C0
-  obtain ⟨R₁, h₁⟩ : ∃ x, x = 2 * R * c ^ 2 * (1 + C) + (1 + l) * (1 + C) + c * R := ⟨_, rfl⟩
-  have R₁0 : 0 ≤ R₁ := by rw [h₁]; positivity
-  obtain ⟨R₂, h₂⟩ : ∃ x, x = R * c ^ 4 * (1 + C) + l * (1 + C) := ⟨_, rfl⟩
-  have R₂0 : 0 ≤ R₂ := by rw [h₂]; positivity
-  have g3 : 0 ≤ γr ^ 2 := sq_nonneg _
-  obtain ⟨θ₀, θ₀0, F⟩ := drift (ν := ν) (R := R₁ + R₂ + γr ^ 2) H g1 (by positivity) (by positivity)
-  refine ⟨θ₀, θ₀0, fun θ θ0 hθ => ?_⟩
-  obtain ⟨e₁, e10, e11, c₁, c10, D, D0, G⟩ := F θ θ0 hθ
-  refine ⟨min e₁ (min (h₀ / c) (min (1 / c) (1 / (1 + γr)))), by positivity, (min_le_left _ _).trans e11, c₁, c10, D, D0,
-    fun e e0 he z => ?_⟩
-  have he1 : e ≤ e₁ := he.trans (min_le_left _ _)
-  have e1 : e ≤ 1 := he1.trans e11
-  have ce : c * e ≤ h₀ := by
-    have := (le_div_iff₀ c0).mp (he.trans ((min_le_right _ _).trans (min_le_left _ _))); linarith
-  have ce1 : c * e ≤ 1 := by
-    have := (le_div_iff₀ c0).mp (he.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))); linarith
-  have ge : γr * e ^ 2 ≤ 1 := by
-    have x := (le_div_iff₀ (by positivity)).mp (he.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))))
-    have y : e ^ 2 ≤ e := by nlinarith
-    nlinarith [mul_le_mul_of_nonneg_left y g1]
-  obtain ⟨a1, a2, a3, a4⟩ := coef g1 (sq_nonneg e) ge
-  have P0 := sqrt_nonneg (1 + Vq a W z)
-  have k1 := kick_size H B l0 hl c0 e0 e1 ce ce1 z
-  have k2 := kick_mean H B iso l0 hl c0 e0 ce z
-  rw [← h₁] at k1
-  rw [← h₂] at k2
-  have fin := G e e0 he1 z _ _ (rb s n Kh c e z) a1 a2
-    (a3.trans (by
-      have : (0 : ℝ) ≤ (R₁ + R₂) * e ^ 4 := by positivity
-      nlinarith)) a4
-    (fun b => (k1 b).trans (by gcongr; linarith)) (k2.trans (by gcongr; linarith))
-  refine le_trans (le_of_eq ?_) fin
-  rw [Sk, lint_Pk (Kh := fun _ => Kh (c * e)) (msr_noise B (c / e) (c * e)) γr
-    (f := fun y => ENNReal.ofReal (wt θ (e ^ 2) (Vq a W y))) ((wt_meas θ _).comp (Vq_cont H).measurable).ennreal_ofReal]
-  refine sum_congr rfl fun b _ => ?_
-  congr 1
-  refine lintegral_congr fun ξ => ?_
-  have : mv (GG s (fun b y => (c / e) • n b y) (fun _ => Kh (c * e)) (e ^ 2) b z) (RefreshExpansion.ca γr (e ^ 2))
-      (RefreshExpansion.cs γr (e ^ 2)) ξ =
-      nxt (e ^ 2) (RefreshExpansion.ca γr (e ^ 2)) (RefreshExpansion.cs γr (e ^ 2)) z (rb s n Kh c e z b) ξ := by
-    refine Prod.ext ?_ ?_
-    · simp only [mv, GG, nxt, rb]
-      rw [show mid (e ^ 2) z = z.1 + (e ^ 2 / 2) • z.2 from rfl]; module
-    · simp only [mv, GG, nxt, rb, add_sub_cancel]
-  rw [this]
 
 end RTS.StrnKick

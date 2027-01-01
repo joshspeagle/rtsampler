@@ -190,10 +190,10 @@ theorem quarter {J : Type*} [Fintype J] [MeasurableSpace J] [MeasurableSingleton
       have : j = 0 := by omega
       subst this
       simp only [if_true]
-      exact mul_neg_of_neg_of_pos hβ (sub_pos.mpr (lt_of_gt t1 (no_return t0 t1.ne' t0 hP))))
+      exact mul_neg_of_neg_of_pos hβ (sub_pos.mpr (lt_of_gt t1 (no_return t0 t1.ne' t0 (hP.trans_lt half_lt)))))
     (by
       simp only [one_ne_zero, if_false]
-      exact mul_pos_of_neg_of_neg hβ (sub_neg.mpr (gt_of_lt r0 r1 (no_return r0 r1.ne t0 hP)))) n ε0
+      exact mul_pos_of_neg_of_neg hβ (sub_neg.mpr (gt_of_lt r0 r1 (no_return r0 r1.ne t0 (hP.trans_lt half_lt))))) n ε0
   refine ⟨d, d0, H₀, H0, D₀, hD₀, ?_⟩
   intro E _ _ _ _ _ hD K h h0 h1 hK
   have := H E hD K h h0 h1 hK

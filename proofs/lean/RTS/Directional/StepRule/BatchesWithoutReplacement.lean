@@ -1,4 +1,4 @@
-import RTS.Directional.StepRule.TwoHalvesDamping
+import RTS.Directional.MiniBatchBias.MiniBatchOnePoisson
 import RTS.Directional.StepRule.StepRuleAverages
 import RTS.Directional.StepRule.MeasuredStepRule
 import RTS.Directional.StepRule.StepRuleInterval
@@ -1203,7 +1203,7 @@ theorem bias {U : E → ℝ} {s : E → E} {S : ℕ → ℝ} {γ α ζ : ℝ} (h
     [MeasurableSpace (J ↪ D)] [MeasurableSingletonClass ((J ↪ D) × (J ↪ D))] {ν : Measure ((J ↪ D) × (J ↪ D))}
         [IsProbabilityMeasure ν]
     (hν : ∀ b, ν.real {b} = pp pu b) :
-    Bias (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -U x) s
+    NfxBias.Statement (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -U x) s
         (fun b x => CutSharp.nv (fun a : J ↪ D => av (fun i => ξ i x) a) b)
       (fun (b : (J ↪ D) × (J ↪ D)) x => (1 / 2 : ℝ) • (Rw (fun i => ξ i x) 1 b.1 + Rw (fun i => ξ i x) 1 b.2)) ν
       (Kx κ fun (a : J ↪ D) x => Rw (fun i => ξ i x) 1 a) γ := by
@@ -1213,7 +1213,7 @@ theorem bias {U : E → ℝ} {s : E → E} {S : ℕ → ℝ} {γ α ζ : ℝ} (h
     (v := fun a x => av (fun i => ξ i x) a) (fun x => half hN hB (m0 x) 1) κ0 (fun a => bd_av hξ a) bd
     (fun a g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero])
         (fun a g hg x => by rw [Set.mem_singleton_iff.mp hg, add_zero]) hν
-  exact CutSharp.minibatch_space hγ hU gr hs α0 inw B
+  exact NfxBias.space hγ hU gr hs α0 inw B
 
 /-- **Bias on a torus for batches without replacement.** The potential and the errors of the scores are periodic. -/
 theorem bias_torus {κ' : Type*} [Fintype κ'] (b : Module.Basis κ' ℝ E) {U : E → ℝ} {s : E → E} {γ : ℝ} (hγ : 0 < γ)
@@ -1223,7 +1223,7 @@ theorem bias_torus {κ' : Type*} [Fintype κ'] (b : Module.Basis κ' ℝ E) {U :
     (pξ : ∀ i, ∀ g ∈ TargetLaw.lat b, ∀ x, ξ i (x + g) = ξ i x)
     [MeasurableSpace (J ↪ D)] [MeasurableSingletonClass ((J ↪ D) × (J ↪ D))] {ν : Measure ((J ↪ D) × (J ↪ D))}
     [IsProbabilityMeasure ν] (hν : ∀ b, ν.real {b} = pp pu b) :
-    Bias (fun z : E × E => ‖z.2‖ ^ 2) (TargetLaw.lat b)
+    NfxBias.Statement (fun z : E × E => ‖z.2‖ ^ 2) (TargetLaw.lat b)
       ((volume.restrict (ZSpan.fundamentalDomain b)).tilted fun x => -U x) s
       (fun b x => CutSharp.nv (fun a : J ↪ D => av (fun i => ξ i x) a) b)
       (fun (b : (J ↪ D) × (J ↪ D)) x => (1 / 2 : ℝ) • (Rw (fun i => ξ i x) 1 b.1 + Rw (fun i => ξ i x) 1 b.2)) ν
@@ -1233,7 +1233,7 @@ theorem bias_torus {κ' : Type*} [Fintype κ'] (b : Module.Basis κ' ℝ E) {U :
   obtain ⟨M, h₀, R, B⟩ := batch_ok (Γ := TargetLaw.lat b) (S := fun (a : J ↪ D) x => Rw (fun i => ξ i x) 1 a)
     (v := fun a x => av (fun i => ξ i x) a) (fun x => half hN hB (m0 x) 1) κ0 (fun a => bd_av hξ a) bd
     (fun a g hg x => by simp only [pξ _ g hg]) (fun a g hg x => by simp only [pξ _ g hg]) hν
-  exact CutSharp.minibatch_torus b hγ hU hs gr pU B
+  exact NfxBias.torus b hγ hU hs gr pU B
 
 end bias
 

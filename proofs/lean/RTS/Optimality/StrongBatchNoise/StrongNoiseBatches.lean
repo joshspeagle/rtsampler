@@ -6,9 +6,8 @@ import RTS.Accuracy.BiasSize.IndependentDrawsField
 # Batches with a noise of order `h ^ (-1/2)` (paper: `thm:strong-general`)
 
 `big c ξ h` are the errors `(c / √h) ξ i` of the scores of the data points at the step `h`. `Pk_big` says that the chain of the
-algorithm with these errors is the chain `StrnExpand.Sk` with the fixed errors `ξ i` at `e = √h`. `iso_batch` derives the covariance
-of the mean error of a batch from `∑ w i ξ i ξ iᵀ = I`, and `third_batch`, `third_est` derive the two conditions on third moments
-from `∑ w i ξ i ⊗ ξ i ⊗ ξ i = 0`.
+algorithm with these errors is the chain `StrnExpand.Sk` with the fixed errors `ξ i` at `e = √h`. `third_batch` and `third_est` derive the
+two conditions on the third moments from `∑ w i ξ i ⊗ ξ i ⊗ ξ i = 0`. The covariance of the mean error is `CovaAlgo.cov_batch`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -78,18 +77,6 @@ theorem polar {B : E → E → ℝ} (add₁ : ∀ a b u, B (a + b) u = B a u + B
   have := h (a + b)
   rw [add₁, sy a, sy b, add₁, add₁, h, h, sy b a] at this
   linarith
-
-/-- **The covariance of the mean error of a batch** of `B = 2 |J|` draws is `1 / B` if the errors have the covariance `I`. -/
-theorem iso_batch (w1 : ∑ i, w i = 1) (m0 : ∑ i, w i • ζ i = 0) (hN : 2 ≤ Fintype.card J) (iso : ∀ e, ∑ i, w i • ⟪ζ i, e⟫ • ζ i = e)
-    (cov : ∀ e : E, ∑ b : (J → ι) × (J → ι), pp (pr w) b • ((1 / 2 : ℝ) • (Rb ζ 1 b.1 + Rb ζ 1 b.2)) e =
-      ∑ b : (J → ι) × (J → ι), pp (pr w) b • ⟪nv (av ζ) b, e⟫ • nv (av ζ) b) (e : E) :
-    ∑ b : (J → ι) × (J → ι), pp (pr w) b • ⟪nv (av ζ) b, e⟫ • nv (av ζ) b = (1 / (2 * Fintype.card J) : ℝ) • e := by
-  rw [← cov]
-  refine ext_inner_right ℝ fun u => ?_
-  rw [sum_inner]
-  simp only [real_inner_smul_left]
-  have c : Cv w ζ e = e := by rw [Cv_apply]; exact iso e
-  rw [halves_mean w1 m0 hN e u, c]; ring
 
 /-- **The third moments of the mean error** vanish if those of the errors do. -/
 theorem third_batch (w1 : ∑ i, w i = 1) (m0 : ∑ i, w i • ζ i = 0) (hN : 1 ≤ Fintype.card J) (t : ∀ e u, tri w ζ e u = 0) (a b d : E) :

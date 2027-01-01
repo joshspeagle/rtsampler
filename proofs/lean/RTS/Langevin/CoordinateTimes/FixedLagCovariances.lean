@@ -48,7 +48,7 @@ structure Setup (h σ T R : ℝ) : Prop where
 theorem setup {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∃ C, 0 ≤ C ∧ ∀ h σ T, Scaled γn γr h σ T → h ≤ h0 →
     ∃ R, Setup h σ T R ∧ |R - 1| ≤ C * h := by
   obtain ⟨h1, h10, H1⟩ := orbit_unique hγ hr
-  obtain ⟨h2, h20, C2, C20, H2⟩ := halving hγ hr
+  obtain ⟨h2, h20, C2, C20, H2⟩ := AdaptedDistance.halving hγ hr
   obtain ⟨h3, h30, C3, C30, H3⟩ := ConcentrationTheorem.concentration hγ hr
   refine ⟨min h1 (min h2 h3), lt_min h10 (lt_min h20 h30), C2, C20, fun h σ T S hh => ?_⟩
   have l1 := hh.trans (min_le_left _ _)

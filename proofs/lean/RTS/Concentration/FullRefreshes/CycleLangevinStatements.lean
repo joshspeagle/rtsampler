@@ -62,7 +62,7 @@ theorem langevin_refreshed {γn ϑ₀ ϑ₁ : ℝ} (hγ : 0 < γn) (hϑ : 0 < ϑ
   have key := fun j => Hi (h j) (σ j) (hp j) ((hle j).trans (min_le_left _ _)) (σp j) (hn j)
   choose R R0 R1 fix rest using key
   have G : LimitLinear.Regime γn 0 h σ (fun _ => 0) R := by
-    refine ⟨hp, hl, σp, hn, fun _ => le_rfl, fun j => by rw [rf_zero]; ring, R0, ?_⟩
+    refine ⟨hp, hl, σp, hn, fun _ => le_rfl, RefreshFactor.Near.tendsto hp hl fun j => .of_eq (by norm_num), R0, ?_⟩
     have := hl.const_mul C₀
     rw [mul_zero] at this
     exact tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) R1 this)

@@ -189,7 +189,10 @@ theorem outer_drift {γn Γ B δ a₀ e θ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ �
       (q₁ ≤ qp (1 / 2 + τ * (θ ^ 2 / 4)) θ ((obs s).1 - R₀) (obs s).2 →
         ∫ ω, UU e M₂ A B l δ G h τ' (stepK h σ d κ ν K (s, ω)) ∂NL E + h * (c * fq A B l δ h τ s) ≤
           UU e M₂ A B l δ G h τ s) := by
-  obtain ⟨A, l, Cf, hf, A0, hl, Cf0, hf0, hf1, HF⟩ := far_drift hγ hΓ B0 δ0 hδ
+  obtain ⟨l, Cf, hf, hl, Cf0, hf0, hf1, HF⟩ := far_drift hγ hΓ B0 δ0 hδ
+  obtain ⟨A, hA⟩ : ∃ A, A = 72 / γn := ⟨_, rfl⟩
+  have A0 : 0 ≤ A := by rw [hA]; positivity
+  rw [← hA] at hl HF
   have l6 : 6 ≤ l := by linarith
   obtain ⟨M₂, hM⟩ : ∃ M₂, M₂ = (l + 2) ^ 2 + 2 := ⟨_, rfl⟩
   have M0 : 0 ≤ M₂ := by rw [hM]; positivity

@@ -124,7 +124,7 @@ theorem outer_fall {γn Γ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) : ∃ l G : �
           outer γn Γ l G h (obs s)) := by
   obtain ⟨θ0, θ1, -⟩ := weight_ok hγ hΓ
   obtain ⟨e0, e1, -⟩ := cross_ok hγ hΓ
-  obtain ⟨l, Cf, hf, hl, Cf0, hf0, hf1, HF⟩ := RevMConst.far_const (B := 1 / 16) (δ := 0) (a₀ := 1) hγ hΓ (by norm_num) le_rfl (by norm_num)
+  obtain ⟨l, Cf, hf, hl, Cf0, hf0, hf1, HF⟩ := StepUFarDrift.far_drift (B := 1 / 16) (δ := 0) (a₀ := 1) hγ hΓ (by norm_num) le_rfl (by norm_num)
   obtain ⟨A, hA⟩ : ∃ A, A = 72 / γn := ⟨_, rfl⟩
   have A0 : 0 ≤ A := by rw [hA]; positivity
   have l6 : 6 ≤ l := by rw [← hA] at hl; linarith

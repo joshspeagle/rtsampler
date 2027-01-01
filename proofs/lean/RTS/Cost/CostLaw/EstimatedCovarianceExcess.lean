@@ -1,6 +1,7 @@
 import RTS.Bias.ReferenceSamplers.ConstantFrictionMoments
 import RTS.Bias.ReferenceSamplers.OneDatumNoise
 import RTS.Directional.Midpoint.NoiseAsRefresh
+import RTS.Directional.StepRule.FourthMomentConstant
 
 /-!
 # The excess of the midpoint step with an estimated covariance (paper: text after `thm:midpoint`(iii))
@@ -358,30 +359,31 @@ theorem HI_eval [IsProbabilityMeasure κ] {g : E → ℝ} {v : ℝ} (h : HI κ g
   rw [m.map_eq] at this
   rw [← h.2, this]
 
-/-- The square of a sum of independent terms with mean zero. -/
-theorem HI_sq [IsProbabilityMeasure κ] {g : E → ℝ} {v : ℝ} (h1 : HI κ g 0) (h2 : HI κ (fun x => g x ^ 2) v) :
-    HI (Measure.pi fun _ : J => κ) (fun ξ => (∑ j, g (ξ j)) ^ 2) (Fintype.card J * v) := by
+/-- A sum of independent terms with mean zero and its square. -/
+theorem HI_sum_sq [IsProbabilityMeasure κ] {g : E → ℝ} {v : ℝ} (h1 : HI κ g 0) (h2 : HI κ (fun x => g x ^ 2) v) (t : Finset J) :
+    HI (Measure.pi fun _ : J => κ) (fun ξ => ∑ i ∈ t, g (ξ i)) 0 ∧
+    HI (Measure.pi fun _ : J => κ) (fun ξ => (∑ i ∈ t, g (ξ i)) ^ 2) (#t * v) := by
   have L2 : MemLp g 2 κ := (memLp_two_iff_integrable_sq h1.1.aestronglyMeasurable).mpr h2.1
   have L : ∀ j : J, MemLp (fun ξ : J → E => g (ξ j)) 2 (Measure.pi fun _ : J => κ) := fun j =>
     L2.comp_measurePreserving (measurePreserving_eval (fun _ : J => κ) j)
-  have Ls : MemLp (fun ξ : J → E => ∑ j, g (ξ j)) 2 (Measure.pi fun _ : J => κ) := memLp_finsetSum _ fun j _ => L j
+  have Ls : MemLp (fun ξ : J → E => ∑ i ∈ t, g (ξ i)) 2 (Measure.pi fun _ : J => κ) := memLp_finsetSum _ fun j _ => L j
   have ind : iIndepFun (fun (j : J) (ξ : J → E) => g (ξ j)) (Measure.pi fun _ : J => κ) :=
     iIndepFun_pi (X := fun _ : J => g) fun _ => h1.1.aestronglyMeasurable.aemeasurable
   have m0 : ∀ j : J, ∫ ξ : J → E, g (ξ j) ∂(Measure.pi fun _ : J => κ) = 0 := fun j => (HI_eval h1 j).2
-  have ms : ∫ ξ : J → E, ∑ j, g (ξ j) ∂(Measure.pi fun _ : J => κ) = 0 := by
-    rw [integral_finsetSum _ fun j _ => (HI_eval h1 j).1]; simp [m0]
-  refine ⟨Ls.integrable_sq, ?_⟩
-  have vs := IndepFun.variance_sum (s := univ) (X := fun (j : J) (ξ : J → E) => g (ξ j)) (fun j _ => L j)
+  have s0 : HI (Measure.pi fun _ : J => κ) (fun ξ => ∑ i ∈ t, g (ξ i)) 0 :=
+    (HI.sum t fun i => HI_eval h1 i).congr (fun _ => rfl) (by simp)
+  refine ⟨s0, Ls.integrable_sq, ?_⟩
+  have vs := IndepFun.variance_sum (s := t) (X := fun (j : J) (ξ : J → E) => g (ξ j)) (fun j _ => L j)
     fun i _ j _ hij => ind.indepFun hij
-  have e : (∑ j, fun ξ : J → E => g (ξ j)) = fun ξ => ∑ j, g (ξ j) := by ext ξ; simp
-  rw [e, variance_eq_integral Ls.aemeasurable, ms] at vs
+  have e : (∑ i ∈ t, fun ξ : J → E => g (ξ i)) = fun ξ => ∑ i ∈ t, g (ξ i) := by ext ξ; simp
+  rw [e, variance_eq_integral Ls.aemeasurable, s0.2] at vs
   simp only [sub_zero] at vs
   rw [vs]
   have : ∀ j : J, Var[fun ξ : J → E => g (ξ j); Measure.pi fun _ : J => κ] = v := fun j => by
     rw [variance_eq_integral (L j).aemeasurable, m0]
     simp only [sub_zero]
     exact (HI_eval h2 j).2
-  simp [this]
+  simp only [this, sum_const, nsmul_eq_mul]
 
 /-- The variance of `⟪ξ, e⟫ ξ` for a Gaussian error. -/
 noncomputable def VV (C : E →L[ℝ] E) (e : E) : ℝ := tr C * ⟪C e, e⟫ + ‖C e‖ ^ 2
@@ -487,8 +489,8 @@ theorem Ar_two (G : Gs κ C S) (e f : E) :
     simp only [sum_inner, inner_add_left] at this
     simp only [hX, hY, inner_sub_left, sum_sub_distrib, this, sum_const, card_univ, nsmul_eq_mul, ← hn]; ring
   have T2 : HI (Measure.pi fun _ : J => κ) (fun ξ => (X ξ + Y ξ) ^ 2) (n * w) := by
-    have := HI_sq (J := J) (G.outer_one e f) (G.outer_two e f)
-    rw [← hn, ← hw] at this
+    have := (HI_sum_sq (J := J) (G.outer_one e f) (G.outer_two e f) univ).2
+    rw [card_univ, ← hn, ← hw] at this
     exact this.congr (fun ξ => by rw [s]) rfl
   have mX : Measurable X := by rw [hX]; have := Ar_meas (J := J) e f; fun_prop
   have mY : Measurable Y := by rw [hY]; have := av_meas (J := J) (E := E); fun_prop
@@ -810,32 +812,6 @@ theorem indep_one [IsProbabilityMeasure κ] {g : E → ℝ} (mg : Measurable g) 
   rw [e]
   exact h2
 
-theorem HI_sum_erase [IsProbabilityMeasure κ] {g : E → ℝ} {v : ℝ} (h1 : HI κ g 0) (h2 : HI κ (fun x => g x ^ 2) v) (j : J) :
-    HI (Measure.pi fun _ : J => κ) (fun ξ => ∑ i ∈ univ.erase j, g (ξ i)) 0 ∧
-    HI (Measure.pi fun _ : J => κ) (fun ξ => (∑ i ∈ univ.erase j, g (ξ i)) ^ 2) ((Fintype.card J - 1) * v) := by
-  have L2 : MemLp g 2 κ := (memLp_two_iff_integrable_sq h1.1.aestronglyMeasurable).mpr h2.1
-  have L : ∀ j : J, MemLp (fun ξ : J → E => g (ξ j)) 2 (Measure.pi fun _ : J => κ) := fun j =>
-    L2.comp_measurePreserving (measurePreserving_eval (fun _ : J => κ) j)
-  have Ls : MemLp (fun ξ : J → E => ∑ i ∈ univ.erase j, g (ξ i)) 2 (Measure.pi fun _ : J => κ) := memLp_finsetSum _ fun j _ => L j
-  have ind : iIndepFun (fun (j : J) (ξ : J → E) => g (ξ j)) (Measure.pi fun _ : J => κ) :=
-    iIndepFun_pi (X := fun _ : J => g) fun _ => h1.1.aestronglyMeasurable.aemeasurable
-  have m0 : ∀ j : J, ∫ ξ : J → E, g (ξ j) ∂(Measure.pi fun _ : J => κ) = 0 := fun j => (HI_eval h1 j).2
-  have s0 : HI (Measure.pi fun _ : J => κ) (fun ξ => ∑ i ∈ univ.erase j, g (ξ i)) 0 :=
-    (HI.sum (univ.erase j) fun i => HI_eval h1 i).congr (fun _ => rfl) (by simp)
-  refine ⟨s0, Ls.integrable_sq, ?_⟩
-  have vs := IndepFun.variance_sum (s := univ.erase j) (X := fun (j : J) (ξ : J → E) => g (ξ j)) (fun j _ => L j)
-    fun i _ j _ hij => ind.indepFun hij
-  have e : (∑ i ∈ univ.erase j, fun ξ : J → E => g (ξ i)) = fun ξ => ∑ i ∈ univ.erase j, g (ξ i) := by ext ξ; simp
-  rw [e, variance_eq_integral Ls.aemeasurable, s0.2] at vs
-  simp only [sub_zero] at vs
-  rw [vs]
-  have : ∀ j : J, Var[fun ξ : J → E => g (ξ j); Measure.pi fun _ : J => κ] = v := fun j => by
-    rw [variance_eq_integral (L j).aemeasurable, m0]
-    simp only [sub_zero]
-    exact (HI_eval h2 j).2
-  simp only [this, sum_const, card_erase_of_mem (mem_univ j), card_univ, nsmul_eq_mul]
-  rw [Nat.cast_sub Fintype.card_pos]; simp
-
 /-- A sum of `w` times the square of a sum of centered terms. -/
 theorem HI_wg [IsProbabilityMeasure κ] {w g : E → ℝ} {a v c d : ℝ} (mw : Measurable w) (mg : Measurable g) (hw : HI κ w a)
     (h1 : HI κ g 0) (h2 : HI κ (fun x => g x ^ 2) v) (h3 : HI κ (fun x => w x * g x) c) (h4 : HI κ (fun x => w x * g x ^ 2) d) :
@@ -843,7 +819,8 @@ theorem HI_wg [IsProbabilityMeasure κ] {w g : E → ℝ} {a v c d : ℝ} (mw : 
       (Fintype.card J * (d + (Fintype.card J - 1) * (a * v))) := by
   have one : ∀ j : J, HI (Measure.pi fun _ : J => κ) (fun ξ => w (ξ j) * (∑ i, g (ξ i)) ^ 2) (d + (Fintype.card J -
       1) * (a * v)) := fun j => by
-    obtain ⟨s1, s2⟩ := HI_sum_erase (J := J) h1 h2 j
+    obtain ⟨s1, s2⟩ := HI_sum_sq (J := J) h1 h2 (univ.erase j)
+    rw [card_erase_of_mem (mem_univ j), card_univ, Nat.cast_sub Fintype.card_pos, Nat.cast_one] at s2
     have ind := indep_one (κ := κ) mg j
     have i1 := HI_indep (ind.comp (φ := fun x => w x * g x) (ψ := id) (by fun_prop) measurable_id) (HI_eval h3 j) s1
     have i2 := HI_indep (ind.comp (φ := w) (ψ := fun x => x ^ 2) mw (by fun_prop)) (HI_eval hw j) s2
@@ -1324,11 +1301,6 @@ theorem tr_Cv : tr (Cv w ξ) = BatchVar.tr w ξ := by
   rw [sum_comm]
   exact sum_congr rfl fun x _ => by rw [← mul_sum, norm_expand]
 
-theorem Cv_sym (x y : E) : ⟪Cv w ξ x, y⟫ = ⟪x, Cv w ξ y⟫ := by
-  rw [BatchVar.Cv_apply, BatchVar.Cv_apply, sum_inner, inner_sum]
-  exact sum_congr rfl fun i _ => by
-    simp only [real_inner_smul_left, real_inner_smul_right]; rw [real_inner_comm x]; ring
-
 theorem Cv_pos (w0 : ∀ i, 0 ≤ w i) (x : E) : 0 ≤ ⟪Cv w ξ x, x⟫ := by
   rw [BatchVar.Cv_form]; exact sum_nonneg fun i _ => mul_nonneg (w0 i) (sq_nonneg _)
 
@@ -1347,15 +1319,11 @@ theorem spread_gauss (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (H : 
     Fintype.card J) (h : ℝ) {Z : E →L[ℝ] E}
     (hZ : Z = (h ^ 2 / Fintype.card J : ℝ) • Cv w ξ) (e : E) :
     Ex w (fun β : J → ι => ‖BatchVar.Zh ξ h β e - Z e‖ ^ 2) = (‖Z e‖ ^ 2 + tr Z * ⟪Z e, e⟫) / (Fintype.card J - 1) := by
-  have N2 : (2 : ℝ) ≤ Fintype.card J := by exact_mod_cast hB
-  have n1 : (Fintype.card J : ℝ) - 1 ≠ 0 := by linarith
-  have n0 : (Fintype.card J : ℝ) ≠ 0 := by linarith
-  have a : ∀ x, Z x = (h ^ 2 / Fintype.card J : ℝ) • Cv w ξ x := fun x => by rw [hZ]; rfl
-  have s := BatchVar.spread w1 hξ hB h e
-  simp only [a]
-  rw [s, H e, ← tr_Cv, hZ, OneDatum.tr_smul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, real_inner_smul_left]
-  field_simp
-  ring
+  have H' : KappaGauss.Matched w ξ := fun e => by rw [H e, tr_Cv]
+  have s := KappaGauss.matched_spread w1 hξ H' hB h e
+  rw [← tr_Cv] at s
+  rw [hZ, OneDatum.tr_smul, add_comm]
+  exact s
 
 /-- **The constant `ζ` for scores with Gaussian fourth moments**: `ζ = (λ_max(Z) + tr Z) / (B - 1)`. -/
 theorem zeta_gauss (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (H : Fourth w ξ) (hB : 2 ≤
@@ -1365,7 +1333,7 @@ theorem zeta_gauss (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w
   have N2 : (2 : ℝ) ≤ Fintype.card J := by exact_mod_cast hB
   have a : ∀ x, Z x = (h ^ 2 / Fintype.card J : ℝ) • Cv w ξ x := fun x => by rw [hZ]; rfl
   have c0 : 0 ≤ h ^ 2 / (Fintype.card J : ℝ) := by positivity
-  have q := sq_le_max (T := Z) (fun x y => by rw [a, a, real_inner_smul_left, real_inner_smul_right, Cv_sym])
+  have q := sq_le_max (T := Z) (fun x y => by rw [a, a, real_inner_smul_left, real_inner_smul_right, KappaGauss.Cv_sym])
     (fun x => by rw [a, real_inner_smul_left]; exact mul_nonneg c0 (Cv_pos w0 x)) hl e
   rw [spread_gauss w1 hξ H hB h hZ, div_mul_eq_mul_div]
   exact div_le_div_of_nonneg_right (by linarith) (by linarith)
@@ -1374,7 +1342,7 @@ theorem zeta_gauss (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w
 theorem kappa_gauss (w0 : ∀ i, 0 ≤ w i) (H : Fourth w ξ) {l : ℝ} (hl : ∀ x, ⟪Cv w ξ x, x⟫ ≤
     l * ‖x‖ ^ 2) (ht : 0 < tr (Cv w ξ)) (e : E) :
     ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ (1 + 2 * l / tr (Cv w ξ)) * tr (Cv w ξ) * ⟪Cv w ξ e, e⟫ := by
-  have q := sq_le_max (T := Cv w ξ) Cv_sym (Cv_pos w0) hl e
+  have q := sq_le_max (T := Cv w ξ) KappaGauss.Cv_sym (Cv_pos w0) hl e
   rw [H e]
   have : (1 + 2 * l / tr (Cv w ξ)) * tr (Cv w ξ) = tr (Cv w ξ) + 2 * l := by field_simp
   rw [this]; linarith

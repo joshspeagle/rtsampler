@@ -179,7 +179,7 @@ theorem three_times {γn γr : ℝ} (gn : 0 < γn) (gr : 0 ≤ γr) {ε : ℝ} (
           TimeNear h (pass h γr (noisy (fun y => -y) σ)) (normalDraws E) μ (fun z => ‖z.1‖ ^ 2) (γn + γr) ε := by
   obtain ⟨h₁, h10, H⟩ := PaperRefresh.all_times gn gr hε
   refine ⟨h₁, h10, fun h σ h0 hh hσ hn => ?_⟩
-  obtain ⟨D₀, H⟩ := H h σ (2 * γr * h) ⟨h0, hσ, sq_of_friction hn, by positivity, rfl⟩ hh
+  obtain ⟨D₀, H⟩ := H h σ (2 * γr * h) (.of_level gr h0 hσ (sq_of_friction hn) rfl) hh
   refine ⟨max 16 ⌈D₀ ^ 2⌉₊, fun E _ _ _ _ _ hd μ hμ e he => ?_⟩
   have hD16 : 16 ≤ Module.finrank ℝ E := (le_max_left _ _).trans hd
   have hD : 2 ≤ Module.finrank ℝ E := by omega

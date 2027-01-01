@@ -1,5 +1,5 @@
 import RTS.Paper.RayTracer.Lemmas
-import RTS.Paper.RayTracer.CoordinateLimit
+import RTS.Concentration.Coordinates.CoordinatesToLangevin
 import RTS.Concentration.FixedStep.OrbitRadiusExpansion
 
 /-!
@@ -175,14 +175,14 @@ theorem shares (gn : 0 < γn) (gr : 0 ≤ γr) : ∃ (h₀ C : ℝ) (R : ℝ →
     (∀ h σ, 0 < h → h ≤ h₀ → 0 < σ → noiseFriction σ h = γn → AtStep γr h σ (R h) (S h)) ∧
     (∀ h, 0 < h → h ≤ h₀ → |R h - (1 + γn * h / 6)| ≤ C * h ^ 2) ∧
     ∀ c, 0 ≤ c → Tendsto (fun h => pairCov (R h) (S h) c) (𝓝[>] 0) (𝓝 (((γr + γn * c) / (γr + γn)) • 1)) := by
-  obtain ⟨h₁, h10, C₁, C10, H⟩ := PaperRefresh.halving gn gr
+  obtain ⟨h₁, h10, C₁, C10, H⟩ := AdaptedDistance.halving gn gr
   obtain ⟨h₂, h20, C, -, ser⟩ := NfxRadius.limit_radius gn.le C10
   have sig : ∀ h, 0 < h → 0 < √(2 * γn / h) ∧ √(2 * γn / h) ^ 2 * h = 2 * γn := fun h h0 =>
     ⟨sqrt_pos.mpr (by positivity), by rw [sq_sqrt (by positivity), div_mul_cancel₀ _ h0.ne']⟩
   have ex : ∀ h, ∃ (R : ℝ) (S : Matrix (Fin 2) (Fin 2) ℝ), 0 < h → h ≤ min h₁ h₂ → AtStep γr h √(2 * γn / h) R S ∧ |R - 1| ≤ C₁ * h := fun h => by
     by_cases hh : 0 < h ∧ h ≤ min h₁ h₂
     · obtain ⟨s0, sq⟩ := sig h hh.1
-      obtain ⟨R, R0, R1, fix, -⟩ := H h _ (2 * γr * h) hh.1 (hh.2.trans (min_le_left _ _)) s0 sq (mul_nonneg (by positivity) hh.1.le) rfl
+      obtain ⟨R, R0, R1, fix, -⟩ := H h _ (2 * γr * h) hh.1 (hh.2.trans (min_le_left _ _)) s0 sq (mul_nonneg (by positivity) hh.1.le) (.of_level gr hh.1 rfl)
       obtain ⟨S, hS⟩ := atStep hh.1 s0 gr R0 fix
       exact ⟨R, S, fun _ _ => ⟨hS, R1⟩⟩
     · exact ⟨0, 0, fun a b => absurd ⟨a, b⟩ hh⟩
@@ -198,13 +198,14 @@ theorem shares (gn : 0 < γn) (gr : 0 ≤ γr) : ∃ (h₀ C : ℝ) (R : ℝ →
     have a := fun j => A (h (j + J)) (hJ _ (Nat.le_add_left J j)).1 (hJ _ (Nat.le_add_left J j)).2
     have hl : Tendsto (fun j => h (j + J)) atTop (𝓝 0) := (tendsto_add_atTop_iff_nat J).mpr h0
     have sg := fun j => sig (h (j + J)) (hJ _ (Nat.le_add_left J j)).1
-    have G : PaperRefresh.Regime γn γr (fun j => h (j + J)) (fun j => √(2 * γn / h (j + J))) (fun j => 2 * γr * h (j + J)) fun j => R (h (j + J)) := by
-      refine PaperRefresh.regime_of gr (fun j => ⟨(hJ _ (Nat.le_add_left J j)).1, (sg j).1, (sg j).2,
-        mul_nonneg (by positivity) (le_of_lt (hJ _ (Nat.le_add_left J j)).1), rfl⟩) hl (fun j => (a j).1.pos) ?_
+    have G : LimitLinear.Regime γn γr (fun j => h (j + J)) (fun j => √(2 * γn / h (j + J))) (fun j => 2 * γr * h (j + J)) fun j => R (h (j + J)) := by
+      have hp := fun j => (hJ _ (Nat.le_add_left J j)).1
+      refine ⟨hp, hl, fun j => (sg j).1, fun j => (sg j).2, fun j => mul_nonneg (by positivity) (le_of_lt (hp j)),
+        RefreshFactor.Near.tendsto hp hl fun j => .of_level gr (hp j) rfl, fun j => (a j).1.pos, ?_⟩
       refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) (fun j => (a j).2) ?_)
       simpa using hl.const_mul C₁
     choose r b e1 e2 _ using fun j => (a j).1.law √c
-    have L := PaperRefresh.covariance_limit G (by linarith) e2
+    have L := LangevinLimit.covariance_limit G (by linarith) e2
     have t : LangevinLimit.temp γn γr √c = (γr + γn * c) / (γr + γn) := by rw [LangevinLimit.temp, sq_sqrt c0, mul_comm c, add_comm, add_comm γn]
     simp only [e1, sq_sqrt c0] at L
     rwa [t] at L

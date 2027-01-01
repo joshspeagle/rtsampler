@@ -246,17 +246,17 @@ theorem combine_sq {α β δ w h L B₁ G : ℝ} (β0 : 0 ≤ β) (δ0 : 0 ≤ �
   have a2 : B₁ ^ 2 * 16 * w ^ 4 ≤ B₁ ^ 2 * 16 * ((9 / 4) ^ 2 * (G ^ 2 * h ^ 2)) := by gcongr
   linarith
 
-/-- The kick part of the increment for large radii. The term of order `h²`, the largest step and the radius do not depend on
-the noise. -/
-theorem kick_incr {γn Γ B : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (B0 : 0 < B) : ∃ A C ρ₃ h₁ : ℝ, 0 ≤ A ∧ 0 ≤ C ∧ 4 ≤ ρ₃ ∧
-    16 * (6 * (A + B) + 1) ≤ ρ₃ ∧ 0 < h₁ ∧ h₁ ≤ 1 ∧ 6 * (Γ * h₁) ≤ 1 ∧ ∀ c' : ℝ, ∃ C', 0 ≤ C' ∧
+/-- The kick part of the increment at large radius, with the weight `72/γn`. -/
+theorem kick_incr {γn Γ B : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (B0 : 0 < B) : ∃ C ρ₃ h₁ : ℝ, 0 ≤ C ∧ 4 ≤ ρ₃ ∧
+    16 * (6 * (72 / γn + B) + 1) ≤ ρ₃ ∧ 0 < h₁ ∧ h₁ ≤ 1 ∧ 6 * (Γ * h₁) ≤ 1 ∧ ∀ c' : ℝ, ∃ C', 0 ≤ C' ∧
     ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (K : E →L[ℝ] E) (h σ d κ ν : ℝ), Reg E γn Γ h σ d κ ν →
     Ns K c' d → h ≤ h₁ → ∀ (Y : E) (u : Dir E), ρ₃ < ‖Y‖ → ∃ X : E → ℝ,
-      (∀ ζ, Bv h (1 / √(1 + ν ^ 2 * d ^ 2)) (Ph A B) ⟪‖Y‖⁻¹ • Y, (u : E)⟫ (h / 16)
+      (∀ ζ, Bv h (1 / √(1 + ν ^ 2 * d ^ 2)) (Ph (72 / γn) B) ⟪‖Y‖⁻¹ • Y, (u : E)⟫ (h / 16)
         ⟪‖Y‖⁻¹ • Y, (KK ((κ * h) • (-Y + (σ / d) • K ζ)) u : E)⟫ ≤ X ζ) ∧
       Bd (stdGaussian E) X (-(h / 8) + (C * h ^ 2 + C' * (h / d ^ 2))) (C * h ^ 2 + C' * (h / d ^ 2)) := by
   obtain ⟨A, hA⟩ : ∃ A, A = 72 / γn := ⟨_, rfl⟩
+  rw [← hA]
   have A0 : 0 < A := by rw [hA]; positivity
   obtain ⟨L, hL⟩ : ∃ L, L = A + B := ⟨_, rfl⟩
   have L0 : 0 ≤ L := by rw [hL]; positivity
@@ -278,7 +278,7 @@ theorem kick_incr {γn Γ B : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (B0 : 0 < B)
   obtain ⟨T, hT⟩ : ∃ T, T = 1 + 2 * γn + 9 * μ + 6 * Γ + 4 * (B * Γ ^ 2) := ⟨_, rfl⟩
   have T1 : 1 ≤ T := by rw [hT]; linarith [(by positivity : 0 ≤ 2 * γn + 9 * μ + 6 * Γ + 4 * (B * Γ ^ 2))]
   have T0 : 0 < T := by linarith
-  refine ⟨A, 1 + c₃ + c₄, 4 + 16 * (6 * (A + B) + 1) + 72 * γn + 5 * μ, 1 / T, A0.le, by positivity,
+  refine ⟨1 + c₃ + c₄, 4 + 16 * (6 * (A + B) + 1) + 72 * γn + 5 * μ, 1 / T, by positivity,
     by linarith [(by positivity : 0 ≤ 16 * (6 * (A + B) + 1) + 72 * γn + 5 * μ)],
     by linarith [(by positivity : 0 ≤ 72 * γn + 5 * μ)], by positivity, (div_le_one T0).mpr T1, ?_, fun c' => ?_⟩
   · rw [mul_one_div, mul_div_assoc', div_le_one T0, hT]

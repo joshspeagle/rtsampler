@@ -1,4 +1,5 @@
 import RTS.Optimality.StrongBatchNoise.StrongNoiseCost
+import RTS.Optimality.PositionCovariance.IsotropicErrors
 import RTS.Accuracy.TwoSided.TwoSidedValue
 
 /-!
@@ -54,7 +55,7 @@ theorem cost_value {w' : ι → ℝ} {U : E → ℝ} {η lam : ℝ} (T : Target 
   obtain ⟨S, hs⟩ := T.force
   obtain ⟨α, ζ, α0, inw⟩ := T.inward
   have H : StrongRun.{w} (J := J) ν κ γr γn s ξ (volume.tilted fun x => -U x) j :=
-    algo g1 g2 T.smooth T.grad hs α0 inw κ0 hN w0 w1 hξ m0 iso hν hj
+    CovaInst.iso_run g1 g2 T.smooth T.grad hs α0 inw κ0 hN w0 w1 hξ m0 iso hν hj
   obtain ⟨φ, t, e⟩ := (H f hf p A hA).1
   have g0 : 0 < γr + γn := by linarith
   have b := (value_two T g0 t e hf).2

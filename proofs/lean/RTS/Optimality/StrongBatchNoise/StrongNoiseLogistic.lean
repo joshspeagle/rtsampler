@@ -1,4 +1,5 @@
 import RTS.Optimality.StrongBatchNoise.StrongNoiseCost
+import RTS.Optimality.PositionCovariance.IsotropicErrors
 import RTS.Accuracy.ErrorOfAverages.AverageConstants
 import RTS.Accuracy.BiasSize.BiasCoefficientAlgorithm
 
@@ -91,7 +92,7 @@ theorem target [Nontrivial E] {U : E → ℝ} {s : E → E} {η lam : ℝ} (T : 
   obtain ⟨S, hs⟩ := T.force
   obtain ⟨α, ζ, α0, inw⟩ := T.inward
   obtain ⟨ν, hν, h⟩ := batch_law (E := E) (J := J)
-  exact ⟨ν, hν, h, algo.{w} g1 g2 T.smooth T.grad hs α0 inw κ0 hN wx_pos wx_sum axis_bd axis_mean axis_cov h (.inr ⟨rfl, axis_third⟩)⟩
+  exact ⟨ν, hν, h, CovaInst.iso_run.{w} g1 g2 T.smooth T.grad hs α0 inw κ0 hN wx_pos wx_sum axis_bd axis_mean axis_cov h (.inr ⟨rfl, axis_third⟩)⟩
 
 variable (J) in
 /-- **The cost of the mean in the direction `e`** without refresh, `γr = 0`: there are a law of the batch, a solution `φ` of the Poisson

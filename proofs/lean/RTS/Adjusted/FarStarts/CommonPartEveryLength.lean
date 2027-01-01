@@ -1,16 +1,16 @@
 import RTS.Adjusted.FarStarts.CommonPartShort
-import RTS.Bias.EveryLength.DoeblinAccessRank
-import RTS.Bias.EveryLength.FixedLengthInputs
+import RTS.Bias.EveryLength.CommonPartOfChain
 
 /-!
 # A common part of a few steps at every trajectory length, any lists of sub-moves (paper: `prop:kdk-ergodic`, `thm:every-length`)
 
 The trajectories use random lists of schemes, and the laws of their lengths converge to a law with a point `T > 0` in its support.
 All trajectories with a length near `T` are close to the flow at time `T`, and their second differences have a common bound. So
-`ClasDoeb.doeblin_fix` gives a common part.
+`CommonPartOfChain.common_near` gives a common part.
 
 * `word_reg`: bounds for the first and the second differences of a trajectory that are the same for all lists of sub-moves.
 * `len_low`: the probability that the length lies in an interval.
+* `words_close`: these trajectories are near the flow with a fixed positive probability.
 * `minor_any`: a common part of a fixed number of steps of the unadjusted chain on a ball, with constants that do not depend on
   the schemes in the list and on `K ≥ K₀`.
 -/
@@ -64,11 +64,6 @@ theorem word_reg (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {R S
       (by linarith) (by linarith) (by linarith)).trans ?_
     exact mul_le_mul_of_nonneg_right (exp_le_exp.mpr (by linarith)) (Ph_nonneg l0 _ _ _)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem reg_mono {F : Phase E → Phase E} {R C C' : ℝ} (H : Reg F R C) (hC : C ≤ C') : Reg F R C' where
-  lip z z' hz hz' := (H.lip z z' hz hz').trans (mul_le_mul_of_nonneg_right hC (by positivity))
-  sd lm l0 z₀ z₁ z₂ h0 h1 h2 := (H.sd lm l0 z₀ z₁ z₂ h0 h1 h2).trans (mul_le_mul_of_nonneg_right hC (Ph_nonneg l0 _ _ _))
-
 /-- The probability that the length lies in an interval, from the probabilities of the numbers of steps. -/
 theorem len_low {ι J : Type} [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] {P : Measure ι} {w : ι →
     List J} {K : ℕ}
@@ -85,35 +80,22 @@ theorem len_low {ι J : Type} [MeasurableSpace ι] [Countable ι] [MeasurableSin
         have hi' : (w i).length ∈ wd t a' b' K := Finset.mem_coe.mp hi
         exact (Finset.mem_filter.mp hi').2
 
-/-- **A common part of the unadjusted chain at every length.** The limit law of the length has a point `T > 0` in its support.
-The constants do not depend on the law of the schemes in the list and on `K ≥ K₀`. -/
-theorem minor_any [Nontrivial E] {J : Type} [Fintype J] (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {l : J → List Sub}
+/-- **Trajectories with a length near `T` are near the flow** on every ball, for all lists of schemes with the given law of the length. -/
+theorem words_close {J : Type} [Fintype J] (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {l : J → List Sub}
     (hl : ∀ j, Pos (l j)) (hd : ∀ j, dsum (l j) = 1) (hk : ∀ j, ksum (l j) = 1) {S : ℝ} (S0 : 0 < S) {pr : ℕ → ℕ → ℝ}
-    {ν : Measure ℝ} (H : Law S pr ν) {T : ℝ} (Ts : T ∈ ν.support) (T0 : 0 < T) (r₀ : ℝ) :
-    ∃ (K₀ n₀ : ℕ) (ε : ℝ), 1 ≤ K₀ ∧ 1 ≤ n₀ ∧ 0 < ε ∧ ∀ K : ℕ, K₀ ≤ K →
-      ∀ (ι : Type) [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] (P : Measure ι) [IsProbabilityMeasure P]
-        (w : ι → List J), (∀ i, (w i).length ≤ K) → (∀ k, k ≤ K → P {i | (w i).length = k} = ENNReal.ofReal (pr K k)) →
-          ∃ ν' : Measure E, ENNReal.ofReal ε ≤ ν' univ ∧
-            ∀ x, ‖x‖ ≤ r₀ → ν' ≤ (ker ((unif E).prod P) (wF L fun i => mw l (S / K) (w i)) ^ n₀) x := by
+    {ν : Measure ℝ} (H : Law S pr ν) {T : ℝ} (Ts : T ∈ ν.support) {R : ℝ} (R0 : 0 ≤ R) :
+    ∃ C, ∀ δ, 0 < δ → ∃ (g : ℝ) (K₀ : ℕ), 0 < g ∧ 1 ≤ K₀ ∧ ∀ K ≥ K₀,
+      ∀ (ι : Type) [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] (P : Measure ι) (w : ι → List J),
+        (∀ i, (w i).length ≤ K) → (∀ k, k ≤ K → P {i | (w i).length = k} = ENNReal.ofReal (pr K k)) →
+          CommonPartOfChain.Near L T R C δ g P fun i z => st (fld (scr L)) (mw l (S / K) (w i)) z := by
   have hF := fld_lip h
-  -- the Doeblin condition for maps near the flow at time `T`
-  have pth : ∀ z, ‖(fl L T z).1 - z.1‖ ≤ T := fun z => (disp_flow hF T z).trans (by rw [abs_of_pos T0])
-  obtain ⟨R₀, R00, dob⟩ := doeblin_fix (continuous_flow_right hF T) (flow_flip_flow hF T) T0.le pth (far_all h hD T0)
-  obtain ⟨Cf, Cf1, HC⟩ := flow_reg h hD (S := T) R00 T0.le
-  obtain ⟨Cw, Cw1, HW⟩ := word_reg h hD (S := S) R00 S0.le
-  obtain ⟨δ₂, δ20, dob⟩ := dob (max Cw Cf) (le_max_of_le_left (by linarith)) (reg_mono (HC T T0.le le_rfl) (le_max_right _ _))
-  obtain ⟨n, R₁, δ₁, n1, R10, δ10, dob⟩ := dob r₀
-  obtain ⟨δ, hδ⟩ : ∃ δ, δ = min δ₁ δ₂ := ⟨_, rfl⟩
-  have δ0 : 0 < δ := by rw [hδ]; exact lt_min δ10 δ20
-  have le1 : δ ≤ δ₁ := by rw [hδ]; exact min_le_left _ _
-  have le2 : δ ≤ δ₂ := by rw [hδ]; exact min_le_right _ _
-  -- the trajectories with a length near `T`
   have ha : ∀ j, darc (l j) = 1 := fun j => by rw [(hl j).dsum, hd]
-  obtain ⟨C₀, C00, hC₀⟩ := conv_mix hF hd hk ha (max R₀ R₁) S0.le
+  obtain ⟨C, -, HW⟩ := word_reg h hD (S := S) R0 S0.le
+  obtain ⟨C₀, C00, hC₀⟩ := conv_mix hF hd hk ha R S0.le
+  refine ⟨C, fun δ δ0 => ?_⟩
   obtain ⟨g, g0, -, -, K₁, k1, W⟩ := H.near Ts (show 0 < δ / 2 by positivity)
-  obtain ⟨ε, ε0, dob⟩ := dob g g0
   obtain ⟨K₃, hK₃⟩ := exists_nat_ge (max S (2 * C₀ * S / δ))
-  refine ⟨max K₁ (K₃ + 1), n, ε, k1.trans (le_max_left _ _), n1, ε0, fun K hK ι _ _ _ P _ w hw hlen => ?_⟩
+  refine ⟨g, max K₁ (K₃ + 1), g0, k1.trans (le_max_left _ _), fun K hK ι _ _ _ P w hw hlen => ?_⟩
   have hK1 : K₁ ≤ K := (le_max_left _ _).trans hK
   have hK3 : K₃ + 1 ≤ K := (le_max_right _ _).trans hK
   have K0 : (0 : ℝ) < K := by exact_mod_cast k1.trans hK1
@@ -135,24 +117,37 @@ theorem minor_any [Nontrivial E] {J : Type} [Fintype J] (h : Tame L m b M Γ γ)
   have tr : ∀ i, Traj S (mw l t (w i)) := fun i => by
     obtain ⟨a1, a2, a3⟩ := traj_word hl hd hk t0 (w i)
     exact ⟨a1, by rw [a2, a3], by rw [a2]; exact kS i⟩
-  obtain ⟨Gd, hGd⟩ : ∃ Gd : Set ι, Gd = {i | T - δ / 2 ≤ (w i).length * t ∧ (w i).length * t ≤ T + δ / 2} := ⟨_, rfl⟩
-  have near : ∀ i ∈ Gd, ∀ z : Phase E, ‖z.1‖ ≤ max R₀ R₁ → ‖(st (fld (scr L)) (mw l t (w i)) z).1 - (fl L T z).1‖ ≤ δ :=
-    fun i hi z hz => by
-      rw [hGd] at hi
-      have c := (le_max_left _ _).trans (hC₀ t t0 t1 (w i) (kS i) z hz)
-      rw [dist_eq_norm] at c
-      have e2 : flow (fld (scr L)) ((w i).length * t) z = flow (fld (scr L)) ((w i).length * t - T) (fl L T z) := by
-        have := flow_add hF T ((w i).length * t - T) z
-        rwa [add_sub_cancel] at this
-      have d3 : ‖(flow (fld (scr L)) ((w i).length * t) z).1 - (fl L T z).1‖ ≤ δ / 2 := by
-        rw [e2]
-        exact (disp_flow hF _ _).trans (abs_le.mpr ⟨by linarith [hi.1], by linarith [hi.2]⟩)
-      refine (norm_sub_le_norm_sub_add_norm_sub _ (flow (fld (scr L)) ((w i).length * t) z).1 _).trans ?_
-      linarith
-  have mY : Measurable fun q : Phase E × ι => st (fld (scr L)) (mw l t (w q.2)) q.1 := (meas_z h fun i => mw l t (w i)).1
-  have pG : ENNReal.ofReal g ≤ P Gd := by rw [hGd]; exact len_low nn hlen W
-  exact dob ι P (fun i z => st (fld (scr L)) (mw l t (w i)) z) Gd Gd mY pG (Set.to_countable _).measurableSet pG
-    (fun i hi z hz => (near i hi z (hz.trans (le_max_right _ _))).trans le1)
-    fun i hi => ⟨reg_mono (HW _ (tr i)) (le_max_left _ _), fun z hz => (near i hi z (hz.trans (le_max_left _ _))).trans le2⟩
+  refine ⟨{i | T - δ / 2 ≤ (w i).length * t ∧ (w i).length * t ≤ T + δ / 2}, (Set.to_countable _).measurableSet, len_low nn hlen W,
+    fun i hi => ⟨HW _ (tr i), fun z hz => ?_⟩⟩
+  have c := (le_max_left _ _).trans (hC₀ t t0 t1 (w i) (kS i) z hz)
+  rw [dist_eq_norm] at c
+  have e2 : flow (fld (scr L)) ((w i).length * t) z = flow (fld (scr L)) ((w i).length * t - T) (fl L T z) := by
+    have := flow_add hF T ((w i).length * t - T) z
+    rwa [add_sub_cancel] at this
+  have d3 : ‖(flow (fld (scr L)) ((w i).length * t) z).1 - (fl L T z).1‖ ≤ δ / 2 := by
+    rw [e2]
+    exact (disp_flow hF _ _).trans (abs_le.mpr ⟨by linarith [hi.1], by linarith [hi.2]⟩)
+  refine (norm_sub_le_norm_sub_add_norm_sub _ (flow (fld (scr L)) ((w i).length * t) z).1 _).trans ?_
+  linarith
+
+/-- **A common part of the unadjusted chain at every length.** The limit law of the length has a point `T > 0` in its support.
+The constants do not depend on the law of the schemes in the list and on `K ≥ K₀`. -/
+theorem minor_any [Nontrivial E] {J : Type} [Fintype J] (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {l : J → List Sub}
+    (hl : ∀ j, Pos (l j)) (hd : ∀ j, dsum (l j) = 1) (hk : ∀ j, ksum (l j) = 1) {S : ℝ} (S0 : 0 < S) {pr : ℕ → ℕ → ℝ}
+    {ν : Measure ℝ} (H : Law S pr ν) {T : ℝ} (Ts : T ∈ ν.support) (T0 : 0 < T) (r₀ : ℝ) :
+    ∃ (K₀ n₀ : ℕ) (ε : ℝ), 1 ≤ K₀ ∧ 1 ≤ n₀ ∧ 0 < ε ∧ ∀ K : ℕ, K₀ ≤ K →
+      ∀ (ι : Type) [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] (P : Measure ι) [IsProbabilityMeasure P]
+        (w : ι → List J), (∀ i, (w i).length ≤ K) → (∀ k, k ≤ K → P {i | (w i).length = k} = ENNReal.ofReal (pr K k)) →
+          ∃ ν' : Measure E, ENNReal.ofReal ε ≤ ν' univ ∧
+            ∀ x, ‖x‖ ≤ r₀ → ν' ≤ (ker ((unif E).prod P) (wF L fun i => mw l (S / K) (w i)) ^ n₀) x := by
+  choose! C hC using fun R (R0 : 0 ≤ R) => words_close h hD hl hd hk S0 H Ts R0
+  obtain ⟨n, R₀, R₁, δ, n1, R00, R10, δ0, dob⟩ := CommonPartOfChain.common_near h hD T0 C r₀
+  obtain ⟨g₀, K₁, g0, k1, N₀⟩ := hC R₀ R00 δ δ0
+  obtain ⟨g₁, K₂, g1, -, N₁⟩ := hC R₁ R10 δ δ0
+  obtain ⟨ν', ν0, -, dob⟩ := dob g₀ g₁ g0 g1
+  obtain ⟨ε, ε0, e1⟩ := CommonPartOfChain.mass ν0
+  exact ⟨max K₁ K₂, n, ε, k1.trans (le_max_left _ _), n1, ε0, fun K hK ι _ _ _ P _ w hw hlen => ⟨ν', e1, dob ι P
+    (fun i z => st (fld (scr L)) (mw l (S / K) (w i)) z) (meas_z h fun i => mw l (S / K) (w i)).1
+    (N₀ K ((le_max_left _ _).trans hK) ι P w hw hlen) (N₁ K ((le_max_right _ _).trans hK) ι P w hw hlen)⟩⟩
 
 end RTS.KergPair

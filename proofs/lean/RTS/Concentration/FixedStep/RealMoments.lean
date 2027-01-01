@@ -72,7 +72,7 @@ theorem rate {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
             ENNReal.ofReal (Cp * (1 / d + |ν ^ 2 * d ^ 2 - T|) ^ p) := by
   obtain ⟨h0, h00, C₀, C00, H⟩ := ConcentrationTheorem.concentration hγ hr
   refine ⟨h0, h00, fun h σ T hh hh0 hσ hσγ hT hTγ => ?_⟩
-  obtain ⟨Rs, R0, -, fix, -, -, H4, -⟩ := H h σ T hh hh0 hσ hσγ hT hTγ
+  obtain ⟨Rs, R0, -, fix, -, -, H4, -⟩ := H h σ T hh hh0 hσ hσγ hT (.of_eq hTγ)
   refine ⟨Rs, R0, fix, fun p hp => ?_⟩
   obtain ⟨Cp, C0, D₀, HC⟩ := H4 ⌈p⌉₊ (Nat.ceil_pos.mpr hp).ne'
   refine ⟨Cp ^ (p / ⌈p⌉₊), by positivity, D₀, ?_⟩
