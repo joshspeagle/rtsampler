@@ -1,7 +1,6 @@
 import RTS.Langevin.GaussianLangevin.NoiseFrictionCost
 import RTS.Langevin.GaussianLangevin.LangevinLimitWhole
 import RTS.Langevin.GaussianLangevin.OptimalDamping
-import RTS.Langevin.GaussianLangevin.TunerRegimes
 import RTS.Langevin.CoordinateTimes.FixedDirectionStep
 import RTS.Langevin.CoordinateTimes.MeanPositionDecay
 import RTS.Langevin.CoordinateTimes.MeanPositionFromState
@@ -108,6 +107,7 @@ import RTS.Langevin.GeneralTargets.PartialRefreshProduct
 import RTS.Langevin.GeneralTargets.PartialRefreshLangevin
 import RTS.Langevin.GeneralTargets.PartialRefreshExamples
 import RTS.Langevin.GaussianLangevin.CostOfFriction
+import RTS.Langevin.GaussianLangevin.StepRegimes
 import RTS.Langevin.GeneralTargets.QuadraticPartMoments
 import RTS.Langevin.SquareTimes.JointFluctuationLimit
 import RTS.Langevin.SquareTimes.JointFluctuationNoise

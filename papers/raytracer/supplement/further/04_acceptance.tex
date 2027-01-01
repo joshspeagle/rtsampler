@@ -94,10 +94,11 @@ With $c = \frac12\sigma_{\Delta E}$ and $\sigma_{\Delta E} = \ell^2\abs{\sin(\va
 
 \subsection{The Cost with Metropolis Adjustment}
 
-A trajectory costs $K = (\vartheta/\ell)\,D^{1/4}$ full gradients. The number of trajectories that an effective sample takes is the integrated autocorrelation time of the limit chain, counted in trajectories. For quarter turns the proposal for the coordinate is $y' = \xi'$. An accepted trajectory therefore makes $x_1$ independent of the past, and as long as the trajectories are rejected, the radius stays the same as well. Let $\mathsf a(r)$ be the acceptance rate from $r$. The autocorrelations of $x_1$ and of $x_1^2$ at lag $n$ are both equal to $\E(1 - \mathsf a(r))^n$ with $r\sim\Normal(0, 1)$, and the time of both functions is
+A trajectory costs $K = (\vartheta/\ell)\,D^{1/4}$ full gradients. The number of trajectories that an effective sample takes is the integrated autocorrelation time of the limit chain, counted in trajectories. For quarter turns the proposal for the coordinate is $y' = \xi'$. An accepted trajectory therefore makes $x_1$ independent of the past, and as long as the trajectories are rejected, the radius stays the same as well. Let $\mathsf a(r)$ be the acceptance rate from $r$. The autocorrelations of $x_1$ and of $x_1^2$ at lag $n$ are both equal to $\E(1 - \mathsf a(r))^n$ with $r\sim\Normal(0, 1)$, and the time of both functions is finite and equal to
 \[
 1 + 2\sum_{n\ge1}\E\bigl(1 - \mathsf a(r)\bigr)^n = \E\,\frac{2 - \mathsf a(r)}{\mathsf a(r)} .
 \]
+The same holds for every function of $x_1$ with finite positive variance (\lean{QuarterTurnTimes.quarter\_turn\_times}).
 The time of $\abs x^2$ is a property of the chain of the radius alone, and we computed it from a discretization of its transition density. The larger of the two times, multiplied by $\cpi/(2\ell)$, is smallest at $\ell = 1.39$. There $84$ percent of the trajectories are accepted, the two times are $1.5$ and $1.1$ trajectories, and an effective sample costs $1.71\,D^{1/4}$ passes through the data. The minimum is flat in $\ell$. Other durations are more expensive for the slowest of the three functions $x_1$, $x_1^2$ and $\abs x^2$, for example $1.79\,D^{1/4}$ at $\vartheta = 1.5$ and $1.85\,D^{1/4}$ at $\vartheta = 1.65$.
 
 \subsection{The Cost without Metropolis Adjustment}

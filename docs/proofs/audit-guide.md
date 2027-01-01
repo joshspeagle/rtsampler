@@ -1,6 +1,6 @@
 # 30-Minute Audit Guide
 
-You can check every main-paper result in both companion manuscripts in roughly 30 minutes without reading the 1,418 internal Lean modules.
+You can check every main-paper result in both companion manuscripts in roughly 30 minutes without reading the 1,429 internal Lean modules.
 
 ## Step 1: Run Automated Checks (5 Minutes)
 
@@ -19,7 +19,7 @@ To re-verify every compiled `.olean` proof term independently of Lean's kernel u
 bash proofs/recheck.sh
 ```
 
-Expected success output from `Audit.lean` reports `audited 16722 theorems in 1435 modules: standard axioms only` (`propext`, `Classical.choice`, and `Quot.sound`).
+Expected success output from `Audit.lean` reports `audited 16854 theorems in 1446 modules: standard axioms only` (`propext`, `Classical.choice`, and `Quot.sound`).
 
 ## Step 2: Read the 25 Main-Paper Wrappers (15 Minutes)
 

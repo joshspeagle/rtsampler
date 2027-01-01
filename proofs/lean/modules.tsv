@@ -1,8 +1,6 @@
 AccDefs	RTS.Adjusted.GeneralAcceptance.AcceptanceDefs	RTS.AccDefs
 Acceptance	RTS.Basics.Metropolis.AcceptanceOfSum	RTS.Acceptance
 AcceptMean	RTS.Adjusted.AdjustedRemarks.MeanAcceptanceRemark	RTS.AcceptMean
-AccEx	RTS.Adjusted.GeneralAcceptance.AcceptanceCorollaries	RTS.AccEx
-AccExClass	RTS.Adjusted.GeneralAcceptance.AcceptanceTargetFamilies	RTS.AccExClass
 AccExLimit	RTS.Adjusted.GeneralAcceptance.AcceptanceNormalLimit	RTS.AccExLimit
 AccExRidge	RTS.Adjusted.GeneralAcceptance.AcceptanceRidge	RTS.AccExRidge
 AccFro	RTS.Adjusted.GeneralAcceptance.FrobeniusNorm	RTS.AccFro
@@ -435,6 +433,7 @@ EpoShuffle	RTS.Accuracy.Epochs.UniformOrderBias	RTS.EpoShuffle
 EpoStep	RTS.Accuracy.Epochs.FixedBatchStep	RTS.EpoStep Reg
 EpoThird	RTS.Accuracy.Epochs.WordThirdOrder	RTS.EpoThird
 EpoWord	RTS.Accuracy.Epochs.WordsOfKernels	RTS.EpoWord
+EqualShares	RTS.Directional.Thermometer.EqualShares	RTS.EqualShares
 EquilibriumStart	RTS.Concentration.UnequalScales.EquilibriumStart	RTS.UnequalScales
 ErrorBatch	RTS.Directional.OtherKicks.ErrorBatch	RTS.OtherKicks
 EssSharp	RTS.Basics.MarkovChains.SquaredJumpSharp	RTS.EssSharp
@@ -518,6 +517,8 @@ FlowUnique	RTS.Dynamics.Flow.BendingConstant	RTS.FlowUnique
 FlowVarW	RTS.Dynamics.Flow.FlowReversalGaussian	RTS.FlowVarW
 FluctAll	RTS.Dynamics.ProductTargets.AcceptanceOfGaussian	RTS.FluctAll
 Fluctuation	RTS.Dynamics.ProductTargets.ProductFluctuations	RTS.Fluctuation
+FreeParticle	RTS.Bias.BiasRemarks.FreeParticle	RTS.FreeParticle
+FreeParticleRay	RTS.Bias.BiasRemarks.FreeParticleRay	RTS.FreeParticleRay
 FricBern	RTS.Optimality.FrictionMatrix.BernsteinSmoothing	RTS.FricBern
 FricChain	RTS.Optimality.FrictionMatrix.FrictionMatrixStepDerivative	RTS.FricChain
 FricCoef	RTS.Optimality.FrictionMatrix.FrictionMatrixCoefficients	RTS.FricCoef Sm
@@ -530,6 +531,7 @@ FricLight	RTS.Optimality.FrictionMatrix.FrictionMatrixNoiseIntegrals	Lg RTS.Fric
 FricMain	RTS.Optimality.FrictionMatrix.FrictionMatrixDerivatives	RTS.FricMain
 FricOne	RTS.Optimality.FrictionMatrix.FrictionMatrixManySteps	RTS.FricOne
 FricTime	RTS.Optimality.FrictionMatrix.FrictionMatrixUnitTime	RTS.FricTime
+FrictionThreshold	RTS.LargeData.AllTimes.FrictionThreshold	RTS.FrictionThreshold
 FripEx	RTS.Optimality.FrictionMatrix.FrictionPoissonExamples	RTS.FripEx
 FripLiouville	RTS.Optimality.FrictionMatrix.FrictionPoissonUnique	RTS.FripLiouville
 FripMain	RTS.Optimality.FrictionMatrix.FrictionPoissonTheorem	RTS.FripMain
@@ -540,6 +542,7 @@ FripSolve	RTS.Optimality.FrictionMatrix.FrictionPoissonSolution	RTS.FripSolve
 FripSum	RTS.Optimality.FrictionMatrix.FrictionPoissonDiscounted	RTS.FripSum
 FripTaylor	RTS.Optimality.FrictionMatrix.FrictionPoissonOneStep	RTS.FripTaylor
 FripUnif	RTS.Optimality.FrictionMatrix.FrictionPoissonDerivatives	RTS.FripUnif
+FunnelNotRegular	RTS.Models.Posteriors.FunnelNotRegular	RTS.FunnelNotRegular
 GapClass	RTS.Bias.ShortTrajectories.RegularTargetExamples	RTS.GapClass
 GapErg	RTS.Bias.ShortTrajectories.ShortErgodicity	RTS.GapErg
 GapExp	RTS.Bias.ShortTrajectories.ShortExpansions	RTS.GapExp
@@ -673,6 +676,7 @@ HeatStationary	RTS.Accuracy.Epochs.HeatStationary	RTS.EpoHeat
 HeatWindows	RTS.Accuracy.Epochs.HeatWindows	RTS.EpoHeat
 HeavyTail	RTS.Directional.StepRule.HeavyTailedScores	RTS.HeavyTail
 HMCLimit	RTS.Dynamics.GaussianEnergy.HmcEnergyLimit	RTS.HMCLimit
+HmcNoiseVariance	RTS.Bias.BiasRemarks.HmcNoiseVariance	RTS.HmcNoiseVariance
 HmcSmallStep	RTS.Bias.ReferenceSamplers.NoisyHmcSmallStep	RTS.HmcSmallStep
 HmcVariance	RTS.Dynamics.GaussianEnergy.HmcEnergyVariance	RTS.HmcVariance
 HypoBoch	RTS.Accuracy.BiasSize.BochnerPoincare	RTS.HypoBoch
@@ -829,6 +833,7 @@ LocalContraction	RTS.Concentration.LimitMap.CircularOrbitContraction	RTS.LocalCo
 LogisticAtGivenStep	RTS.Accuracy.ExplicitBias.LogisticAtGivenStep	RTS.LogisticAtGivenStep
 LogisticBias	RTS.Directional.MiniBatchBias.LogisticRegressionBias	RTS.LogisticBias
 LogisticRegularData	RTS.LargeData.Logistic.LogisticRegularData	RTS.LogisticRegularData
+LogisticRejection	RTS.Adjusted.GeneralAcceptance.LogisticRejection	RTS.LogisticRejection
 LogRatio	RTS.Basics.Metropolis.ProposalLogRatio	RTS.LogRatio
 Lyapunov	RTS.Dynamics.Step.LyapunovDissipation	RTS
 LyapunovForm	RTS.Concentration.UnequalScales.LyapunovForm	RTS.UnequalScales
@@ -1056,10 +1061,12 @@ PrintedCoefficients	RTS.LargeData.AllTimes.PrintedCoefficients	RTS.PrintedCoeffi
 ProductStart	RTS.Dynamics.ProductTargets.ProductStartLaw	RTS.ProductStart
 PublishedKicks	RTS.Directional.OtherKicks.PublishedKicks	RTS.OtherKicks
 QuadraticPartMoments	RTS.Langevin.GeneralTargets.QuadraticPartMoments	RTS.QuadraticPartMoments
+QuadraticTests	RTS.Directional.Thermometer.QuadraticTests	RTS.QuadraticTests
+QuarterTurnTimes	RTS.Adjusted.RadialLimit.QuarterTurnTimes	RTS.QuarterTurnTimes
 QuarticExample	RTS.LargeData.NearMode.QuarticExample	RTS.NearMode
 RadialChain	RTS.Dynamics.GaussianPlane.RadiusCosineChain	RTS.RadialChain
-RadialFreq	RTS.Dynamics.GaussianPlane.RadialFrequency	RTS.RadialFreq
 RadialLaw	RTS.Dynamics.GaussianPlane.RefreshedCosineLaw	RTS.RadialLaw
+RadialMapSlope	RTS.HighDim.ExactGradients.RadialMapSlope	RTS.RadialMapSlope
 RadialStep	RTS.Dynamics.GaussianEnergy.StepAgainstRotation	RTS.RadialStep
 RadiusAttract	RTS.HighDim.ExactGradients.RefreshedMapAttraction	RTS.RadiusAttract
 RadiusBias	RTS.HighDim.ExactGradients.HighDimBias	RTS.RadiusBias
@@ -1177,6 +1184,7 @@ Refresh	RTS.Basics.Metropolis.RefreshInsideTrajectory	RTS
 Refreshes	RTS.Adjusted.Exactness.FullPartialRefresh	RTS.Refreshes
 RefreshExpansion	RTS.Directional.MiniBatchStep.RefreshThirdOrder	RTS.RefreshExpansion
 RefreshFactor	RTS.Concentration.LimitMap.RefreshFactor	RTS.RefreshFactor
+RescaledScores	RTS.HighDim.ExactGradients.RescaledScores	RTS.RescaledScores
 Resonance	RTS.Bias.ReferenceSamplers.HmcResonance	RTS.Resonance
 RevAHeat	RTS.Directional.StepRule.VelocityUnderStepRule	RTS.RevAHeat
 RevANorm	RTS.Directional.StepRule.CurvatureAnySign	RTS.RevANorm
@@ -1201,6 +1209,7 @@ Sampler	RTS.Dynamics.Step.RayTracer	RTS.Sampler
 SamplerRun	RTS.Dynamics.ProductTargets.ProductSamplerRun	RTS.SamplerRun
 SamplerStep	RTS.Concentration.UnequalScales.SamplerStep	RTS.UnequalScales
 ScalarFriction	RTS.Directional.NoiseLimit.ScalarFriction	RTS.ScalarFriction
+ScalarThermostats	RTS.Directional.Thermometer.ScalarThermostats	RTS.ScalarThermostats
 Scale	RTS.Basics.Analysis.UniformOrders	Om RTS Regime
 Schedules	RTS.Directional.PoissonEquation.ShiftSchedules	RTS.Schedules
 Schemes	RTS.Dynamics.LinearLangevin.SplittingConstants	RTS.Schemes
@@ -1267,6 +1276,7 @@ StepExpansion	RTS.Directional.MiniBatchStep.StepExpansions	RTS.StepExpansion
 StepLyap	RTS.Directional.MiniBatchStep.MiniBatchEnergyOneStep	RTS.StepLyap
 StepMoments	RTS.Concentration.FixedStep.NoisyStepMoments	RTS.StepMoments
 StepNoise	RTS.Concentration.FixedStep.NoisyStepBounds	RTS.StepNoise
+StepRegimes	RTS.Langevin.GaussianLangevin.StepRegimes	RTS.StepRegimes
 StepSplitting	RTS.Directional.MiniBatchStep.PalindromicStepExpansion	RTS.StepSplitting
 StepUCore	RTS.Concentration.GeneralCovariance.CovCoreDecrease	RTS.StepUCore
 StepUCycle	RTS.Concentration.GeneralCovariance.CycleMomentsUniform	RTS.StepUCycle
@@ -1334,7 +1344,6 @@ TextDirRadial	RTS.Bias.ReferenceSamplers.GaussianGrowthNoise	RTS.TextDirRadial
 TextDirRefresh	RTS.Bias.ReferenceSamplers.ExponentialNoiseWithRefreshes	RTS.TextDirRefresh
 TextDirScalar	RTS.Cost.CostLaw.ScalarFrictionRemark	RTS.TextDirScalar
 TextDirTemp	RTS.Directional.Thermometer.KineticTemperatures	RTS.TextDirTemp
-TextDirTuner	RTS.Langevin.GaussianLangevin.TunerRegimes	RTS.TextDirTuner
 TextNoiseAR	RTS.Bias.BiasRemarks.DiscreteAutocorrelation	RTS.TextNoiseAR
 TextNoiseCost	RTS.Langevin.GaussianLangevin.NoiseFrictionCost	RTS.TextNoiseCost
 TextNoiseHmc	RTS.Bias.BiasRemarks.NoisyHmcEnergy	RTS.TextNoiseHmc
@@ -1381,6 +1390,7 @@ Trajectory	RTS.Dynamics.GaussianEnergy.TrajectoryAgainstRotation	RTS.Trajectory
 TrajectoryWithAnyLength	RTS.Adjusted.RadialLimit.TrajectoryWithAnyLength	RTS.AnyLength
 TreeAlgorithm	RTS.Adjusted.Exactness.DoublingAlgorithm	RTS.TreeAlgorithm
 Tuning	RTS.Dynamics.GaussianEnergy.OptimalAcceptance	RTS.Tuning
+TurnAngle	RTS.Dynamics.Step.TurnAngle	RTS.TurnAngle
 TurnTaylorBounds	RTS.Dynamics.Step.TurnTaylorBounds	RTS.TurnTaylorBounds
 TwoHalvesMean	RTS.Directional.OtherKicks.TwoHalvesMean	RTS.OtherKicks
 UlaNoise	RTS.Bias.ReferenceSamplers.NoisyUla	RTS.UlaNoise
@@ -1408,6 +1418,7 @@ WhiteInfo	RTS.Adjusted.NoisyTests.WhitenedInformation	RTS.WhiteInfo
 WhitePenalty	RTS.Adjusted.NoisyTests.WhitenedTests	RTS.WhitePenalty
 WhiteScalar	RTS.Adjusted.NoisyTests.WhitenedNumbers	RTS.WhiteScalar
 WhiteSeq	RTS.Adjusted.NoisyTests.WhitenedSequential	RTS.WhiteSeq
+WideDirectionTime	RTS.Dynamics.LinearLangevin.WideDirectionTime	RTS.WideDirectionTime
 WienerIntegral	RTS.Basics.LinearChains.WienerIntegral	RTS.WienerIntegral
 Windows	RTS.Adjusted.Exactness.WindowsAndTrees	RTS
 ZigBias	RTS.Bias.RandomLength.RandomLengthBiasGeneral	RTS.ZigBias

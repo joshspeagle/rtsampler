@@ -20,7 +20,7 @@ See [papers/README.md](papers/README.md) for manuscript layout, build commands, 
 | Path | Content |
 |---|---|
 | `src/rtsampler/`, `tests/`, `examples/`, `pyproject.toml` | Installable `rtsampler` v0.2.1 JAX package (`pip install .`), full test suite, and standalone examples. |
-| `proofs/` | Complete Lean 4 and SymPy proof archive (16,722 audited declarations across 1,435 Lean files; 18 SymPy suites), statement ledgers, and verification guide ([proofs/README.md](proofs/README.md)). |
+| `proofs/` | Complete Lean 4 and SymPy proof archive (16,854 audited declarations across 1,446 Lean files; 18 SymPy suites), statement ledgers, and verification guide ([proofs/README.md](proofs/README.md)). |
 | `experiments/` | Paper reproduction scripts, LaTeX number macros, dataset downloader (`download_data.py`), and unmodified Behroozi (2026) C comparison driver (Apache 2.0). |
 | `papers/` | LaTeX sources, vector figures, and compiled PDFs for both companion manuscripts and their online supplements. |
 
@@ -165,7 +165,7 @@ Both examples are available as runnable scripts in `examples/` ([hierarchical_re
 ### Choosing steps, batch sizes, and interpreting diagnostics
 
 - **Batch size (thermostat):** Start with $B = 16$ or $32$. Across $B \in [4, 128]$, gradient cost per effective sample stays roughly flat until curvature limits the step size (reported in the output).
-- **Batch size (ray tracer):** Use up to roughly $3\%$ of the dataset ($B / N \le 0.03$); larger batches increase total gradient cost without reducing bias.
+- **Batch size (ray tracer):** Use up to roughly $3\%$ of the dataset ($B / N \le 0.03$); larger batches increase total gradient cost.
 - **Number of steps and chains:** Diagnostics require roughly 320 effective draws per chain; start with $1{,}000\,N/B$ steps and at least four chains (default) so warm-up sees enough batches to calibrate the step reliably.
 - **Halving the step on an `excess noise` warning:** When excess noise above the damping cap is marked `not clear`, repeat with half the step without re-running warm-up and compare posterior standard deviations:
 
@@ -195,7 +195,7 @@ second = directional.run(
 
 Every numbered proposition, theorem, lemma, corollary, and algorithm in both manuscripts and their unified Online Supplements is machine-checked in Lean 4 and SymPy:
 
-- **16,722 audited Lean declarations** (13,838 explicit `theorem` declarations plus generated instances/fields) across **1,435 `.lean` files** under `proofs/lean/RTS/` (1,418 non-index modules + 17 topic index files).
+- **16,854 audited Lean declarations** (13,969 explicit `theorem` declarations plus generated instances/fields) across **1,446 `.lean` files** under `proofs/lean/RTS/` (1,429 non-index modules + 17 topic index files).
 - **Zero `sorry` and standard axioms only** (`propext`, `Classical.choice`, `Quot.sound`), checked across the full dependency graph (including Mathlib) by [proofs/lean/Audit.lean](proofs/lean/Audit.lean).
 - **Three independent external type-checkers** (`nanoda`, `con-ron`, `con-leche`) re-verify every compiled `.olean` proof term via [proofs/recheck.sh](proofs/recheck.sh).
 - **18 SymPy symbolic and interval-arithmetic test suites** under `proofs/sympy/`.

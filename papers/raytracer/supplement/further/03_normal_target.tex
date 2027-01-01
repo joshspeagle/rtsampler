@@ -8,7 +8,7 @@
 
 \ArchitectureHead \Cref{thm:f-normal} first expands the fixed-point equation \eqref{eq:f-fixed-point} to second order in $(\alpha, \beta) = (h^2, \sigma^2 h^2)$ (part~i) and then proves global radial attraction under full refreshes (part~ii), where the hardest step couples bounded-radius contraction along $U(R) = Re^{-R}$ with explicit large-radius inward turning (\lean{RadiusFar.one}) and an exponential drift bound.
 
-\leancorr{\leanfile{RTS/HighDim/ExactGradients/VarianceAtFixedStep.lean}, \leanfile{RTS/HighDim/ExactGradients/TrajectoryFromLargeRadius.lean}}{\lean{VarianceAtFixedStep.variance\_at\_fixed\_step}, \lean{RadiusFar.one}, \lean{RevJDim.fixed\_dim}, \lean{AvgOneStep.onestep}}{The score-rescaling residual \eqref{eq:f-rescaled} is verified symbolically in \texttt{checks/normal.py}}
+\leancorr{\leanfile{RTS/HighDim/ExactGradients/VarianceAtFixedStep.lean}, \leanfile{RTS/HighDim/ExactGradients/TrajectoryFromLargeRadius.lean}, \leanfile{RTS/HighDim/ExactGradients/RescaledScores.lean}}{\lean{VarianceAtFixedStep.variance\_at\_fixed\_step}, \lean{RescaledScores.rescaled\_scores}, \lean{RadiusFar.one}, \lean{RevJDim.fixed\_dim}, \lean{AvgOneStep.onestep}}{The script \texttt{checks/normal.py} repeats the series \eqref{eq:f-variance-series} and \eqref{eq:f-rescaled} symbolically}
 
 Let $a_1(q) = \sinh\sqrt q/\sqrt q$ and $a_2(q) = (\cosh\sqrt q - 1)/q$ as in \cref{sec:s-times}.
 
@@ -29,11 +29,11 @@ R(\alpha, \beta) = 1 - \frac\alpha6 + \frac\beta{12} + \frac{\alpha^2}{180} + \f
 
 The noise raises the variance by $R(h^2, \sigma^2h^2) - R(h^2, 0) = \frac1{12}\sigma^2h^2 + \frac1{240}\sigma^2h^4 - \frac1{720}\sigma^4h^4 + O(h^6)$, and this is \eqref{M-eq:next-terms}. With exact scores the bias is $-\frac16h^2 + \frac1{180}h^4 + O(h^6)$. In this case \eqref{eq:f-fixed-point} has the solution $R = \delta/\sinh\delta$, where $\delta$ solves $2\delta\tanh\frac\delta2 = h^2$. For $\beta = 2\gn h$ the equation is that of the radius $R_\sigma$ in \cref{lem:s-fixed-point}. The two biases of a chain with fixed noise friction are therefore $\frac16\gn h$ and $-\frac16h^2$ to leading order, as \cref{M-sec:metropolis} states.
 
-The theorem also shows what remains if all scores are multiplied by $\lambda = 1 + \frac1{12}\sigma^2h^2$, which removes the leading shift in \cref{M-thm:weak}. In the variable $\sqrt\lambda\,x$ this chain is the original one with step $\sqrt\lambda\,h$ and noise level $\sqrt\lambda\,\sigma$. The variance of a coordinate is therefore $R(\lambda h^2, \lambda^2\sigma^2h^2)/\lambda$, and by \eqref{eq:f-variance-series} the noise adds only
+The theorem also shows what remains if all scores are multiplied by $\lambda = 1 + \frac1{12}\sigma^2h^2$, which removes the leading shift in \cref{M-thm:weak}. In the variable $\sqrt\lambda\,x$ this chain is the original one with step $\sqrt\lambda\,h$ and noise level $\sqrt\lambda\,\sigma$. The variance of a coordinate is therefore $R(\lambda h^2, \lambda^2\sigma^2h^2)/\lambda$, and by \eqref{eq:f-variance-series} it exceeds the variance for exact scores at the same step only by
 \begin{equation}\label{eq:f-rescaled}
-\frac{\sigma^2h^4}{240} + \frac{\sigma^4h^4}{80} + O(h^6) .
+\frac{\sigma^2h^4}{240} + \frac{\sigma^4h^4}{80} + O(h^6)
 \end{equation}
-For $\sigma^2 = 12$ and $h = 0.1$ this is $0.0002$, whereas the shift without the correction is $0.01$.
+(\lean{RescaledScores.rescaled\_scores}). For $\sigma^2 = 12$ and $h = 0.1$ the two terms are $0.0002$ together, whereas the leading shift without the correction is $0.01$.
 
 \begin{proof}
 (i) Let $\mathsf E(R)$ be the left side minus the right side of the equation in \eqref{eq:f-fixed-point}. It is a smooth function of $(R, \alpha, \beta)$ with $\mathsf E(R) = R - 1$ for $\alpha = \beta = 0$. For small $\alpha + \beta$ it increases in $R$ on $\abs{R - 1}\le\frac14$ with a slope of at least $\frac12$. Let $\hat R$ be the polynomial of degree two in \eqref{eq:f-variance-series}. We insert $\hat R$ and the Taylor polynomials of $a_1$, $a_2$ and $\cosh$ into the equation. All terms up to the second order in $(\alpha, \beta)$ cancel, so $\mathsf E(\hat R) = O((\alpha + \beta)^3)$. By the bound for the slope $\mathsf E$ therefore has exactly one zero with $\abs{R - 1}\le\frac14$, and its distance from $\hat R$ is at most $2\abs{\mathsf E(\hat R)}$. For $\beta = 0$ let $t = \tanh\frac\delta2 = (\cosh\delta - 1)/\sinh\delta$. Then $\alpha = 2\delta t$ and $R = \delta/\sinh\delta = \delta(1 - t^2)/(2t)$ satisfy $\alpha(R + \frac14\alpha) = \delta^2$ and $R = \delta\coth\delta - \frac12\alpha$, which is \eqref{eq:f-fixed-point}.
@@ -62,4 +62,4 @@ On other targets the disturbance by the noise is not exactly a change of the tem
 \begin{equation}\label{eq:f-fourth}
 \mathsf e_4(x, v) = \frac{\cD^2}{12}\bigl(v^\top H(x)v - \tr H(x)\bigr)
 \end{equation}
-(\lean{AvgOneStep.onestep}). This function vanishes everywhere only if $H$ is a multiple of the identity at every point, that is for Gaussian distributions with equal scales. For this reason we do not claim that the chain samples from a power of $\pi$, and the remainder in \cref{M-thm:weak} is $o(h^2)$.
+(\lean{AvgOneStep.onestep}). This function vanishes everywhere only if $H$ is a multiple of the identity at every point, that is for Gaussian distributions with equal scales (\lean{AvgOneStep.e4\_zero\_iff}). For this reason we do not claim that the chain samples from a power of $\pi$, and the remainder in \cref{M-thm:weak} is $o(h^2)$.

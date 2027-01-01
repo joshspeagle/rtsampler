@@ -6,7 +6,7 @@ import RTS.Bias.RadialTargets.RegularTargets
 # Ridge functions with a linear term (paper on constant-speed samplers, online appendix, `thm:s-test`(iii))
 
 The potentials are `L(x) = x·Px/2 + b·x + ∑ₙ ψₙ(aₙ·x)` with a symmetric matrix `P`, vectors `b, aₙ` and functions `ψₙ` with `|ψₙ''| ≤ m₂` and `|ψₙ'''| ≤ m₃`. The
-module `AcceptanceRidge` has the case `b = 0`. The linear term changes the score by a constant and does not change the Hessian.
+module `AcceptanceRidge` has the derivatives for `b = 0`. The linear term changes the score by a constant and does not change the Hessian.
 
 * `Target.smo`: with `∑ₙ (aₙ·x)² ≤ Λ |x|²` the target is in the class of the acceptance theorem, with `M = ‖P‖ + m₂ Λ` and `M_F = m₃ Λ^{3/2}`. That `M > 0` follows from
   the integrability of `e^{-L}` (`bound_pos`).

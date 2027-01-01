@@ -309,6 +309,23 @@ theorem small_of_mean {E : ℕ → Type} [∀ i, MeasurableSpace (E i)] {ν : �
   rw [ENNReal.zero_div] at t
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds t (fun _ => zero_le) b
 
+/-- Convergence in mean and invariance under rotations give normal coordinates. -/
+theorem normal_coordinates {R : ℝ} (R0 : 0 < R) {E : ℕ → Type} [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)]
+    [∀ i, FiniteDimensional ℝ (E i)] [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)] {ν : ∀ i, Measure (E i)}
+    (pr : ∀ i, IsProbabilityMeasure (ν i))
+    (dimE : Tendsto (fun i => Module.finrank ℝ (E i)) atTop atTop)
+    (mean : Tendsto (fun i => ∫⁻ x, ENNReal.ofReal |‖x‖ ^ 2 / dim (E i) - R| ∂ν i) atTop (𝓝 0))
+    (rot : ∀ (i : ℕ) (g : E i ≃ₗᵢ[ℝ] E i), (ν i).map g = ν i) {k : ℕ} {e : ∀ i, Fin k → E i} (he : ∀ i, Orthonormal ℝ (e i)) :
+    Tendsto (fun i => tvDist ((ν i).map fun x => (WithLp.toLp 2 fun j => ⟪e i j, x⟫ : EuclideanSpace ℝ (Fin k)))
+      ((stdGaussian (EuclideanSpace ℝ (Fin k))).map fun t => √R • t)) atTop (𝓝 0) := by
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (dimE.eventually_ge_atTop 1)
+  rw [← tendsto_add_atTop_iff_nat N]
+  have nt : ∀ i, Nontrivial (E (i + N)) := fun i => Module.nontrivial_of_finrank_pos (R := ℝ) (hN _ (Nat.le_add_left N i))
+  have c : RadiusLimit.Conc (fun i => ν (i + N)) R :=
+    ⟨(tendsto_natCast_atTop_atTop.comp dimE).comp (tendsto_add_atTop_nat N), small_of_mean (fun i => by fun_prop)
+        (mean.comp (tendsto_add_atTop_nat N))⟩
+  exact RadiusMarginal.marginal c R0 (fun i => rot (i + N)) (f := fun i => e (i + N)) fun i => he (i + N)
+
 /-- **Variance at a fixed step** (`thm:f-normal`). The target is `N(0, I)`, the scores have the errors `σ ζ` with `0 ≤ σ ≤ σb`, and trajectories of `K` steps with
 `a ≤ K h ≤ b < π/√2` begin with a full refresh. -/
 theorem variance_at_fixed_step {a b σb : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb : b < π / √2) :
@@ -372,16 +389,8 @@ theorem variance_at_fixed_step {a b σb : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb 
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds t (.of_forall fun _ => zero_le) ?_
     filter_upwards [dimE.eventually_ge_atTop D₀] with i hi
     exact (HD (E i) hi).2 (ν i) (st i)
-  refine ⟨mean, fun rot k e he => ?_⟩
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (dimE.eventually_ge_atTop 1)
-  rw [← tendsto_add_atTop_iff_nat N]
-  have nt : ∀ i, Nontrivial (E (i + N)) := fun i => Module.nontrivial_of_finrank_pos (R := ℝ) (hN _ (Nat.le_add_left N i))
-  have pr : ∀ i, IsProbabilityMeasure (ν (i + N)) := fun i => (st (i + N)).prob
-  have c : RadiusLimit.Conc (fun i => ν (i + N)) R := by
-    refine ⟨(tendsto_natCast_atTop_atTop.comp dimE).comp (tendsto_add_atTop_nat N), ?_⟩
-    exact small_of_mean (fun i => by fun_prop) (mean.comp (tendsto_add_atTop_nat N))
   have R0 : 0 < R := by linarith [(abs_le.mp R1).1]
-  exact RadiusMarginal.marginal c R0 (fun i => rot (i + N)) (f := fun i => e (i + N)) fun i => he (i + N)
+  exact ⟨mean, fun rot k e he => normal_coordinates R0 (fun i => (st i).prob) dimE mean rot he⟩
 
 /-- **The conditions can hold**: for every `h₀ > 0` there are a step `h ≤ h₀` and a number of steps `K` with `a ≤ K h ≤ b`. -/
 theorem conditions_hold {a b h₀ : ℝ} (ha : 0 < a) (hab : a ≤ b) (h0 : 0 < h₀) : ∃ (h : ℝ) (K : ℕ), 0 < h ∧ h ≤ h₀ ∧ a ≤ K * h ∧ K * h ≤ b := by

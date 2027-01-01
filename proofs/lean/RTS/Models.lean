@@ -73,11 +73,12 @@ import RTS.Models.Posteriors.FunnelLaw
 import RTS.Models.Posteriors.TwoSidedAveragesExamples
 import RTS.Models.Posteriors.ModelsAveragesBlocksExamples
 import RTS.Models.Posteriors.ModelsWithDescentField
+import RTS.Models.Posteriors.FunnelNotRegular
 
 /-!
 # Models: regression, networks and hierarchical models
 
 * `PoissonModels`: models with a descent field and their Poisson equation (21 files)
 * `ModelAlgorithm`: the algorithm on general models, with and without a check (26 files)
-* `Posteriors`: regression, networks and hierarchical models as instances (28 files)
+* `Posteriors`: regression, networks and hierarchical models as instances (29 files)
 -/

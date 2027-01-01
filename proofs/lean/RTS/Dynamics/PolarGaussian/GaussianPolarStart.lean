@@ -73,6 +73,10 @@ theorem withDensity_L0 :
   congr 1
   rw [Complex.I_sq]; ring
 
+/-- The standard Gaussian law is absolutely continuous. -/
+theorem absCont : stdGaussian E ≪ (volume : Measure E) := by
+  rw [← withDensity_L0]; exact withDensity_absolutelyContinuous _ _
+
 theorem rho_L0 : rho (L0 : E → ℝ) = (stdGaussian E).prod (unif E) := by
   rw [rho, withDensity_L0]
 

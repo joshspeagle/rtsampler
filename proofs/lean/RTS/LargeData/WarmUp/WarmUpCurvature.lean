@@ -1,5 +1,5 @@
 import RTS.Dynamics.PolarGaussian.PowerIterationRandomStart
-import RTS.Dynamics.GaussianPlane.RadialFrequency
+import RTS.Dynamics.PolarGaussian.GaussianPolarStart
 import RTS.Directional.StepRule.CurvatureAnySign
 
 /-!
@@ -135,7 +135,7 @@ variable [MeasurableSpace E] [BorelSpace E]
 theorem bad_start {n : ℕ} (hn : Module.finrank ℝ E = n + 1) {e : E} (he : ‖e‖ = 1) {s : ℝ} (s0 : 0 ≤ s) (s3 : s ≤ 1 / 3) :
     stdGaussian E {z | z = 0 ∨ ⟪z, e⟫ ^ 2 < s * ‖z‖ ^ 2} ≤ ENNReal.ofReal √(s * (n + 1)) := by
   haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have z : stdGaussian E {(0 : E)} = 0 := RadialFreq.absCont (measure_singleton (0 : E))
+  have z : stdGaussian E {(0 : E)} = 0 := GaussianStart.absCont (measure_singleton (0 : E))
   have : {z : E | z = 0 ∨ ⟪z, e⟫ ^ 2 < s * ‖z‖ ^ 2} = {0} ∪ {z | ⟪z, e⟫ ^ 2 < s * ‖z‖ ^ 2} := by ext; simp
   rw [this]
   refine (measure_union_le _ _).trans ?_

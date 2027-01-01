@@ -68,7 +68,6 @@ import RTS.Adjusted.AdjustedRemarks.QuarterTurnRemarks
 import RTS.Adjusted.AdjustedRemarks.FixedHorizonResonance
 import RTS.Adjusted.AdjustedRemarks.MeanAcceptanceRemark
 import RTS.Adjusted.GeneralAcceptance.AcceptanceDefs
-import RTS.Adjusted.GeneralAcceptance.AcceptanceTargetFamilies
 import RTS.Adjusted.GeneralAcceptance.AcceptanceRidge
 import RTS.Adjusted.GeneralAcceptance.FrobeniusNorm
 import RTS.Adjusted.GeneralAcceptance.KickDerivative
@@ -93,7 +92,6 @@ import RTS.Adjusted.GeneralAcceptance.RejectionOverSegments
 import RTS.Adjusted.GeneralAcceptance.WarmStartRejections
 import RTS.Adjusted.GeneralAcceptance.AcceptanceGeneralTargets
 import RTS.Adjusted.GeneralAcceptance.AcceptanceFromPotential
-import RTS.Adjusted.GeneralAcceptance.AcceptanceCorollaries
 import RTS.Adjusted.GeneralAcceptance.AcceptanceNormalLimit
 import RTS.Adjusted.GeneralAcceptance.RejectionAtMidpointNormal
 import RTS.Adjusted.GeneralAcceptance.AcceptanceWarmStart
@@ -102,19 +100,21 @@ import RTS.Adjusted.Exactness.MeanOverDependentInputs
 import RTS.Adjusted.Exactness.ReversedInputs
 import RTS.Adjusted.Exactness.TestedPathDependentErrors
 import RTS.Adjusted.GeneralAcceptance.RidgeLinearTerm
+import RTS.Adjusted.GeneralAcceptance.LogisticRejection
 import RTS.Adjusted.RadialLimit.JointLimitOfEnergyError
 import RTS.Adjusted.RadialLimit.LimitOfTheTestedChain
 import RTS.Adjusted.RadialLimit.TrajectoryWithAnyLength
+import RTS.Adjusted.RadialLimit.QuarterTurnTimes
 
 /-!
 # Adjusted: Metropolis tests, trees, acceptance
 
 * `Exactness`: the adjusted chain, refreshes, windows and doubling trees as Markov kernels (9 files)
 * `Jitter`: the autocorrelation of `x²` under random trajectory angles (1 file)
-* `RadialLimit`: the limit chain of the radius for the adjusted samplers (8 files)
+* `RadialLimit`: the limit chain of the radius for the adjusted samplers (9 files)
 * `FarStarts`: starts far from the mode and geometric ergodicity with a first KDK step (15 files)
 * `OffShell`: starts off the typical shell, and the noise constant of random splittings (15 files)
 * `NoisyTests`: accept tests on a noisy log ratio (24 files)
 * `AdjustedRemarks`: a coordinate along the flow, resonances, and the mean acceptance rate (3 files)
-* `GeneralAcceptance`: the acceptance rate on general targets (32 files)
+* `GeneralAcceptance`: the acceptance rate on general targets (31 files)
 -/

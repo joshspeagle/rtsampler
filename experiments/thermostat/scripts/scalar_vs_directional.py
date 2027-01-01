@@ -6,7 +6,7 @@ h sigma_bar^2 / (2 gamma_r) = 1 (so scalar friction operates at theta = 1/2):
 
   (a) No friction (gamma = gamma_r): variances (3, 1); global T = 2.00,
       noise-aligned T_hat = 3.00.
-  (b) Scalar friction (SGHMC / SGNHT at theta = 1/2): variances (3/2, 1/2),
+  (b) Scalar friction (SGHMC at theta = 1/2): variances (3/2, 1/2),
       semi-axes sqrt(3/2) = 1.22 and sqrt(1/2) = 0.71 (1.7:1 aspect ratio);
       global T = 1.00 (fooled), noise-aligned T_hat = 1.50 (exposes error).
   (c) Directional friction (ours): variances (1, 1), matching the target unit

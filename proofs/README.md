@@ -16,7 +16,7 @@ python3 proofs/check_ledger.py
 bash proofs/check.sh
 ```
 
-`check.sh` builds `RTS` with Lake, checks the full dependency graph (including Mathlib) for axioms and `sorry` (`audited 16722 theorems in 1435 modules: standard axioms only`), runs all 18 SymPy algebraic test suites (`proofs/sympy/`), and verifies that both ledgers match their LaTeX sources (`proofs/check_ledger.py`). The first run compiles every module and takes a few hours; later runs rebuild only modified modules.
+`check.sh` builds `RTS` with Lake, checks the full dependency graph (including Mathlib) for axioms and `sorry` (`audited 16854 theorems in 1446 modules: standard axioms only`), runs all 18 SymPy algebraic test suites (`proofs/sympy/`), and verifies that both ledgers match their LaTeX sources (`proofs/check_ledger.py`). The first run compiles every module and takes a few hours; later runs rebuild only modified modules.
 
 On a new machine, install [elan](https://github.com/leanprover/elan) first. The first run downloads the pinned Lean toolchain (`lean/lean-toolchain`) and prebuilt Mathlib caches (about 8 GB) into `${RTS_LEAN_BUILD:-$HOME/.cache/rts-verify/lean}`. Set `RTS_PYTHON` if your Python environment with `sympy`, `mpmath`, `numpy`, `scipy`, and `pytest` (or `pip install ".[proofs]"`) is not `python3`.
 
@@ -66,7 +66,7 @@ You can check all main-paper results without reading the 1,400+ internal modules
 | `LEDGER_raytracer.md` | Statement-by-statement map of all 77 numbered results and algorithms in Paper 1 and its Online Supplement. |
 | `LEDGER_thermostat.md` | Statement-by-statement map of all 52 numbered results and algorithms in Paper 2 and its Online Supplement. |
 | `lean/RTS/Paper/` | Paper-facing statement files for Paper 1 (`RayTracer/`) and Paper 2 (`Thermostat/`). |
-| `lean/RTS/<Topic>/<Group>/` | Internal proof library (1,435 `.lean` files total: 1,418 non-index modules + 17 topic index files). |
+| `lean/RTS/<Topic>/<Group>/` | Internal proof library (1,446 `.lean` files total: 1,429 non-index modules + 17 topic index files). |
 | `lean/INDEX.md` | Topic-ordered one-line index of all non-index Lean modules. |
 | `lean/Audit.lean` | Full-graph dependency audit checking only `propext`, `Classical.choice`, `Quot.sound` and zero `sorry`. |
 | `lean/names.txt` | Tracked declaration list; `check_ledger.py` fails if any tracked declaration disappears. |
@@ -81,22 +81,22 @@ You can check all main-paper results without reading the 1,400+ internal modules
 | Topic | Content | Non-index modules |
 |---|---|---:|
 | `Basics` | General facts not specific to one sampler | 30 |
-| `Dynamics` | One kick, one step, the flow; energy error on Gaussian and product targets | 67 |
+| `Dynamics` | One kick, one step, the flow; energy error on Gaussian and product targets | 68 |
 | `Concentration` | High-dimensional Gaussian target with noise at a fixed step | 121 |
-| `Directional` | Directional thermostat: damping, step rule, second-order bias | 87 |
-| `Bias` | Stationary distribution of the ray tracer with exact gradients and weak noise | 187 |
+| `Directional` | Directional thermostat: damping, step rule, second-order bias | 90 |
+| `Bias` | Stationary distribution of the ray tracer with exact gradients and weak noise | 190 |
 | `Cost` | Information bounds for noisy scores and effective-sample cost | 34 |
-| `HighDim` | Exact gradients in high dimension | 47 |
+| `HighDim` | Exact gradients in high dimension | 49 |
 | `Collapse` | Low-rank noise: small-step limit and collapse | 50 |
 | `Accuracy` | Mixing rates and accuracy of the mini-batch chain | 170 |
-| `Models` | Regressions, neural networks, and hierarchical models | 75 |
+| `Models` | Regressions, neural networks, and hierarchical models | 76 |
 | `Langevin` | Strong noise and small steps: kinetic Langevin scaling limit | 115 |
 | `Adjusted` | Metropolis-adjusted trajectories, trees, and acceptance rates | 107 |
 | `Optimality` | Minimax lower bounds for averages and attainment by the directional thermostat | 100 |
-| `LargeData` | Near-Gaussian posteriors, warm-up, large-$N$ limits, and long runs | 167 |
+| `LargeData` | Near-Gaussian posteriors, warm-up, large-$N$ limits, and long runs | 168 |
 | `Paper` | Numbered statements of both papers, each next to its Lean signature | 61 |
 
-Total: 1,418 non-index modules plus 17 topic index files (1,435 `.lean` files under `lean/RTS/`). Apart from 11 files, every file imports only modules from its own topic or topics above it.
+Total: 1,429 non-index modules plus 17 topic index files (1,446 `.lean` files under `lean/RTS/`). Apart from 13 files, every file imports only modules from its own topic or topics above it.
 
 ## License
 

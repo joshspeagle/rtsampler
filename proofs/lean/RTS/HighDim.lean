@@ -45,11 +45,13 @@ import RTS.HighDim.ProductQuartic.ProductJumpAngle
 import RTS.HighDim.ProductQuartic.QuarticBestAngle
 import RTS.HighDim.ProductQuartic.QuarticStatements
 import RTS.HighDim.ExactGradients.VarianceAtFixedStep
+import RTS.HighDim.ExactGradients.RadialMapSlope
+import RTS.HighDim.ExactGradients.RescaledScores
 
 /-!
 # HighDim: exact gradients in high dimension
 
-* `ExactGradients`: radius and coordinates of the refreshed chain with exact gradients (30 files)
+* `ExactGradients`: radius and coordinates of the refreshed chain with exact gradients (32 files)
 * `MeanField`: the collective mode of a product target (8 files)
 * `ProductQuartic`: the product quartic in high dimension (9 files)
 -/

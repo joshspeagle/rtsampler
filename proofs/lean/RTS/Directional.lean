@@ -32,6 +32,9 @@ import RTS.Directional.StepRule.HeavyTailedScores
 import RTS.Directional.StepRule.DampingRuleExamples
 import RTS.Directional.Thermometer.SplitBatchThermometer
 import RTS.Directional.Thermometer.KineticTemperatures
+import RTS.Directional.Thermometer.EqualShares
+import RTS.Directional.Thermometer.QuadraticTests
+import RTS.Directional.Thermometer.ScalarThermostats
 import RTS.Directional.Harris.HarrisOneLaw
 import RTS.Directional.Harris.HarrisExistence
 import RTS.Directional.Harris.HarrisExplicitRate
@@ -95,7 +98,7 @@ import RTS.Directional.StepRule.FiniteWeights
 * `NoiseLimit`: second moments and cost of the damped mini-batch step (8 files)
 * `StepRule`: the damping from two halves of a batch and the automatic step (17 files)
 * `OtherKicks`: second moments and posterior means of the published kicks mCCAdL and NOGIN (17 files)
-* `Thermometer`: temperatures by direction and the mean reading of the thermometer (2 files)
+* `Thermometer`: temperatures by direction and the mean reading of the thermometer (5 files)
 * `Harris`: convergence from drift and minorization (Harris) (3 files)
 * `PoissonEquation`: the kinetic Langevin chain and the Poisson equation of its generator (10 files)
 * `MiniBatchStep`: one mini-batch step: expansion, energy, stationary law (10 files)
