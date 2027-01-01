@@ -7,9 +7,10 @@ import RTS.Optimality.FrictionMatrix.FrictionMatrixDefs
 # Averages of the chain when the covariance of the batch noise depends on the position (paper: `thm:strong-general`)
 
 The step is `h = e ^ 2`, the batch noise of the score is `(c / e) n_b`, and `A x` is the covariance of `n_b` at `x`. The limit has the friction
-matrix `G = γ_r + (c² / 2) A` (`CovaStep.frc`), which is assumed to be uniformly positive. `kit` puts the chain into the form of
-`StrnMean.Kit` with the generator `genM s G`, and `strong` is the theorem on the whole space. The Poisson equation for `G` is the hypothesis
-`FricDefs.Solv`. All other hypotheses are those of the isotropic case.
+matrix `G = γ_r + (c² / 2) A` (`CovaStep.frc`). `kit` puts the chain into the form of `StrnMean.Kit` with the generator `genM s G`, and
+`strong_of` is the theorem for a target of `thm:minibatch` with a dissipation inequality and a Poisson equation for `G`. `strong` is its case on the
+whole space, for a uniformly positive `G` with the Poisson equation `FricDefs.Solv` as a hypothesis. `strong_iso` is the case of a covariance
+`A x = q I`, also on a torus, where the friction is `γ_r + c² q / 2` and no Poisson equation has to be assumed.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -140,53 +141,54 @@ theorem whole (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s 
   exact ⟨u, g, W, a, κ, K, L, C, d, T, d0, q1, q2, fun y z => H _ (lo y) ((frc_le g1 hA y).trans (by linarith)) z⟩
 
 /-- The Poisson equation in the class of the energy. -/
-theorem solv_swap {G : E → E →L[ℝ] E} {pr : Measure E} (hS : Solv s G pr) {V : E × E → ℝ} {d : ℝ} (d0 : 0 < d)
-    (q1 : ∀ z : E × E, V z ≤ d * (1 + ‖z‖ ^ 2)) (q2 : ∀ z : E × E, ‖z‖ ^ 2 ≤ d * (1 + V z)) (f : E × E → ℝ) (hf : Test V {0} f) :
-    ∃ ψ, Test V {0} ψ ∧ ∀ z, genM s G ψ z = f z - ∫ y, f y ∂pr.prod (stdGaussian E) := by
+theorem solv_swap {G : E → E →L[ℝ] E} {ρ : Measure (E × E)} {N V : E × E → ℝ} {d : ℝ}
+    (hS : ∀ f, Test N Γ f → ∃ ψ, Test N Γ ψ ∧ ∀ z, genM s G ψ z = f z - ∫ y, f y ∂ρ) (d0 : 0 < d)
+    (q1 : ∀ z, V z ≤ d * (1 + N z)) (q2 : ∀ z, N z ≤ d * (1 + V z)) (f : E × E → ℝ) (hf : Test V Γ f) :
+    ∃ ψ, Test V Γ ψ ∧ ∀ z, genM s G ψ z = f z - ∫ y, f y ∂ρ := by
   obtain ⟨ψ, t, e⟩ := hS f (test_swap d0 q1 hf)
   exact ⟨ψ, test_swap d0 q2 t, e⟩
 
 set_option maxHeartbeats 1000000 in
-/-- **The theorem on the whole space.** The covariance `A x` of the batch noise may depend on the position and on the direction. -/
-theorem strong (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (α0 : 0 < α)
-    (inw : ∀ x, ⟪x, s x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (B : BatchP ({0} : Set E) n Sh ν Kh M h₀ R)
-    (cv : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = A x w) (hA : ∀ x, ‖A x‖ ≤ Am) (g0 : 0 < g₀)
-    (lo : ∀ x b, g₀ * ‖b‖ ^ 2 ≤ ⟪b, frc γr c A x b⟫) (hS : Solv s (frc γr c A) (volume.tilted fun x => -U x))
+/-- **The theorem.** The covariance `A x` of the batch noise may depend on the position and on the direction. The energy of the target is equivalent
+to `N`, and `ds` is the dissipation inequality for the friction matrix `frc γr c A`. -/
+theorem strong_of {N : E × E → ℝ} (N0 : ∀ z, 0 ≤ N z) (T : Space Γ r m U s g W S γ a κ K L C) {d : ℝ} (hd : 0 < d)
+    (q1 : ∀ z, Vq a W z ≤ d * (1 + N z)) (q2 : ∀ z, N z ≤ d * (1 + Vq a W z)) (B : BatchP Γ n Sh ν Kh M h₀ R)
+    (cv : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = A x w) (hA : ∀ x, ‖A x‖ ≤ Am) (κ0 : 0 < κ₁) (K0 : 0 ≤ K₁)
+    (ds : ∀ (y : E) (z : E × E), 2 * ⟪z.2 + a • z.1, s z.1 - frc γr c A y z.2 + a • z.2⟫ + ⟪z.2, g z.1⟫ ≤ -κ₁ * Vq a W z + K₁)
+    (lo : ∀ x b, 0 ≤ ⟪b, frc γr c A x b⟫)
+    (hS : ∀ f, Test N Γ f → ∃ ψ, Test N Γ ψ ∧
+      ∀ z, genM s (frc γr c A) ψ z = f z - ∫ y, f y ∂(m.tilted fun x => -U x).prod (stdGaussian E))
     (g1 : 0 ≤ γr) (c0 : 0 < c) (hj : Order n Sh ν j) :
-    StrongM.{w} (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -U x) s n ν Kh c γr (frc γr c A) j := by
-  obtain ⟨u, g, W, a, κ, K, L, C, d, T, hd, q1, q2, ds⟩ := whole hU gr hs α0 inw hA g0 lo g1
-  have K' := kit T B cv hA T.conf.κ0 T.conf.K0 ds (j := j)
-  simp only [tilt_const] at K'
-  obtain ⟨e₀, ce, P, -, X⟩ := K' (solv_swap hS hd q1 q2) g1 c0 hj
+    StrongM.{w} N Γ (m.tilted fun x => -U x) s n ν Kh c γr (frc γr c A) j := by
+  obtain ⟨e₀, ce, P, -, X⟩ := kit T B cv hA κ0 K0 ds (solv_swap hS hd q1 q2) g1 c0 hj
   have pp := P.prob
   have V0 := Vq_nonneg T.conf
-  have N0 : ∀ z : E × E, 0 ≤ ‖z‖ ^ 2 := fun z => by positivity
   obtain ⟨G, hG⟩ : ∃ G, G = frc γr c A := ⟨_, rfl⟩
   rw [← hG] at X lo ⊢
   have es : ∀ e, 0 < e → e ≤ e₀ → Sk s n ν (small h₀ Kh) c γr e = Sk s n ν Kh c γr e := fun e k1 k2 => by
     unfold Sk; rw [small_eq (by positivity) ((by gcongr : c * e ≤ c * e₀).trans ce)]
   intro f hf p D hp
-  have ef : ∫ z : E × E, f z.1 ∂(volume.tilted fun x => -U x).prod (stdGaussian E) = ∫ x, f x ∂volume.tilted fun x => -U x :=
+  have ef : ∫ z : E × E, f z.1 ∂(m.tilted fun x => -U x).prod (stdGaussian E) = ∫ x, f x ∂m.tilted fun x => -U x :=
     mean_fst P f
   refine ⟨?_, fun φ t e θ θ0 => ?_⟩
   · obtain ⟨φ, t, q⟩ := X.solv _ (test_swap hd q2 hf)
     exact ⟨φ, test_swap hd q1 t, fun z => by rw [q, ef]⟩
   have t' := test_swap hd q2 t
-  have tq : Test (Vq a W) {0} fun z => φ z ^ 2 := test_sq V0 t'
+  have tq : Test (Vq a W) Γ fun z => φ z ^ 2 := test_sq V0 t'
   have eG : ∀ z, genM s G (fun y => φ y ^ 2) z - 2 * φ z * genM s G φ z = 2 * ⟪gv φ z, G z.1 (gv φ z)⟫ := fun z =>
     genM_sq V0 t'.1 s G z
-  have tΘ : Test (Vq a W) {0} fun z => 2 * ⟪gv φ z, G z.1 (gv φ z)⟫ := by
+  have tΘ : Test (Vq a W) Γ fun z => 2 * ⟪gv φ z, G z.1 (gv φ z)⟫ := by
     have a1 := X.tG _ tq
     have a2 := X.tG _ t'
-    refine ⟨?_, fun g hg z => by rw [Set.mem_singleton_iff.mp hg, show ((0 : E), (0 : E)) = 0 from rfl, add_zero]⟩
+    refine ⟨?_, fun g hg z => by simp only [← eG, a1.2 g hg, a2.2 g hg, t'.2 g hg]⟩
     have := a1.1.add ((SC_mul V0 t'.1 a2.1).smul (-2))
     convert this using 1
     funext z
     rw [← eG]; simp only [smul_eq_mul]; ring
-  obtain ⟨F0, gr'⟩ := grow_swap (f := fun z : E × E => f z.1) N0 V0 hd q2 hp (∫ x, f x ∂volume.tilted fun x => -U x)
-  have I0 : 0 ≤ ∫ z, 2 * ⟪gv φ z, G z.1 (gv φ z)⟫ ∂(volume.tilted fun x => -U x).prod (stdGaussian E) :=
+  obtain ⟨F0, gr'⟩ := grow_swap (f := fun z : E × E => f z.1) N0 V0 hd q2 hp (∫ x, f x ∂m.tilted fun x => -U x)
+  have I0 : 0 ≤ ∫ z, 2 * ⟪gv φ z, G z.1 (gv φ z)⟫ ∂(m.tilted fun x => -U x).prod (stdGaussian E) :=
     integral_nonneg fun z => by
-      have := (by positivity : 0 ≤ g₀ * ‖gv φ z‖ ^ 2).trans (lo z.1 (gv φ z))
+      have := lo z.1 (gv φ z)
       positivity
   obtain ⟨θ₁, θ₁0, H⟩ := Kit.main.{w} X t' tq tΘ eG I0 F0 fun z => by rw [e]; exact gr' z
   obtain ⟨θ', hθ'⟩ : ∃ θ', θ' = min θ₁ (θ / d) := ⟨_, rfl⟩
@@ -204,14 +206,14 @@ theorem strong (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s
     obtain ⟨-, i, b⟩ := J1 μ hμ sμ
     simp only [e] at b
     have i' : Integrable (fun z : E × E => f z.1) μ := by
-      have := i.add (integrable_const (∫ x, f x ∂volume.tilted fun x => -U x))
+      have := i.add (integrable_const (∫ x, f x ∂m.tilted fun x => -U x))
       exact this.congr (.of_forall fun z => by change genM s G φ z + _ = f z.1; rw [e]; ring)
     rw [integral_sub i' (integrable_const _), integral_const, probReal_univ, one_smul] at b
     exact ⟨i', b.trans (by gcongr; exact le_mul_of_one_le_right D0 o1)⟩
   · intro Ω m0 Q _ ℱ x p₀ hc B₀ B1 hB k hk
     have k0 : (k : ℝ) ≠ 0 := by exact_mod_cast hk.ne'
     have av : (fun o => (∑ i ∈ range k, genM s G φ (x (i + 1) o)) / k) =
-        fun o => (∑ i ∈ range k, f (x (i + 1) o).1) / k - ∫ y, f y ∂(volume.tilted fun x => -U x) := by
+        fun o => (∑ i ∈ range k, f (x (i + 1) o).1) / k - ∫ y, f y ∂(m.tilted fun x => -U x) := by
       funext o
       simp only [e]
       rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, sub_div, mul_div_cancel_left₀ _ k0]
@@ -222,12 +224,43 @@ theorem strong (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s
       refine lintegral_mono fun z => ?_
       rw [← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add]
       refine ENNReal.ofReal_le_ofReal ((wt_le_exp (by positivity) θ'0.le (V0 z)).trans (exp_le_exp.mpr ?_))
-      calc θ' * Vq a W z ≤ θ' * (d * (1 + ‖z‖ ^ 2)) := mul_le_mul_of_nonneg_left (q1 z) θ'0.le
-        _ = θ' * d * (1 + ‖z‖ ^ 2) := by ring
-        _ ≤ θ * (1 + ‖z‖ ^ 2) := mul_le_mul_of_nonneg_right θd (by linarith [N0 z])
+      calc θ' * Vq a W z ≤ θ' * (d * (1 + N z)) := mul_le_mul_of_nonneg_left (q1 z) θ'0.le
+        _ = θ' * d * (1 + N z) := by ring
+        _ ≤ θ * (1 + N z) := mul_le_mul_of_nonneg_right θd (by linarith [N0 z])
         _ = _ := by ring
     have := J2 Q ℱ x p₀ hc (exp θ * B₀) (by nlinarith) st k hk
     rw [av, integral_const_mul] at this
     exact ⟨this.1, this.2.trans (le_of_eq (by ring))⟩
+
+/-- **The theorem on the whole space** for a uniformly positive friction matrix. -/
+theorem strong (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (α0 : 0 < α)
+    (inw : ∀ x, ⟪x, s x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (B : BatchP ({0} : Set E) n Sh ν Kh M h₀ R)
+    (cv : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = A x w) (hA : ∀ x, ‖A x‖ ≤ Am) (g0 : 0 < g₀)
+    (lo : ∀ x b, g₀ * ‖b‖ ^ 2 ≤ ⟪b, frc γr c A x b⟫) (hS : Solv s (frc γr c A) (volume.tilted fun x => -U x))
+    (g1 : 0 ≤ γr) (c0 : 0 < c) (hj : Order n Sh ν j) :
+    StrongM.{w} (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -U x) s n ν Kh c γr (frc γr c A) j := by
+  obtain ⟨u, g, W, a, κ, K, L, C, d, T, hd, q1, q2, ds⟩ := whole hU gr hs α0 inw hA g0 lo g1
+  have H := strong_of.{w} (fun z => sq_nonneg ‖z‖) T hd q1 q2 B cv hA T.conf.κ0 T.conf.K0 ds
+    (fun x b => le_trans (by positivity) (lo x b)) (j := j)
+  simp only [tilt_const] at H
+  exact H hS g1 c0 hj
+
+/-- **The theorem for isotropic batch noise** and a target as in `MinibatchInstances.Good`, on the whole space or on a torus. -/
+theorem strong_iso {N : E × E → ℝ} {q : ℝ} (N0 : ∀ z, 0 ≤ N z) (G : Good N Γ r m U s (γr + c ^ 2 * q / 2)) (B : BatchP Γ n Sh ν Kh M h₀ R)
+    (iso : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = q • w) (g1 : 0 ≤ γr) (c0 : 0 < c) (hj : Order n Sh ν j) :
+    StrongM.{w} N Γ (m.tilted fun x => -U x) s n ν Kh c γr (fun _ => (γr + c ^ 2 * q / 2) • ContinuousLinearMap.id ℝ E) j := by
+  have fe : frc γr c (fun _ => q • ContinuousLinearMap.id ℝ E) = fun _ : E => (γr + c ^ 2 * q / 2) • ContinuousLinearMap.id ℝ E := by
+    funext x; rw [frc]; module
+  have sol := G.solvable
+  obtain ⟨g, W, S, a, κ, K, L, C, d, T, hd, q1, q2⟩ := G
+  rw [← fe]
+  refine strong_of.{w} N0 T hd q1 q2 B (fun x w => iso x w) (fun _ => le_rfl) T.conf.κ0 T.conf.K0 (fun y z => ?_) (fun x b => ?_)
+    (fun f hf => ?_) g1 c0 hj
+  · rw [fe]; exact T.conf.diss z
+  · rw [fe]
+    simp only [_root_.smul_apply, ContinuousLinearMap.id_apply, inner_smul_right, real_inner_self_eq_norm_sq]
+    exact mul_nonneg T.conf.γ0.le (sq_nonneg _)
+  · obtain ⟨ψ, t, e⟩ := sol f hf
+    exact ⟨ψ, t, fun z => by rw [fe, genM_one N0 t.1, e]⟩
 
 end RTS.CovaKit

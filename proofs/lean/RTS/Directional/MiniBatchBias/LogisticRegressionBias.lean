@@ -4,9 +4,9 @@ import Mathlib.Analysis.SpecialFunctions.Sigmoid
 /-!
 # Logistic regression satisfies the assumptions of the mini-batch bias theorem (paper: text after `thm:minibatch`)
 
-`bounded_scores`: for a Gaussian prior and per-datum losses whose gradients are bounded together with all their derivatives, the
-algorithm with batches drawn from the data has one stationary law for every small step, with bias `h² b_f + O(h³)`.
-`logistic`: logistic regression with a Gaussian prior is a special case, for every data set and every prior precision.
+A Gaussian prior with per-datum losses whose gradients are bounded together with all their derivatives (`force`, `inward`,
+`energy_grad`), and the loss of logistic regression as an example of such a loss, for every data set (`loss_smooth`, `loss_grad`,
+`score_bd`). The bias theorems for batches drawn from the data are `NfxBias.bounded_scores` and `NfxBias.logistic`.
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real
@@ -104,42 +104,22 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem one_eq (r : ι → E → E) (lam : ℝ) (i : ι) (x : E) : one r lam i x = full r lam x + err r i x := by
   unfold one full err; abel
 
-/-- **Bounded per-datum scores and a Gaussian prior.** `l i` is the loss of datum `i` and `r i` its score. Batches are two halves of `m`
-independent uniform draws from the data. The algorithm has one stationary law for every small step and bias `h² b_f + O(h³)`. -/
-theorem bounded_scores [Nonempty ι] {l : ι → E → ℝ} {r : ι → E → E} (hl : ∀ i, ContDiff ℝ ∞ (l i)) (hr : ∀ i, BD (r i))
-    (gr : ∀ i x w, fderiv ℝ (l i) x w = -⟪r i x, w⟫) {lam γ κ : ℝ} (l0 : 0 < lam) (hγ : 0 < γ) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J)
-    [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] :
-    ∃ ν : Measure ((J → ι) × (J → ι)), IsProbabilityMeasure ν ∧ (∀ b, ν.real {b} = pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b) ∧
-      Bias (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -(∑ i, l i x + lam / 2 * ‖x‖ ^ 2)) (full r lam)
-        (fun b x => nv (av fun i => err r i x) b)
-        (fun (b : (J → ι) × (J → ι)) x => (1 / 2 : ℝ) • (Rb (fun i => err r i x) 1 b.1 + Rb (fun i => err r i x) 1 b.2)) ν
-        (Kx κ fun a x => Rb (fun i => err r i x) 1 a) γ := by
-  have N0 : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  have w0 : ∀ _ : ι, 0 ≤ (Fintype.card ι : ℝ)⁻¹ := fun _ => by positivity
-  have w1 : ∑ _ : ι, (Fintype.card ι : ℝ)⁻¹ = 1 := by simp [N0]
-  have bP : BD fun x => ∑ i, r i x := BD.sum fun i _ => hr i
-  have bξ : ∀ i, BD (err r i) := fun i => ((hr i).smul _).sub bP
-  obtain ⟨S, hS⟩ := force bP lam
-  obtain ⟨ζ, hζ⟩ := inward bP l0
-  have pp0 : ∀ b : (J → ι) × (J → ι), 0 ≤ pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b := fun b =>
-    mul_nonneg (prod_nonneg fun j _ => w0 (b.1 j)) (prod_nonneg fun j _ => w0 (b.2 j))
-  have pr1 : ∑ β : J → ι, pr (fun _ : ι => (Fintype.card ι : ℝ)⁻¹) β = 1 := pr_sum w1
-  have pp1 : ∑ b : (J → ι) × (J → ι), pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b = 1 := by
-    simp only [pp, Fintype.sum_prod_type, ← mul_sum, pr1, mul_one]
-  obtain ⟨ν, hν, h⟩ := law_batch pp0 pp1
-  refine ⟨ν, hν, h, ?_⟩
-  refine algo2_bias (U := fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) hγ ?_ ?_ hS (half_pos l0) hζ κ0 hN w0 w1 bξ (fun x => ?_) h
-  · exact (ContDiff.sum fun i _ => hl i).add (contDiff_const.mul (contDiff_norm_sq ℝ))
-  · intro x w
-    have a : HasFDerivAt (fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) (∑ i, fderiv ℝ (l i) x + (lam / 2) • (2 • innerSL ℝ x)) x :=
-      (HasFDerivAt.fun_sum fun i _ => ((hl i).differentiable (by simp) x).hasFDerivAt).add
-        ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (lam / 2))
-    rw [a.fderiv]
-    simp only [add_apply, _root_.sum_apply, Finset.sum_apply, gr, smul_apply, innerSL_apply_apply, full, inner_sub_left, sum_inner, inner_smul_left]
-    simp only [sum_neg_distrib, smul_eq_mul, nsmul_eq_mul, conj_trivial]
-    push_cast; ring
-  · simp only [err, ← smul_sum, smul_sub, sum_sub_distrib, sum_const, card_univ]
-    rw [smul_smul, inv_mul_cancel₀ N0, one_smul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ N0, one_smul, sub_self]
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+theorem err_sum [Nonempty ι] (r : ι → E → E) (x : E) : ∑ i, err r i x = 0 := by
+  simp only [err, sum_sub_distrib, sum_const, card_univ, ← smul_sum]
+  rw [← Nat.cast_smul_eq_nsmul ℝ, sub_self]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The energy of losses `l i` with scores `r i` and a Gaussian prior has the score `full r lam`. -/
+theorem energy_grad {l : ι → E → ℝ} {r : ι → E → E} (hl : ∀ i, ContDiff ℝ ∞ (l i)) (gr : ∀ i x w, fderiv ℝ (l i) x w = -⟪r i x, w⟫)
+    (lam : ℝ) (x w : E) : fderiv ℝ (fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) x w = -⟪full r lam x, w⟫ := by
+  have a : HasFDerivAt (fun x => ∑ i, l i x + lam / 2 * ‖x‖ ^ 2) (∑ i, fderiv ℝ (l i) x + (lam / 2) • (2 • innerSL ℝ x)) x :=
+    (HasFDerivAt.fun_sum fun i _ => ((hl i).differentiable (by simp) x).hasFDerivAt).add
+      ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (lam / 2))
+  rw [a.fderiv]
+  simp only [add_apply, _root_.sum_apply, Finset.sum_apply, gr, smul_apply, innerSL_apply_apply, full, inner_sub_left, sum_inner, inner_smul_left]
+  simp only [sum_neg_distrib, smul_eq_mul, nsmul_eq_mul, conj_trivial]
+  push_cast; ring
 
 end data
 
@@ -175,19 +155,7 @@ theorem score_bd (a : E) (y : ℝ) : BD (score a y) := by
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 variable {J : Type*} [Fintype J] [DecidableEq J] {ι : Type*} [Fintype ι]
 
-/-- **Logistic regression with a Gaussian prior.** For every data set `(a i, y i)`, every prior precision `lam > 0`, every refresh
-friction, every cut and every batch size, the algorithm has one stationary law for every small step and bias `h² b_f + O(h³)`. -/
-theorem logistic [Nonempty ι] (a : ι → E) (y : ι → ℝ) {lam γ κ : ℝ} (l0 : 0 < lam) (hγ : 0 < γ) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J)
-    [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] :
-    ∃ ν : Measure ((J → ι) × (J → ι)), IsProbabilityMeasure ν ∧ (∀ b, ν.real {b} = pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b) ∧
-      Bias (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -(∑ i, log (1 + exp (-(y i * ⟪a i, x⟫))) + lam / 2 * ‖x‖ ^ 2))
-        (full (fun i => score (a i) (y i)) lam) (fun b x => nv (av fun i => err (fun i => score (a i) (y i)) i x) b)
-        (fun (b : (J → ι) × (J → ι)) x => (1 / 2 : ℝ) • (Rb (fun i => err (fun i => score (a i) (y i)) i x) 1 b.1 +
-          Rb (fun i => err (fun i => score (a i) (y i)) i x) 1 b.2)) ν
-        (Kx κ fun b x => Rb (fun i => err (fun i => score (a i) (y i)) i x) 1 b) γ :=
-  bounded_scores (l := fun i => loss (a i) (y i)) (fun i => loss_smooth _ _) (fun i => score_bd _ _) (fun i => loss_grad _ _) l0 hγ κ0 hN
-
-/-- The chain of `logistic` is the algorithm with the batch estimates of the full score. -/
+/-- The chain of `NfxBias.logistic` is the algorithm with the batch estimates of the full score. -/
 theorem logistic_step [Nonempty J] (hN : 2 ≤ Fintype.card J) (r : ι → E → E) (lam h γ κ : ℝ) (β : (J → ι) × (J → ι)) (x v ζ : E) :
     algo2 h γ κ (fun y j => one r lam (β.1 j) y) (fun y j => one r lam (β.2 j) y) x v ζ =
       KineticRefresh.mv (ChainStep.GG (full r lam) (fun b x => nv (av fun i => err r i x) b) (Kx κ fun a x => Rb (fun i => err r i x) 1 a) h β (x, v))

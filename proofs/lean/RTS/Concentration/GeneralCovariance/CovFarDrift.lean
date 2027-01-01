@@ -163,17 +163,20 @@ theorem refresh_bd {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [
     exact near_incr (α := h / 2) (c := 1) hΦ N ε0 n1 n2 zero_le_one le_rfl n3
 
 set_option maxHeartbeats 1000000 in
-/-- The drift at large radius. The weight `B` of the middle range and the size `δ` of the term that grows along a trajectory are
-free. The radius, the largest step and the term of order `h²` do not depend on the noise. -/
+/-- The drift at large radius, with the weight `72/γn`. The weight `B` of the middle range and the size `δ` of the term that grows along a
+trajectory are free. The radius, the largest step and the term of order `h²` do not depend on the noise. -/
 theorem far_drift {γn Γ B δ a₀ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (B0 : 0 < B) (δ0 : 0 ≤ δ) (hδ : δ / a₀ ≤ 1 / 32) :
-    ∃ A l C h₁ : ℝ, 0 ≤ A ∧ 6 + 3 * (A + B) + δ ≤ l ∧ 0 ≤ C ∧ 0 < h₁ ∧ h₁ ≤ 1 ∧ ∀ c' : ℝ, ∃ C', 0 ≤ C' ∧
+    ∃ l C h₁ : ℝ, 6 + 3 * (72 / γn + B) + δ ≤ l ∧ 0 ≤ C ∧ 0 < h₁ ∧ h₁ ≤ 1 ∧ ∀ c' : ℝ, ∃ C', 0 ≤ C' ∧
     ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (K : E →L[ℝ] E) (h σ d κ ν : ℝ), Reg E γn Γ h σ d κ ν → Ns K c' d → h ≤ h₁ →
     ∀ τ τ' : ℝ, 0 ≤ τ → τ ≤ τ' → τ' ≤ 1 → τ' - τ ≤ h / a₀ → ∀ s : E × Dir E,
-      Integrable (fun ω => fq A B l δ h τ' (stepK h σ d κ ν K (s, ω))) (NL E) ∧
-      ∫ ω, fq A B l δ h τ' (stepK h σ d κ ν K (s, ω)) ∂NL E ≤ fq A B l δ h τ s - h / 16 * sinh (yq A B l δ h τ s) +
-        (C * h ^ 2 + C' * (h / d ^ 2)) * fq A B l δ h τ s := by
-  obtain ⟨A, C, ρ₃, h₁, A0, C0, ρ4, ρC, h10, h11, hΓ1, H⟩ := kick_incr hγ hΓ B0
+      Integrable (fun ω => fq (72 / γn) B l δ h τ' (stepK h σ d κ ν K (s, ω))) (NL E) ∧
+      ∫ ω, fq (72 / γn) B l δ h τ' (stepK h σ d κ ν K (s, ω)) ∂NL E ≤ fq (72 / γn) B l δ h τ s - h / 16 * sinh (yq (72 / γn) B l δ h τ s) +
+        (C * h ^ 2 + C' * (h / d ^ 2)) * fq (72 / γn) B l δ h τ s := by
+  obtain ⟨C, ρ₃, h₁, C0, ρ4, ρC, h10, h11, hΓ1, H⟩ := kick_incr hγ hΓ B0
+  obtain ⟨A, hA⟩ : ∃ A, A = 72 / γn := ⟨_, rfl⟩
+  have A0 : 0 ≤ A := by rw [hA]; positivity
+  rw [← hA] at ρC H ⊢
   obtain ⟨L, hL⟩ : ∃ L, L = 3 * (A + B) := ⟨_, rfl⟩
   have L0 : 0 ≤ L := by rw [hL]; positivity
   have hΦ := rd_Ph A0 B0.le
@@ -182,7 +185,7 @@ theorem far_drift {γn Γ B δ a₀ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (B0 
   have c10 : 0 ≤ c₁ := by rw [hc1]; exact Cl_nonneg L0 _
   obtain ⟨T, hT'⟩ : ∃ T, T = 3 + L := ⟨_, rfl⟩
   have T0 : 0 ≤ T := by rw [hT']; positivity
-  refine ⟨A, ρ₃ + 2 + L + δ, C + 2 * exp T * (2 * (1 + 2 * C)), h₁, A0, by linarith, by positivity, h10, h11, fun c' => ?_⟩
+  refine ⟨ρ₃ + 2 + L + δ, C + 2 * exp T * (2 * (1 + 2 * C)), h₁, by linarith, by positivity, h10, h11, fun c' => ?_⟩
   obtain ⟨C', C'0, H⟩ := H c'
   refine ⟨C' + c₁ + 2 * exp T * (4 * (C' + c₁)), by positivity, ?_⟩
   intro E _ _ _ _ _ K h σ d κ ν P NK hh τ τ' t0 tt t1 t3 s

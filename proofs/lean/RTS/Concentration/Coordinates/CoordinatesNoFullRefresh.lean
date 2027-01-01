@@ -56,13 +56,24 @@ end sampler
 
 /-! ### Statements for all large dimensions -/
 
-/-- Friction scaling: `σ² h = 2 γₙ` and `(1 + T)^(-1/2) = 1 - γᵣ h`, where `T` stands for the limit of `ν² D`. -/
+/-- Friction scaling: `σ² h = 2 γₙ`, and the refresh factor `(1 + T)^(-1/2)` is `1 - γᵣ h` up to `(3/2) (γᵣ h)²`, where `T` stands for the limit of
+`ν² D`. This holds for `(1 + T)^(-1/2) = 1 - γᵣ h` (`RefreshFactor.Near.of_eq`) and for the refresh `T = 2 γᵣ h` of the paper (`Scaled.of_level`). -/
 structure Scaled (γn γr h σ T : ℝ) : Prop where
   h0 : 0 < h
   hσ : 0 < σ
   noise : σ ^ 2 * h = 2 * γn
   hT : 0 ≤ T
-  refresh : 1 / √(1 + T) = 1 - γr * h
+  refresh : RefreshFactor.Near γr h T
+
+theorem Scaled.of_level {γn γr h σ T : ℝ} (hr : 0 ≤ γr) (h0 : 0 < h) (hσ : 0 < σ) (n : σ ^ 2 * h = 2 * γn) (hT : T = 2 * γr * h) :
+    Scaled γn γr h σ T := ⟨h0, hσ, n, by rw [hT]; positivity, .of_level hr h0 hT⟩
+
+/-- Sequences of such parameters with `h → 0` and `R = 1 + O(h)` are in the regime of the limit chain. -/
+theorem Scaled.regime {γn γr C : ℝ} {h σ T R : ℕ → ℝ} (S : ∀ j, Scaled γn γr (h j) (σ j) (T j)) (hl : Tendsto h atTop (𝓝 0)) (R0 : ∀ j, 0 < R j)
+    (R1 : ∀ j, |R j - 1| ≤ C * h j) : LimitLinear.Regime γn γr h σ T R := by
+  refine ⟨fun j => (S j).h0, hl, fun j => (S j).hσ, fun j => (S j).noise, fun j => (S j).hT, RefreshFactor.Near.tendsto (fun j => (S j).h0) hl fun j => (S j).refresh, R0, ?_⟩
+  refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) R1 ?_)
+  simpa using hl.const_mul C
 
 /-- A sequence of stationary chains on `N(0, I_D)` with `D → ∞`, step `h √D`, gradient noise `σ K ζ` and refresh `ν² D → T`. -/
 structure Chains (h σ T c : ℝ) (E : ℕ → Type) [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)]

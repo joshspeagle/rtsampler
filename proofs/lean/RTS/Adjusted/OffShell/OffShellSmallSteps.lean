@@ -1,16 +1,15 @@
 import RTS.Adjusted.OffShell.OffShellSign
 
 /-!
-# Off the shell with small steps in high dimension (paper: `prop:off-shell`(iii), (iv))
+# Off the shell with small steps in high dimension (paper: `prop:off-shell`(iv))
 
 All steps are palindromic compositions with nonnegative arcs and with the same constant `β₂ = β`, in any order.
 
 * `shadow_list`: on the Gaussian `W = h² β c (m(z) - m(z_K)) + O(h⁴)`, uniformly over the lists and over starts in a ball.
 * `blocks`: if `β = 0`, then `|W| ≤ C h⁴/(D-1)` for all velocities and all starts with `|x| ≤ r √(D-1)`, with one constant for all
   dimensions. So the acceptance rate is at least `exp (-C h⁴/(D-1))` (`blocks_rate`).
-* `joint`: if `D → ∞`, `h/√D → 0`, `K h/√D → θ` and `|x|/√D → r`, then `W/h² → β (r² - m(θ))` in probability.
-* `formula`: if `κ = β (r² - m(θ))` is not zero, the acceptance rate is `min 1 (exp (-h² κ)) + o(1)` in this limit, uniformly
-  in `h`.
+
+The joint limit for `β ≠ 0` is in `OffShellJointLimit.lean`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -148,113 +147,6 @@ theorem blocks_rate (hl : ∀ j, Comp (l j)) (hβ : ∀ j, ShadowWord.beta (l j)
         linarith)) (exp_le_exp.mpr ?_))
       have := (abs_le.mp (H E hD K ω h h0 h1 hK (x, u) hx)).2
       linarith
-
-theorem mm_ps (ρ : ℝ) {q : ℝ} (h : |q| ≤ 1) : mm (ps ρ q) = ρ ^ 2 - (ρ * q) ^ 2 := by
-  rw [mm, GaussianStart.qq, ps_norm, ps_inner ρ h]
-
-theorem mm_flow (r t : ℝ) : mm (fl (L0 : P2 → ℝ) t (ps r 0)) = ShelFlow.mt r t := by
-  have e := red_flow r t
-  have e1 : ‖(fl (L0 : P2 → ℝ) t (ps r 0)).1‖ ^ 2 = (RadialChain.flowR 1 t (r ^ 2, 0)).1 := congrArg Prod.fst e
-  have e2 : ⟪(fl (L0 : P2 → ℝ) t (ps r 0)).1, ((fl (L0 : P2 → ℝ) t (ps r 0)).2 : P2)⟫ = (RadialChain.flowR 1 t (r ^ 2, 0)).2 :=
-    congrArg Prod.snd e
-  rw [mm, GaussianStart.qq, e1, e2, ShelFlow.mt]
-
-theorem cont_mm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] : Continuous (mm : Phase E → ℝ) := by
-  unfold mm GaussianStart.qq; fun_prop
-
-/-- The energy error in the plane near the start `(r, 0)`, for small steps. -/
-theorem near (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) (r θ : ℝ) {ε : ℝ} (ε0 : 0 < ε) :
-    ∃ d : ℝ, 0 < d ∧ d ≤ 1 ∧ ∀ (K : ℕ) (ω : Fin K → J) (t ρ q : ℝ), 0 < t → t < d → |ρ - r| < d → |q| < d → |K * t - θ| < d →
-      |en L0 ((steps l ω).map (scale t)) (ps ρ q) / t ^ 2 - β * (r ^ 2 - ShelFlow.mt r θ)| < ε := by
-  obtain ⟨R, hR⟩ : ∃ R, R = |r| + 1 := ⟨_, rfl⟩
-  obtain ⟨S, hS⟩ : ∃ S, S = |θ| + 1 := ⟨_, rfl⟩
-  have S0 : 0 ≤ S := by rw [hS]; positivity
-  have hF := fld_lip (tame_L0 (E := P2))
-  obtain ⟨C, C0, H⟩ := shadow_list (E := P2) fin_P2.ge hl hβ R S0
-  obtain ⟨C₁, C10, H₁⟩ := conv_mix hF (fun j => (hl j).ds) (fun j => (hl j).ks)
-    (fun j => by rw [(hl j).pos.dsum, (hl j).ds]) R S0
-  -- the limit is continuous in the start and in the time
-  have cG : Continuous fun p : ℝ × ℝ × ℝ => β * (mm (ps p.1 p.2.1) - mm (fl (L0 : P2 → ℝ) p.2.2 (ps p.1 p.2.1))) := by
-    have c1 : Continuous fun p : ℝ × ℝ × ℝ => ps p.1 p.2.1 := cont_ps.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd))
-    have c2 : Continuous fun p : ℝ × ℝ × ℝ => fl (L0 : P2 → ℝ) p.2.2 (ps p.1 p.2.1) :=
-      (FlowMap.continuous_flow hF).comp ((continuous_snd.comp continuous_snd).prodMk c1)
-    exact continuous_const.mul ((cont_mm.comp c1).sub (cont_mm.comp c2))
-  obtain ⟨δ, δ0, hδ⟩ := Metric.continuousAt_iff.mp (cG.continuousAt (x := (r, 0, θ))) (ε / 3) (by positivity)
-  -- the function `m` is uniformly continuous on bounded sets
-  haveI : CompactSpace (Dir P2) := inferInstance
-  obtain ⟨δ₁, δ10, hδ₁⟩ := Metric.uniformContinuousOn_iff.mp (((isCompact_closedBall (0 : P2) (R + S)).prod
-    (isCompact_univ (X := Dir P2))).uniformContinuousOn_of_continuous cont_mm.continuousOn) (ε / (3 * (|β| + 1))) (by positivity)
-  obtain ⟨d, hd⟩ : ∃ d, d = min (min 1 δ) (min (δ₁ / (C₁ + 1)) (ε / (3 * (C + 1)))) := ⟨_, rfl⟩
-  have d0 : 0 < d := by rw [hd]; positivity
-  have d1 : d ≤ 1 := by rw [hd]; exact (min_le_left _ _).trans (min_le_left _ _)
-  have d2 : d ≤ δ := by rw [hd]; exact (min_le_left _ _).trans (min_le_right _ _)
-  have d3 : d ≤ δ₁ / (C₁ + 1) := by rw [hd]; exact (min_le_right _ _).trans (min_le_left _ _)
-  have d4 : d ≤ ε / (3 * (C + 1)) := by rw [hd]; exact (min_le_right _ _).trans (min_le_right _ _)
-  refine ⟨d, d0, d1, fun K ω t ρ q t0 td hρ hq hK => ?_⟩
-  have t1 : t ≤ 1 := td.le.trans d1
-  have ρR : ‖(ps ρ q).1‖ ≤ R := by
-    rw [ps, norm_smul, norm_e0, mul_one, Real.norm_eq_abs, hR]
-    have := abs_sub_abs_le_abs_sub ρ r
-    linarith
-  have KS : ((List.ofFn ω).length : ℝ) * t ≤ S := by
-    rw [List.length_ofFn, hS]
-    have := (abs_lt.mp hK).2
-    linarith [le_abs_self θ]
-  have a := H t t0.le t1 (List.ofFn ω) KS (ps ρ q) ρR
-  have b := H₁ t t0.le t1 (List.ofFn ω) KS (ps ρ q) ρR
-  rw [cod_P2, Nat.cast_one, inv_one, one_mul] at a
-  rw [List.length_ofFn] at b
-  have t2 : 0 < t ^ 2 := by positivity
-  -- the end of the trajectory and of the flow
-  have Kt0 : 0 ≤ (K : ℝ) * t := by positivity
-  have KS' : (K : ℝ) * t ≤ S := by rwa [List.length_ofFn] at KS
-  have m1 : (st (fld (scr (L0 : P2 → ℝ))) (mw l t (List.ofFn ω)) (ps ρ q)) ∈ Metric.closedBall (0 : P2) (R + S) ×ˢ (univ : Set (Dir P2)) := by
-    refine ⟨mem_closedBall_zero_iff.mpr ?_, mem_univ _⟩
-    have h2 := st_move (fld (scr (L0 : P2 → ℝ))) (mw l t (List.ofFn ω)) (ps ρ q)
-    rw [darc_mw t0.le (fun j => by rw [(hl j).pos.dsum, (hl j).ds])] at h2
-    have := norm_le_norm_add_norm_sub' (st (fld (scr (L0 : P2 → ℝ))) (mw l t (List.ofFn ω)) (ps ρ q)).1 (ps ρ q).1
-    linarith
-  have m2 : (fl (L0 : P2 → ℝ) (K * t) (ps ρ q)) ∈ Metric.closedBall (0 : P2) (R + S) ×ˢ (univ : Set (Dir P2)) := by
-    refine ⟨mem_closedBall_zero_iff.mpr ?_, mem_univ _⟩
-    have := FlowMap.norm_flow_le hF (K * t) (ps ρ q)
-    rw [abs_of_nonneg Kt0] at this
-    exact this.trans (by linarith)
-  have e1 := hδ₁ _ m1 _ m2 (lt_of_le_of_lt b (by
-    rw [le_div_iff₀ (by positivity)] at d3
-    nlinarith))
-  rw [Real.dist_eq] at e1
-  have e2 := hδ (x := (ρ, q, (K : ℝ) * t)) (by
-    rw [Prod.dist_eq, Prod.dist_eq, max_lt_iff, max_lt_iff]
-    exact ⟨by rw [Real.dist_eq]; linarith, by rw [Real.dist_eq, sub_zero]; linarith, by rw [Real.dist_eq]; linarith⟩)
-  rw [Real.dist_eq] at e2
-  simp only [mm_flow, mm_ps r (show |(0 : ℝ)| ≤ 1 by simp), mul_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    sub_zero] at e2
-  obtain ⟨M0, hM0⟩ : ∃ M0, M0 = mm (ps ρ q) := ⟨_, rfl⟩
-  obtain ⟨M1, hM1⟩ : ∃ M1, M1 = mm (st (fld (scr (L0 : P2 → ℝ))) (mw l t (List.ofFn ω)) (ps ρ q)) := ⟨_, rfl⟩
-  obtain ⟨M2, hM2⟩ : ∃ M2, M2 = mm (fl (L0 : P2 → ℝ) (K * t) (ps ρ q)) := ⟨_, rfl⟩
-  rw [← hM0, ← hM1] at a
-  rw [← hM1, ← hM2] at e1
-  rw [← hM0, ← hM2] at e2
-  rw [steps_scale]
-  have a' : |en L0 (mw l t (List.ofFn ω)) (ps ρ q) / t ^ 2 - β * (M0 - M1)| ≤ C * t ^ 2 := by
-    have : en L0 (mw l t (List.ofFn ω)) (ps ρ q) / t ^ 2 - β * (M0 - M1) =
-        (en L0 (mw l t (List.ofFn ω)) (ps ρ q) - t ^ 2 * (β * (M0 - M1))) / t ^ 2 := by field_simp
-    rw [this, abs_div, abs_of_pos t2, div_le_iff₀ t2]
-    exact a.trans (le_of_eq (by ring))
-  have a2 : C * t ^ 2 < ε / 3 := by
-    rw [le_div_iff₀ (by positivity)] at d4
-    have : C * t ^ 2 ≤ C * d := by
-      gcongr
-      nlinarith
-    nlinarith
-  have a3 : |β * (M0 - M1) - β * (M0 - M2)| ≤ ε / 3 := by
-    rw [show β * (M0 - M1) - β * (M0 - M2) = -(β * (M1 - M2)) by ring, abs_neg, abs_mul]
-    calc |β| * |M1 - M2| ≤ (|β| + 1) * (ε / (3 * (|β| + 1))) :=
-          mul_le_mul (by linarith) e1.le (abs_nonneg _) (by positivity)
-      _ = ε / 3 := by field_simp
-  rw [abs_lt] at e2 ⊢
-  rw [abs_le] at a' a3
-  constructor <;> linarith [a'.1, a'.2, a3.1, a3.2, e2.1, e2.2]
 
 end plane
 

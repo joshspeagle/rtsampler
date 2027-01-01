@@ -54,13 +54,10 @@ theorem J_lim (H : LimitLinear.Regime γn γr h σ T R) :
     refine conv this (by simp [AA]) fun j => ?_
     have := hp j
     simp [JJ]; field_simp
-  · have := (lr.mul l2).sub_const γr
+  · have := (lr.mul l2).sub H.refresh
     refine conv this (by simp [AA]; ring) fun j => ?_
     have := hp j
-    have hr := H.refresh j
-    have e : γr = (1 - rf (T j)) / h j := by rw [hr]; field_simp; ring
     simp [JJ]
-    nth_rewrite 1 [e]
     field_simp; ring
 
 theorem sn_sq (h σ R : ℝ) : sn h σ R * sn h σ R = ca h σ R ^ 2 + cb h σ R ^ 2 + 2 * ct h σ R ^ 2 := mul_self_sqrt (by positivity)
@@ -106,13 +103,10 @@ theorem N_lim (H : LimitLinear.Regime γn γr h σ T R) : Tendsto (fun j => (h j
     refine conv this (by simp) fun j => ?_
     have := hp j
     simp; field_simp
-  · have := ((lr.pow 2).mul ls).add (((lr.const_add 1).const_mul γr).mul H.R_lim)
+  · have := ((lr.pow 2).mul ls).add ((H.refresh.mul (lr.const_add 1)).mul H.R_lim)
     refine conv this (by simp; ring) fun j => ?_
     have := hp j
-    have hr := H.refresh j
-    have e : γr = (1 - rf (T j)) / h j := by rw [hr]; field_simp; ring
     simp
-    nth_rewrite 1 [e]
     field_simp; ring
 
 theorem JJ_eq (hp : ∀ j, 0 < h j) (j : ℕ) : JJ (h j) (σ j) (T j) (R j) =

@@ -23,7 +23,7 @@ theorem joint {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) {p : ℕ} (hp : p
             ∫⁻ s, ENNReal.ofReal (dist (obs s) (1, 0) ^ p) ∂μ ≤ ENNReal.ofReal (C * h ^ p) := by
   obtain ⟨h0, h00, C₀, C00, H⟩ := ConcentrationTheorem.concentration hγ hr
   refine ⟨h0, h00, 2 ^ p * (1 + C₀ ^ p), by positivity, fun h σ T hh hh0 hσ hσγ hT hTγ => ?_⟩
-  obtain ⟨Rs, -, R1, -, -, -, L, -⟩ := H h σ T hh hh0 hσ hσγ hT hTγ
+  obtain ⟨Rs, -, R1, -, -, -, L, -⟩ := H h σ T hh hh0 hσ hσγ hT (.of_eq hTγ)
   obtain ⟨Cp, C0, D₀, hL⟩ := L p hp
   obtain ⟨c, hc⟩ : ∃ c, c = max 1 Cp := ⟨_, rfl⟩
   have c1 : 1 ≤ c := hc ▸ le_max_left _ _

@@ -108,24 +108,25 @@ variable {E : ℕ → Type} [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProdu
 
 variable [∀ i, IsProbabilityMeasure (μ i)]
 
-/-- **`(x·e)²` at two times.** -/
-theorem pair_e {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ h σ T, Scaled γn γr h σ T → h ≤ h0 → ∀ R, 0 < R →
+/-- **A continuous function of `x·e` at two times.** -/
+theorem pair_e {f : ℝ → ℝ} (hf : Continuous f) {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
+    ∃ h0, 0 < h0 ∧ ∀ h σ T, Scaled γn γr h σ T → h ≤ h0 → ∀ R, 0 < R →
     Fl h σ T (R, 0) = (R, 0) →
     ∀ (E : ℕ → Type) [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)] [∀ i, FiniteDimensional ℝ (E i)]
       [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)] (d κ ν : ℕ → ℝ) (μ : ∀ i, Measure (E i × Dir (E i)))
       [∀ i, IsProbabilityMeasure (μ i)] (e : ∀ i, E i), Sq h σ T E d κ ν μ e → ∀ k : ℕ,
-        Tendsto (fun i => pairL ((μ i).prod (seqL (NL (E i)))) (ob h σ R (d i) (κ i) (ν i) sq_e (e i) 0)
-          (ob h σ R (d i) (κ i) (ν i) sq_e (e i) k)) atTop
+        Tendsto (fun i => pairL ((μ i).prod (seqL (NL (E i)))) (ob h σ R (d i) (κ i) (ν i) (fun y => f y.2.2) (e i) 0)
+          (ob h σ R (d i) (κ i) (ν i) (fun y => f y.2.2) (e i) k)) atTop
           (𝓝 (pairL ((LinearLaw.block ℝ (root R)).prod (seqL γ2))
-            (fun p => LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 0 0 ^ 2)
-            fun p => LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 k 0 ^ 2)) := by
+            (fun p => f (LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 0 0))
+            fun p => f (LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 k 0))) := by
   obtain ⟨h0, h00, H⟩ := coordinates hγ hr
   refine ⟨h0, h00, fun h σ T S hh R R0 fix E _ _ _ _ _ d κ ν μ _ e s k => ?_⟩
   have orth : ∀ i, Orthonormal ℝ fun _ : Fin 1 => e i := fun i => ⟨fun _ => s.unit i, fun a b hab => absurd (Subsingleton.elim a b) hab⟩
   have t := H h σ T S hh R R0 fix 1 E d κ ν (fun i => 1) μ ⟨s.prob, s.par, fun i => CoordNoise.nrm_one, s.dim, s.refr, s.stat⟩ 1
     (fun i _ => e i) (fun i _ => e i) orth orth (fun _ _ => 1) (fun _ => 1) (fun i j => by simp [ContinuousLinearMap.one_def])
     (fun j => tendsto_const_nhds) (fun _ => LinearLaw.block ℝ (root R)) (fun _ => (LimitWhole.stationary_iff S R0 fix _).mpr rfl) 2 ![0, k]
-  let g' : (Fin 2 → Fin 2 → ℝ) → ℝ × ℝ := fun x => (x 0 0 ^ 2, x 1 0 ^ 2)
+  let g' : (Fin 2 → Fin 2 → ℝ) → ℝ × ℝ := fun x => (f (x 0 0), f (x 1 0))
   have cg' : Continuous g' := by fun_prop
   let g : (Fin 1 → Fin 2 → Fin 2 → ℝ) → ℝ × ℝ := fun x => g' (x 0)
   have cg : Continuous g := by fun_prop
@@ -134,13 +135,13 @@ theorem pair_e {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0
       CoordStep.co (d i) (e i) (run (Φ h σ (d i) (κ i) (ν i)) p.1 p.2 (![0, k] q)) := fun i =>
     measurable_pi_iff.mpr fun _ => measurable_pi_iff.mpr fun q => CoordMoment.measurable_co.comp (measurable_run measurable_Φ _)
   have e0 : ∀ i, (jointAt (CoordDrift.stepK h σ (d i) (κ i) (ν i) 1) (fun _ : Fin 1 => CoordStep.co (d i) (e i)) (NL (E i)) (μ i) ![0, k]).map g =
-      pairL ((μ i).prod (seqL (NL (E i)))) (ob h σ R (d i) (κ i) (ν i) sq_e (e i) 0) (ob h σ R (d i) (κ i) (ν i) sq_e (e i) k) := fun i =>
+      pairL ((μ i).prod (seqL (NL (E i)))) (ob h σ R (d i) (κ i) (ν i) (fun y => f y.2.2) (e i) 0) (ob h σ R (d i) (κ i) (ν i) (fun y => f y.2.2) (e i) k) := fun i =>
     ProbabilityMeasure.toMeasure_injective (Measure.map_map cg.measurable (mr i))
   have mn : Measurable fun (p : (Fin 2 → ℝ) × (ℕ → Fin 2 → ℝ)) (q : Fin 2) => run (nx h σ T R 1) p.1 p.2 (![0, k] q) :=
     measurable_pi_iff.mpr fun q => measurable_run CoordChain.measurable_nx _
   have e1 : (ProbabilityMeasure.pi fun _ : Fin 1 => lawAt (nx h σ T R 1) γ2 (LinearLaw.block ℝ (root R)) ![0, k]).map g =
-      pairL ((LinearLaw.block ℝ (root R)).prod (seqL γ2)) (fun p => LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 0 0 ^ 2)
-        fun p => LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 k 0 ^ 2 := by
+      pairL ((LinearLaw.block ℝ (root R)).prod (seqL γ2)) (fun p => f (LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 0 0))
+        fun p => f (LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 k 0) := by
     refine ProbabilityMeasure.toMeasure_injective ?_
     change (Measure.pi fun _ : Fin 1 => (lawAt (nx h σ T R 1) γ2 (LinearLaw.block ℝ (root R)) ![0, k] :
       Measure (Fin 2 → Fin 2 → ℝ))).map (g' ∘ Function.eval 0) = _
@@ -192,7 +193,7 @@ theorem seq_limits {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ (h0 C�
   obtain ⟨h2, C₁, Rs, h20, HR, HC⟩ := core hγ hr
   obtain ⟨h3, h30, h32, HF⟩ := fixed_ok (by linarith : 0 < γn + γr) h20 HR
   obtain ⟨h4, h40, HU⟩ := orbit_unique hγ hr
-  obtain ⟨h5, h50, HP⟩ := pair_e hγ hr
+  obtain ⟨h5, h50, HP⟩ := pair_e (continuous_pow 2) hγ hr
   refine ⟨min h1 (min h3 (min h4 h5)), C₀, Rs, by positivity, C₀0, fun h σ T S hh => ?_⟩
   simp only [le_min_iff] at hh
   obtain ⟨hh1, hh3, hh4, hh5⟩ := hh

@@ -1,5 +1,5 @@
 import RTS.Adjusted.OffShell.OffShellRandomSteps
-import RTS.Adjusted.OffShell.AdjustedChainFromMode
+import RTS.Adjusted.OffShell.OffShellSmallSteps
 
 /-!
 # Small steps in high dimension for every list of compositions (paper: `prop:off-shell`(iii))
@@ -11,7 +11,6 @@ size `t` in the plane let `kap = ∑ₖ β₂⁽ᵏ⁾ (m((k-1)t) - m(kt))`.
   `|x|/√D` close to `r` and `K h/√D ≤ θ`.
 * `lln`: if the steps are drawn independently, `kap` is close to `β̄ (r² - m(θ))` with probability close to one.
 * `rand`: then `W/h² → β̄ (r² - m(θ))` in probability over the velocity and the choices.
-* `formula`, `low`, `high`: the acceptance rate of trajectories with independent choices.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -126,6 +125,18 @@ theorem near (hl : ∀ j, Comp (l j)) (r : ℝ) {S : ℝ} (S0 : 0 < S) {ε : ℝ
   calc _ ≤ |en L0 (mw l t (List.ofFn ω)) (ps ρ q) / t ^ 2 - A| + |A - kap l r t ω| := abs_sub_le _ _ _
     _ < ε := by linarith
 
+/-- A quantity of the order `√D` has the same limit if it is divided by `√(D-1)`. -/
+theorem cod_close (a : ℝ) {d : ℝ} (d0 : 0 < d) : ∃ e : ℝ, 0 < e ∧ ∃ D₀ : ℕ, ∀ D : ℕ, D₀ ≤ D → ∀ b : ℝ,
+    |b / √(D : ℝ) - a| ≤ e → |b / √((D - 1 : ℕ) : ℝ) - a| < d := by
+  obtain ⟨δ, δ0, H⟩ := Metric.continuousAt_iff.mp ((continuous_mul (M := ℝ)).continuousAt (x := (a, 1))) d d0
+  obtain ⟨D₀, hD₀⟩ := eventually_atTop.mp (ratio.eventually (Metric.ball_mem_nhds 1 δ0))
+  refine ⟨δ / 2, half_pos δ0, max D₀ 1, fun D hD b hb => ?_⟩
+  have D0 : (0 : ℝ) < D := by exact_mod_cast (le_max_right _ _).trans hD
+  have := H (x := (b / √(D : ℝ), √(D : ℝ) / √((D - 1 : ℕ) : ℝ))) (by
+    rw [Prod.dist_eq, max_lt_iff]
+    exact ⟨by rw [Real.dist_eq]; linarith, hD₀ D ((le_max_left _ _).trans hD)⟩)
+  rwa [Real.dist_eq, mul_one, div_mul_div_cancel₀ (sqrt_pos.mpr D0).ne'] at this
+
 /-- **The joint limit for every list.** -/
 theorem joint (hl : ∀ j, Comp (l j)) (r : ℝ) {θ : ℝ} (θ0 : 0 < θ) {ε : ℝ} (ε0 : 0 < ε) :
     ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
@@ -135,47 +146,29 @@ theorem joint (hl : ∀ j, Comp (l j)) (r : ℝ) {θ : ℝ} (θ0 : 0 < θ) {ε :
           unif E {u : Dir E | ε ≤ |en L0 ((steps l ω).map (scale h)) (x, u) / h ^ 2 - kap l r (h / √(cod E : ℝ)) ω|} ≤
             ENNReal.ofReal ε := by
   obtain ⟨d, d0, d1, H⟩ := near hl r (show 0 < 2 * θ by positivity) ε0
-  have B0 : 0 < |r| + 1 := by positivity
-  have ev1 := ratio.eventually (Metric.ball_mem_nhds 1 (show 0 < min 1 (d / (4 * (|r| + 1))) by positivity))
+  obtain ⟨e₁, e10, D₁, H1⟩ := cod_close r d0
+  obtain ⟨e₂, e20, D₂, H2⟩ := cod_close 0 d0
   have ev2 : ∀ᶠ D : ℕ in atTop, 1 / (d ^ 2 * ε) ≤ (D : ℝ) := tendsto_natCast_atTop_atTop.eventually_ge_atTop _
-  obtain ⟨D₀, hD₀⟩ := eventually_atTop.mp (ev1.and ev2)
-  refine ⟨d / 8, by positivity, max D₀ 2, le_max_right _ _, ?_⟩
+  obtain ⟨D₀, hD₀⟩ := eventually_atTop.mp ((ratio.eventually (gt_mem_nhds one_lt_two)).and ev2)
+  refine ⟨min e₁ e₂, by positivity, max (max D₁ D₂) (max D₀ 2), (le_max_right _ _).trans (le_max_right _ _), ?_⟩
   intro E _ _ _ _ _ hD K ω x h h0 h1 hx hK
-  have hD2 : 2 ≤ Module.finrank ℝ E := (le_max_right _ _).trans hD
+  simp only [max_le_iff] at hD
+  obtain ⟨⟨hDa, hDb⟩, hDc, hD2⟩ := hD
   haveI := FarRate.nontriv hD2
   have n0 := FarRate.cod_pos hD2
-  obtain ⟨q1, q2⟩ := hD₀ _ ((le_max_left _ _).trans hD)
+  obtain ⟨κ2, q2⟩ := hD₀ _ hDc
   have D0 : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast (by omega : 0 < Module.finrank ℝ E)
-  obtain ⟨κ, hκ⟩ : ∃ κ, κ = √(Module.finrank ℝ E : ℝ) / √(cod E : ℝ) := ⟨_, rfl⟩
-  have q1' : |κ - 1| < min 1 (d / (4 * (|r| + 1))) := by rw [hκ]; exact q1
-  have k1 : |κ - 1| < 1 := q1'.trans_le (min_le_left _ _)
-  have k2 : |κ - 1| * (|r| + 1) < d / 4 := by
-    have := q1'.trans_le (min_le_right _ _)
-    rw [lt_div_iff₀ (by positivity)] at this
-    linarith
   have sD : 0 < √(Module.finrank ℝ E : ℝ) := sqrt_pos.mpr D0
   have sn : 0 < √(cod E : ℝ) := sqrt_pos.mpr n0
-  have κ0 : 0 < κ := by rw [hκ]; positivity
-  have κ2 : κ ≤ 2 := by linarith [(abs_lt.mp k1).2]
-  have tr : ∀ b : ℝ, b / √(cod E : ℝ) = b / √(Module.finrank ℝ E : ℝ) * κ := fun b => by rw [hκ]; field_simp
-  have c1 : |‖x‖ / √(cod E : ℝ) - r| < d := by
-    have e : ‖x‖ / √(cod E : ℝ) - r = (‖x‖ / √(Module.finrank ℝ E : ℝ) - r) * κ + r * (κ - 1) := by rw [tr]; ring
-    rw [e]
-    calc _ ≤ |(‖x‖ / √(Module.finrank ℝ E : ℝ) - r) * κ| + |r * (κ - 1)| := abs_add_le _ _
-      _ ≤ d / 8 * 2 + (|r| + 1) * |κ - 1| := by
-        rw [abs_mul, abs_mul, abs_of_pos κ0]
-        gcongr
-        linarith
-      _ < d := by linarith
-  have c2 : K * (h / √(cod E : ℝ)) ≤ 2 * θ := by
-    rw [← mul_div_assoc, tr]
-    calc _ ≤ θ * 2 := mul_le_mul hK κ2 κ0.le θ0.le
-      _ = 2 * θ := by ring
+  have c1 : |‖x‖ / √(cod E : ℝ) - r| < d := H1 _ hDa _ (hx.trans (min_le_left _ _))
   have t0 : 0 < h / √(cod E : ℝ) := by positivity
   have c3 : h / √(cod E : ℝ) < d := by
-    rw [tr]
-    calc _ ≤ d / 8 * 2 := mul_le_mul h1 κ2 κ0.le (by positivity)
-      _ < d := by linarith
+    have := H2 _ hDb h (by rw [sub_zero, abs_of_pos (by positivity)]; exact h1.trans (min_le_right _ _))
+    exact (le_abs_self _).trans_lt (by rwa [sub_zero] at this)
+  have c2 : K * (h / √(cod E : ℝ)) ≤ 2 * θ := by
+    have e : K * (h / √(cod E : ℝ)) = K * h / √(Module.finrank ℝ E : ℝ) * (√(Module.finrank ℝ E : ℝ) / √(cod E : ℝ)) := by field_simp
+    rw [e, mul_comm 2 θ]
+    exact mul_le_mul hK κ2.le (by positivity) θ0.le
   -- the comparison with the plane
   have key : ∀ (u : Dir E) (q : ℝ), |q| < d → ⟪x, (u : E)⟫ = ‖x‖ * q →
       |en L0 ((steps l ω).map (scale h)) (x, u) / h ^ 2 - kap l r (h / √(cod E : ℝ)) ω| < ε := by
@@ -294,46 +287,21 @@ theorem rand (hl : ∀ j, Comp (l j)) (r : ℝ) {θ : ℝ} (θ0 : 0 < θ) {ε : 
             ε ≤ |en L0 ((steps l p.1).map (scale h)) (x, p.2) / h ^ 2 - bbar P l * (r ^ 2 - ShelFlow.mt r θ)|} ≤ ENNReal.ofReal ε := by
   obtain ⟨d₁, d10, D₁, hD₁, H1⟩ := joint hl r (show 0 < θ + 1 by positivity) (half_pos ε0)
   obtain ⟨d₂, d20, H2⟩ := lln P l r θ0 (half_pos ε0)
-  have ev1 := ratio.eventually (Metric.ball_mem_nhds 1 (show 0 < min 1 (d₂ / (4 * (θ + 1))) by positivity))
-  obtain ⟨D₂, hD₂⟩ := eventually_atTop.mp ev1
-  refine ⟨min d₁ (min 1 (d₂ / 8)), by positivity, max D₁ D₂, hD₁.trans (le_max_left _ _), ?_⟩
+  obtain ⟨e₁, e10, D₂, H3⟩ := cod_close 0 d20
+  obtain ⟨e₂, e20, D₃, H4⟩ := cod_close θ d20
+  refine ⟨min (min d₁ 1) (min e₁ e₂), by positivity, max D₁ (max D₂ D₃), hD₁.trans (le_max_left _ _), ?_⟩
   intro E _ _ _ _ _ hD K x h h0 h1 hx hK
-  have hD2 : 2 ≤ Module.finrank ℝ E := hD₁.trans ((le_max_left _ _).trans hD)
-  haveI := FarRate.nontriv hD2
-  have n0 := FarRate.cod_pos hD2
-  have D0 : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast (by omega : 0 < Module.finrank ℝ E)
-  have q1 := hD₂ _ ((le_max_right _ _).trans hD)
-  obtain ⟨κ, hκ⟩ : ∃ κ, κ = √(Module.finrank ℝ E : ℝ) / √(cod E : ℝ) := ⟨_, rfl⟩
-  have q1' : |κ - 1| < min 1 (d₂ / (4 * (θ + 1))) := by rw [hκ]; exact q1
-  have k1 : |κ - 1| < 1 := q1'.trans_le (min_le_left _ _)
-  have k2 : |κ - 1| * (θ + 1) < d₂ / 4 := by
-    have := q1'.trans_le (min_le_right _ _)
-    rw [lt_div_iff₀ (by positivity)] at this
-    linarith
-  have sD : 0 < √(Module.finrank ℝ E : ℝ) := sqrt_pos.mpr D0
-  have sn : 0 < √(cod E : ℝ) := sqrt_pos.mpr n0
-  have κ0 : 0 < κ := by rw [hκ]; positivity
-  have κ2 : κ ≤ 2 := by linarith [(abs_lt.mp k1).2]
-  have tr : ∀ b : ℝ, b / √(cod E : ℝ) = b / √(Module.finrank ℝ E : ℝ) * κ := fun b => by rw [hκ]; field_simp
-  have m1 : min d₁ (min 1 (d₂ / 8)) ≤ d₁ := min_le_left _ _
-  have m2 : min d₁ (min 1 (d₂ / 8)) ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
-  have m3 : min d₁ (min 1 (d₂ / 8)) ≤ d₂ / 8 := (min_le_right _ _).trans (min_le_right _ _)
-  have b2 := H2 K (h / √(cod E : ℝ)) (by positivity) (by
-      rw [tr]
-      calc _ ≤ d₂ / 8 * 2 := mul_le_mul (h1.trans m3) κ2 κ0.le (by positivity)
-        _ < d₂ := by linarith) (by
-      have e : K * (h / √(cod E : ℝ)) - θ = (K * h / √(Module.finrank ℝ E : ℝ) - θ) * κ + θ * (κ - 1) := by
-        rw [← mul_div_assoc, tr]; ring
-      rw [e]
-      calc _ ≤ |(K * h / √(Module.finrank ℝ E : ℝ) - θ) * κ| + |θ * (κ - 1)| := abs_add_le _ _
-        _ ≤ d₂ / 8 * 2 + (θ + 1) * |κ - 1| := by
-          rw [abs_mul, abs_mul, abs_of_pos κ0, abs_of_pos θ0]
-          gcongr
-          · exact hK.trans m3
-          · linarith
-        _ < d₂ := by linarith)
-  have b1 := fun ω : Fin K → J => H1 E ((le_max_left _ _).trans hD) K ω x h h0 (h1.trans m1) (hx.trans m1)
-    (by linarith [(abs_le.mp (hK.trans m2)).2])
+  simp only [max_le_iff] at hD
+  simp only [le_min_iff] at h1 hx hK
+  have n0 := FarRate.cod_pos (hD₁.trans hD.1)
+  have := FarRate.nontriv (hD₁.trans hD.1)
+  have t0 : 0 < h / √(cod E : ℝ) := by have := sqrt_pos.mpr n0; positivity
+  have b2 := H2 K (h / √(cod E : ℝ)) t0 (by
+      have := H3 _ hD.2.1 h (by rw [sub_zero, abs_of_nonneg (by positivity)]; exact h1.2.1)
+      exact (le_abs_self _).trans_lt (by rwa [sub_zero] at this)) (by
+      have := H4 _ hD.2.2 _ hK.2.2
+      rwa [mul_div_assoc] at this)
+  have b1 := fun ω : Fin K → J => H1 E hD.1 K ω x h h0 h1.1.1 hx.1.1 (by linarith [(abs_le.mp hK.1.2).2])
   obtain ⟨κ', hk⟩ : ∃ κ', κ' = bbar P l * (r ^ 2 - ShelFlow.mt r θ) := ⟨_, rfl⟩
   rw [← hk] at b2 ⊢
   obtain ⟨A, hA⟩ : ∃ A : Set (Fin K → J), A = {ω | ε / 2 ≤ |kap l r (h / √(cod E : ℝ)) ω - κ'|} := ⟨_, rfl⟩

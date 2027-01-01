@@ -70,7 +70,6 @@ import RTS.Directional.MiniBatchBias.MiniBatchTheorem
 import RTS.Directional.MiniBatchBias.MiniBatchTorusSpace
 import RTS.Directional.MiniBatchBias.MiniBatchSecondOrder
 import RTS.Directional.MiniBatchBias.MiniBatchOnePoisson
-import RTS.Directional.MiniBatchBias.FullGradientCase
 import RTS.Directional.MiniBatchBias.LogisticRegressionBias
 import RTS.Directional.OtherKicks.BatchErrorProducts
 import RTS.Directional.OtherKicks.ErrorBatch
@@ -107,5 +106,5 @@ import RTS.Directional.StepRule.FiniteWeights
 * `Harris`: convergence from drift and minorization (Harris) (3 files)
 * `PoissonEquation`: the kinetic Langevin chain and the Poisson equation of its generator (10 files)
 * `MiniBatchStep`: one mini-batch step: expansion, energy, stationary law (10 files)
-* `MiniBatchBias`: the second-order bias of mini-batch chains (10 files)
+* `MiniBatchBias`: the second-order bias of mini-batch chains (9 files)
 -/

@@ -1,4 +1,4 @@
-import RTS.Bias.EveryLength.CompositionTrajectories
+import RTS.Bias.EveryLength.ErgodicEveryLength
 import RTS.Bias.NoisyChain.NoiseTempers
 
 /-!
@@ -6,6 +6,7 @@ import RTS.Bias.NoisyChain.NoiseTempers
 
 * `erg_near`: geometric ergodicity for a fixed number of steps of a composition with nonnegative arcs, for factors of the scores near one.
 * `tame_scale`: a multiple of the potential of a regular target is, up to a constant, the potential of a regular target.
+* `all_factors`: an estimate for factors of the scores near one gives one for all factors in `[1/2, 2]`.
 * `erg_word`: geometric ergodicity for all factors of the scores in `[1/2, 2]`.
 * `erg_flow_every`: the chain with exact trajectories of a fixed length.
 * `uerg_every`: hence `BiasSigma.UErgN` holds for every regular target at every length `S > 0`, for the noise levels with common bounds of the level, of its gradient and of the Lipschitz
@@ -18,7 +19,8 @@ open scoped ENNReal RealInnerProductSpace NNReal
 namespace RTS.ClasUErg
 
 open Sampler FlowMap FlowSteps ShadowThm ShadowDensity BiasHarris BiasAbstract BiasKernel BiasMain BiasTame BiasSource BiasPath BiasRun BiasDrift BiasRadial BiasErgodic BiasGauss
-  BiasPot BiasNoise GapErg GapSteer GapNoise GapNoisePath GapNoiseDoeblin VaryMix VaryErg ZigRev ZigSec ZigLan ZigNoise ZigErg ClasVisit ClasDoeb ClasNear ClasErg ClasWord
+  BiasPot BiasNoise GapErg GapSteer GapNoise GapNoisePath GapNoiseDoeblin VaryMix VaryErg ZigRev ZigSec ZigLan ZigNoise ZigErg ClasVisit ClasDoeb
+    ClasNear ClasErg ClasWord CommonPartOfChain
 
 universe u
 
@@ -34,51 +36,18 @@ theorem erg_near [Nontrivial E] (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finr
     ∃ q K₁ C ρ M' a₀ : ℝ, ∃ K₀ : ℕ, 0 < a₀ ∧ ∀ K ≥ K₀, ∀ sg : E → ℝ, Lev2 sg sb Ls Gs → ∀ a : ℝ, |a - 1| ≤ a₀ →
       Drift (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) (wt lam) q K₁ ∧
         ∃ μ, Erg (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) (wt lam) C ρ M' μ := by
-  have hF := fld_lip h
   obtain ⟨q, K₁, q0, q1, k1, K₂, D⟩ := drift h hl hd hk hD S0 sb0 l0
-  obtain ⟨R, r, hR, r2, hr⟩ := radius (E := E) q1 k1 l0
-  have pth : ∀ z, ‖(fl L S z).1 - z.1‖ ≤ S := fun z => (disp_flow hF S z).trans (by rw [abs_of_pos S0])
-  obtain ⟨R₀, R00, dob⟩ := doeblin_fix (continuous_flow_right hF S) (flow_flip_flow hF S) S0.le pth (far_all h hD S0)
-  obtain ⟨C, C1, -, HN⟩ := word_good h hD hl hd (R := R₀) (S := S) R00 S0.le sb0 Ls0 Gs0
-  obtain ⟨C', C1', HF⟩ := flow_reg h hD R00 S0.le
-  obtain ⟨δ₂, δ20, dob⟩ := dob (max C C') (le_max_of_le_left (by linarith)) (reg_mono (HF S S0.le le_rfl) (le_max_right _ _))
-  obtain ⟨n, R₁, δ₁, n1, R10, δ10, dob⟩ := dob r
-  obtain ⟨ε, ε0, dob⟩ := dob (1 / 4) (by norm_num)
-  obtain ⟨a₀, K₃, a00, a01, k3, nf⟩ := word_near h hD hl hd hk (R := max R₀ R₁) (S := S) (δ := min δ₁ δ₂ / 2) (le_max_of_le_left R00) S0 (by positivity)
-  obtain ⟨C₀, C01, -, HN'⟩ := word_good h hD hl hd (R := R₁) (S := S) R10 S0.le sb0 Ls0 Gs0
-  obtain ⟨K₄, k4, HN⟩ := HN (min δ₁ δ₂ / 2) (by positivity)
-  obtain ⟨K₅, k5, HN'⟩ := HN' (min δ₁ δ₂ / 2) (by positivity)
-  obtain ⟨C'', ρ, e⟩ := erg_of (X := E) q0 q1 k1 ε0 n1 hR
-  refine ⟨q, K₁, C'', ρ, K₁ / (1 - q), a₀, max (max K₂ K₃) (max K₄ K₅), a00, fun K hK sg hsg a ha => ?_⟩
-  have hK2 : K₂ ≤ K := ((le_max_left _ _).trans (le_max_left _ _)).trans hK
-  have hK3 : K₃ ≤ K := ((le_max_right _ _).trans (le_max_left _ _)).trans hK
-  have hK4 : K₄ ≤ K := ((le_max_left _ _).trans (le_max_right _ _)).trans hK
-  have hK5 : K₅ ≤ K := ((le_max_right _ _).trans (le_max_right _ _)).trans hK
-  have K0 : 0 < K := k3.trans hK3
-  obtain ⟨a1, a2⟩ : 1 / 2 ≤ a ∧ a ≤ 2 := by
-    have := abs_le.mp (ha.trans a01)
-    constructor <;> linarith [this.1, this.2]
-  have a0 : 0 ≤ a := by linarith
-  have d := D K hK2 sg hsg.lev.meas hsg.lev.bd a a1 a2
-  have mF : Measurable (nF (scr L) sg a l S K) := meas_nF h.contScr.continuous.measurable hsg.lev.meas a l S K
-  haveI : IsMarkovKernel (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) := markov_ker mF
-  obtain ⟨G, mG, pG, hG⟩ := HN K hK4 sg hsg a a0 a2 K K0 le_rfl
-  obtain ⟨G', mG', pG', hG'⟩ := HN' K hK5 sg hsg a a0 a2 K K0 le_rfl
-  have nf := nf K hK3 sg a ha
-  have dd := min_le_left δ₁ δ₂
-  have dd' := min_le_right δ₁ δ₂
-  obtain ⟨ζ, ζ1, ζ2⟩ := dob (Fin K → E) (noise E K) (Wn L sg a l (S / K)) G' G (meas_Wn h hsg.lev.meas a l (S / K) K) pG' mG pG
-    (fun ω hω z hz => by
-      have x1 := (le_add_of_nonneg_right (norm_nonneg _)).trans ((hG' ω hω).2 z hz)
-      have x2 := nf z (hz.trans (le_max_right _ _))
-      refine (norm_sub_le_norm_sub_add_norm_sub _ (Wn L sg a l (S / K) (fun _ : Fin K => 0) z).1 _).trans ((add_le_add x1 x2).trans (by linarith)))
-    (fun ω hω => by
-      obtain ⟨b1, b2⟩ := hG ω hω
-      refine ⟨reg_mono b1 (le_max_left _ _), fun z hz => ?_⟩
-      have x1 := (le_add_of_nonneg_right (norm_nonneg _)).trans (b2 z hz)
-      have x2 := nf z (hz.trans (le_max_left _ _))
-      refine (norm_sub_le_norm_sub_add_norm_sub _ (Wn L sg a l (S / K) (fun _ : Fin K => 0) z).1 _).trans ((add_le_add x1 x2).trans (by linarith)))
-  exact ⟨d, e _ _ d ⟨ζ, ζ1, fun z hz => ζ2 z (hr z hz)⟩⟩
+  choose! C hC using fun R (R0 : 0 ≤ R) => word_close h hD hl hd hk S0 sb0 Ls0 Gs0 R0
+  obtain ⟨R₀, R₁, δ, R00, R10, δ0, H⟩ := erg_near_flow h hD S0 q0 q1 k1 l0 C
+  obtain ⟨C', ρ, H⟩ := H (1 / 4) (1 / 4) (by norm_num) (by norm_num)
+  obtain ⟨a₁, K₃, a10, a11, N₀⟩ := hC R₀ R00 δ δ0
+  obtain ⟨a₂, K₄, a20, -, N₁⟩ := hC R₁ R10 δ δ0
+  refine ⟨q, K₁, C', ρ, K₁ / (1 - q), min a₁ a₂, max K₂ (max K₃ K₄), lt_min a10 a20, fun K hK sg hsg a ha => ?_⟩
+  obtain ⟨hK2, hK3, hK4⟩ : K₂ ≤ K ∧ K₃ ≤ K ∧ K₄ ≤ K := by simpa using hK
+  obtain ⟨ha1, ha2⟩ := le_min_iff.mp ha
+  have a1 := abs_le.mp (ha1.trans a11)
+  have d := D K hK2 sg hsg.lev.meas hsg.lev.bd a (by linarith [a1.1]) (by linarith [a1.2])
+  exact ⟨d, H (Fin K → E) (noise E K) (Wn L sg a l (S / K)) (meas_Wn h hsg.lev.meas a l (S / K) K) (N₀ K hK3 sg hsg a ha1) (N₁ K hK4 sg hsg a ha2) d⟩
 
 /-! ### Multiples of a potential -/
 
@@ -149,24 +118,22 @@ theorem erg_up {T : Kernel X X} {V : X → ℝ} {C C' ρ ρ' M₁ M₂ : ℝ} {�
 
 end mono
 
-/-- **Geometric ergodicity at every trajectory length**, for every regular target in dimension `D ≥ 2` and every composition with nonnegative arcs. The constants do not depend on the number of
-steps, on the admissible noise level and on the factor `a ∈ [1/2, 2]` of the scores. -/
-theorem erg_word (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {l : List Sub} (hl : Pos l) (hd : dsum l = 1) (hk : ksum l = 1) {S sb Ls Gs lam : ℝ} (S0 : 0 < S) (sb0 : 0 ≤ sb)
-    (Ls0 : 0 ≤ Ls) (Gs0 : 0 ≤ Gs) (l0 : 0 < lam) :
+/-- **From factors of the scores near one to all factors in `[1/2, 2]`.** The chains `Q L sg a K` have the noise level `sg`, the factor `a` and the number of
+steps `K`. A multiple of a regular potential is regular, and the interval is compact. -/
+theorem all_factors (h : Tame L m b M Γ γ) {sb Ls Gs lam : ℝ} (sb0 : 0 ≤ sb) (Ls0 : 0 ≤ Ls) (Gs0 : 0 ≤ Gs) (Q : (E → ℝ) → (E → ℝ) → ℝ → ℕ → Kernel E E)
+    (sc : ∀ (sg : E → ℝ) (a C : ℝ) {a₁ : ℝ}, a₁ ≠ 0 → ∀ K, Q L sg a K = Q (fun x => a₁ * L x + C) (fun x => a₁ * sg x) (a / a₁) K)
+    (near : ∀ {L' : E → ℝ} {m' b' M' Γ' γ' sb' Ls' Gs' : ℝ}, Tame L' m' b' M' Γ' γ' → 0 ≤ sb' → 0 ≤ Ls' → 0 ≤ Gs' →
+      ∃ q K₁ C ρ M₁ a₀ : ℝ, ∃ K₀ : ℕ, 0 < a₀ ∧
+      ∀ K ≥ K₀, ∀ sg : E → ℝ, Lev2 sg sb' Ls' Gs' → ∀ a : ℝ, |a - 1| ≤ a₀ → Drift (Q L' sg a K) (wt lam) q K₁ ∧ ∃ μ, Erg (Q L' sg a K) (wt lam) C ρ M₁ μ) :
     ∃ q K₁ C ρ M' : ℝ, ∃ K₀ : ℕ, ∀ K ≥ K₀, ∀ sg : E → ℝ, Lev2 sg sb Ls Gs → ∀ a : ℝ, 1 / 2 ≤ a → a ≤ 2 →
-      Drift (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) (wt lam) q K₁ ∧
-        ∃ μ, Erg (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) (wt lam) C ρ M' μ := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+      Drift (Q L sg a K) (wt lam) q K₁ ∧ ∃ μ, Erg (Q L sg a K) (wt lam) C ρ M' μ := by
   have loc : ∀ a₁ ∈ Icc (1 / 2 : ℝ) 2, ∃ q K₁ C ρ M' a₀ : ℝ, ∃ K₀ : ℕ, 0 < a₀ ∧ (∀ K ≥ K₀, ∀ sg : E → ℝ, Lev2 sg sb Ls Gs → ∀ a : ℝ, |a / a₁ - 1| ≤ a₀ →
-      Drift (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) (wt lam) q K₁ ∧
-        ∃ μ, Erg (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) (wt lam) C ρ M' μ) := fun a₁ ha₁ => by
+      Drift (Q L sg a K) (wt lam) q K₁ ∧ ∃ μ, Erg (Q L sg a K) (wt lam) C ρ M' μ) := fun a₁ ha₁ => by
     have p1 : 0 < a₁ := by linarith [ha₁.1]
     obtain ⟨C₀, h₁⟩ := tame_scale h p1
-    obtain ⟨q, K₁, C, ρ, M', a₀, K₀, a00, H⟩ := erg_near h₁ hD hl hd hk (sb := a₁ * sb) (Ls := a₁ * Ls) (Gs := a₁ * Gs) S0 (by positivity) (by positivity) (by positivity) l0
+    obtain ⟨q, K₁, C, ρ, M', a₀, K₀, a00, H⟩ := near h₁ (mul_nonneg p1.le sb0) (mul_nonneg p1.le Ls0) (mul_nonneg p1.le Gs0)
     refine ⟨q, K₁, C, ρ, M', a₀, K₀, a00, fun K hK sg hsg a ha => ?_⟩
-    have e : nF (scr L) sg a l S K = nF (scr fun x => a₁ * L x + C₀) (fun x => a₁ * sg x) (a / a₁) l S K := by
-      unfold nF; rw [gn_scale h sg a C₀ p1.ne']
-    rw [e]
+    rw [sc sg a C₀ p1.ne']
     exact H K hK _ (lev2_mul hsg (by rw [abs_of_pos p1])) _ ha
   choose! q K₁ C ρ M' a₀ K₀ a00 H using loc
   obtain ⟨t, tB, ht⟩ := (isCompact_Icc (a := (1 / 2 : ℝ)) (b := 2)).elim_nhds_subcover (fun a₁ => {a : ℝ | |a / a₁ - 1| < a₀ a₁}) fun a₁ ha₁ => by
@@ -191,6 +158,17 @@ theorem erg_word (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {l :
   obtain ⟨a₁, ha₁, ha⟩ := mem_iUnion₂.mp (ht ⟨a1, a2⟩)
   obtain ⟨d, μ, e⟩ := H a₁ (tB a₁ ha₁) K ((Finset.le_sup' K₀ ha₁).trans hK) sg hsg a (le_of_lt ha)
   exact ⟨drift_up d (Finset.le_sup' q ha₁) qq (Finset.le_sup' K₁ ha₁), μ, erg_up e (Finset.le_sup' C ha₁) (Finset.le_sup' ρ ha₁) rr (Finset.le_sup' M' ha₁)⟩
+
+/-- **Geometric ergodicity at every trajectory length**, for every regular target in dimension `D ≥ 2` and every composition with nonnegative arcs. The constants do not depend on the number of
+steps, on the admissible noise level and on the factor `a ∈ [1/2, 2]` of the scores. -/
+theorem erg_word (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {l : List Sub} (hl : Pos l) (hd : dsum l = 1) (hk : ksum l = 1) {S sb Ls Gs lam : ℝ} (S0 : 0 < S) (sb0 : 0 ≤ sb)
+    (Ls0 : 0 ≤ Ls) (Gs0 : 0 ≤ Gs) (l0 : 0 < lam) :
+    ∃ q K₁ C ρ M' : ℝ, ∃ K₀ : ℕ, ∀ K ≥ K₀, ∀ sg : E → ℝ, Lev2 sg sb Ls Gs → ∀ a : ℝ, 1 / 2 ≤ a → a ≤ 2 →
+      Drift (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) (wt lam) q K₁ ∧
+        ∃ μ, Erg (ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K)) (wt lam) C ρ M' μ := by
+  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  exact all_factors h sb0 Ls0 Gs0 (fun L sg a K => ker ((unif E).prod (noise E K)) (nF (scr L) sg a l S K))
+    (fun sg a C _ a10 K => by unfold nF; rw [gn_scale h sg a C a10]) fun h₁ s0 t0 u0 => erg_near h₁ hD hl hd hk S0 s0 t0 u0 l0
 
 /-! ### A fixed number of steps -/
 

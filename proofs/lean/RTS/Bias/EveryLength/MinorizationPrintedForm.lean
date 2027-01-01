@@ -3,7 +3,7 @@ import RTS.Bias.EveryLength.ErgodicEveryLength
 /-!
 # The minorization near the flow in the printed form (paper: `lem:every-minor`)
 
-`ClasDoeb.doeblin_fix` is a statement on a reversible map with points of full rank. Here it is applied to the flow of a regular target over the length `T`, with the hypotheses
+`CommonPartOfChain.one_measure` is a statement on a reversible map with points of full rank. Here it is applied to the flow of a regular target over the length `T`, with the hypotheses
 and the order of the quantifiers of the paper: `R₀` depends on the target and `T`, `δ₂` also on `C`, then `n₀`, `R₁`, `δ₁` also on `r`, and `α` also on `g`.
 -/
 
@@ -44,10 +44,15 @@ theorem every_minor (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {
                 ∃ η : Measure E, ENNReal.ofReal α ≤ η univ ∧ ∀ x, ‖x‖ ≤ r → η ≤ (kn P (fs Y) ^ n₀) x := by
   have hF := fld_lip h
   have pth : ∀ z, ‖(fl L T z).1 - z.1‖ ≤ T := fun z => (disp_flow hF T z).trans (by rw [abs_of_pos T0])
-  obtain ⟨R₀, R00, dob⟩ := doeblin_fix.{u} (continuous_flow_right hF T) (flow_flip_flow hF T) T0.le pth (far_all h hD T0)
+  obtain ⟨R₀, R00, dob⟩ := CommonPartOfChain.one_measure.{u} (φ := fl L T) (continuous_flow_right hF T) (flow_flip_flow hF T) T0.le pth (far_all h hD T0)
   refine ⟨R₀, R00, fun C HC => ?_⟩
   obtain ⟨δ₂, δ20, dob⟩ := dob C (nonneg_of_reg R00 HC) HC
-  exact ⟨δ₂, δ20, fun r _ => dob r⟩
+  refine ⟨δ₂, δ20, fun r _ => ?_⟩
+  obtain ⟨n, R₁, δ₁, n1, R10, δ10, dob⟩ := dob r
+  refine ⟨n, R₁, δ₁, n1, R10, δ10, fun g g0 => ?_⟩
+  obtain ⟨y₀, r', α₁, r'0, α0, dob⟩ := dob g g0
+  obtain ⟨ε, ε0, e1⟩ := CommonPartOfChain.mass (CommonPartOfChain.ball_ne y₀ r'0 α0)
+  exact ⟨ε, ε0, fun Ω _ P _ Y G₁ G₂ mY p1 mG p2 h1 h2 => ⟨_, e1, dob Ω P Y G₁ G₂ mY p1 mG p2 h1 h2⟩⟩
 
 /-- The operator of the lemma: `∫ f d(kn P (fs Y) x) = E f(X_Φ(x, u))`, with `u` uniform on the sphere and independent of the map. -/
 theorem kn_apply {Ω : Type u} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P] {Y : Ω → Phase E → Phase E} (mY : Measurable fun p : Phase E × Ω => Y p.2 p.1)

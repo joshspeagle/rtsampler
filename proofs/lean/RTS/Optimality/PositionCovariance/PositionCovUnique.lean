@@ -1,12 +1,13 @@
 import RTS.Optimality.PositionCovariance.PositionCovExistence
 import RTS.Optimality.StrongBatchNoise.StrongNoiseUnique
+import RTS.Optimality.StrongBatchNoise.StrongNoiseMinorization
 
 /-!
 # The stationary law is unique when there is a refresh, for every covariance of the errors (paper: `thm:strong-general`)
 
 For `γr > 0` the friction matrix `γr + γn Σ(x)` is at least `γr`, so no lower bound of the covariance `Σ(x)` is needed. The weight contracts by
-`CovaStat.whole_drift`, and the laws after two steps from all starts of a bounded set have a common part by `StrnMinor.minor`, as in the
-isotropic case `StrnUniq.unique_law`.
+`CovaStat.whole_drift`. One batch whose draws coincide has no damping, and the refresh spreads the velocity, so the laws after two steps from all
+starts of a bounded set have a common part (`StrnMinor.minor`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset

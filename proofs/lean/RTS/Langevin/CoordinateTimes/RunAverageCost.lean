@@ -222,7 +222,7 @@ theorem attained (hγ : 0 < γn) {ε : ℝ} (hε : 0 < ε) : ∃ h1, 0 < h1 ∧ 
           ε * σ1 ^ 2 := by
   obtain ⟨h1, h10, H⟩ := run_cost hγ le_rfl (show 0 < exp 2 * (6 * exp 4) by positivity) hε
   refine ⟨h1, h10, fun h σ hh hle hσ hs => ?_⟩
-  have S : Scaled γn 0 h σ 0 := ⟨hh, hσ, hs, le_rfl, by norm_num⟩
+  have S : Scaled γn 0 h σ 0 := ⟨hh, hσ, hs, le_rfl, .of_eq (by norm_num)⟩
   obtain ⟨D₀, δ, n₀, δ0, K⟩ := H h σ 0 S hle
   obtain ⟨N₀, hN⟩ := exists_nat_ge (max 16 (|D₀| ^ 2))
   simp only [max_le_iff] at hN

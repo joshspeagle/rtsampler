@@ -50,12 +50,12 @@ theorem contract {θ a₀ h u v x y τ τ' : ℝ} (θ0 : 0 < θ) (θ1 : θ ≤ 1
   linarith
 
 set_option maxHeartbeats 1000000 in
-/-- Powers of the form over one step. The rate, the largest step and the fixed point depend neither on the noise nor on the
-power. -/
+/-- Powers of the form over one step, with the rate `θ/32`. The rate, the largest step and the fixed point depend neither on the noise
+nor on the power. -/
 theorem local_powK {γn Γ θ a₀ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (θ0 : 0 < θ) (θ1 : θ ≤ 1 / 2)
     (θ2 : θ * (2 + (γn + Γ) ^ 2 / 2) ≤ γn) (θ3 : θ * (1 / a₀ + 30) ≤ 1 / 2) :
-    ∃ (r c h₁ C : ℝ) (Rs : ℝ → ℝ), 0 < r ∧ r ≤ 1 ∧ 0 < c ∧ 0 < h₁ ∧
-    h₁ ≤ 1 ∧ c * h₁ ≤ 1 ∧ 0 ≤ C ∧ C * h₁ ≤ r ∧ (∀ h, 0 < h → h ≤ h₁ → |Rs h - 1| ≤ C * h ∧
+    ∃ (r h₁ C : ℝ) (Rs : ℝ → ℝ), 0 < r ∧ r ≤ 1 ∧ 0 < h₁ ∧
+    h₁ ≤ 1 ∧ θ / 32 * h₁ ≤ 1 ∧ 0 ≤ C ∧ C * h₁ ≤ r ∧ (∀ h, 0 < h → h ≤ h₁ → |Rs h - 1| ≤ C * h ∧
       ∀ σ T, σ ^ 2 * h = 2 * γn → Fl h σ T (Rs h, 0) = (Rs h, 0)) ∧ ∀ (c' : ℝ) (k : ℕ), ∃ Ck, 0 ≤ Ck ∧ ∀ (E : Type)
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (K : E →L[ℝ] E) (h σ d κ ν : ℝ), Reg E γn Γ h σ d κ ν → Ns K c' d → h ≤ h₁ →
@@ -63,10 +63,11 @@ theorem local_powK {γn Γ θ a₀ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (θ0 
     ∀ s : E × Dir E, |(obs s).1 - 1| ≤ r → |(obs s).2| ≤ r →
       ∫ ω, qp (1 / 2 + τ' * (θ ^ 2 / 4)) θ ((obs (stepK h σ d κ ν K (s, ω))).1 - Rs h)
           (obs (stepK h σ d κ ν K (s, ω))).2 ^ (k + 1) ∂NL E ≤
-        (1 - c * h) * qp (1 / 2 + τ * (θ ^ 2 / 4)) θ ((obs s).1 - Rs h) (obs s).2 ^ (k + 1) +
+        (1 - θ / 32 * h) * qp (1 / 2 + τ * (θ ^ 2 / 4)) θ ((obs s).1 - Rs h) (obs s).2 ^ (k + 1) +
           Ck * (h / (d ^ 2) ^ (k + 1)) := by
   obtain ⟨r, h₁, C, Rs, r0, r1, h10, h11, C0, Cr, H⟩ := local_map hγ hΓ θ0 θ1 θ2
   obtain ⟨c, hc⟩ : ∃ c, c = θ / 16 := ⟨_, rfl⟩
+  rw [show θ / 32 = c / 2 by rw [hc]; ring]
   have c0 : 0 < c := by rw [hc]; positivity
   have ch : c * h₁ ≤ 1 := by rw [hc]; nlinarith
   obtain ⟨h₂, h20, h21, N'⟩ := near_obsK hγ hΓ (by norm_num : (1 : ℝ) ≤ 2)
@@ -81,7 +82,7 @@ theorem local_powK {γn Γ θ a₀ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (θ0 
   have h33 : C * h₃ ≤ r' := by
     have : h₃ ≤ r' / (C + 1) := by rw [hh3]; exact min_le_right _ _
     rw [le_div_iff₀ (by positivity)] at this; nlinarith
-  refine ⟨r', c / 2, h₃, C, Rs, r'0, r'r.trans r1, by positivity, h30, h31.trans h11,
+  refine ⟨r', h₃, C, Rs, r'0, r'r.trans r1, h30, h31.trans h11,
     by nlinarith [mul_le_mul_of_nonneg_left h31 c0.le], C0, h33, fun h h0 hh => ?_, fun c' k => ?_⟩
   · obtain ⟨a1, a2, a3, -⟩ := H h h0 (hh.trans h31)
     refine ⟨a1, fun σ T hs => ?_⟩

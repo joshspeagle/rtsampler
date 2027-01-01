@@ -109,7 +109,7 @@ theorem b_kdk : ShadowWord.beta (KDK 1) = -(1 / 24) := ShadowWord.const_KDK.2
 theorem kappa {r θ : ℝ} (r0 : 0 < r) (r1 : r ≠ 1) (θ0 : 0 < θ) (hθ : θ ≤ π / √2) :
     (1 < r → 0 < ShadowWord.beta (DKD 1) * (r ^ 2 - ShelFlow.mt r θ) ∧ ShadowWord.beta (KDK 1) * (r ^ 2 - ShelFlow.mt r θ) < 0) ∧
     (r < 1 → ShadowWord.beta (DKD 1) * (r ^ 2 - ShelFlow.mt r θ) < 0 ∧ 0 < ShadowWord.beta (KDK 1) * (r ^ 2 - ShelFlow.mt r θ)) := by
-  have n := no_return r0 r1 θ0 hθ
+  have n := no_return r0 r1 θ0 (hθ.trans_lt half_lt)
   rw [b_dkd, b_kdk]
   constructor
   · intro h

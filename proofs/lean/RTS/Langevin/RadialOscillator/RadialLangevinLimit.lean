@@ -6,7 +6,7 @@ import RTS.Concentration.FixedStep.ConcentrationSequences
 # The radial fluctuations in the Langevin limit (paper: `res:radial`)
 
 The order of limits is `D → ∞` at fixed step, then `h → 0` at fixed friction. The noise is `σ² h = 2 γₙ` and the partial
-refresh has the factor `1/√(1 + T) = 1 - γᵣ h` (`Adm`).
+refresh has a factor `1/√(1 + T)` that is `1 - γᵣ h` up to `(3/2) (γᵣ h)²` (`Adm`).
 
 * `radial`: for `h ≤ h₀` and `D → ∞`, the pair `((|x|² - E|x|²)/√D, x·u)` of the stationary chain converges, at any finite set of
   steps, to a stationary linear chain with normal noise, and the autocorrelations of `|x|²` converge to those of its first
@@ -26,23 +26,24 @@ open Sampler NoisyStep StepMoments StepDrift LimitLinear RadiusOscLaw RadiusLinP
   RadiusOscFdd
 open NfxConc (Seq)
 
-/-- Parameters of the friction scaling at the step `h`. -/
+/-- Parameters of the friction scaling at the step `h`. The refresh factor is `1 - γᵣ h` up to `(3/2) (γᵣ h)²`. -/
 structure Adm (γn γr h σ T : ℝ) : Prop where
   h0 : 0 < h
   s0 : 0 < σ
   noise : σ ^ 2 * h = 2 * γn
   T0 : 0 ≤ T
-  refresh : rf T = 1 - γr * h
+  refresh : RefreshFactor.Near γr h T
 
-/-- Admissible parameters exist for every small step. -/
-theorem exists_adm {γn γr h : ℝ} (hn : 0 < γn) (hr : 0 ≤ γr) (h0 : 0 < h) (h1 : γr * h < 1) : ∃ σ T, Adm γn γr h σ T := by
+/-- Admissible parameters exist for every small step, with the factor `1 - γᵣ h`. -/
+theorem exists_adm {γn γr h : ℝ} (hn : 0 < γn) (hr : 0 ≤ γr) (h0 : 0 < h) (h1 : γr * h < 1) : ∃ σ T, Adm γn γr h σ T ∧ rf T = 1 - γr * h := by
   have p : 0 < 1 - γr * h := by linarith
   have q : 1 - γr * h ≤ 1 := by linarith [mul_nonneg hr h0.le]
-  refine ⟨√(2 * γn / h), 1 / (1 - γr * h) ^ 2 - 1, h0, by positivity, ?_, ?_, ?_⟩
+  have e : rf (1 / (1 - γr * h) ^ 2 - 1) = 1 - γr * h := by
+    rw [rf, add_sub_cancel, sqrt_div zero_le_one, sqrt_one, sqrt_sq p.le, one_div_one_div]
+  refine ⟨√(2 * γn / h), 1 / (1 - γr * h) ^ 2 - 1, ⟨h0, by positivity, ?_, ?_, .of_eq e⟩, e⟩
   · rw [sq_sqrt (by positivity)]; field_simp
   · rw [sub_nonneg, le_div_iff₀ (by positivity), one_mul]
     exact pow_le_one₀ p.le q
-  · rw [rf, add_sub_cancel, sqrt_div zero_le_one, sqrt_one, sqrt_sq p.le, one_div_one_div]
 
 /-- `b bᵀ` is the covariance of a stationary law of the limit chain. -/
 def St (h σ T R : ℝ) {r : ℕ} (b : Matrix (Fin 2) (Fin r) ℝ) : Prop :=
@@ -71,7 +72,7 @@ theorem regime {Rs : ℝ → ℝ} {C₀ h₁ : ℝ} (hR : ∀ h, 0 < h → h ≤
   s_pos j := (a j).s0
   noise j := (a j).noise
   T_nonneg j := (a j).T0
-  refresh j := (a j).refresh
+  refresh := RefreshFactor.Near.tendsto (fun j => (a j).h0) l fun j => (a j).refresh
   R_pos j := (hR _ (a j).h0 (hh j)).1
   R_lim := by
     refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun j => norm_nonneg _) (fun j => (hR _ (a j).h0 (hh j)).2) ?_)
@@ -120,7 +121,7 @@ theorem core (hn : 0 < γn) (hr : 0 ≤ γr) : ∃ (h₁ C₀ : ℝ) (Rs : ℝ �
         [∀ i, IsProbabilityMeasure (μ i)], Seq h σ T E ν μ → ∃ N,
             HDim h σ T (Rs h) (fun i => E (i + N)) (fun i => dm (E (i + N)))
           (fun i => kp (E (i + N))) (fun i => ν (i + N)) fun i => μ (i + N) := by
-  obtain ⟨h₀, D₀, C₀, Rs, h00, h01, C00, HR, -, HP, C, C1, HM⟩ := DstarUniform.uniform hn (Γ := γr + 1) (by linarith)
+  obtain ⟨h₀, D₀, C₀, Rs, h00, h01, C00, HR, -, HP, C, C1, HM⟩ := StepUUniform.uniform_one hn (Γ := γr + 1) (by linarith)
   obtain ⟨C4, C40, H4⟩ := HP 4 (by norm_num)
   refine ⟨min h₀ (1 / (2 * (C₀ + 1))), C₀, Rs, by positivity, fun h a b => ?_, ?_⟩
   · have e := (HR h a (b.trans (min_le_left _ _))).1
@@ -134,8 +135,7 @@ theorem core (hn : 0 < γn) (hr : 0 ≤ γr) : ∃ (h₁ C₀ : ℝ) (Rs : ℝ �
   · intro h σ T a hh E _ _ _ _ _ ν μ _ S
     have hh0 : h ≤ h₀ := hh.trans (min_le_left _ _)
     have fin : Tendsto (fun i => (Module.finrank ℝ (E i) : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop.comp S.dim
-    have l1 : Tendsto (fun i => 1 / √(1 + ν i ^ 2 * (Module.finrank ℝ (E i) : ℝ))) atTop (𝓝 (1 - γr * h)) := by
-      rw [← a.refresh, rf]
+    have l1 : Tendsto (fun i => 1 / √(1 + ν i ^ 2 * (Module.finrank ℝ (E i) : ℝ))) atTop (𝓝 (1 / √(1 + T))) := by
       have h1 : √(1 + T) ≠ 0 := (sqrt_pos.mpr (by linarith [a.T0])).ne'
       have a1 : ContinuousAt (fun x : ℝ => √(1 + x)) T := by fun_prop
       have c : ContinuousAt (fun x : ℝ => 1 / √(1 + x)) T := continuousAt_const.div a1 h1
@@ -144,7 +144,7 @@ theorem core (hn : 0 < γn) (hr : 0 ≤ γr) : ∃ (h₁ C₀ : ℝ) (Rs : ℝ �
         1 - (γr + 1) * h ≤ 1 / √(1 + ν i ^ 2 * (Module.finrank ℝ (E i) : ℝ)) ∧ D₀ ≤ (Module.finrank ℝ (E i) : ℝ) ∧
         Stationary h σ (dm (E i)) (kp (E i)) (ν i) (μ i) := by
       filter_upwards [S.dim.eventually_ge_atTop 16, Metric.tendsto_nhds.mp S.refr 1 one_pos,
-        l1.eventually_const_lt (show 1 - (γr + 1) * h < 1 - γr * h by nlinarith [a.h0]), fin.eventually_ge_atTop D₀, S.law]
+        l1.eventually_const_lt (show 1 - (γr + 1) * h < 1 / √(1 + T) by linarith [a.h0, a.refresh.1]), fin.eventually_ge_atTop D₀, S.law]
         with i h1 h2 h3 h4 h5
       exact ⟨h1, by rw [← Real.dist_eq]; exact h2.le, h3.le, h4, h5.2⟩
     obtain ⟨N, hN⟩ := eventually_atTop.mp ev

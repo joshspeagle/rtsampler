@@ -1,4 +1,4 @@
-import RTS.Bias.EveryLength.ErgodicEveryLength
+import RTS.Bias.EveryLength.FixedLengthInputs
 import RTS.Bias.ShortTrajectories.ShortNoisyChains
 import RTS.Bias.ShortTrajectories.RegularTargetExamples
 

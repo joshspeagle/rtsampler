@@ -116,11 +116,7 @@ theorem limit_cost (hγ : 0 < γn) (hr : 0 ≤ γr) (σ1 C₀ : ℝ) {ε : ℝ} 
   choose h σ T R S hh R0 R1 F big using fun n : ℕ => hc (1 / ((n : ℝ) + 1)) (by positivity)
   have hl : Tendsto h atTop (𝓝 0) :=
     squeeze_zero (fun n => (S n).h0.le) hh tendsto_one_div_add_atTop_nhds_zero_nat
-  have Rl : Tendsto R atTop (𝓝 1) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) (fun n => R1 n) ?_)
-    simpa using hl.const_mul C₀
-  have Rg : LimitLinear.Regime γn γr h σ T R :=
-    ⟨fun n => (S n).h0, hl, fun n => (S n).hσ, fun n => (S n).noise, fun n => (S n).hT, fun n => (S n).refresh, R0, Rl⟩
+  have Rg := Scaled.regime S hl R0 R1
   have lim := (discrete_times Rg (by linarith) F CoordLangevin.noise_seq).2.1
   have e : ∀ n, σ1 ^ 2 / σ n ^ 2 * iat (acf (seqL CoordChain.γ2) CoordLangevin.wseq (h n) (σ n) (T n) (R n) fun x => x) =
       σ1 ^ 2 / (2 * γn) * (h n * iat (acf (seqL CoordChain.γ2) CoordLangevin.wseq (h n) (σ n) (T n) (R n) fun x => x)) :=
@@ -203,7 +199,7 @@ theorem cost_free (hγ : 0 < γn) {ε : ℝ} (hε : 0 < ε) : ∃ h1, 0 < h1 ∧
   obtain ⟨σ, hσ⟩ : ∃ σ, σ = √(2 * γn / h) := ⟨_, rfl⟩
   have s0 : 0 < σ := by rw [hσ]; positivity
   have s1 : σ ^ 2 * h = 2 * γn := by rw [hσ, sq_sqrt (by positivity)]; field_simp
-  have S : Scaled γn 0 h σ 0 := ⟨hh, s0, s1, le_rfl, by norm_num⟩
+  have S : Scaled γn 0 h σ 0 := ⟨hh, s0, s1, le_rfl, .of_eq (by norm_num)⟩
   obtain ⟨D₀, δ, δ0, K⟩ := H h σ 0 S hle
   obtain ⟨D2, ex⟩ := exists_stationary (T := 0) hh s0 le_rfl
   obtain ⟨N, hN⟩ := exists_nat_ge (max 16 (max (|D₁| ^ 2) (max (|D₀| ^ 2) (|D2| ^ 2))))

@@ -101,7 +101,7 @@ theorem good_x (h : Tame L m b M Γ γ) (hT : ∀ j, Stp (α j) (T j)) (hD : 2 �
   obtain ⟨C, hC⟩ : ∃ C, C = max Cr Cf := ⟨_, rfl⟩
   have C1 : 1 ≤ C := by rw [hC]; exact Cr1.trans (le_max_left _ _)
   have C0 : 0 < C := by linarith
-  have rf : Reg (fl L S) R C := ClasErg.reg_mono (HF S S0.le le_rfl) (by rw [hC]; exact le_max_right _ _)
+  have rf : Reg (fl L S) R C := CommonPartOfChain.reg_mono (HF S S0.le le_rfl) (by rw [hC]; exact le_max_right _ _)
   obtain ⟨Cn, Cn0, Hn⟩ := NmixNear.near_traj (α := α) (T := T) h hD hT R0 S0.le Sg0
   refine ⟨C, C1, rf, fun e e0 => ?_⟩
   obtain ⟨e₂, he₂⟩ : ∃ e₂, e₂ = e / (8 * C) := ⟨_, rfl⟩
@@ -176,7 +176,7 @@ theorem good_x (h : Tame L m b M Γ γ) (hT : ∀ j, Stp (α j) (T j)) (hD : 2 �
   · have ad := xw_ad (α := α) (T := T) hT K0 S0.le KS q.1
     have nq : ns (xw α T S K q.1) q.2 ≤ 4 * C₂ := by have := hq.1; rw [hGn] at this; exact this
     have r1 : Reg (rn L σ (xw α T S K q.1) q.2) R C :=
-      ClasErg.reg_mono (HC σ hσ _ ad q.2 nq) (by rw [hC]; exact le_max_left _ _)
+      CommonPartOfChain.reg_mono (HC σ hσ _ ad q.2 nq) (by rw [hC]; exact le_max_left _ _)
     refine ⟨r1, fun z hz => ?_⟩
     obtain ⟨y, hy, hzy⟩ := mem_iUnion₂.mp (cov hz)
     have yR : ‖y.1‖ ≤ R := nsub hy

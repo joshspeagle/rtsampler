@@ -8,7 +8,7 @@ import RTS.Concentration.GeneralCovariance.FixedPointRate
 The parameters are those of the paper, `σ² h = 2 γ_n` and `ν² D = 2 γ_r h`, and `R = R(h)` is the radius of the fixed point.
 
 * `block_one`, `noise_one`: the blocks of `J_h` and `N_h` for the pair of the radius.
-* `block_two`, `noise_two`: the blocks for the pair of a fixed direction.
+* `LimitLinear.matrix_limit`, `LimitLinear.noise_limit`: the blocks for the pair of a fixed direction.
 * `radius_block`: the block of `J_h` for the pair of the radius is the derivative of the map `F_h` of `(R, Q)` at its fixed point.
 * `small_steps`: `(J_h - I)/h` and `N_h/h` converge as `h → 0`.
 * `linear_recursion`: parts (i) and (ii) of the lemma together, for the sampler of the paper.
@@ -32,21 +32,6 @@ theorem sg_pos {h : ℝ} (hγ : 0 < γn) (h0 : 0 < h) : 0 < sg γn h := sqrt_pos
 theorem sg_sq {h : ℝ} (hγ : 0 < γn) (h0 : 0 < h) : sg γn h ^ 2 * h = 2 * γn := by
   rw [sg, sq_sqrt (by positivity)]; field_simp
 
-/-- The refresh multiplies the velocity by `1 - γ_r h + o(h)`. -/
-theorem refresh_lim (γr : ℝ) : Tendsto (fun t => (1 - rf (2 * γr * t)) / t) (𝓝[≠] 0) (𝓝 γr) := by
-  have a : HasDerivAt (fun t : ℝ => 1 + 2 * γr * t) (2 * γr) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).const_mul (2 * γr)).const_add 1
-  have b : HasDerivAt (fun t : ℝ => rf (2 * γr * t)) (-γr) 0 := by
-    have c := (a.sqrt (by simp)).fun_inv (by simp)
-    refine (c.congr_deriv ?_).congr_of_eventuallyEq (.of_forall fun t => ?_)
-    · simp
-    · simp [rf]
-  have k := (hasDerivAt_iff_tendsto_slope_zero.mp b).neg
-  rw [neg_neg] at k
-  refine k.congr fun t => ?_
-  have : rf (2 * γr * 0) = 1 := by simp [rf]
-  rw [zero_add, this, smul_eq_mul, div_eq_mul_inv]; ring
-
 /-- Steps `h → 0` and radii `R → 1`. -/
 structure Steps (γn γr : ℝ) (h R : ℕ → ℝ) : Prop where
   γ0 : 0 < γn
@@ -60,151 +45,25 @@ section seq
 
 variable {h R : ℕ → ℝ}
 
-/-- Without the refresh, the parameters are those of the limits in the archive. -/
-theorem Steps.plain (H : Steps γn γr h R) : LimitLinear.Regime γn 0 h (fun j => sg γn (h j)) (fun _ => 0) R :=
-  ⟨H.h_pos, H.h_lim, fun j => sg_pos H.γ0 (H.h_pos j), fun j => sg_sq H.γ0 (H.h_pos j), fun _ => le_rfl, fun j => by simp [rf], H.R_pos,
-    H.R_lim⟩
+/-- These parameters are in the regime of the limit chain. -/
+theorem Steps.regime (H : Steps γn γr h R) : LimitLinear.Regime γn γr h (fun j => sg γn (h j)) (fun j => 2 * γr * h j) R :=
+  ⟨H.h_pos, H.h_lim, fun j => sg_pos H.γ0 (H.h_pos j), fun j => sg_sq H.γ0 (H.h_pos j),
+    fun j => by have := H.r0; have := H.h_pos j; positivity, RefreshFactor.Near.tendsto H.h_pos H.h_lim fun j => .of_level H.r0 (H.h_pos j) rfl, H.R_pos, H.R_lim⟩
 
-theorem Steps.refresh (H : Steps γn γr h R) : Tendsto (fun j => (1 - rf (2 * γr * h j)) / h j) atTop (𝓝 γr) :=
-  (refresh_lim γr).comp (tendsto_nhdsWithin_iff.mpr ⟨H.h_lim, .of_forall fun j => (H.h_pos j).ne'⟩)
-
-theorem Steps.factor (H : Steps γn γr h R) : Tendsto (fun j => rf (2 * γr * h j)) atTop (𝓝 1) := by
-  have := (H.refresh.mul H.h_lim).const_sub 1
-  rw [mul_zero, sub_zero] at this
-  refine this.congr fun j => ?_
-  rw [div_mul_cancel₀ _ (H.h_pos j).ne', sub_sub_cancel]
-
-theorem Steps.T0 (H : Steps γn γr h R) (j : ℕ) : 0 ≤ 2 * γr * h j := by
-  have := H.r0; have := H.h_pos j; positivity
-
-/-- The block of `J_h` for the pair of the radius. -/
+/-- The block of `J_h` for the pair of the radius. It is the matrix `JJ` in the coordinates `(R/2, Q)`. -/
 theorem block_one (H : Steps γn γr h R) : Tendsto (fun j => (h j)⁻¹ • (J1 (h j) (sg γn (h j)) (2 * γr * h j) (R j) - 1)) atTop
     (𝓝 !![0, 1; -2, -(γn + γr)]) := by
-  obtain ⟨l1, l2, -, -, -⟩ := coeff_limits H.plain
-  have hl := H.h_lim
-  have lr := H.factor
-  have hp : ∀ j, h j ≠ 0 := fun j => (H.h_pos j).ne'
-  refine tendsto_two ?_ ?_ ?_ ?_
-  · have := l1.mul hl
-    refine conv this (by simp) fun j => ?_
-    have := hp j
-    simp [J1]; field_simp
-  · have := ((RadiusOscSmall.cQ_lim H.plain).const_add 1).div_const 2
-    refine conv this (by simp) fun j => ?_
-    have := hp j
-    simp [J1]; field_simp
-  · have := (lr.mul l1).const_mul 2
-    refine conv this (by simp) fun j => ?_
-    have := hp j
-    simp [J1]; field_simp
-  · have := (lr.mul l2).sub H.refresh
-    refine conv this (by simp; ring) fun j => ?_
-    have := hp j
-    simp [J1]; field_simp; ring
-
-/-- The block of `J_h` for the pair of a fixed direction. -/
-theorem block_two (H : Steps γn γr h R) : Tendsto (fun j => (h j)⁻¹ • (M (h j) (sg γn (h j)) (2 * γr * h j) (R j) - 1)) atTop
-    (𝓝 !![0, 1; -1, -(γn + γr)]) := by
-  obtain ⟨l1, l2, l3, l4⟩ := limits H.plain
-  have hl := H.h_lim
-  have lr := H.factor
-  have hp : ∀ j, h j ≠ 0 := fun j => (H.h_pos j).ne'
-  refine tendsto_two ?_ ?_ ?_ ?_
-  · have := (l4.div_const 2).neg
-    refine conv this (by simp) fun j => ?_
-    have := hp j
-    simp [M]; field_simp
-  · have := ((l3.const_add 1).sub (l4.mul (hl.div_const 2))).div_const 2
-    refine conv this (by simp) fun j => ?_
-    have := hp j
-    simp [M]; field_simp
-  · have := (lr.mul l2).neg
-    refine conv this (by simp) fun j => ?_
-    have := hp j
-    simp [M]; field_simp
-  · have := ((H.refresh.neg.mul l3).add l1).sub ((lr.mul l4).div_const 2)
-    refine conv this (by simp) fun j => ?_
-    have := hp j
-    simp [M]; field_simp; ring
-
-/-- The square of the root `B1`. -/
-theorem B1_sq (h σ T R : ℝ) (hT : 0 ≤ T) (hR : 0 ≤ R) : B1 h σ T R * (B1 h σ T R)ᵀ =
-    !![h / 2 * (h / 2) * (sn h σ R * sn h σ R), h / 2 * rf T * (sn h σ R * sn h σ R);
-      h / 2 * rf T * (sn h σ R * sn h σ R), rf T ^ 2 * (sn h σ R * sn h σ R) + rf T ^ 2 * (T * R)] := by
-  have t2 : √T * √T = T := mul_self_sqrt hT
-  have q2 : √R * √R = R := mul_self_sqrt hR
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [B1, Matrix.mul_apply, Fin.sum_univ_two] <;>
-    first | ring1 | linear_combination rf T ^ 2 * (√R * √R) * t2 + rf T ^ 2 * T * q2
+  have l := LinChainLimit.entry (RadiusOscSmall.J_lim H.regime)
+  refine tendsto_two (conv (l 0 0) ?_ fun j => ?_) (conv ((l 0 1).div_const 2) ?_ fun j => ?_) (conv ((l 1 0).const_mul 2) ?_ fun j => ?_)
+    (conv (l 1 1) ?_ fun j => ?_) <;> simp [J1, JJ, RadiusOscSmall.AA] <;> ring
 
 /-- The block of `N_h` for the pair of the radius. -/
 theorem noise_one (H : Steps γn γr h R) : Tendsto (fun j => (h j)⁻¹ • (B1 (h j) (sg γn (h j)) (2 * γr * h j) (R j) *
     (B1 (h j) (sg γn (h j)) (2 * γr * h j) (R j))ᵀ)) atTop (𝓝 !![0, 0; 0, 2 * (γn + γr)]) := by
-  obtain ⟨-, -, l3, l4, l5⟩ := coeff_limits H.plain
-  have hl := H.h_lim
-  have lr := H.factor
-  have hp : ∀ j, h j ≠ 0 := fun j => (H.h_pos j).ne'
-  have ls : Tendsto (fun j => sn (h j) (sg γn (h j)) (R j) * sn (h j) (sg γn (h j)) (R j) / h j) atTop (𝓝 (2 * γn)) := by
-    have := (l3.add l4).add (l5.const_mul 2)
-    refine conv this (by ring) fun j => ?_
-    rw [RadiusOscSmall.sn_sq]; ring
-  simp only [fun j => B1_sq (h j) (sg γn (h j)) (2 * γr * h j) (R j) (H.T0 j) (H.R_pos j).le]
-  refine tendsto_two ?_ ?_ ?_ ?_
-  · have := ((hl.div_const 2).mul (hl.div_const 2)).mul ls
-    refine conv this (by simp) fun j => ?_
-    simp; ring
-  · have := ((hl.div_const 2).mul lr).mul ls
-    refine conv this (by simp) fun j => ?_
-    simp; ring
-  · have := ((hl.div_const 2).mul lr).mul ls
-    refine conv this (by simp) fun j => ?_
-    simp; ring
-  · have := ((lr.pow 2).mul ls).add ((lr.pow 2).mul (H.R_lim.const_mul (2 * γr)))
-    refine conv this (by simp; ring) fun j => ?_
-    have := hp j
-    simp; field_simp
-
-/-- The block of `N_h` for the pair of a fixed direction. -/
-theorem noise_two (H : Steps γn γr h R) : Tendsto (fun j => (h j)⁻¹ • (N (h j) (sg γn (h j)) (2 * γr * h j) (R j) 1 *
-    (N (h j) (sg γn (h j)) (2 * γr * h j) (R j) 1)ᵀ)) atTop (𝓝 !![0, 0; 0, 2 * (γn + γr)]) := by
-  obtain ⟨-, l2, -, -⟩ := limits H.plain
-  have hl := H.h_lim
-  have lr := H.factor
-  have hp : ∀ j, h j ≠ 0 := fun j => (H.h_pos j).ne'
-  have lq : Tendsto (fun j => (bv (h j) (sg γn (h j)) (R j) / h j) ^ 2 * (2 * γn)) atTop (𝓝 (2 * γn)) := by
-    simpa using (l2.pow 2).mul_const (2 * γn)
-  have eq : ∀ j, (bv (h j) (sg γn (h j)) (R j) / h j) ^ 2 * (2 * γn) = (h j)⁻¹ * (bv (h j) (sg γn (h j)) (R j) * sg γn (h j)) ^ 2 :=
-    fun j => by
-      have := hp j
-      rw [← sg_sq H.γ0 (H.h_pos j)]; field_simp
-  have en : ∀ j, N (h j) (sg γn (h j)) (2 * γr * h j) (R j) 1 * (N (h j) (sg γn (h j)) (2 * γr * h j) (R j) 1)ᵀ =
-      !![(h j / 2) ^ 2 * (bv (h j) (sg γn (h j)) (R j) * sg γn (h j)) ^ 2,
-          h j / 2 * rf (2 * γr * h j) * (bv (h j) (sg γn (h j)) (R j) * sg γn (h j)) ^ 2;
-         h j / 2 * rf (2 * γr * h j) * (bv (h j) (sg γn (h j)) (R j) * sg γn (h j)) ^ 2,
-          rf (2 * γr * h j) ^ 2 * (bv (h j) (sg γn (h j)) (R j) * sg γn (h j)) ^ 2 + (1 - rf (2 * γr * h j) ^ 2)] := fun j => by
-    have := Real.mul_self_sqrt (sub_nonneg.mpr (rf_sq (2 * γr * h j) (H.T0 j)))
-    rw [N, transpose_two, Matrix.mul_fin_two]
-    ext a b
-    fin_cases a <;> fin_cases b
-    · simp; ring
-    · simp; ring
-    · simp; ring
-    · simp only [Fin.mk_one, Matrix.of_apply, Matrix.cons_val_one, Matrix.cons_val_fin_one]; linear_combination this
-  simp only [en]
-  refine tendsto_two ?_ ?_ ?_ ?_
-  · have := ((hl.div_const 2).pow 2).mul lq
-    refine conv this (by simp) fun j => ?_
-    rw [eq]; simp; ring
-  · have := ((hl.div_const 2).mul lr).mul lq
-    refine conv this (by simp) fun j => ?_
-    rw [eq]; simp; ring
-  · have := ((hl.div_const 2).mul lr).mul lq
-    refine conv this (by simp) fun j => ?_
-    rw [eq]; simp; ring
-  · have := ((lr.pow 2).mul lq).add (H.refresh.mul (lr.const_add 1))
-    refine conv this (by simp; ring) fun j => ?_
-    have h1 := hp j
-    rw [eq]; simp; field_simp; ring
+  have l := LinChainLimit.entry (RadiusOscSmall.N_lim H.regime)
+  refine tendsto_two (conv ((l 0 0).div_const 4) (by simp) fun j => ?_) (conv ((l 0 1).div_const 2) (by simp) fun j => ?_)
+    (conv ((l 1 0).div_const 2) (by simp) fun j => ?_) (conv (l 1 1) rfl fun j => rfl) <;>
+    simp only [B1, NN, transpose_two, Matrix.mul_fin_two] <;> simp <;> ring
 
 /-- Blocks that converge give a convergent matrix. -/
 theorem blocks_lim {A B : ℕ → Matrix (Fin 2) (Fin 2) ℝ} {A₀ B₀ : Matrix (Fin 2) (Fin 2) ℝ} (hA : Tendsto A atTop (𝓝 A₀))
@@ -217,13 +76,13 @@ theorem blocks_lim {A B : ℕ → Matrix (Fin 2) (Fin 2) ℝ} {A₀ B₀ : Matri
 
 theorem seq_matrix (H : Steps γn γr h R) : Tendsto (fun j => (h j)⁻¹ • (Jh (h j) (sg γn (h j)) (2 * γr * h j) (R j) - 1)) atTop
     (𝓝 (blockDiagonal ![!![0, 1; -2, -(γn + γr)], !![0, 1; -1, -(γn + γr)]])) := by
-  refine (blocks_lim (block_one H) (block_two H)).congr fun j => ?_
+  refine (blocks_lim (block_one H) (matrix_limit H.regime)).congr fun j => ?_
   rw [Jh, ← blockDiagonal_one, ← blockDiagonal_sub, ← blockDiagonal_smul]
   congr 1; funext k; fin_cases k <;> rfl
 
 theorem seq_noise (H : Steps γn γr h R) : Tendsto (fun j => (h j)⁻¹ • Nh (h j) (sg γn (h j)) (2 * γr * h j) (R j)) atTop
     (𝓝 (blockDiagonal ![!![0, 0; 0, 2 * (γn + γr)], !![0, 0; 0, 2 * (γn + γr)]])) := by
-  refine (blocks_lim (noise_one H) (noise_two H)).congr fun j => ?_
+  refine (blocks_lim (noise_one H) (by simpa using LimitLinear.noise_limit H.regime 1)).congr fun j => ?_
   rw [Nh, ← blockDiagonal_smul]
   congr 1; funext k; fin_cases k <;> rfl
 

@@ -147,14 +147,14 @@ theorem stationary (h0 : 0 < h) (hR : 0 < R) (hσ : 0 < σ) (hT : 0 ≤ T) (hF :
 
 /-! ### Small steps -/
 
-/-- Steps `h → 0` at fixed friction rates. -/
+/-- Steps `h → 0` at fixed friction rates. The refresh multiplies the velocity by `rf T = 1 - γᵣ h + o(h)`. -/
 structure Regime (γn γr : ℝ) (h σ T R : ℕ → ℝ) : Prop where
   h_pos : ∀ j, 0 < h j
   h_lim : Tendsto h atTop (𝓝 0)
   s_pos : ∀ j, 0 < σ j
   noise : ∀ j, σ j ^ 2 * h j = 2 * γn
   T_nonneg : ∀ j, 0 ≤ T j
-  refresh : ∀ j, rf (T j) = 1 - γr * h j
+  refresh : Tendsto (fun j => (1 - rf (T j)) / h j) atTop (𝓝 γr)
   R_pos : ∀ j, 0 < R j
   R_lim : Tendsto R atTop (𝓝 1)
 
@@ -232,8 +232,10 @@ theorem limits (H : Regime γn γr h σ T R) :
     exact this.congr fun j => div_mul_cancel₀ _ (H.h_pos j).ne'
 
 theorem rf_lim (H : Regime γn γr h σ T R) : Tendsto (fun j => rf (T j)) atTop (𝓝 1) := by
-  simp only [H.refresh]
-  simpa using (H.h_lim.const_mul γr).const_sub 1
+  have := (H.refresh.mul H.h_lim).const_sub 1
+  rw [mul_zero, sub_zero] at this
+  refine this.congr fun j => ?_
+  rw [div_mul_cancel₀ _ (H.h_pos j).ne', sub_sub_cancel]
 
 theorem rf_sq (T : ℝ) (hT : 0 ≤ T) : rf T ^ 2 ≤ 1 := by
   rw [rf, div_pow, one_pow, Real.sq_sqrt (by linarith), div_le_one (by linarith)]; linarith
@@ -271,15 +273,14 @@ theorem matrix_limit (H : Regime γn γr h σ T R) :
     refine conv this (by simp [Langevin.drift]) fun j => ?_
     have := hp j
     simp [M]; field_simp
-  · have := ((l3.const_mul (-γr)).add l1).sub ((lr.mul l4).div_const 2)
+  · have := ((H.refresh.neg.mul l3).add l1).sub ((lr.mul l4).div_const 2)
     rw [mul_one, mul_zero, zero_div, sub_zero, show -γr + -γn = -(γn + γr) by ring] at this
     refine conv this (by simp [Langevin.drift]) fun j => ?_
     have := hp j
-    have hr := H.refresh j
     simp only [M, Matrix.smul_apply, Matrix.sub_apply, Matrix.one_apply_eq, smul_eq_mul]
     simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_one, Matrix.cons_val_fin_one]
     field_simp
-    linear_combination (-2 * lv (h j) (σ j) (R j)) * hr
+    ring
 
 /-- `N Nᵀ = h diag (0, 2 (c² γₙ + γᵣ)) + o(h)`. -/
 theorem noise_limit (H : Regime γn γr h σ T R) (c : ℝ) :
@@ -320,13 +321,12 @@ theorem noise_limit (H : Regime γn γr h σ T R) (c : ℝ) :
     rw [zero_div, zero_mul, zero_mul] at this
     refine conv this (by simp [Langevin.drift]) fun j => ?_
     rw [eq]; simp; ring
-  · have := ((lr.pow 2).mul lq).add ((lr.const_add 1).const_mul γr)
+  · have := ((lr.pow 2).mul lq).add (H.refresh.mul (lr.const_add 1))
     rw [one_pow, one_mul, show 2 * γn * c ^ 2 + γr * (1 + 1) = 2 * (c ^ 2 * γn + γr) by ring] at this
     refine conv this (by simp [Langevin.drift]) fun j => ?_
     have h1 := hp j
-    have hr := H.refresh j
     rw [eq]; simp
     field_simp
-    linear_combination (1 + rf (T j)) * hr
+    ring
 
 end RTS.LimitLinear

@@ -299,7 +299,7 @@ theorem logistic [Nonempty ι] (a : ι → E) (y : ι → ℝ) {lam γ κ : ℝ}
     (hN : 2 ≤ Fintype.card J) (hB : Fintype.card J ≤ Fintype.card ι) [MeasurableSpace (J ↪ ι)]
     [MeasurableSingletonClass ((J ↪ ι) × (J ↪ ι))] :
     ∃ ν : Measure ((J ↪ ι) × (J ↪ ι)), IsProbabilityMeasure ν ∧ (∀ b, ν.real {b} = pp BatchNoReplace.pu b) ∧
-      Bias (fun z : E × E => ‖z‖ ^ 2) {0}
+      NfxBias.Statement (fun z : E × E => ‖z‖ ^ 2) {0}
         (volume.tilted fun x => -(∑ i, log (1 + exp (-(y i * ⟪a i, x⟫))) + lam / 2 * ‖x‖ ^ 2))
         (LogisticBias.full (fun i => LogisticBias.score (a i) (y i)) lam)
         (fun b x => nv (fun β : J ↪ ι => av (fun i => LogisticBias.err (fun i => LogisticBias.score (a i) (y i)) i x) β) b)
@@ -323,19 +323,8 @@ theorem logistic [Nonempty ι] (a : ι → E) (y : ι → ℝ) {lam γ κ : ℝ}
     (s := LogisticBias.full r lam) (ξ := LogisticBias.err r) hγ ?_ ?_ hS (half_pos l0) hζ κ0 hN hB
     (fun i => ((bd i).smul _).sub bP) (fun x => ?_) h
   · exact (ContDiff.sum fun i _ => LogisticBias.loss_smooth _ _).add (contDiff_const.mul (contDiff_norm_sq ℝ))
-  · intro x w
-    have g : ∀ i, HasFDerivAt (LogisticBias.loss (a i) (y i)) (fderiv ℝ (LogisticBias.loss (a i) (y i)) x) x := fun i =>
-      ((LogisticBias.loss_smooth (a i) (y i)).differentiable (by simp) x).hasFDerivAt
-    have d : HasFDerivAt (fun x => ∑ i, LogisticBias.loss (a i) (y i) x + lam / 2 * ‖x‖ ^ 2)
-        (∑ i, fderiv ℝ (LogisticBias.loss (a i) (y i)) x + (lam / 2) • (2 • innerSL ℝ x)) x :=
-      (HasFDerivAt.fun_sum fun i _ => g i).add ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_mul (lam / 2))
-    rw [d.fderiv]
-    simp only [add_apply, _root_.sum_apply, Finset.sum_apply, LogisticBias.loss_grad, smul_apply, innerSL_apply_apply,
-      LogisticBias.full, inner_sub_left, sum_inner, inner_smul_left, hr]
-    simp only [sum_neg_distrib, smul_eq_mul, nsmul_eq_mul, conj_trivial]
-    push_cast; ring
-  · simp only [LogisticBias.err, sum_sub_distrib, sum_const, card_univ, ← smul_sum]
-    rw [← Nat.cast_smul_eq_nsmul ℝ, sub_self]
+  · exact LogisticBias.energy_grad (fun i => LogisticBias.loss_smooth _ _) (by rw [hr]; exact fun i => LogisticBias.loss_grad _ _) lam
+  · exact LogisticBias.err_sum r x
 
 end population
 

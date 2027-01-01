@@ -153,7 +153,10 @@ theorem lyap {γn Γ a₀ : ℝ} (hγ : 0 < γn) (hΓ : 0 ≤ Γ) (ha : 0 < a₀
   have δ0 : 0 ≤ δ := by rw [hδ]; positivity
   have δa : δ / a₀ ≤ 1 / 32 := by
     rw [div_le_iff₀ ha, hδ, hB]; linarith [min_le_right (1 : ℝ) (a₀ / 16)]
-  obtain ⟨r, cl, h₁, C, Rs, r0, r1, cl0, h10, h11, ch, C0, Cr, HR, HL⟩ := StepULocal.local_powK hγ hΓ θ0 θ1 θ2 θ3
+  obtain ⟨r, h₁, C, Rs, r0, r1, h10, h11, ch, C0, Cr, HR, HL⟩ := StepULocal.local_powK hγ hΓ θ0 θ1 θ2 θ3
+  obtain ⟨cl, hcl⟩ : ∃ cl, cl = θ / 32 := ⟨_, rfl⟩
+  have cl0 : 0 < cl := by rw [hcl]; positivity
+  rw [← hcl] at ch HL
   obtain ⟨A, l, M₂, G, A0, hl, hG, HO⟩ := outer_drift hγ hΓ ha B0 δ0 δa e0 e1 e2 e3 θ0.le θ1
   obtain ⟨q₃, hq3⟩ : ∃ q₃, q₃ = r ^ 2 / 16 := ⟨_, rfl⟩
   have q30 : 0 < q₃ := by rw [hq3]; positivity

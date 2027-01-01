@@ -1,4 +1,4 @@
-import RTS.Dynamics.GaussianPlane.RadiusCosineChain
+import RTS.HighDim.ExactGradients.ReducedFlowNoReturn
 
 /-!
 # The flow in the plane from a turning point (paper: `prop:off-shell`(ii), `lem:plane-flow`)
@@ -8,7 +8,8 @@ plane, at time `t` after a start with `|x| = r` and `x·u = 0`.
 
 * `inv`: `q² + m - log m` is conserved, and `key`: `r² q² ≤ (r² - 1)(r² - m)`. So `m ≤ r²` if `r > 1` and `m ≥ r²` if `r < 1`, and
   equality holds only if the flow is back at its start (`back`).
-* `no_return`: for `r ≠ 1` the flow is not back at its start at any time in `(0, π/√2]`.
+* `no_return`: for `r ≠ 1` the flow is not back at its start at any time in `(0, √2 π)`. It follows from
+  `RadiusFlow.no_return`, by which `q` does not vanish at two times with a distance below `π/√2`.
 * `return_ge`: a time of return is at least `2 √(r² - log r² - 1)`.
 * `mode`: from `|x| = θ` the flow is not back at the time `θ`, for every `θ > 0` other than one.
 -/
@@ -97,81 +98,56 @@ theorem back (r0 : 0 < r) {P : ℝ} (h : mt r P = r ^ 2) : flowR 1 P (r ^ 2, 0) 
   rw [h, q0'] at this
   simp only; linarith
 
-/-- After a return the motion repeats. -/
-theorem periodic (r0 : 0 < r) {P : ℝ} (h : mt r P = r ^ 2) (t : ℝ) : qq r (t + P) = qq r t ∧ mt r (t + P) = mt r t := by
-  have b := back r0 h
-  have hz : ∀ t, HasDerivAt (fun t => flowR 1 (t + P) (r ^ 2, 0)) (SturmFlow.field 1 (flowR 1 (t + P) (r ^ 2, 0))) t := fun t => by
-    have := ((spec r).2 (t + P)).scomp t ((hasDerivAt_id t).add_const P)
-    exact this.congr_deriv (by simp)
-  have := flowR_unique hz (by simp only [zero_add, b]; exact start_mem r) t
-  simp only [zero_add, b] at this
-  simp only [qq, mt, this, and_self]
-
-/-- **No early return.** For `r ≠ 1` the flow is not back at its start at any time in `(0, π/√2]`. -/
-theorem no_return (r0 : 0 < r) (r1 : r ≠ 1) {P : ℝ} (P0 : 0 < P) (hP : P ≤ π / √2) : mt r P ≠ r ^ 2 := by
+/-- **No early return.** For `r ≠ 1` the flow is not back at its start at any time in `(0, √2 π)`. At a return `q` would have the same derivative `1 - r² ≠ 0`
+as at the start. So `q` would vanish at a time in between, and one of the two parts of the motion would be shorter than `π/√2`. -/
+theorem no_return (r0 : 0 < r) (r1 : r ≠ 1) {P : ℝ} (P0 : 0 < P) (hP : P < √2 * π) : mt r P ≠ r ^ 2 := by
   intro h
-  have per := periodic r0 h
-  have w0 : 0 < √(2 : ℝ) := by positivity
-  have ww : √(2 : ℝ) * √2 = 2 := mul_self_sqrt (by norm_num)
-  have wP : √2 * P / 2 ≤ π / 2 := by rw [le_div_iff₀ w0] at hP; linarith
-  have wP0 : 0 < √2 * P / 2 := by positivity
-  -- `m ≤ 1` at every time
-  have m1 : ∀ s, mt r s ≤ 1 := fun s => by
-    have d : ∀ t, HasDerivAt (fun t => qq r t * cos (√2 * (t - s - P / 2)) + log (mt r t) / √2 * sin (√2 * (t - s - P / 2)))
-        ((1 - mt r t + log (mt r t)) * cos (√2 * (t - s - P / 2))) t := fun t => by
-      have a : HasDerivAt (fun t => √2 * (t - s - P / 2)) √2 t := by
-        simpa using (((hasDerivAt_id t).sub_const s).sub_const (P / 2)).const_mul √2
-      have b := ((dq r t).mul a.cos).add ((((dm r t).log (mpos r0 t).ne').div_const √2).mul a.sin)
-      refine b.congr_deriv ?_
-      have := (mpos r0 t).ne'
-      generalize cos (√2 * (t - s - P / 2)) = C
-      generalize sin (√2 * (t - s - P / 2)) = D
-      field_simp
-      linear_combination (-(qq r t) * D) * ww
-    have mono : AntitoneOn (fun t => qq r t * cos (√2 * (t - s - P / 2)) + log (mt r t) / √2 * sin (√2 * (t - s - P / 2)))
-        (Icc s (s + P)) := by
-      refine antitoneOn_of_deriv_nonpos (convex_Icc _ _) (fun t _ => (d t).continuousAt.continuousWithinAt)
-        (fun t _ => (d t).differentiableAt.differentiableWithinAt) fun t ht => ?_
-      rw [interior_Icc] at ht
-      rw [(d t).deriv]
-      have c0 : 0 ≤ cos (√2 * (t - s - P / 2)) := by
-        refine cos_nonneg_of_neg_pi_div_two_le_of_le ?_ ?_
-        · nlinarith [mul_pos w0 (sub_pos.mpr ht.1)]
-        · nlinarith [mul_pos w0 (sub_pos.mpr ht.2)]
-      have l := log_le_sub_one_of_pos (mpos r0 t)
-      exact mul_nonpos_of_nonpos_of_nonneg (by linarith) c0
-    have e := mono (left_mem_Icc.mpr (by linarith)) (right_mem_Icc.mpr (by linarith)) (by linarith)
-    simp only at e
-    rw [(per s).1, (per s).2, show √2 * (s + P - s - P / 2) = √2 * P / 2 by ring,
-      show √2 * (s - s - P / 2) = -(√2 * P / 2) by ring, cos_neg, sin_neg] at e
-    have s0 : 0 < sin (√2 * P / 2) := sin_pos_of_pos_of_lt_pi wP0 (by linarith [pi_pos])
-    have l0 : log (mt r s) / √2 * sin (√2 * P / 2) ≤ 0 := by linarith
-    have l1 : log (mt r s) ≤ 0 := by
-      by_contra hc
-      have := mul_pos (div_pos (not_le.mp hc) w0) s0
-      linarith
-    exact (log_nonpos_iff (mpos r0 s).le).mp l1
-  -- so `q` increases, and it increases strictly at the start
-  have mq : Monotone (qq r) := monotone_of_deriv_nonneg (fun t => (dq r t).differentiableAt) fun t => by
-    rw [(dq r t).deriv]; linarith [m1 t]
   have z := at_zero r
-  have qP : qq r P = 0 := by have := (per 0).1; rwa [zero_add, z.1] at this
-  have r2 : r ^ 2 < 1 := by
-    refine lt_of_le_of_ne (z.2 ▸ m1 0) fun hc => r1 ?_
-    exact (pow_eq_one_iff_of_nonneg r0.le two_ne_zero).mp hc
-  have dd := (dq r 0).neg
-  rw [z.2] at dd
-  obtain ⟨t, ht, h3⟩ := right_lt dd (by linarith) P0
-  simp only [Pi.neg_apply, z.1] at h3
-  have := mq ht.2.le
-  linarith
+  have qP : qq r P = 0 := congrArg Prod.snd (back r0 h)
+  have r2 : r ^ 2 ≠ 1 := fun hc => r1 ((pow_eq_one_iff_of_nonneg r0.le two_ne_zero).mp hc)
+  have d0 := dq r 0
+  have dP := dq r P
+  rw [z.2] at d0
+  rw [h] at dP
+  have cq : Continuous (qq r) := continuous_iff_continuousAt.mpr fun t => (dq r t).continuousAt
+  -- a zero of `q` between the start and the return
+  obtain ⟨t, ht, q0⟩ : ∃ t ∈ Ioo 0 P, qq r t = 0 := by
+    have iv : ∀ {a b : ℝ}, a ∈ Ioo 0 P → b ∈ Ioo 0 P → qq r a ≤ 0 → 0 ≤ qq r b → ∃ t ∈ Ioo 0 P, qq r t = 0 := fun {a b} ha hb h1 h2 => by
+      obtain ⟨t, ht, e⟩ := intermediate_value_uIcc (a := a) (b := b) cq.continuousOn (mem_uIcc_of_le h1 h2)
+      exact ⟨t, (convex_Ioo 0 P).ordConnected.uIcc_subset ha hb ht, e⟩
+    rcases lt_or_gt_of_ne r2 with hr | hr
+    · obtain ⟨b, hb, h2⟩ := right_lt d0.neg (by linarith) P0
+      obtain ⟨a, ha, h1⟩ := left_gt dP.neg (by linarith) P0
+      simp only [Pi.neg_apply, z.1, qP] at h1 h2
+      exact iv ha hb (by linarith) (by linarith)
+    · obtain ⟨a, ha, h1⟩ := right_lt d0 (by linarith) P0
+      obtain ⟨b, hb, h2⟩ := left_gt dP (by linarith) P0
+      exact iv ha hb (by linarith [z.1]) (by linarith)
+  have s := (spec r).2
+  have ss : √(2 : ℝ) * √2 = 2 := mul_self_sqrt (by norm_num)
+  have s0 : 0 < √(2 : ℝ) := by positivity
+  have PP : t * √2 + (P - t) * √2 < 2 * π := by nlinarith
+  rcases lt_or_ge (t * √2) π with hc | hc
+  · have := RadiusFlow.no_return s ht.1 hc (congrArg Prod.snd (spec r).1) q0
+    rw [(spec r).1] at this
+    exact r2 this
+  · have := RadiusFlow.no_return (z := fun u => flowR 1 (u + t) (r ^ 2, 0)) (fun u => (s (u + t)).comp_add_const u t) (sub_pos.mpr ht.2) (by linarith)
+      (by simp only [zero_add]; exact q0) (by simp only [sub_add_cancel]; exact qP)
+    simp only [zero_add] at this
+    have m1 : mt r t = 1 := by rw [mt, this, show (flowR 1 t (r ^ 2, 0)).2 = 0 from q0]; norm_num
+    have e := inv r0 t
+    rw [q0, m1, log_one] at e
+    linarith [log_lt_sub_one_of_pos (by positivity : 0 < r ^ 2) r2]
+
+theorem half_lt : π / √2 < √2 * π := by
+  rw [div_lt_iff₀ (by positivity)]; nlinarith [pi_pos, mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
 
 /-- **A return takes long if `r` is large.** -/
 theorem return_ge (r1 : 1 < r) {P : ℝ} (P0 : 0 < P) (h : mt r P = r ^ 2) : 4 * (r ^ 2 - log (r ^ 2) - 1) ≤ P ^ 2 := by
   have r0 : 0 < r := by linarith
   have r2 : 1 < r ^ 2 := by nlinarith
   have z := at_zero r
-  have qP : qq r P = 0 := by have := (periodic r0 h 0).1; rwa [zero_add, z.1] at this
+  have qP : qq r P = 0 := congrArg Prod.snd (back r0 h)
   have cq : ContinuousOn (qq r) (Icc 0 P) := fun t _ => (dq r t).continuousAt.continuousWithinAt
   have ne : (Icc 0 P).Nonempty := nonempty_Icc.mpr P0.le
   -- `q - t` decreases
@@ -245,15 +221,10 @@ theorem gt_of_lt (r0 : 0 < r) (r1 : r < 1) {θ : ℝ} (h : mt r θ ≠ r ^ 2) : 
 
 /-- **From `|x| = θ` the flow is not back at the time `θ`**, for every positive `θ ≠ 1`. -/
 theorem mode {θ : ℝ} (θ0 : 0 < θ) (θ1 : θ ≠ 1) : mt θ θ ≠ θ ^ 2 := by
-  rcases le_or_gt θ (π / √2) with hc | hc
+  rcases lt_or_ge θ (√2 * π) with hc | hc
   · exact no_return θ0 θ1 θ0 hc
   intro h
-  have s2 : √(2 : ℝ) < 3 / 2 := by rw [sqrt_lt' (by norm_num)]; norm_num
-  have w0 : 0 < √(2 : ℝ) := by positivity
-  have t2 : 2 < θ := by
-    refine lt_trans ?_ hc
-    rw [lt_div_iff₀ w0]
-    linarith [pi_gt_three]
+  have t2 : 2 < θ := by nlinarith [one_le_sqrt.mpr (one_le_two (α := ℝ)), pi_gt_three]
   have k := return_ge (by linarith) θ0 h
   have l := log_le_sub_one_of_pos (show 0 < θ / 2 by positivity)
   rw [log_div θ0.ne' two_ne_zero] at l

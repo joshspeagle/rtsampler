@@ -1,10 +1,10 @@
 import RTS.Optimality.StrongBatchNoise.StrongNoiseLogistic
-import RTS.Optimality.StrongBatchNoise.StrongNoiseUnique
+import RTS.Optimality.PositionCovariance.PositionCovUnique
 
 /-!
 # The unique stationary law for logistic regression with strong noise (paper: `thm:strong-general`)
 
-The hypotheses of `StrnUniq.unique_law` hold for every target of `HypoSize.Target` with the errors `± √D e_j`, in particular for the
+The hypotheses of `CovaUniq.unique_law` hold for every target of `HypoSize.Target` with the errors `± √D e_j`, in particular for the
 posterior of logistic regression with a Gaussian prior.
 -/
 
@@ -37,7 +37,7 @@ theorem target [Nontrivial E] {U : E → ℝ} {s : E → E} {η lam : ℝ} (T : 
   obtain ⟨S, hs⟩ := T.force
   obtain ⟨α, ζ, α0, inw⟩ := T.inward
   obtain ⟨ν, hν, h⟩ := batch_law (E := E) (J := J)
-  exact ⟨ν, hν, h, StrnUniq.unique_law g1 g2 T.smooth T.grad hs α0 inw κ0 hN wx_pos wx_sum axis_bd axis_mean axis_cov h⟩
+  exact ⟨ν, hν, h, CovaUniq.unique_law g1 g2 T.smooth T.grad hs α0 inw κ0 hN wx_pos wx_sum axis_bd axis_mean h⟩
 
 /-- **One stationary law** for logistic regression with a Gaussian prior of precision `lam`, for every data set. -/
 theorem logistic [Nontrivial E] {I : Type*} [Fintype I] (a : I → E) (y : I → ℝ) {lam : ℝ} (l0 : 0 < lam) (g1 : 0 < γr) (g2 : 0 < γn)

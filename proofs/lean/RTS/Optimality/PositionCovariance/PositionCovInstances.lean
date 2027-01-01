@@ -6,8 +6,6 @@ import RTS.Optimality.LowerBound.BoundValue
 /-!
 # Instances of the theorem for errors with a covariance that depends on the position (paper: `thm:strong-general`, `cor:strong-cost`)
 
-* `iso_run`: errors with the covariance `I`. The friction matrix is `(γr + γn) I`, its Poisson equation is that of a constant friction, and
-  the theorem is `StrnAlgo.algo`. All hypotheses of `CovaAlgo.algo` hold together.
 * `logistic`: logistic regression with the errors of its own scores and a refresh, for every data set. The covariance is that of the scores of
   the data at the position `x`, and `CovaAlgo.low_refresh` is the lower bound of the friction matrix.
 * `wave`: the errors `± √D (1 + σ(e_j · x)) e_j` with the logistic function `σ`. Their covariance is the diagonal matrix with the entries
@@ -32,51 +30,6 @@ open FricDefs (Solv)
 universe u v w
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-section iso
-
-variable {ι : Type*} [Fintype ι] {w' : ι → ℝ} {ξ : ι → E → E} {γr γn : ℝ}
-
-omit [FiniteDimensional ℝ E] in
-theorem fric_iso (iso : ∀ x e, ∑ i, w' i • ⟪ξ i x, e⟫ • ξ i x = e) (γr γn : ℝ) :
-    fric w' ξ γr γn = fun _ => (γr + γn) • ContinuousLinearMap.id ℝ E := by
-  funext x; ext a
-  rw [fric_apply, iso, ← add_smul]; rfl
-
-variable [MeasurableSpace E] [BorelSpace E] {s : E → E} {U : E → ℝ} {S : ℕ → ℝ} {α ζ : ℝ}
-
-/-- **The Poisson equation for isotropic errors** is that of the constant friction `γr + γn`. -/
-theorem solv_iso (g : 0 < γr + γn) (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (α0 : 0 < α)
-    (inw : ∀ x, ⟪x, s x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (iso : ∀ x e, ∑ i, w' i • ⟪ξ i x, e⟫ • ξ i x = e) :
-    Solv s (fric w' ξ γr γn) (volume.tilted fun x => -U x) := fun q hq => by
-  obtain ⟨φ, t, e⟩ := poisson_space g hU gr hs α0 inw q hq
-  exact ⟨φ, t, fun z => by rw [fric_iso iso, genM_one (fun z => sq_nonneg _) t.1, e]⟩
-
-variable {J : Type*} [Fintype J] [DecidableEq J] [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))]
-  {ν : Measure ((J → ι) × (J → ι))} [IsProbabilityMeasure ν] {κ : ℝ} {j : ℕ}
-
-/-- **The isotropic case is contained in the theorem.** The statement is `StrnAlgo.algo`, derived from `CovaAlgo.algo`. -/
-theorem iso_run (g1 : 0 ≤ γr) (g2 : 0 < γn) (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S)
-    (α0 : 0 < α) (inw : ∀ x, ⟪x, s x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J) (w0 : ∀ i, 0 ≤ w' i)
-    (w1 : ∑ i, w' i = 1) (hξ : ∀ i, BD (ξ i)) (m0 : ∀ x, ∑ i, w' i • ξ i x = 0)
-    (iso : ∀ x e, ∑ i, w' i • ⟪ξ i x, e⟫ • ξ i x = e) (hν : ∀ b, ν.real {b} = pp (pr w') b)
-    (hj : j = 1 ∨ j = 2 ∧ ∀ x e u, tri w' (fun i => ξ i x) e u = 0) :
-    StrongRun.{w} (J := J) ν κ γr γn s ξ (volume.tilted fun x => -U x) j := by
-  have g : 0 < γr + γn := by linarith
-  have fe := fric_iso iso γr γn
-  have q : ∀ x a, ⟪a, fric w' ξ γr γn x a⟫ = (γr + γn) * ‖a‖ ^ 2 := fun x a => by
-    rw [fe]; simp only [smul_apply, ContinuousLinearMap.id_apply, inner_smul_right, real_inner_self_eq_norm_sq]
-  have H := CovaAlgo.algo.{w} g1 g2 hU gr hs α0 inw κ0 hN w0 w1 hξ m0 g (fun x a => (q x a).ge) hν
-    (solv_iso g hU gr hs α0 inw iso) hj
-  have gen_eq : ∀ {φ : E × E → ℝ}, Test (fun z : E × E => ‖z‖ ^ 2) {0} φ → ∀ z, genM s (fric w' ξ γr γn) φ z = gen s (γr + γn) φ z :=
-    fun t z => by rw [fe, genM_one (fun z => sq_nonneg _) t.1]
-  intro f hf p A hA
-  obtain ⟨⟨φ, t, e⟩, K⟩ := H f hf p A hA
-  refine ⟨⟨φ, t, fun z => by rw [← gen_eq t, e]⟩, fun φ t e θ θ0 => ?_⟩
-  have := K φ t (fun z => by rw [gen_eq t, e]) θ θ0
-  simpa only [q, integral_const_mul, ← mul_assoc] using this
-
-end iso
 
 section wave
 

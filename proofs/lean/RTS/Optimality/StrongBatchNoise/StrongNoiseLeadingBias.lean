@@ -4,8 +4,8 @@ import RTS.Optimality.StrongBatchNoise.StrongNoiseAverages
 # The leading term of the bias with strong noise (paper: `thm:strong-general`)
 
 `mean_lead` is the first-order formula for stationary means: if one step on `φ` is `φ + e² G φ + e³ τ + O(e⁴)` with `h = e ^ 2`, then
-the stationary mean of `G φ` is `- e ∫ τ dρ + O(e ^ 2)`. `lead` applies it to the targets of `thm:minibatch`, where `τ` is the third-order
-term `StrnExpand.T3` of the batch noise.
+the stationary mean of `G φ` is `- e ∫ τ dρ + O(e ^ 2)`. `CovaBias.lead` applies it to the chain with strong
+noise, where `τ` is the third-order term `StrnExpand.T3` of the batch noise.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -142,41 +142,5 @@ theorem mean_lead (K : Kit V Γ ρ k G e₀ j) (j1 : 1 ≤ j) {φ τ : E × E �
   have x4 : e * |∫ z, (tr V e τ z - tr V e (fun _ => c) z) ∂μ| ≤ e * (C₂ * (D / c₁) * e) := by gcongr
   have x5 : e * |∫ z, (c - tr V e (fun _ => c) z) ∂μ| ≤ 1 * (C₄ * (D / c₁) * e ^ 2) := by gcongr
   nlinarith
-
-section space
-
-variable {β : Type*} [Fintype β] [MeasurableSpace β] [MeasurableSingletonClass β] {r : E → E} {m : Measure E} {U : E → ℝ} {s : E → E}
-  {γr c q : ℝ} {n : β → E → E} {Sh : β → E → E →L[ℝ] E} {ν : Measure β} [IsProbabilityMeasure ν] {Kh : ℝ → β → E → E →L[ℝ] E}
-  {M : ℕ → ℝ} {h₀ R : ℝ}
-
-/-- **The leading term of the bias** for the targets of `thm:minibatch` and isotropic batch noise of order `h ^ (-1/2)`, `h = e ^ 2`. -/
-theorem lead {N : E × E → ℝ} (N0 : ∀ z, 0 ≤ N z) (G : Good N Γ r m U s (γr + c ^ 2 * q / 2)) (B : BatchP Γ n Sh ν Kh M h₀ R)
-    (iso : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = q • w) (q0 : 0 ≤ q) (g1 : 0 ≤ γr) (c0 : 0 < c) {f : E → ℝ} {p : ℕ} {A : ℝ}
-    (hp : ∀ z : E × E, |f z.1| ≤ A * (1 + N z) ^ p) {φ : E × E → ℝ} (t : Test N Γ φ)
-    (e : ∀ z, gen s (γr + c ^ 2 * q / 2) φ z = f z.1 - ∫ x, f x ∂m.tilted fun x => -U x) :
-    ∃ e₂, 0 < e₂ ∧ ∃ C, 0 ≤ C ∧ ∀ e, 0 < e → e ≤ e₂ → ∀ μ : Measure (E × E), IsProbabilityMeasure μ →
-      Stat Γ (Sk s n ν Kh c γr e) μ → Integrable (fun z => f z.1) μ →
-      |∫ z, f z.1 ∂μ - ∫ x, f x ∂(m.tilted fun x => -U x) +
-        e * ∫ z, T3 s n Sh ν c φ z ∂(m.tilted fun x => -U x).prod (stdGaussian E)| ≤ C * e ^ 2 := by
-  obtain ⟨g, W, S, a, κ, K, L, C, d, T, hd, q1, q2⟩ := G
-  obtain ⟨e₀, ce, P, Z, X⟩ := kit T B iso q0 g1 c0 (.inl rfl)
-  have t' := test_swap hd q2 t
-  obtain ⟨F0, gr⟩ := grow_swap (f := fun z : E × E => f z.1) N0 X.V0 hd q2 hp (∫ x, f x ∂m.tilted fun x => -U x)
-  obtain ⟨e₂, e20, e21, D, D0, H⟩ := mean_lead X le_rfl t' (Z.test₃ φ t') (fun θ θ0 => by
-    obtain ⟨A, A0, hA⟩ := Z.rem φ t' θ θ0
-    refine ⟨A, A0, fun e e0 he z => ?_⟩
-    have := hA e e0 he z
-    beta_reduce at this
-    have x : φ z + e * 0 + e ^ 2 * gen s (γr + c ^ 2 * q / 2) φ z + e ^ 3 * T3 s n Sh ν c φ z =
-      φ z + e ^ 2 * (gen s (γr + c ^ 2 * q / 2) φ z + e * T3 s n Sh ν c φ z) := by ring
-    rwa [x] at this) F0 fun z => by rw [e]; exact gr z
-  refine ⟨e₂, e20, D, D0, fun t t0 h2 μ hμ sμ i => ?_⟩
-  have es : Sk s n ν (small h₀ Kh) c γr t = Sk s n ν Kh c γr t := by
-    unfold Sk; rw [small_eq (by positivity) ((by gcongr; exact h2.trans e21 : c * t ≤ c * e₀).trans ce)]
-  have := H t t0 h2 μ hμ (es ▸ sμ)
-  simp only [e] at this
-  rwa [integral_sub i (integrable_const _), integral_const, probReal_univ, one_smul] at this
-
-end space
 
 end RTS.StrnLead

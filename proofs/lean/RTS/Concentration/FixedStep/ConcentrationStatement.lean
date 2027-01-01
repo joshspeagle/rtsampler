@@ -4,7 +4,8 @@ import RTS.Concentration.FixedStep.RotationInvariantStationary
 # `thm:concentration`
 
 The chain on `N(0, I_D)` with kick noise of variance `σ² = 2γn/h` and partial refresh `ν`. `Par` collects
-`d = √D`, `D ≥ 16`, `κ = D/(D-1)`, `ν ≥ 0` and `|ν²D - T| ≤ 1`. States are `(x/√D, u)`.
+`d = √D`, `D ≥ 16`, `κ = D/(D-1)`, `ν ≥ 0` and `|ν²D - T| ≤ 1`. States are `(x/√D, u)`. The refresh factor `(1 + T)^(-1/2)` is
+`1 - γᵣ h` up to `(3/2) (γᵣ h)²` (`RefreshFactor.Near`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -17,7 +18,7 @@ open Sampler NoisyStep StepMoments StepDrift Existence
 /-- `thm:concentration`. One `D₀` and one constant serve every dimension and every stationary law. -/
 theorem concentration {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
     ∃ h0, 0 < h0 ∧ ∃ C₀, 0 ≤ C₀ ∧ ∀ h σ T : ℝ, 0 < h → h ≤ h0 → 0 < σ → σ ^ 2 * h = 2 * γn → 0 ≤ T →
-      1 / √(1 + T) = 1 - γr * h → ∃ Rs, 0 < Rs ∧ |Rs - 1| ≤ C₀ * h ∧ Fl h σ T (Rs, 0) = (Rs, 0) ∧
+      RefreshFactor.Near γr h T → ∃ Rs, 0 < Rs ∧ |Rs - 1| ≤ C₀ * h ∧ Fl h σ T (Rs, 0) = (Rs, 0) ∧
       -- (i)
       (∃ D₀, ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
         [MeasurableSpace E] [BorelSpace E] (d κ ν : ℝ), Par E h σ T d κ ν → D₀ ≤ d →

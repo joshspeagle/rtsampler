@@ -8,7 +8,7 @@
 
 \ArchitectureHead The proof splits into two halves matching parts~(i) and~(ii) of \cref{thm:s-times}: (1)~for radial concentration, \Cref{lem:s-near} bounds one-step noise around the deterministic planar map $F_h$, and the hardest step patches three local Lyapunov regimes (near the fixed point in \Cref{lem:s-fixed-point}, bounded radii in \Cref{lem:s-bounded-radius}, and large radii in \Cref{lem:s-large-radius}) into one global drift function $\mathsf W$ (\Cref{prop:s-one-function}); (2)~for autocorrelation times, \Cref{lem:s-linear} extracts the 4D linear fluctuation recursion as $D\to\infty$ and \Cref{lem:s-enlarged} establishes uniform geometric ergodicity via Harris's theorem so lag covariances pass cleanly to the limit.
 
-\leancorr{\leanfile{RTS/Paper/RayTracer/Times.lean}, \leanfile{RTS/Paper/RayTracer/TimesLimit.lean}}{\lean{RayTimes.times}, \lean{StepUUniform.uniform\_one}, \lean{RayTimesLimit.all\_times}}{Lean uses separate coordinate and radial limit theorems (\lean{RayCoordinateLimit.coordinates}, \lean{RadiusOscDim.fixed\_step}) and an exponential radial drift weight in \Cref{lem:s-enlarged}, whereas the text merges both blocks via \Cref{lem:s-linear}}
+\leancorr{\leanfile{RTS/Paper/RayTracer/Times.lean}, \leanfile{RTS/Paper/RayTracer/TimesLimit.lean}}{\lean{RayTimes.times}, \lean{StepUUniform.uniform\_one}, \lean{RayTimesLimit.all\_times}}{Lean uses separate coordinate and radial limit theorems (\lean{CoordNoisy.coordinates}, \lean{RadiusOscDim.fixed\_step}) and an exponential radial drift weight in \Cref{lem:s-enlarged}, whereas the text merges both blocks via \Cref{lem:s-linear}}
 
 \subsection{The Full Statement and One Step}
 

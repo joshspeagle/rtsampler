@@ -49,61 +49,13 @@ end defs
 
 variable {γn γr : ℝ}
 
-/-- **`x·e` at two times.** -/
-theorem pair_x (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ h σ T, Scaled γn γr h σ T → h ≤ h0 → ∀ R, 0 < R →
-    Fl h σ T (R, 0) = (R, 0) →
-    ∀ (E : ℕ → Type) [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)] [∀ i, FiniteDimensional ℝ (E i)]
-      [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)] (d κ ν : ℕ → ℝ) (μ : ∀ i, Measure (E i × Dir (E i)))
-      [∀ i, IsProbabilityMeasure (μ i)] (e : ∀ i, E i), Sq h σ T E d κ ν μ e → ∀ k : ℕ,
-        Tendsto (fun i => pairL ((μ i).prod (seqL (NL (E i)))) (ob h σ R (d i) (κ i) (ν i) co_e (e i) 0)
-          (ob h σ R (d i) (κ i) (ν i) co_e (e i) k)) atTop
-          (𝓝 (pairL ((LinearLaw.block ℝ (root R)).prod (seqL γ2))
-            (fun p => LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 0 0)
-            fun p => LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 k 0)) := by
-  obtain ⟨h0, h00, H⟩ := coordinates hγ hr
-  refine ⟨h0, h00, fun h σ T S hh R R0 fix E _ _ _ _ _ d κ ν μ _ e s k => ?_⟩
-  have orth : ∀ i, Orthonormal ℝ fun _ : Fin 1 => e i := fun i => ⟨fun _ => s.unit i, fun a b hab => absurd (Subsingleton.elim a b) hab⟩
-  have t := H h σ T S hh R R0 fix 1 E d κ ν (fun i => 1) μ ⟨s.prob, s.par, fun i => CoordNoise.nrm_one, s.dim, s.refr, s.stat⟩ 1
-    (fun i _ => e i) (fun i _ => e i) orth orth (fun _ _ => 1) (fun _ => 1) (fun i j => by simp [ContinuousLinearMap.one_def])
-    (fun j => tendsto_const_nhds) (fun _ => LinearLaw.block ℝ (root R)) (fun _ => (LimitWhole.stationary_iff S R0 fix _).mpr rfl) 2 ![0, k]
-  let g' : (Fin 2 → Fin 2 → ℝ) → ℝ × ℝ := fun x => (x 0 0, x 1 0)
-  have cg' : Continuous g' := by fun_prop
-  let g : (Fin 1 → Fin 2 → Fin 2 → ℝ) → ℝ × ℝ := fun x => g' (x 0)
-  have cg : Continuous g := by fun_prop
-  have t' := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ t cg
-  have mr : ∀ i, Measurable fun (p : (E i × Dir (E i)) × (ℕ → E i × E i)) (_ : Fin 1) (q : Fin 2) =>
-      CoordStep.co (d i) (e i) (run (Φ h σ (d i) (κ i) (ν i)) p.1 p.2 (![0, k] q)) := fun i =>
-    measurable_pi_iff.mpr fun _ => measurable_pi_iff.mpr fun q => CoordMoment.measurable_co.comp (measurable_run measurable_Φ _)
-  have e0 : ∀ i, (jointAt (CoordDrift.stepK h σ (d i) (κ i) (ν i) 1) (fun _ : Fin 1 => CoordStep.co (d i) (e i)) (NL (E i)) (μ i) ![0, k]).map g =
-      pairL ((μ i).prod (seqL (NL (E i)))) (ob h σ R (d i) (κ i) (ν i) co_e (e i) 0) (ob h σ R (d i) (κ i) (ν i) co_e (e i) k) := fun i =>
-    ProbabilityMeasure.toMeasure_injective (Measure.map_map cg.measurable (mr i))
-  have mn : Measurable fun (p : (Fin 2 → ℝ) × (ℕ → Fin 2 → ℝ)) (q : Fin 2) => run (nx h σ T R 1) p.1 p.2 (![0, k] q) :=
-    measurable_pi_iff.mpr fun q => measurable_run CoordChain.measurable_nx _
-  have e1 : (ProbabilityMeasure.pi fun _ : Fin 1 => lawAt (nx h σ T R 1) γ2 (LinearLaw.block ℝ (root R)) ![0, k]).map g =
-      pairL ((LinearLaw.block ℝ (root R)).prod (seqL γ2)) (fun p => LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 0 0)
-        fun p => LinChain.run (M h σ T R) (N h σ T R 1) wseq p.1 p.2 k 0 := by
-    refine ProbabilityMeasure.toMeasure_injective ?_
-    change (Measure.pi fun _ : Fin 1 => (lawAt (nx h σ T R 1) γ2 (LinearLaw.block ℝ (root R)) ![0, k] :
-      Measure (Fin 2 → Fin 2 → ℝ))).map (g' ∘ Function.eval 0) = _
-    rw [← Measure.map_map cg'.measurable (measurable_pi_apply 0), (measurePreserving_eval (fun _ : Fin 1 =>
-      (lawAt (nx h σ T R 1) γ2 (LinearLaw.block ℝ (root R)) ![0, k] : Measure (Fin 2 → Fin 2 → ℝ))) 0).map_eq]
-    change (((LinearLaw.block ℝ (root R)).prod (seqL γ2)).map fun p (q : Fin 2) => run (nx h σ T R 1) p.1 p.2 (![0, k] q)).map g' =
-      ((LinearLaw.block ℝ (root R)).prod (seqL γ2)).map _
-    rw [Measure.map_map cg'.measurable mn]
-    congr 1
-    funext p
-    simp only [Function.comp_apply, g', CoordLangevin.run_lin]
-    rfl
-  rw [e1] at t'
-  exact t'.congr e0
-
 /-- **`thm:observable-times`(ii) for `x₁`.** -/
 theorem coordinate_times (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ (h₀ C₀ : ℝ) (Rs : ℝ → ℝ), 0 < h₀ ∧ 0 ≤ C₀ ∧
     ∀ h σ T, Scaled γn γr h σ T → h ≤ h₀ → Setup h σ T (Rs h) ∧ |Rs h - 1| ≤ C₀ * h ∧
       Times h σ T (fun E _ _ => fX (E := E)) (fun _ => 1) (acf (seqL γ2) wseq h σ T (Rs h) fun x => x) := by
   obtain ⟨h1, C₀, Rs, h10, C00, H⟩ := observable_times hγ hr
   obtain ⟨h2, h20, Hc⟩ := ObsStrict.cb_ne (γr := γr) hγ C₀
-  obtain ⟨h3, h30, HP⟩ := pair_x hγ hr
+  obtain ⟨h3, h30, HP⟩ := pair_e continuous_id hγ hr
   refine ⟨min h1 (min h2 h3), C₀, Rs, lt_min h10 (lt_min h20 h30), C00, fun h σ T S hh => ?_⟩
   simp only [le_min_iff] at hh
   obtain ⟨hh1, hh2, hh3⟩ := hh
@@ -147,11 +99,7 @@ theorem lim_x (hγ : 0 < γn) (hr : 0 ≤ γr) (C₀ : ℝ) {ε : ℝ} (hε : 0 
   choose h σ T R S hh R0 R1 F big using fun n : ℕ => hc (1 / ((n : ℝ) + 1)) (by positivity)
   have hl : Tendsto h atTop (𝓝 0) :=
     squeeze_zero (fun n => (S n).h0.le) hh tendsto_one_div_add_atTop_nhds_zero_nat
-  have Rl : Tendsto R atTop (𝓝 1) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero (fun _ => norm_nonneg _) (fun n => R1 n) ?_)
-    simpa using hl.const_mul C₀
-  have Rg : LimitLinear.Regime γn γr h σ T R :=
-    ⟨fun n => (S n).h0, hl, fun n => (S n).hσ, fun n => (S n).noise, fun n => (S n).hT, fun n => (S n).refresh, R0, Rl⟩
+  have Rg := Scaled.regime S hl R0 R1
   have lim := (discrete_times Rg (by linarith) F CoordLangevin.noise_seq).2.1
   obtain ⟨n, hn⟩ := (Metric.tendsto_atTop.mp lim) ε hε
   have := hn n le_rfl
@@ -185,7 +133,7 @@ theorem largest_all (hγ : 0 < γn) {ε : ℝ} (hε : 0 < ε) : ∃ h1, 0 < h1 �
   obtain ⟨h1, h10, H1⟩ := coordinate_cost hγ le_rfl hε
   obtain ⟨h2, h20, H2⟩ := observable_costs hγ le_rfl hε
   refine ⟨min h1 h2, lt_min h10 h20, fun h σ h0 hσ noise hh => ?_⟩
-  have S : Scaled γn 0 h σ 0 := ⟨h0, hσ, noise, le_rfl, by norm_num⟩
+  have S : Scaled γn 0 h σ 0 := ⟨h0, hσ, noise, le_rfl, .of_eq (by norm_num)⟩
   obtain ⟨D₁, δ₁, δ10, K1⟩ := H1 h σ 0 S (hh.trans (min_le_left _ _))
   obtain ⟨D₂, δ₂, δ20, K2⟩ := H2 h σ 0 S (hh.trans (min_le_right _ _))
   refine ⟨max D₁ D₂, min δ₁ δ₂, lt_min δ10 δ20, ?_⟩

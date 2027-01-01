@@ -91,15 +91,15 @@ theorem orbit_free (h0 : 0 < h) (hR : 0 < R) (hσ : 0 < σ) (hF : Fl h σ 0 (R, 
 
 /-- **The cost of an effective sample at every step.** With batches of `B` data, `σ² = σ₁²/B`, and at a fixed step `h ≤ h₀`, the product
 of `R`, the limit of the variance of a coordinate, and the cost `B τ_D` of an effective sample tends to
-`(1 + (γᵣ/γₙ) R²/(1 - γᵣ h/2)) σ₁²` as `D → ∞`. Without refresh this is `σ₁²`. -/
-theorem cost (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ h σ T, Scaled γn γr h σ T → h ≤ h0 →
+`(1 + (γᵣ/γₙ) R²/(1 - γᵣ h/2)) σ₁²` as `D → ∞`, if the refresh factor is exactly `1 - γᵣ h`. Without refresh this is `σ₁²`. -/
+theorem cost (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ h σ T, Scaled γn γr h σ T → rf T = 1 - γr * h → h ≤ h0 →
     ∃ R, 0 < R ∧ Fl h σ T (R, 0) = (R, 0) ∧ ∀ ε : ℝ, 0 < ε → ∃ D₀ δ : ℝ, 0 < δ ∧
       ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
         (d κ ν : ℝ), Par E h σ T d κ ν → D₀ ≤ d → |ν ^ 2 * d ^ 2 - T| ≤ δ → ∀ μ : Measure (E × Dir E),
         IsProbabilityMeasure μ → Stationary h σ d κ ν μ → Inv μ → ∀ e : E, ‖e‖ = 1 → ∀ B σ1 : ℝ, 0 < B → σ ^ 2 = σ1 ^ 2 / B →
           |R * (B * iat (rho h σ d κ ν μ e)) - (1 + γr / γn * (R ^ 2 / (1 - γr * h / 2))) * σ1 ^ 2| ≤ ε * σ1 ^ 2 := by
   obtain ⟨h0, h00, C₀, C₀0, H⟩ := IatMain.chain_times hγ hr
-  refine ⟨h0, h00, fun h σ T S hh => ?_⟩
+  refine ⟨h0, h00, fun h σ T S rr hh => ?_⟩
   obtain ⟨R, R0, -, F, -, Lim⟩ := H h σ T S hh
   refine ⟨R, R0, F, fun ε hε => ?_⟩
   have hp := S.h0
@@ -115,7 +115,6 @@ theorem cost (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∀ h σ T, S
   rw [← ht] at k I
   rw [← hx] at k ⊢
   have ρ0 := rf_pos S.hT
-  have rr : rf T = 1 - γr * h := S.refresh
   have p1 : 0 < 1 - γr * h / 2 := by linarith
   have eB : B * σ ^ 2 = σ1 ^ 2 := by rw [hs]; field_simp
   have val : B * (R * t) = (1 + γr / γn * (R ^ 2 / (1 - γr * h / 2))) * σ1 ^ 2 := by
@@ -144,7 +143,7 @@ theorem attained (hγ : 0 < γn) : ∃ h1, 0 < h1 ∧ ∀ h, 0 < h → h ≤ h1 
   obtain ⟨σ, hσ⟩ : ∃ σ, σ = √(2 * γn / h) := ⟨_, rfl⟩
   have σ0 : 0 < σ := by rw [hσ]; positivity
   have s2 : σ ^ 2 = 2 * γn / h := by rw [hσ]; exact sq_sqrt (by positivity)
-  have S : Scaled γn 0 h σ 0 := ⟨h0, σ0, by rw [s2]; field_simp, le_rfl, by norm_num⟩
+  have S : Scaled γn 0 h σ 0 := ⟨h0, σ0, by rw [s2]; field_simp, le_rfl, .of_eq (by norm_num)⟩
   obtain ⟨R, R0, -, F, K⟩ := H h σ 0 S hle
   obtain ⟨D₀, δ, C, δ0, C0, V⟩ := K _ _ _ CoordLangevin.noise_seq (exp 2 * (6 * exp 4)) (ε * σ ^ 2 / 2) (by positivity) (by positivity)
   rw [show acf (seqL CoordChain.γ2) CoordLangevin.wseq h σ 0 R (fun x => x) = fun k => (M h σ 0 R ^ k) 0 0 from

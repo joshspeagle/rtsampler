@@ -621,7 +621,6 @@ FripSolve	RTS.Optimality.FrictionMatrix.FrictionPoissonSolution	RTS.FripSolve
 FripSum	RTS.Optimality.FrictionMatrix.FrictionPoissonDiscounted	RTS.FripSum
 FripTaylor	RTS.Optimality.FrictionMatrix.FrictionPoissonOneStep	RTS.FripTaylor
 FripUnif	RTS.Optimality.FrictionMatrix.FrictionPoissonDerivatives	RTS.FripUnif
-FullGradient	RTS.Directional.MiniBatchBias.FullGradientCase	RTS.FullGradient
 GammaSharp	RTS.Dynamics.GaussianEnergy.EnergyIdentityConstant	RTS.GammaSharp
 GapBias	RTS.Bias.ShortTrajectories.ShortStationaryBias	RTS.GapBias
 GapClass	RTS.Bias.ShortTrajectories.RegularTargetExamples	RTS.GapClass
@@ -805,6 +804,7 @@ InfoTypical	RTS.Optimality.LowerBound.BoundTypicalInformation	Method RTS.InfoMai
 InfoValue	RTS.Optimality.LowerBound.BoundValue	RTS.InfoValue Target
 Invariance	RTS.Dynamics.Flow.KickFieldDivergence	RTS
 Involution	RTS.Basics.Metropolis.EnergyErrorSymmetry	RTS
+IsotropicErrors	RTS.Optimality.PositionCovariance.IsotropicErrors	RTS.CovaInst
 Jitter	RTS.Adjusted.Jitter.TrajectoryJitter	RTS
 JitterLaw	RTS.Adjusted.Jitter.JitterAutocorrelation	RTS.JitterLaw
 JitterMixture	RTS.Adjusted.Jitter.RandomStepNumbers	RTS.JitterMixture
@@ -1327,21 +1327,18 @@ RayAlgorithm	RTS.Paper.RayTracer.Algorithm	RTS.Paper.RayTracer
 RayBatchTest	RTS.Paper.RayTracer.BatchTest	RTS.Paper.RayTracer
 RayCollapse	RTS.Paper.RayTracer.Collapse	RTS.Paper.RayTracer
 RayCollapseTime	RTS.Paper.RayTracer.CollapseTime	RTS.Paper.RayTracer
-RayCoordinateLimit	RTS.Paper.RayTracer.CoordinateLimit	RTS.Paper.RayTracer.PaperRefresh
 RayEndpoints	RTS.Paper.RayTracer.Endpoints	RTS.Paper.RayTracer
 RayFloor	RTS.Paper.RayTracer.Floor	RTS.Paper.RayTracer
 RayFullRefreshes	RTS.Paper.RayTracer.FullRefreshes	RTS.Paper.RayTracer
 RayLemmas	RTS.Paper.RayTracer.Lemmas	RTS.Paper.RayTracer
 RayLongRuns	RTS.Paper.RayTracer.LongRuns	RTS.Paper.RayTracer.LongRuns
 RayNoiseByPosition	RTS.Paper.RayTracer.NoiseByPosition	RTS.Paper.RayTracer
-RayOrbitAttracts	RTS.Paper.RayTracer.OrbitAttracts	RTS.Paper.RayTracer.PaperRefresh
 RayOtherSamplers	RTS.Paper.RayTracer.OtherSamplers	RTS.Paper.RayTracer
 RayPositionLimit	RTS.Paper.RayTracer.PositionLimit	RTS.Paper.RayTracer
 RayProcess	RTS.Paper.RayTracer.Process	RTS.Paper.RayTracer
 RayRefreshCorrelations	RTS.Paper.RayTracer.RefreshCorrelations	RTS.Paper.RayTracer
 RayRefreshes	RTS.Paper.RayTracer.Refreshes	RTS.Paper.RayTracer
 RayRefreshUnique	RTS.Paper.RayTracer.RefreshUnique	RTS.Paper.RayTracer.RefreshUnique
-RaySmallStepLimit	RTS.Paper.RayTracer.SmallStepLimit	RTS.Paper.RayTracer.PaperRefresh
 RayStartAtMode	RTS.Paper.RayTracer.StartAtMode	RTS.Paper.RayTracer
 RayStep	RTS.Paper.RayTracer.Step	RTS.Paper.RayTracer
 RayStepBias	RTS.Paper.RayTracer.StepBias	RTS.Paper.RayTracer
@@ -1359,6 +1356,7 @@ Reference	RTS.Basics.Gaussian.ReferenceSamplerLaws	RTS.Reference
 Refresh	RTS.Basics.Metropolis.RefreshInsideTrajectory	RTS
 Refreshes	RTS.Adjusted.Exactness.FullPartialRefresh	RTS.Refreshes
 RefreshExpansion	RTS.Directional.MiniBatchStep.RefreshThirdOrder	RTS.RefreshExpansion
+RefreshFactor	RTS.Concentration.LimitMap.RefreshFactor	RTS.RefreshFactor
 Resonance	RTS.Bias.ReferenceSamplers.HmcResonance	RTS.Resonance
 RevAHeat	RTS.Directional.StepRule.VelocityUnderStepRule	RTS.RevAHeat
 RevANorm	RTS.Directional.StepRule.CurvatureAnySign	RTS.RevANorm
@@ -1517,7 +1515,6 @@ StepUStep	RTS.Concentration.GeneralCovariance.CovLyapunov	RTS.StepUStep
 StepUUniform	RTS.Concentration.GeneralCovariance.CovUniformConcentration	RTS.StepUUniform
 StrnAlgo	RTS.Optimality.StrongBatchNoise.StrongNoiseAlgorithm	RTS.StrnAlgo
 StrnBatch	RTS.Optimality.StrongBatchNoise.StrongNoiseBatches	RTS.StrnBatch
-StrnBias	RTS.Optimality.StrongBatchNoise.StrongNoiseAlgorithmBias	RTS.StrnBias
 StrnCase	RTS.Optimality.StrongBatchNoise.StrongNoiseLogistic	RTS.StrnCase
 StrnCost	RTS.Optimality.StrongBatchNoise.StrongNoiseCost	RTS.StrnCost
 StrnCut	RTS.Optimality.StrongBatchNoise.StrongNoiseTruncated	RTS.StrnCut

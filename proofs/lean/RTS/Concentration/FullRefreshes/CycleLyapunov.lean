@@ -231,7 +231,7 @@ theorem cycle_drop {γn : ℝ} (hγ : 0 < γn) (ρ5 : ℝ) {a b : ℝ} (ha : 0 <
   have R50 : 0 ≤ R5 := by rw [hR5]; positivity
   obtain ⟨u1, u10, u11, C1, C10, H1⟩ := region hγ R5
   obtain ⟨u2, u20, u21, C2, C20, H2⟩ := vv_step hγ R5
-  obtain ⟨u3, u30, C3, C30, H3⟩ := lyapunov_decrease hγ le_rfl R5
+  obtain ⟨u3, u30, C3, C30, H3⟩ := lyapunov_decrease hγ le_rfl (le_refl (0 : ℝ)) R5
   obtain ⟨ε, hε⟩ : ∃ ε, ε = min (γn / 8) (γn / (4 * (γn + 0) ^ 2)) := ⟨_, rfl⟩
   have ε0 : 0 < ε := by rw [hε]; positivity
   rw [← hε] at H3
@@ -301,7 +301,7 @@ theorem cycle_drop {γn : ℝ} (hγ : 0 < γn) (ρ5 : ℝ) {a b : ℝ} (ha : 0 <
       intro hj
       have i := ih (by omega)
       have p1 := (H1 h (z j).1 (z j).2 h0 v1 (pos j) (reg j (by omega))).2
-      have p3 := H3 h (z j).1 (z j).2 h0 v3 (pos j) (reg j (by omega))
+      have p3 := H3 h 0 (z j).1 (z j).2 h0 v3 le_rfl le_rfl (by simp) (pos j) (reg j (by omega))
       have m1 : mn (z j).1 (z j).2 ≤ 1 := min_le_left _ _
       have m2 := mul_le_mul_of_nonneg_left (low j (by omega)) (by positivity : 0 ≤ e * h / 12)
       rw [zero_mul, sub_zero] at p3

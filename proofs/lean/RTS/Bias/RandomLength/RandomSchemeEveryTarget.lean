@@ -8,6 +8,7 @@ import RTS.Bias.ShortTrajectories.MixturesLogisticRegular
 
 Every statement holds for every regular target in dimension `D ≥ 2` and every trajectory length `S > 0`.
 
+* `mix_close`: all trajectories are near the flow if there are many steps.
 * `mix_any`: geometric ergodicity uniformly in the number of steps, for finitely many compositions of drifts and exact kicks
   with nonnegative arcs. If the target is radial, then the stationary laws are invariant under rotations.
 * `pot_any`, `pot_same`: the equation for the function `a` of a composition has exactly one solution with the growth bound and
@@ -57,56 +58,31 @@ theorem st_reg (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {R : �
 
 variable (P : Measure J) [IsProbabilityMeasure P]
 
-/-- **Uniform geometric ergodicity** of the chains that draw a scheme for every step, for every regular target. -/
-theorem mix_any [Nontrivial E] (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (hl : ∀ j, Pos (l j))
-    (hd : ∀ j, dsum (l j) = 1) (hk : ∀ j, ksum (l j) = 1) (S0 : 0 < S) (l0 : 0 < lam) :
-    ∃ q K₁ C ρ M' : ℝ, ∃ K₀ : ℕ, ∀ K ≥ K₀, Drift (Mk L l P S K) (wt lam) q K₁ ∧
-      ∃ μ, Erg (Mk L l P S K) (wt lam) C ρ M' μ ∧
-        ((∀ (g : E ≃ₗᵢ[ℝ] E) x, L (g x) = L x) → ∀ g : E ≃ₗᵢ[ℝ] E, μ.map g = μ) := by
+omit [MeasurableSingletonClass J] in
+/-- **All trajectories are near the flow** on every ball if there are many steps, whatever schemes are drawn. -/
+theorem mix_close (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (hl : ∀ j, Pos (l j)) (hd : ∀ j, dsum (l j) = 1)
+    (hk : ∀ j, ksum (l j) = 1) (S0 : 0 < S) {R : ℝ} (R0 : 0 ≤ R) :
+    ∃ C, ∀ δ, 0 < δ → ∃ K₀ : ℕ, ∀ K ≥ K₀, CommonPartOfChain.Near L S R C δ 1 ((Measure.pi fun _ : Fin K => P).map (ULift.up.{u}))
+      fun ω z => st (fld (scr L)) (mw l (S / K) (List.ofFn ω.down)) z := by
   have hF := fld_lip h
   have ha : ∀ j, darc (l j) = 1 := fun j => by rw [(hl j).dsum, hd]
   have hk' : ∀ j, karc (l j) = 1 := fun j => by rw [karc_pos (hl j), hk]
-  obtain ⟨q, K₁, q0, q1, k1, K₂, D⟩ := drift_mix P h hl hd hk hD S0 l0
-  obtain ⟨R, r, hR, -, hr⟩ := GapErg.radius (E := E) q1 k1 l0
-  have pth : ∀ z, ‖(fl L S z).1 - z.1‖ ≤ S := fun z => (disp_flow hF S z).trans (by rw [abs_of_pos S0])
-  obtain ⟨R₀, R00, dob⟩ := doeblin_fix (continuous_flow_right hF S) (flow_flip_flow hF S) S0.le pth (far_all h hD S0)
-  obtain ⟨Cr, Cr1, HC⟩ := st_reg h hD (R := R₀) R00 S0.le
-  obtain ⟨Cf, Cf1, HF⟩ := ZigErg.flow_reg h hD R00 S0.le
-  obtain ⟨δ₂, δ20, dob⟩ := dob (max Cr Cf) (le_max_of_le_left (by linarith))
-    (ClasErg.reg_mono (HF S S0.le le_rfl) (le_max_right _ _))
-  obtain ⟨n, R₁, δ₁, n1, R10, δ10, dob⟩ := dob r
-  obtain ⟨ε, ε0, dob⟩ := dob 1 one_pos
-  obtain ⟨C₀, C00, hC₀⟩ := conv_mix hF hd hk ha (max R₀ R₁) S0.le
-  obtain ⟨K₃, hK₃⟩ := exists_nat_ge (max S (C₀ * S / min δ₁ δ₂))
-  obtain ⟨C, ρ, e⟩ := erg_of (X := E) q0 q1 k1 ε0 n1 hR
-  refine ⟨q, K₁, C, ρ, K₁ / (1 - q), max K₂ (K₃ + 1), fun K hK => ?_⟩
-  have d : Drift (Mk L l P S K) (wt lam) q K₁ := D K ((le_max_left _ _).trans hK)
-  have hK' : K₃ + 1 ≤ K := (le_max_right _ _).trans hK
+  obtain ⟨C, -, HC⟩ := st_reg h hD (R := R) R0 S0.le
+  obtain ⟨C₀, C00, hC₀⟩ := conv_mix hF hd hk ha R S0.le
+  refine ⟨C, fun δ δ0 => ?_⟩
+  obtain ⟨K₃, hK₃⟩ := exists_nat_ge (max S (C₀ * S / δ))
+  refine ⟨K₃ + 1, fun K hK => ?_⟩
   have K0 : 0 < K := by omega
   have K0' : (0 : ℝ) < K := by exact_mod_cast K0
   have KK : (K₃ : ℝ) ≤ K := by exact_mod_cast (show K₃ ≤ K by omega)
   have SK : S ≤ K := (le_max_left _ _).trans (hK₃.trans KK)
-  have KC : C₀ * S / min δ₁ δ₂ ≤ K := (le_max_right _ _).trans (hK₃.trans KK)
-  have δ0 : 0 < min δ₁ δ₂ := lt_min δ10 δ20
+  have KC : C₀ * S / δ ≤ K := (le_max_right _ _).trans (hK₃.trans KK)
   have t0 : 0 ≤ S / K := by positivity
   have t1 : S / K ≤ 1 := by rw [div_le_one K0']; exact SK
-  haveI : IsMarkovKernel (Mk L l P S K) := markov_Mk P h l S K
-  haveI : IsProbabilityMeasure ((Measure.pi fun _ : Fin K => P).map (ULift.up : (Fin K → J) → ULift.{u} (Fin K → J))) :=
+  haveI : IsProbabilityMeasure ((Measure.pi fun _ : Fin K => P).map (ULift.up.{u} : (Fin K → J) → ULift.{u} (Fin K → J))) :=
     (Measure.isProbabilityMeasure_map_iff measurable_up.aemeasurable).mpr inferInstance
-  -- the trajectories are close to the flow for all choices
-  have near : ∀ ω : ULift.{u} (Fin K → J), ∀ z : Phase E, ‖z.1‖ ≤ max R₀ R₁ →
-      ‖(st (fld (scr L)) (mw l (S / K) (List.ofFn ω.down)) z).1 - (fl L S z).1‖ ≤ min δ₁ δ₂ := fun ω z hz => by
-    have len : ((List.ofFn ω.down).length : ℝ) * (S / K) = S := by rw [List.length_ofFn]; field_simp
-    have c := hC₀ (S / K) t0 t1 (List.ofFn ω.down) len.le z hz
-    rw [len, Prod.dist_eq] at c
-    have c1 := (le_max_left _ _).trans c
-    rw [dist_eq_norm] at c1
-    refine c1.trans ?_
-    rw [div_le_iff₀ δ0] at KC
-    rw [mul_div_assoc', div_le_iff₀ K0']; linarith
-  -- the arcs of a trajectory
-  have ad : ∀ ω : ULift.{u} (Fin K → J), NmixWord.Ad S (mw l (S / K) (List.ofFn ω.down)) := fun ω => by
-    have len := len_mul S0.le ω.down
+  refine ⟨univ, MeasurableSet.univ, by simp, fun ω _ => ⟨HC _ ?_, fun z hz => ?_⟩⟩
+  · have len := len_mul S0.le ω.down
     refine ⟨by rw [darc_mw t0 ha]; exact len, by rw [karc_mw t0 hk']; exact len, fun s hs => ?_⟩
     rw [mw, List.mem_flatMap] at hs
     obtain ⟨j, -, hs⟩ := hs
@@ -119,21 +95,43 @@ theorem mix_any [Nontrivial E] (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finra
       simpa using this
     rw [a2]
     exact mul_le_one₀ t1 (karc_nonneg _) a1
+  · have len : ((List.ofFn ω.down).length : ℝ) * (S / K) = S := by rw [List.length_ofFn]; field_simp
+    have c := hC₀ (S / K) t0 t1 (List.ofFn ω.down) len.le z hz
+    rw [len, Prod.dist_eq] at c
+    have c1 := (le_max_left _ _).trans c
+    rw [dist_eq_norm] at c1
+    refine c1.trans ?_
+    rw [div_le_iff₀ δ0] at KC
+    rw [mul_div_assoc', div_le_iff₀ K0']; linarith
+
+/-- **Uniform geometric ergodicity** of the chains that draw a scheme for every step, for every regular target. -/
+theorem mix_any [Nontrivial E] (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (hl : ∀ j, Pos (l j))
+    (hd : ∀ j, dsum (l j) = 1) (hk : ∀ j, ksum (l j) = 1) (S0 : 0 < S) (l0 : 0 < lam) :
+    ∃ q K₁ C ρ M' : ℝ, ∃ K₀ : ℕ, ∀ K ≥ K₀, Drift (Mk L l P S K) (wt lam) q K₁ ∧
+      ∃ μ, Erg (Mk L l P S K) (wt lam) C ρ M' μ ∧
+        ((∀ (g : E ≃ₗᵢ[ℝ] E) x, L (g x) = L x) → ∀ g : E ≃ₗᵢ[ℝ] E, μ.map g = μ) := by
+  obtain ⟨q, K₁, q0, q1, k1, K₂, D⟩ := drift_mix P h hl hd hk hD S0 l0
+  choose! C hC using fun R (R0 : 0 ≤ R) => mix_close P h hD hl hd hk S0 R0
+  obtain ⟨R₀, R₁, δ, R00, R10, δ0, e⟩ := CommonPartOfChain.erg_near_flow h hD S0 q0 q1 k1 l0 C
+  obtain ⟨C', ρ, e⟩ := e 1 1 one_pos one_pos
+  obtain ⟨K₃, N₀⟩ := hC R₀ R00 δ δ0
+  obtain ⟨K₄, N₁⟩ := hC R₁ R10 δ δ0
+  refine ⟨q, K₁, C', ρ, K₁ / (1 - q), max K₂ (max K₃ K₄), fun K hK => ?_⟩
+  obtain ⟨hK2, hK3, hK4⟩ : K₂ ≤ K ∧ K₃ ≤ K ∧ K₄ ≤ K := by simpa using hK
+  have d : Drift (Mk L l P S K) (wt lam) q K₁ := D K hK2
+  have : IsProbabilityMeasure ((Measure.pi fun _ : Fin K => P).map (ULift.up.{u} : (Fin K → J) → ULift.{u} (Fin K → J))) :=
+    (Measure.isProbabilityMeasure_map_iff measurable_up.aemeasurable).mpr inferInstance
   have mY : Measurable fun p : Phase E × ULift.{u} (Fin K → J) =>
       st (fld (scr L)) (mw l (S / K) (List.ofFn p.2.down)) p.1 :=
     (meas_steps (l := l) h (S / K) K).comp (f := fun p : Phase E × ULift.{u} (Fin K → J) => (p.1, p.2.down))
       (measurable_fst.prodMk (measurable_down.comp measurable_snd))
-  obtain ⟨ζ, ζ1, ζ2⟩ := dob (ULift.{u} (Fin K → J)) ((Measure.pi fun _ : Fin K => P).map ULift.up)
-    (fun ω z => st (fld (scr L)) (mw l (S / K) (List.ofFn ω.down)) z) univ univ mY (by simp) MeasurableSet.univ (by simp)
-    (fun ω _ z hz => (near ω z (hz.trans (le_max_right _ _))).trans (min_le_left _ _))
-    (fun ω _ => ⟨ClasErg.reg_mono (HC _ (ad ω)) (le_max_left _ _), fun z hz =>
-      (near ω z (hz.trans (le_max_left _ _))).trans (min_le_right _ _)⟩)
   have ek : GapNoiseDoeblin.kn ((Measure.pi fun _ : Fin K => P).map ULift.up)
       (ZigRev.fs fun (ω : ULift.{u} (Fin K → J)) (z : Phase E) => st (fld (scr L)) (mw l (S / K) (List.ofFn ω.down)) z) =
         Mk L l P S K := kr_Xm P h l S K
-  rw [ek] at ζ2
-  obtain ⟨μ, hμ⟩ := e (Mk L l P S K) _ d ⟨ζ, ζ1, fun z hz => ζ2 z (hr z hz)⟩
+  obtain ⟨μ, hμ⟩ := e _ _ _ mY (N₀ K hK3) (N₁ K hK4) (by rw [ek]; exact d)
+  rw [ek] at hμ
   refine ⟨d, μ, hμ, fun hrot g => ?_⟩
+  have : IsMarkovKernel (Mk L l P S K) := markov_Mk P h l S K
   haveI := hμ.prob
   have eq : Equi (Mk L l P S K) := equi_mix P h (scr_rot (h.smooth.differentiable (by norm_num)) hrot) l S K
   exact hμ.uniq _ ((Measure.isProbabilityMeasure_map_iff g.continuous.measurable.aemeasurable).mpr inferInstance)

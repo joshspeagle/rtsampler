@@ -359,12 +359,12 @@ noncomputable def VV (ε R Q : ℝ) : ℝ := HH R Q + ε * Ph R Q
 
 attribute [local irreducible] Om rr pp a1 a2 xx ZZ ee F1 F2 GG bb HH Ph dPh mn VV in
 set_option maxHeartbeats 1600000 in
-/-- `lem:apx-lyap`(ii). -/
-theorem lyapunov_decrease {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (R5 : ℝ) :
+/-- `lem:apx-lyap`(ii), for every refresh factor `1 - γ' h` with a rate `γ'` that may change with `h`, where `0 ≤ γ' ≤ γᵣ` and `γᵣ - γ' ≤ K h`. -/
+theorem lyapunov_decrease {γn γr K : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (hK : 0 ≤ K) (R5 : ℝ) :
     let ε := min (γn / 8) (γn / (4 * (γn + γr) ^ 2))
-    ∃ h5, 0 < h5 ∧ ∃ C5, 0 ≤ C5 ∧ ∀ h R Q : ℝ, 0 < h → h ≤ h5 → 0 < R - Q ^ 2 → R ≤ R5 →
-      VV ε (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q) - VV ε R Q ≤ -(1 / 20) ∨
-      VV ε (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q) - VV ε R Q ≤
+    ∃ h5, 0 < h5 ∧ ∃ C5, 0 ≤ C5 ∧ ∀ h γ' R Q : ℝ, 0 < h → h ≤ h5 → 0 ≤ γ' → γ' ≤ γr → γr - γ' ≤ K * h → 0 < R - Q ^ 2 → R ≤ R5 →
+      VV ε (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γ' * h) R Q) - VV ε R Q ≤ -(1 / 20) ∨
+      VV ε (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γ' * h) R Q) - VV ε R Q ≤
         -(ε * h / 12) * min 1 ((R - 1) ^ 2 + Q ^ 2) + C5 * h ^ 2 := by
   intro ε
   have hγ' : 0 < γn + γr := by linarith
@@ -401,15 +401,26 @@ theorem lyapunov_decrease {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (R5 :
   rw [hl, eventually_inf_principal, eventually_comap] at key
   obtain ⟨u, hu, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).mp key
   have hu : 0 < u := hu
-  refine ⟨u / 2, by linarith, c1 + ε * c2 + ε / 12 * c4 + 2 * γn * c5 + 16 * γn ^ 2, by positivity,
-    fun h R Q h0 h1 hm hR => ?_⟩
+  obtain ⟨B, hB⟩ : ∃ B, B = |R5| + 2 := ⟨_, rfl⟩
+  have B0 : 0 ≤ B := by rw [hB]; positivity
+  refine ⟨min (u / 2) (min 1 (1 / (20 * (ε * (K * B) + 1)))), by positivity,
+    c1 + ε * c2 + ε / 12 * c4 + 2 * γn * c5 + 16 * γn ^ 2 + ε * (K * B), by positivity, fun h γ' R Q h0 hh hr' hrr hd hm hR => ?_⟩
+  have R50 : 0 ≤ R5 := by linarith [sq_nonneg Q]
+  rw [abs_of_nonneg R50] at hB
+  have h1 : h ≤ u / 2 := hh.trans (min_le_left _ _)
+  have h11 : h ≤ 1 := hh.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have h12 : ε * (K * B) * h ≤ 1 / 20 := by
+    have a := hh.trans ((min_le_right _ _).trans (min_le_right _ _))
+    rw [le_div_iff₀ (by positivity)] at a
+    linarith
   obtain ⟨g1, g2, g4, g5, gT, gG, gρ⟩ := hsub ⟨h0, by linarith⟩ (h, R, Q) rfl ⟨hm, hR⟩
   simp only [one_pow, one_mul, pow_one] at g1 g2 g4 g5 gT gG gρ
   have s0 : 0 ≤ 2 * γn * h := by positivity
-  have hρ : (1 - γr * h) ^ 2 ≤ 1 := by
-    have : 0 ≤ γr * h := by positivity
-    have := (abs_le.mp gρ).2
-    nlinarith
+  have r0' : 0 ≤ γ' * h := by positivity
+  have hρ : (1 - γ' * h) ^ 2 ≤ 1 := by
+    have a := (abs_le.mp gρ).2
+    have b := mul_le_mul_of_nonneg_right hrr h0.le
+    exact pow_le_one₀ (by linarith only [a, b]) (by linarith only [r0'])
   have id := lyapunov_identity h0 s0 hm hρ
   have r0 := rr_pos (h := h) hm
   have b0 : 0 ≤ bb h (2 * γn * h) R Q := by unfold bb GG; positivity
@@ -419,17 +430,59 @@ theorem lyapunov_decrease {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (R5 :
     have : 0 < (R - Q ^ 2) * (1 + bb h (2 * γn * h) R Q) := by positivity
     rw [← e] at this
     exact pos_of_mul_pos_left this (by positivity)
-  have q0 : 0 ≤ log (1 + (1 - (1 - γr * h) ^ 2) * (ee h (2 * γn * h) R Q + h / 2) ^ 2 /
+  have q0 : 0 ≤ log (1 + (1 - (1 - γ' * h) ^ 2) * (ee h (2 * γn * h) R Q + h / 2) ^ 2 /
       (rr h R Q - ee h (2 * γn * h) R Q ^ 2)) := by
     refine log_nonneg (le_add_of_nonneg_right ?_)
     have := sub_nonneg.mpr hρ
     positivity
   have lb := le_log_one_add_of_nonneg b0
-  have eV : VV ε (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q) - VV ε R Q =
-      (HH (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q) - HH R Q) +
-      ε * (Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q) - Ph R Q) := by
+  -- The two factors change `Φ` by at most `K B h²`.
+  have dP : ε * (Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γ' * h) R Q) -
+      Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q)) ≤ ε * (K * B) * h ^ 2 := by
+    have F0 : 0 < F1 h (2 * γn * h) R Q := by
+      have : F1 h (2 * γn * h) R Q = (rr h R Q - ee h (2 * γn * h) R Q ^ 2) + (ee h (2 * γn * h) R Q + h / 2) ^ 2 := by
+        simp only [F1]; ring
+      rw [this]; positivity
+    have g0 : |(F1 h (2 * γn * h) R Q - 1) / (F1 h (2 * γn * h) R Q + 1)| ≤ 1 := by
+      rw [abs_div, abs_of_pos (by linarith : 0 < F1 h (2 * γn * h) R Q + 1), div_le_one (by linarith), abs_le]
+      constructor <;> linarith
+    have e0 : |ee h (2 * γn * h) R Q + h / 2| ≤ B := by
+      have r1 : rr h R Q ≤ (R5 + 1) ^ 2 := by
+        have q1 : h * (2 * Q) ≤ h * (Q ^ 2 + 1) := mul_le_mul_of_nonneg_left (by linarith only [sq_nonneg (Q - 1)]) h0.le
+        have q2 : h * (Q ^ 2 + 1) ≤ 1 * (Q ^ 2 + 1) := mul_le_mul_of_nonneg_right h11 (by positivity)
+        have q3 : h ^ 2 ≤ 1 := pow_le_one₀ h0.le h11
+        simp only [rr]
+        linarith only [q1, q2, q3, hm, hR, R50, sq_nonneg R5]
+      have e1 : |ee h (2 * γn * h) R Q| ≤ R5 + 1 := abs_le_of_sq_le_sq (by linarith) (by linarith)
+      rw [abs_le] at e1 ⊢
+      rw [hB]; constructor <;> linarith [e1.1, e1.2]
+    have eq : Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γ' * h) R Q) - Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q) =
+        (γr - γ') * h * ((ee h (2 * γn * h) R Q + h / 2) * ((F1 h (2 * γn * h) R Q - 1) / (F1 h (2 * γn * h) R Q + 1))) := by
+      simp only [Ph, F2]; ring
+    have b1 : (ee h (2 * γn * h) R Q + h / 2) * ((F1 h (2 * γn * h) R Q - 1) / (F1 h (2 * γn * h) R Q + 1)) ≤ B := by
+      refine (le_abs_self _).trans ?_
+      rw [abs_mul]
+      calc _ ≤ B * 1 := mul_le_mul e0 g0 (abs_nonneg _) B0
+        _ = B := mul_one B
+    have d0 : 0 ≤ (γr - γ') * h := mul_nonneg (by linarith) h0.le
+    have b2 : (γr - γ') * h * B ≤ K * h * h * B := by gcongr
+    rw [eq]
+    calc _ ≤ ε * ((γr - γ') * h * B) := by gcongr
+      _ ≤ ε * (K * h * h * B) := by gcongr
+      _ = _ := by ring
+  have h2 : ε * (K * B) * h ^ 2 ≤ 1 / 20 := by
+    have : ε * (K * B) * h ^ 2 ≤ ε * (K * B) * h := by
+      rw [pow_two]; exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_left h0.le h11) (by positivity)
+    linarith
+  have eV : VV ε (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γ' * h) R Q) - VV ε R Q =
+      (HH (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γ' * h) R Q) - HH R Q) +
+      ε * (Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q) - Ph R Q) +
+      ε * (Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γ' * h) R Q) -
+        Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q)) := by
     simp only [VV]; ring
   rw [eV, id]
+  generalize ε * (Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γ' * h) R Q) -
+    Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q)) = dd at dP ⊢
   obtain ⟨β, hβ⟩ : ∃ β, β = bb h (2 * γn * h) R Q := ⟨_, rfl⟩
   rw [← hβ] at b0 lb ⊢
   rcases le_or_gt (1 / 4) β with hc | hc
@@ -451,7 +504,7 @@ theorem lyapunov_decrease {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (R5 :
       have : rr h R Q = (R - Q ^ 2) + pp h Q ^ 2 := by linarith [rr_sub h R Q]
       rw [hβ, bb, ← hg, hw, this]; field_simp
     have q1 : β - β ^ 2 / 2 ≤ 2 * β / (β + 2) := by
-      rw [le_div_iff₀ (by linarith)]; nlinarith [mul_nonneg b0 (sq_nonneg β)]
+      rw [le_div_iff₀ (by linarith only [b0])]; linarith only [mul_nonneg b0 (sq_nonneg β)]
     obtain ⟨a, ha⟩ : ∃ a, a = 2 * γn * h * g := ⟨_, rfl⟩
     have a0 : 0 ≤ a := by rw [ha]; have : 0 ≤ g := by linarith
                           positivity
@@ -459,18 +512,20 @@ theorem lyapunov_decrease {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (R5 :
     have aw0 : 0 ≤ a * w := by positivity
     have q2 : a + 3 / 4 * (a * w) - a ^ 2 ≤ β - β ^ 2 / 2 := by
       have : a * w ≤ 1 / 4 := by linarith
-      rw [eβ']; nlinarith [sq_nonneg (a - a * w), mul_le_mul_of_nonneg_left this aw0]
+      rw [eβ']; linarith only [sq_nonneg (a - a * w), mul_le_mul_of_nonneg_left this aw0]
     have q3 : γn * h * w ≤ 3 / 4 * (a * w) := by
-      rw [ha]; nlinarith [mul_nonneg (mul_nonneg hγ.le h0.le) w0]
+      rw [ha]
+      have := mul_nonneg (mul_nonneg (mul_nonneg hγ.le h0.le) w0) (by linarith only [gl] : 0 ≤ g - 2 / 3)
+      linarith only [this]
     have q4 : 2 * γn * h - 2 * γn * c5 * h ^ 2 ≤ a := by
       have := (abs_le.mp g5).1
-      rw [ha]; nlinarith [mul_le_mul_of_nonneg_left (by linarith : 1 - c5 * h ≤ g)
+      rw [ha]; linarith only [mul_le_mul_of_nonneg_left (by linarith only [this] : 1 - c5 * h ≤ g)
         (by positivity : 0 ≤ 2 * γn * h)]
     have q5 : a ^ 2 ≤ 16 * γn ^ 2 * h ^ 2 := by
       have : a ≤ 4 * γn * h := by
-        rw [ha]; nlinarith [mul_pos hγ h0]
+        rw [ha]; linarith only [mul_nonneg (mul_pos hγ h0).le (by linarith only [gu] : 0 ≤ 2 - g)]
       have := pow_le_pow_left₀ a0 this 2
-      nlinarith
+      linarith only [this]
     have dm : ε / 12 * mn (rr h R Q) (pp h Q) ≤ γn * w - ε * dPh (γn + γr) (rr h R Q) (pp h Q) := by
       have hmm := rr_sub h R Q
       simp only [mn, dPh]; rw [hmm, hw]; exact diss
@@ -480,9 +535,13 @@ theorem lyapunov_decrease {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) (R5 :
     have q8 := (abs_le.mp g1).2
     have em : min 1 ((R - 1) ^ 2 + Q ^ 2) = mn R Q := by rw [mn]
     rw [em]
+    suffices H : h * (pp h Q + ee h (2 * γn * h) R Q) + 2 * log (ZZ h (2 * γn * h) R Q) - log (1 + β) -
+        log (1 + (1 - (1 - γ' * h) ^ 2) * (ee h (2 * γn * h) R Q + h / 2) ^ 2 / (rr h R Q - ee h (2 * γn * h) R Q ^ 2)) +
+        ε * (Ph (F1 h (2 * γn * h) R Q) (F2 h (2 * γn * h) (1 - γr * h) R Q) - Ph R Q) ≤
+        -(ε * h / 12) * mn R Q + (c1 + ε * c2 + ε / 12 * c4 + 2 * γn * c5 + 16 * γn ^ 2) * h ^ 2 by linarith
     generalize mn R Q = X1 at *
     generalize mn (rr h R Q) (pp h Q) = X2 at *
     generalize dPh (γn + γr) (rr h R Q) (pp h Q) = X3 at *
-    nlinarith
+    linarith only [q8, lb, q1, q2, q3, q4, q5, q0, q6, dm', q7]
 
 end RTS.LyapunovStep

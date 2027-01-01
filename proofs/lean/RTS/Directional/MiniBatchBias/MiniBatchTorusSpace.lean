@@ -1,10 +1,11 @@
 import RTS.Directional.MiniBatchBias.MiniBatchTheorem
 
 /-!
-# The mini-batch bias on a torus and on the whole space (paper: `thm:minibatch`)
+# The targets of the bias theorem on a torus and on the whole space (paper: `thm:minibatch`)
 
-`minibatch_torus`: the potential is smooth and periodic with respect to a lattice.
-`minibatch_space`: the score is smooth with bounded derivatives and points inward at large distances.
+`Good` collects the conditions on the target. `good_torus`: they hold if the potential is smooth and periodic with respect to a lattice.
+`good_space`: they hold if the score is smooth with bounded derivatives and points inward at large distances. `Good.solvable` solves the
+Poisson equation (`poisson_torus`, `poisson_space`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -17,22 +18,6 @@ open StepLyap ChainStep StepSplitting StepExpansion StepBias ChainDecay ChainBou
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {β : Type*} [Fintype β] [MeasurableSpace β] [MeasurableSingletonClass β]
-
-/-- The statement. `N` measures growth: test functions and solutions have derivatives that grow more slowly than
-`exp (θ N)` for every `θ > 0`. -/
-def Bias (N : E × E → ℝ) (Γ : Set E) (pr : Measure E) (s : E → E) (n : β → E → E) (Sh : β → E → E →L[ℝ] E)
-    (ν : Measure β) (Kh : ℝ → β → E → E →L[ℝ] E) (γ : ℝ) : Prop :=
-  ∃ h₁, 0 < h₁ ∧
-    (∀ h, 0 < h → h ≤ h₁ → (∃ μ : Measure (E × E), IsProbabilityMeasure μ ∧ Stat Γ (Pk s n ν Kh γ h) μ) ∧
-      ∀ μ μ' : Measure (E × E), IsProbabilityMeasure μ → IsProbabilityMeasure μ' → Stat Γ (Pk s n ν Kh γ h) μ →
-        Stat Γ (Pk s n ν Kh γ h) μ' → ∀ f : E × E → ℝ≥0∞, Measurable f → InvE Γ f →
-          ∫⁻ z, f z ∂μ = ∫⁻ z, f z ∂μ') ∧
-    ∀ f : E → ℝ, Test N Γ (fun z : E × E => f z.1) → ∃ φ, Test N Γ φ ∧
-      (∀ z, gen s γ φ z = f z.1 - ∫ x, f x ∂pr) ∧
-      ∃ D, 0 ≤ D ∧ ∀ h, 0 < h → h ≤ h₁ → ∀ μ : Measure (E × E), IsProbabilityMeasure μ →
-        Stat Γ (Pk s n ν Kh γ h) μ → Integrable (fun z => f z.1) μ ∧
-        |∫ z, f z.1 ∂μ - (∫ x, f x ∂pr + h ^ 2 * (-∫ z, T0 s γ φ z ∂pr.prod (stdGaussian E) -
-          ∫ z, noiseTerm s n Sh ν φ z ∂pr.prod (stdGaussian E)))| ≤ D * h ^ 3
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem slow_swap {V N : E × E → ℝ} {C : ℝ} (hC : 0 < C) (h : ∀ z, V z ≤ C * (1 + N z)) {f : E × E → ℝ}
@@ -52,15 +37,6 @@ theorem test_swap {V N : E × E → ℝ} {C : ℝ} (hC : 0 < C) (h : ∀ z, V z 
 variable {n : β → E → E} {Sh : β → E → E →L[ℝ] E} {ν : Measure β} [IsProbabilityMeasure ν]
   {Kh : ℝ → β → E → E →L[ℝ] E} {M : ℕ → ℝ} {h₀ R : ℝ} {U : E → ℝ} {s : E → E} {γ : ℝ}
 
-theorem bias_of {Γ : Set E} {r : E → E} {m : Measure E} {g : E → E} {W : E → ℝ} {S : ℕ → ℝ} {a κ K L C : ℝ}
-    (T : Space Γ r m U s g W S γ a κ K L C) (B : Batch Γ n Sh ν Kh M h₀ R) {N : E × E → ℝ} {c : ℝ} (hc : 0 < c)
-    (h1 : ∀ z, Vq a W z ≤ c * (1 + N z)) (h2 : ∀ z, N z ≤ c * (1 + Vq a W z)) :
-    Bias N Γ (m.tilted fun x => -U x) s n Sh ν Kh γ := by
-  obtain ⟨h₁, h10, e, F⟩ := minibatch T B
-  refine ⟨h₁, h10, e, fun f hf => ?_⟩
-  obtain ⟨φ, t, q⟩ := F f (test_swap hc h2 hf)
-  exact ⟨φ, test_swap hc h1 t, q⟩
-
 /-- The target satisfies the conditions of `Space` with an energy equivalent to `N`. -/
 def Good (N : E × E → ℝ) (Γ : Set E) (r : E → E) (m : Measure E) (U : E → ℝ) (s : E → E) (γ : ℝ) : Prop :=
   ∃ (g : E → E) (W : E → ℝ) (S : ℕ → ℝ) (a κ K L C c : ℝ), Space Γ r m U s g W S γ a κ K L C ∧ 0 < c ∧
@@ -69,11 +45,6 @@ def Good (N : E × E → ℝ) (Γ : Set E) (r : E → E) (m : Measure E) (U : E 
 /-- The Poisson equation `gen φ = g - ∫ g` has a solution of slow growth for every `g` of slow growth. -/
 def Solvable (N : E × E → ℝ) (Γ : Set E) (pr : Measure E) (s : E → E) (γ : ℝ) : Prop :=
   ∀ g, Test N Γ g → ∃ φ, Test N Γ φ ∧ ∀ z, gen s γ φ z = g z - ∫ y, g y ∂pr.prod (stdGaussian E)
-
-theorem Good.bias {N : E × E → ℝ} {Γ : Set E} {r : E → E} {m : Measure E} (G : Good N Γ r m U s γ)
-    (B : Batch Γ n Sh ν Kh M h₀ R) : Bias N Γ (m.tilted fun x => -U x) s n Sh ν Kh γ := by
-  obtain ⟨g, W, S, a, κ, K, L, C, c, T, hc, h1, h2⟩ := G
-  exact bias_of T B hc h1 h2
 
 omit [IsProbabilityMeasure ν] in
 theorem Good.solvable {N : E × E → ℝ} {Γ : Set E} {r : E → E} {m : Measure E} (G : Good N Γ r m U s γ) :
@@ -191,14 +162,6 @@ theorem good_torus (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ �
           rw [NoiseMoments.lintegral_exp_sq (by norm_num)]; exact ENNReal.ofReal_lt_top)⟩
       exact g.comp_snd _
   exact ⟨_, _, _, _, _, _, _, _, 1, T, one_pos, fun z => by rw [ev]; linarith, fun z => by rw [ev]; linarith⟩
-
-/-- **The mini-batch bias on a torus.** -/
-theorem minibatch_torus (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ ∞ s)
-    (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (pU : ∀ g ∈ lat b, ∀ x, U (x + g) = U x)
-    (B : Batch (lat b) n Sh ν Kh M h₀ R) :
-    Bias (fun z : E × E => ‖z.2‖ ^ 2) (lat b)
-      ((volume.restrict (ZSpan.fundamentalDomain b)).tilted fun x => -U x) s n Sh ν Kh γ :=
-  (good_torus b hγ hU hs gr pU).bias B
 
 /-- **The Poisson equation on a torus.** -/
 theorem poisson_torus (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ ∞ s)
@@ -505,15 +468,6 @@ theorem good_space (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderi
   obtain ⟨c, hc⟩ := below hU gr α0 z0 inw
   exact ⟨-c, space_nonneg hγ (hU.add contDiff_const) (fun x => by linarith [hc x])
     (fun x w => by rw [fderiv_add_const, gr]) hs α0 z0 inw⟩
-
-/-- **The mini-batch bias on the whole space.** -/
-theorem minibatch_space (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫)
-    {S : ℕ → ℝ} (hs : Force s S) {α ζ : ℝ} (α0 : 0 < α) (inw : ∀ x, ⟪x, s x⟫ ≤ -α * ‖x‖ ^ 2 + ζ)
-    (B : Batch ({0} : Set E) n Sh ν Kh M h₀ R) :
-    Bias (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -U x) s n Sh ν Kh γ := by
-  obtain ⟨c, G⟩ := good_space hγ hU gr hs α0 inw
-  have := G.bias B
-  rwa [tilt_const] at this
 
 /-- **The Poisson equation on the whole space.** -/
 theorem poisson_space (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫)
