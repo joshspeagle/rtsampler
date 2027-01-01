@@ -1,7 +1,7 @@
 import RTS.Adjusted.NoisyTests.SequentialBound
 
 /-!
-# The information bound for sequential rules (paper: `prop:sequential`, first step)
+# The information bound for sequential rules (paper: `prop:f-batch-tests`, first step)
 
 `L_n` is the log likelihood ratio of the first `n` terms. The rule stopped after at most `M` terms has the mean log likelihood
 ratio `KL · E min(N, M)`, because the decision to draw term `j` is made before this term is seen. With `log x ≥ 1 - 1/x` this

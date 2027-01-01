@@ -1,7 +1,7 @@
 import RTS.Cost.AdaptiveRuns.EquivariantSamplerBound
 
 /-!
-# The information bound for sequential subsampling (paper: `thm:information`)
+# The information bound for sequential subsampling (paper: `thm:floor`(i) and `thm:price`)
 
 A sampler asks questions about an unknown parameter `θ`. The answer to the question `q` is a function `G θ q z` of the parameter
 and of a fresh draw `z`, and it costs `b q` datum-gradients. The questions may depend on all past answers, so batch sizes and

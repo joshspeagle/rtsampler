@@ -2,7 +2,7 @@ import RTS.Adjusted.NoisyTests.SequentialGaussian
 import RTS.Adjusted.NoisyTests.WhitenedNumbers
 
 /-!
-# Few rejections need many terms (paper: `prop:penalty-white`, rules that choose their batch size)
+# Few rejections need many terms (paper: `prop:f-batch-tests`, part (i))
 
 * `info_rej`: the information bound of `SeqInfo.info` for the runs that are not accepted.
 * `pair_white`: a pair and its swap with the mean acceptance probability `a` and the mean number `n̄` of terms satisfy
@@ -144,7 +144,7 @@ theorem pair_pos {v : ℝ} (v0 : 0 < v) (hP : ∀ w w', klDiv (P w) (P w') ≤ E
   have n2 : 0 ≤ (R.terms ν (P (-w))).toReal := ENNReal.toReal_nonneg
   have m0 := exp_pos (-w)
   have m1 : exp (-w) ≤ 1 := exp_le_one_iff.mpr (by linarith)
-  -- the pair bound of `prop:sequential`
+  -- the pair bound `SeqPair.pair`
   have pb : v * (2 * (R.prob ν (P w)).toReal) ≤ 4 * ((R.terms ν (P w)).toReal + (R.terms ν (P (-w))).toReal * exp (-w)) := by
     have h := pair (ν := ν) v0 hP R (w := w) fun w' _ => hb w'
     have b := hb w

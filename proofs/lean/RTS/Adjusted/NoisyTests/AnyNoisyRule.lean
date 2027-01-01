@@ -1,11 +1,13 @@
 import RTS.Adjusted.NoisyTests.PenaltyTest
 
 /-!
-# Any acceptance rule that uses a noisy log ratio (paper: `prop:any-rule`)
+# Any acceptance rule that uses a noisy log ratio (paper: `prop:s-batch-test`, part (i))
 
-A rule sees the log ratio `w` through one Gaussian estimate `N(w, v)` and accepts with probability
-`a (estimate)`. If its acceptance probability satisfies `f(w) ≤ e^{-w}` for every `w`, which
-detailed balance implies, then `f(w) ≤ e^{-w/2 - v/8}`.
+A rule sees the log ratio `w` of a move through one Gaussian estimate `y ~ N(w, v)` and accepts with the probability `a y`. It may
+accept the reversed move with another probability `a' y`. The acceptance probabilities `f(w) = E a(y)` and `f'` of the two moves
+satisfy detailed balance, `f(w) = e^{-w} f'(-w)` for every `w`, if and only if the rules do, `a(y) = e^{-y - v/2} a'(-y - v)` for
+almost every `y` (`balance_iff`). So `a(y) ≤ min{1, e^{-y - v/2}}`, which is the rule of Ceperley and Dewing (`le_penalty`), and no
+rule accepts more often than theirs at any log ratio (`acc_le_accN`).
 -/
 
 open MeasureTheory ProbabilityTheory Real
@@ -21,163 +23,123 @@ theorem integrable_rule {a : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤
   Integrable.of_bound ha.aestronglyMeasurable 1
     (.of_forall fun y => by rw [Real.norm_of_nonneg (h0 y)]; exact h1 y)
 
-/-- Detailed balance at every log ratio gives `f(w) ≤ e^{-w}`. -/
-theorem le_exp_neg {a : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤ a y) (h1 : ∀ y, a y ≤ 1)
-    {v : ℝ≥0} (hdb : ∀ w, acc a v w = exp (-w) * acc a v (-w)) (w : ℝ) :
-    acc a v w ≤ exp (-w) := by
-  have : acc a v (-w) ≤ 1 := by
-    have := integral_mono (integrable_rule ha h0 h1 (-w) v) (integrable_const (1 : ℝ)) h1
-    simpa [acc] using this
-  rw [hdb]
-  exact mul_le_of_le_one_right (exp_pos _).le this
+theorem acc_le_one {a : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤ a y) (h1 : ∀ y, a y ≤ 1) (v : ℝ≥0) (w : ℝ) :
+    acc a v w ≤ 1 := by
+  simpa [acc] using integral_mono (integrable_rule ha h0 h1 w v) (integrable_const (1 : ℝ)) h1
 
-/-- The densities at means `w`, `w + v/2` and `w - v/2`. -/
-theorem pdf_sq {v : ℝ≥0} (hv : v ≠ 0) (w y : ℝ) :
-    gaussianPDFReal w v y ^ 2 =
-      gaussianPDFReal (w + v / 2) v y * gaussianPDFReal (w - v / 2) v y * exp (v / 4) := by
+theorem acc_nonneg {a : ℝ → ℝ} (h0 : ∀ y, 0 ≤ a y) (v : ℝ≥0) (w : ℝ) : 0 ≤ acc a v w := integral_nonneg h0
+
+/-! ### The balance of the acceptance probabilities is a balance of the rule -/
+
+/-- The density at the mean `v t` is a tilt of the density at the mean `0`. -/
+theorem pdf_tilt {v : ℝ≥0} (hv : v ≠ 0) (t y : ℝ) :
+    gaussianPDFReal 0 v y * exp (t * y) = exp (v * t ^ 2 / 2) * gaussianPDFReal (v * t) v y := by
   have hv' : (v : ℝ) ≠ 0 := by exact_mod_cast hv
   simp only [gaussianPDFReal]
-  rw [mul_pow, ← exp_natCast_mul]
-  rw [show ∀ c p q r : ℝ, c * p * (c * q) * r = c ^ 2 * (p * q * r) by intros; ring,
-    ← exp_add, ← exp_add]
-  congr 2
-  push_cast
-  field_simp
-  ring
+  rw [mul_assoc, mul_left_comm (exp _), ← exp_add, ← exp_add]
+  congr 2; field_simp; ring
 
-/-- `prop:any-rule`: no rule accepts with probability above `e^{-w/2 - v/8}`. -/
-theorem acc_le {a : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤ a y) (h1 : ∀ y, a y ≤ 1)
-    {v : ℝ≥0} (hv : v ≠ 0) (hb : ∀ w, acc a v w ≤ exp (-w)) (w : ℝ) :
-    acc a v w ≤ exp (-w / 2 - v / 8) := by
-  set k := exp (w / 2 + 3 * v / 8) with hk
-  have k0 : 0 < k := exp_pos _
-  have ip : ∀ m, Integrable (gaussianPDFReal m v) := fun m => integrable_gaussianPDFReal m v
-  have ia : ∀ m, Integrable fun y => gaussianPDFReal m v y * a y := fun m =>
-    (ip m).mul_bdd (c := 1) ha.aestronglyMeasurable
-      (.of_forall fun y => by rw [Real.norm_of_nonneg (h0 y)]; exact h1 y)
-  have ea : ∀ m, acc a v m = ∫ y, gaussianPDFReal m v y * a y := fun m => by
-    rw [acc, integral_gaussianReal_eq_integral_smul hv]; rfl
-  have pt : ∀ y, gaussianPDFReal w v y * a y ≤
-      k / 2 * (gaussianPDFReal (w + v / 2) v y * a y) +
-        exp (v / 4) / (2 * k) * gaussianPDFReal (w - v / 2) v y := by
-    intro y
-    have s := pdf_sq hv w y
-    set p := gaussianPDFReal w v y
-    set q := gaussianPDFReal (w + v / 2) v y
-    set r := gaussianPDFReal (w - v / 2) v y
-    have p0 : 0 ≤ p := gaussianPDFReal_nonneg _ _ _
-    have q0 : 0 < q := gaussianPDFReal_pos _ _ _ hv
-    have r0 : 0 ≤ r := gaussianPDFReal_nonneg _ _ _
-    have hr : exp (v / 4) * r = p ^ 2 / q := by rw [s]; field_simp
-    rw [show exp (v / 4) / (2 * k) * r = (exp (v / 4) * r) / (2 * k) by ring, hr]
-    have : k / 2 * (q * a y) + p ^ 2 / q / (2 * k) - p * a y =
-        ((k * q * a y - p) ^ 2 + (k * q) ^ 2 * (a y * (1 - a y))) / (2 * k * q) := by
-      field_simp; ring
-    have h2 : 0 ≤ ((k * q * a y - p) ^ 2 + (k * q) ^ 2 * (a y * (1 - a y))) / (2 * k * q) :=
-      div_nonneg (add_nonneg (sq_nonneg _) (mul_nonneg (sq_nonneg _)
-        (mul_nonneg (h0 y) (sub_nonneg.mpr (h1 y))))) (by positivity)
-    linarith
-  have h := integral_mono (ia w) (((ia (w + v / 2)).const_mul (k / 2)).add
-    ((ip (w - v / 2)).const_mul (exp (v / 4) / (2 * k)))) pt
-  have e : ∫ y, (k / 2 * (gaussianPDFReal (w + v / 2) v y * a y) +
-      exp (v / 4) / (2 * k) * gaussianPDFReal (w - v / 2) v y) =
-      k / 2 * acc a v (w + v / 2) + exp (v / 4) / (2 * k) := by
-    rw [integral_add ((ia _).const_mul _) ((ip _).const_mul _), integral_const_mul,
-      integral_const_mul, integral_gaussianPDFReal_eq_one _ hv, ← ea, mul_one]
-  have h' : acc a v w ≤ k / 2 * acc a v (w + v / 2) + exp (v / 4) / (2 * k) := by
-    rw [ea w, ← e]; exact h
-  have b := hb (w + v / 2)
-  have c1 : k / 2 * exp (-(w + v / 2)) = exp (-w / 2 - v / 8) / 2 := by
-    rw [hk, div_mul_eq_mul_div, ← exp_add]; congr 2; ring
-  have c2 : exp (v / 4) / (2 * k) = exp (-w / 2 - v / 8) / 2 := by
-    rw [hk, mul_comm, ← div_div, ← exp_sub]; congr 2; ring
-  have := mul_le_mul_of_nonneg_left b (by positivity : 0 ≤ k / 2)
-  linarith
+/-- **The averages at all means determine a function** up to a set of measure zero. -/
+theorem ae_eq_of_acc {a c : ℝ → ℝ} (ha : Measurable a) (hc : Measurable c) (a0 : ∀ y, 0 ≤ a y) (c0 : ∀ y, 0 ≤ c y)
+    {v : ℝ≥0} (hv : v ≠ 0) (ia : ∀ w, Integrable a (gaussianReal w v)) (ic : ∀ w, Integrable c (gaussianReal w v))
+    (h : ∀ w, acc a v w = acc c v w) : a =ᵐ[volume] c := by
+  let μ : (ℝ → ℝ) → Measure ℝ := fun g => (gaussianReal 0 v).withDensity fun y => ENNReal.ofReal (g y)
+  have key : ∀ g : ℝ → ℝ, Measurable g → (∀ y, 0 ≤ g y) → (∀ w, Integrable g (gaussianReal w v)) →
+      IsFiniteMeasure (μ g) ∧ (∀ t, mgf id (μ g) t = exp (v * t ^ 2 / 2) * acc g v (v * t)) ∧
+        integrableExpSet id (μ g) = Set.univ := fun g hg g0 ig => by
+    have tr : ∀ t y, gaussianPDFReal 0 v y * (g y * exp (t * y)) =
+        exp (v * t ^ 2 / 2) * (gaussianPDFReal (v * t) v y * g y) := fun t y => by
+      linear_combination g y * pdf_tilt hv t y
+    have d : ∀ (m : ℝ) (f : ℝ → ℝ), Integrable f (gaussianReal m v) ↔ Integrable fun y => gaussianPDFReal m v y * f y := fun m f => by
+      rw [gaussianReal_of_var_ne_zero _ hv,
+        integrable_withDensity_iff (measurable_gaussianPDF _ _) (.of_forall fun _ => gaussianPDF_lt_top)]
+      simp only [toReal_gaussianPDF, mul_comm]
+    refine ⟨isFiniteMeasure_withDensity_ofReal (ig 0).2, fun t => ?_, Set.eq_univ_of_forall fun t => ?_⟩
+    · simp only [mgf, μ, id]
+      rw [integral_withDensity_eq_integral_toReal_smul (by fun_prop) (.of_forall fun _ => ENNReal.ofReal_lt_top),
+        integral_gaussianReal_eq_integral_smul hv, acc, integral_gaussianReal_eq_integral_smul hv, ← integral_const_mul]
+      refine integral_congr_ae (.of_forall fun y => ?_)
+      simp only [smul_eq_mul, ENNReal.toReal_ofReal (g0 y)]
+      exact tr t y
+    · change Integrable (fun y => exp (t * id y)) (μ g)
+      rw [integrable_withDensity_iff (by fun_prop) (.of_forall fun _ => ENNReal.ofReal_lt_top), d]
+      refine (((d _ _).mp (ig (v * t))).const_mul (exp (v * t ^ 2 / 2))).congr (.of_forall fun y => ?_)
+      simp only [ENNReal.toReal_ofReal (g0 y), id]
+      rw [mul_comm (exp _) (g y)]; exact (tr t y).symm
+  obtain ⟨f1, m1, e1⟩ := key a ha a0 ia
+  obtain ⟨f2, m2, -⟩ := key c hc c0 ic
+  have hm : mgf id (μ a) = mgf id (μ c) := funext fun t => by rw [m1, m2, h]
+  have h0 : μ a = 0 ↔ μ c = 0 := by
+    have := congrFun hm 0
+    rw [mgf_zero', mgf_zero'] at this
+    rw [← Measure.measure_univ_eq_zero, ← Measure.measure_univ_eq_zero, ← measureReal_eq_zero_iff, ← measureReal_eq_zero_iff, this]
+  have E : μ a = μ c := Measure.ext_of_complexMGF_id_eq (funext fun z =>
+    eqOn_complexMGF_of_mgf' hm h0 (by rw [e1, interior_univ]; trivial))
+  have := (withDensity_eq_iff_of_sigmaFinite (by fun_prop) (by fun_prop)).mp E
+  refine (gaussianReal_absolutelyContinuous' 0 hv).ae_le (this.mono fun y hy => ?_)
+  exact (ENNReal.ofReal_eq_ofReal_iff (a0 y) (c0 y)).mp hy
 
-/-- The paired form that the averaging argument of `prop:penalty` uses. -/
-theorem acc_pair {a : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤ a y) (h1 : ∀ y, a y ≤ 1)
-    {v : ℝ≥0} (hv : v ≠ 0) (hdb : ∀ w, acc a v w = exp (-w) * acc a v (-w)) (w : ℝ) :
-    acc a v w + acc a v (-w) * exp (-w) ≤ exp (-(v : ℝ) / 8) + exp (-(v : ℝ) / 8) * exp (-w) := by
-  have h := acc_le ha h0 h1 hv (le_exp_neg ha h0 h1 hdb) w
-  have e : acc a v (-w) * exp (-w) = acc a v w := by rw [hdb w]; ring
-  have hs : exp (-w / 2 - v / 8) = exp (-(v : ℝ) / 8) * exp (-w / 2) := by
+/-- The rule on the reversed move, seen from the forward move. -/
+theorem acc_reverse (a : ℝ → ℝ) {v : ℝ≥0} (hv : v ≠ 0) (w : ℝ) :
+    acc (fun y => exp (-y - v / 2) * a (-y - v)) v w = exp (-w) * acc a v (-w) := by
+  have hv' : (v : ℝ) ≠ 0 := by exact_mod_cast hv
+  rw [acc, acc, integral_gaussianReal_eq_integral_smul hv, integral_gaussianReal_eq_integral_smul hv, ← integral_const_mul,
+    ← integral_sub_left_eq_self _ volume (-(v : ℝ))]
+  refine integral_congr_ae (.of_forall fun y => ?_)
+  have e : gaussianPDFReal w v (-v - y) * exp (-(-v - y) - v / 2) = exp (-w) * gaussianPDFReal (-w) v y := by
+    simp only [gaussianPDFReal]
+    rw [mul_assoc, mul_left_comm (exp _), ← exp_add, ← exp_add]
+    congr 2; field_simp; ring
+  simp only [smul_eq_mul]
+  rw [show -(-(v : ℝ) - y) - v = y by ring]
+  linear_combination a y * e
+
+theorem integrable_reverse {a : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤ a y) (h1 : ∀ y, a y ≤ 1) (w : ℝ) (v : ℝ≥0) :
+    Integrable (fun y => exp (-y - v / 2) * a (-y - v)) (gaussianReal w v) := by
+  have i : Integrable (fun y => exp (-y - v / 2)) (gaussianReal w v) := by
+    refine ((integrable_exp_mul_gaussianReal (μ := w) (v := v) (-1)).const_mul (exp (-v / 2))).congr (.of_forall fun y => ?_)
+    simp only
     rw [← exp_add]; congr 1; ring
-  have hq : exp (-w) = exp (-w / 2) ^ 2 := by rw [← exp_natCast_mul]; congr 1; push_cast; ring
-  rw [e, hq]
-  rw [hs] at h
-  nlinarith [mul_nonneg (exp_pos (-(v : ℝ) / 8)).le (sq_nonneg (1 - exp (-w / 2)))]
+  exact i.mul_bdd (c := 1) (ha.comp (by fun_prop : Measurable fun y : ℝ => -y - (v : ℝ))).aestronglyMeasurable
+    (.of_forall fun y => by rw [Real.norm_of_nonneg (h0 _)]; exact h1 _)
 
-/-- `s² e^{-s²/8} ≤ 8/e`, attained at `s² = 8`. -/
-theorem kappa (t : ℝ) : t * exp (-t / 8) ≤ 8 / exp 1 := by
-  have h := add_one_le_exp (t / 8 - 1)
-  have e : exp (t / 8 - 1) * exp (-t / 8) * exp 1 = 1 := by
-    rw [← exp_add, ← exp_add]; simp [show t / 8 - 1 + -t / 8 + 1 = 0 by ring]
-  rw [le_div_iff₀ (exp_pos 1)]
-  have p : 0 < exp (-t / 8) * exp 1 := by positivity
-  nlinarith [mul_le_mul_of_nonneg_right h p.le]
+/-- **Detailed balance on average is detailed balance of the rule itself.** The test sees one estimate `y ~ N(w, v)` of the log
+ratio `w`. It accepts a move with the probability `a y` and the reversed move with the probability `a' y`. The acceptance
+probabilities are balanced at every `w` if and only if `a(y) = e^{-y - v/2} a'(-y - v)` for almost every `y`. -/
+theorem balance_iff {a a' : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤ a y) (h1 : ∀ y, a y ≤ 1)
+    (ha' : Measurable a') (h0' : ∀ y, 0 ≤ a' y) (h1' : ∀ y, a' y ≤ 1) {v : ℝ≥0} (hv : v ≠ 0) :
+    (∀ w, acc a v w = exp (-w) * acc a' v (-w)) ↔ ∀ᵐ y, a y = exp (-y - v / 2) * a' (-y - v) := by
+  simp only [← acc_reverse a' hv]
+  refine ⟨fun h => ae_eq_of_acc ha (by fun_prop) h0 (fun y => mul_nonneg (exp_pos _).le (h0' _)) hv
+    (fun w => integrable_rule ha h0 h1 w v) (fun w => integrable_reverse ha' h0' h1' w v) h, fun h w => ?_⟩
+  exact integral_congr_ae ((gaussianReal_absolutelyContinuous w hv).ae_le h)
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {F : Ω → Ω} {W : Ω → ℝ}
+/-- **The rule of Ceperley and Dewing accepts most.** A balanced rule accepts almost no estimate `y` with a probability above
+`min{1, e^{-y - v/2}}`. -/
+theorem le_penalty {a a' : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤ a y) (h1 : ∀ y, a y ≤ 1)
+    (ha' : Measurable a') (h0' : ∀ y, 0 ≤ a' y) (h1' : ∀ y, a' y ≤ 1) {v : ℝ≥0} (hv : v ≠ 0)
+    (hdb : ∀ w, acc a v w = exp (-w) * acc a' v (-w)) : ∀ᵐ y, a y ≤ min 1 (exp (-y - v / 2)) :=
+  ((balance_iff ha h0 h1 ha' h0' h1' hv).mp hdb).mono fun y hy =>
+    le_min (h1 y) (hy ▸ mul_le_of_le_one_right (exp_pos _).le (h1' _))
 
-open Acceptance Penalty
-
-/-- `prop:any-rule`, mean acceptance of a stationary chain, against swap-invariant weights `h`.
-The rule `a v` may depend on the noise variance. -/
-theorem acceptance_le (hF : FlipSymmetric P F W) {v : Ω → ℝ≥0} (hvm : Measurable v)
-    (hvF : ∀ ω, v (F ω) = v ω) {h : Ω → ℝ≥0∞} (hh : Measurable h) (hhF : ∀ ω, h (F ω) = h ω)
-    (hz : ∀ ω, v ω = 0 → h ω = 0) {a : ℝ≥0 → ℝ → ℝ} (ha : ∀ s, Measurable (a s))
-    (h0 : ∀ s y, 0 ≤ a s y) (h1 : ∀ s y, a s y ≤ 1)
-    (hdb : ∀ s, s ≠ 0 → ∀ w, acc (a s) s w = exp (-w) * acc (a s) s (-w))
-    (hm : Measurable fun ω => acc (a (v ω)) (v ω) (W ω)) :
-    ∫⁻ ω, h ω * ENNReal.ofReal (acc (a (v ω)) (v ω) (W ω)) ∂P ≤
-      ∫⁻ ω, h ω * ENNReal.ofReal (exp (-(v ω : ℝ) / 8)) ∂P := by
-  refine lintegral_le_of_paired
-    (f := fun ω => h ω * ENNReal.ofReal (acc (a (v ω)) (v ω) (W ω)))
-    (g := fun ω => h ω * ENNReal.ofReal (exp (-(v ω : ℝ) / 8))) hF
-    (hh.mul hm.ennreal_ofReal) (hh.mul (by fun_prop)) fun ω => ?_
-  rw [hhF, hvF, hF.odd]
-  by_cases hω : v ω = 0
-  · rw [hz ω hω]; simp
-  · have hp := acc_pair (ha (v ω)) (h0 _) (h1 _) hω (hdb _ hω) (W ω)
-    have n0 : ∀ w, 0 ≤ acc (a (v ω)) (v ω) w := fun w => integral_nonneg (h0 _)
-    have hp' := ENNReal.ofReal_le_ofReal hp
-    rw [ENNReal.ofReal_add (n0 _) (mul_nonneg (n0 _) (exp_pos _).le), ENNReal.ofReal_mul (n0 _),
-      ENNReal.ofReal_add (exp_pos _).le (by positivity), ENNReal.ofReal_mul (exp_pos _).le] at hp'
-    calc _ = h ω * (ENNReal.ofReal (acc (a (v ω)) (v ω) (W ω)) +
-          ENNReal.ofReal (acc (a (v ω)) (v ω) (-W ω)) * e (W ω)) := by ring
-      _ ≤ h ω * (ENNReal.ofReal (exp (-(v ω : ℝ) / 8)) +
-          ENNReal.ofReal (exp (-(v ω : ℝ) / 8)) * e (W ω)) := mul_le_mul' le_rfl hp'
-      _ = _ := by ring
-
-/-- `prop:any-rule`: the total expected squared jump is at most `(8/e) E B / σ₁²`. The cost bound
-then follows from `Penalty.cost_ge`. -/
-theorem total_jump_le (hF : FlipSymmetric P F W) {v : Ω → ℝ≥0} (hvm : Measurable v)
-    (hvF : ∀ ω, v (F ω) = v ω) {r2 B : Ω → ℝ≥0∞} (hr : Measurable r2) (hrF : ∀ ω, r2 (F ω) = r2 ω)
-    (hB : Measurable B) {σ2 : ℝ≥0∞} (hσ : σ2 ≠ 0) (hσ' : σ2 ≠ ∞)
-    (hnoise : ∀ ω, σ2 * r2 ω ≤ (v ω : ℝ≥0∞) * B ω) {a : ℝ≥0 → ℝ → ℝ} (ha : ∀ s, Measurable (a s))
-    (h0 : ∀ s y, 0 ≤ a s y) (h1 : ∀ s y, a s y ≤ 1)
-    (hdb : ∀ s, s ≠ 0 → ∀ w, acc (a s) s w = exp (-w) * acc (a s) s (-w))
-    (hm : Measurable fun ω => acc (a (v ω)) (v ω) (W ω)) :
-    σ2 * ∫⁻ ω, r2 ω * ENNReal.ofReal (acc (a (v ω)) (v ω) (W ω)) ∂P ≤
-      ENNReal.ofReal (8 / exp 1) * ∫⁻ ω, B ω ∂P := by
-  have hz : ∀ ω, v ω = 0 → r2 ω = 0 := fun ω hω => by
-    have := hnoise ω
-    simp only [hω, ENNReal.coe_zero, zero_mul, nonpos_iff_eq_zero, mul_eq_zero] at this
-    exact this.resolve_left hσ
-  calc _ ≤ σ2 * ∫⁻ ω, r2 ω * ENNReal.ofReal (exp (-(v ω : ℝ) / 8)) ∂P :=
-        mul_le_mul' le_rfl (acceptance_le hF hvm hvF hr hrF hz ha h0 h1 hdb hm)
-    _ = ∫⁻ ω, σ2 * (r2 ω * ENNReal.ofReal (exp (-(v ω : ℝ) / 8))) ∂P :=
-        (lintegral_const_mul' _ _ hσ').symm
-    _ ≤ ∫⁻ ω, ENNReal.ofReal (8 / exp 1) * B ω ∂P := by
-        refine lintegral_mono fun ω => ?_
-        have hk : (v ω : ℝ≥0∞) * ENNReal.ofReal (exp (-(v ω : ℝ) / 8)) ≤
-            ENNReal.ofReal (8 / exp 1) := by
-          rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (v ω).coe_nonneg]
-          exact ENNReal.ofReal_le_ofReal (kappa _)
-        calc _ = σ2 * r2 ω * ENNReal.ofReal (exp (-(v ω : ℝ) / 8)) := by ring
-          _ ≤ (v ω : ℝ≥0∞) * B ω * ENNReal.ofReal (exp (-(v ω : ℝ) / 8)) :=
-              mul_le_mul' (hnoise ω) le_rfl
-          _ = (v ω : ℝ≥0∞) * ENNReal.ofReal (exp (-(v ω : ℝ) / 8)) * B ω := by ring
-          _ ≤ _ := mul_le_mul' hk le_rfl
-    _ = _ := lintegral_const_mul _ hB
+/-- **No balanced rule accepts more often than the penalty test**, at any log ratio. Without noise, only the balance at `w` is
+used. -/
+theorem acc_le_accN {a a' : ℝ → ℝ} (ha : Measurable a) (h0 : ∀ y, 0 ≤ a y) (h1 : ∀ y, a y ≤ 1)
+    (ha' : Measurable a') (h0' : ∀ y, 0 ≤ a' y) (h1' : ∀ y, a' y ≤ 1) {v : ℝ≥0} {w : ℝ}
+    (hdb : v ≠ 0 → ∀ w, acc a v w = exp (-w) * acc a' v (-w)) (hw : acc a v w = exp (-w) * acc a' v (-w)) :
+    ENNReal.ofReal (acc a v w) ≤ Penalty.accN (NNReal.sqrt v) w := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · have : acc a 0 w ≤ min 1 (exp (-w)) :=
+      le_min (acc_le_one ha h0 h1 _ _) (hw ▸ mul_le_of_le_one_right (exp_pos _).le (acc_le_one ha' h0' h1' _ _))
+    simpa [Penalty.accN, Penalty.m] using ENNReal.ofReal_le_ofReal this
+  · have e : gaussianReal ((v : ℝ) / 2) v = (gaussianReal w v).map (-w + v / 2 + ·) := by
+      rw [gaussianReal_map_const_add]; congr 1; ring
+    rw [Penalty.accN_eq, ← NNReal.coe_pow, NNReal.sq_sqrt, e, lintegral_map (by fun_prop) (by fun_prop), acc,
+      ofReal_integral_eq_lintegral_ofReal (integrable_rule ha h0 h1 w v) (.of_forall h0)]
+    refine lintegral_mono_ae ((gaussianReal_absolutelyContinuous w hv).ae_le
+      ((le_penalty ha h0 h1 ha' h0' h1' hv (hdb hv)).mono fun y hy => ?_))
+    rw [Penalty.m]
+    refine ENNReal.ofReal_le_ofReal (hy.trans (le_of_eq ?_))
+    congr 2; ring
 
 end RTS.AnyRule

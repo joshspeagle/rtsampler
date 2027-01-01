@@ -1,7 +1,7 @@
 import RTS.Cost.Subsampling.GeneralOracleBound
 
 /-!
-# A random parameter, stopping times and long runs (paper: `thm:information`(ii), (iii))
+# A random parameter, stopping times and long runs (paper: `thm:floor`(i) and `thm:price`)
 
 The parameter `θ` has a positive density `p` with finite information `Ip` for shifts along `δ`. The sampler knows the start `w`
 and the answers. For an equivariant sampler `θ` is the parameter relative to the start, and `p` is the law of that offset. -/
@@ -67,13 +67,12 @@ theorem info_nonneg (H : Informed ν G δ Λ b I) : 0 ≤ I := by
   obtain ⟨κ, h1, h2⟩ := H.info
   exact ge_of_tendsto h1 (h2.mono fun t h => div_nonneg h.1 (sq_nonneg t))
 
-/-- `thm:information`(ii). The parameter is random with density `p`. The function `ψ` of the parameter changes by `c` per unit
+/-- **A random parameter** with a fixed number of questions. The parameter is random with density `p`. The function `ψ` of the parameter changes by `c` per unit
 shift along `δ`, and `T` is any estimate of `ψ` from the start and the answers. -/
 theorem bayes (H : Informed ν G δ Λ b I) (mp : Measurable p) (p0 : ∀ y, 0 < p y) {Ip : ℝ} (hI0 : 0 ≤ Ip)
     (hI : Tendsto (fun t : ℝ => chi p (t • δ) / ENNReal.ofReal (t ^ 2)) (𝓝[≠] 0) (𝓝 (ENNReal.ofReal Ip)))
     {μ : Measure W} [IsProbabilityMeasure μ] {rule : ℕ → W × (ℕ → A) → Q} (mr : ∀ k, Measurable (rule k)) (a₀ : A) (n : ℕ)
-        {B : ℝ}
-    (hB : ∀ θ w ζ, used rule (G θ) a₀ b n w ζ ≤ B) {ψ : V → ℝ} (mψ : Measurable ψ) {c : ℝ}
+    {B : ℝ} (hB : ∀ θ w ζ, used rule (G θ) a₀ b n w ζ ≤ B) {ψ : V → ℝ} (mψ : Measurable ψ) {c : ℝ}
     (hψ : ∀ θ (t : ℝ), ψ (θ + t • δ) = ψ θ + t * c) {T : W × (ℕ → A) → ℝ} (mT : Measurable T)
     (h2 : MemLp (fun ω : (V × W) × (ℕ → Z) => T (ω.1.2, run rule (G ω.1.1) a₀ ω.1.2 ω.2 n) - ψ ω.1.1) 2
       (((lawOf p).prod μ).prod (draws ν))) :
@@ -168,8 +167,7 @@ theorem bayes (H : Informed ν G δ Λ b I) (mp : Measurable p) (p0 : ∀ y, 0 <
 theorem bayes_mse (H : Informed ν G δ Λ b I) (mp : Measurable p) (p0 : ∀ y, 0 < p y) {Ip : ℝ} (hI0 : 0 ≤ Ip)
     (hI : Tendsto (fun t : ℝ => chi p (t • δ) / ENNReal.ofReal (t ^ 2)) (𝓝[≠] 0) (𝓝 (ENNReal.ofReal Ip)))
     {μ : Measure W} [IsProbabilityMeasure μ] {rule : ℕ → W × (ℕ → A) → Q} (mr : ∀ k, Measurable (rule k)) (a₀ : A) (n : ℕ)
-        {B : ℝ}
-    (hB : ∀ θ w ζ, used rule (G θ) a₀ b n w ζ ≤ B) {ψ : V → ℝ} (mψ : Measurable ψ) {c : ℝ}
+    {B : ℝ} (hB : ∀ θ w ζ, used rule (G θ) a₀ b n w ζ ≤ B) {ψ : V → ℝ} (mψ : Measurable ψ) {c : ℝ}
     (hψ : ∀ θ (t : ℝ), ψ (θ + t • δ) = ψ θ + t * c) {T : W × (ℕ → A) → ℝ} (mT : Measurable T)
     (h2 : MemLp (fun ω : (V × W) × (ℕ → Z) => T (ω.1.2, run rule (G ω.1.1) a₀ ω.1.2 ω.2 n) - ψ ω.1.1) 2
       (((lawOf p).prod μ).prod (draws ν))) :
@@ -183,36 +181,36 @@ theorem bayes_mse (H : Informed ν G δ Λ b I) (mp : Measurable p) (p0 : ∀ y,
       ∂((lawOf p).prod μ).prod (draws ν))]
   · exact add_nonneg hI0 (mul_nonneg (info_nonneg H) (integral_nonneg fun ω => used_nonneg H.b0 _ _ _))
 
-/-- `thm:information`(iii): stopping times without a bound. `st n` is the event that the run has stopped after `n` questions,
+/-- **Stopping times without a bound.** `st n` is the event that the run has stopped after `n` questions,
 which the sampler decides from its start and its answers. `S` is the final estimate, computed by `T n` when the run has stopped
-after `n` questions. The expected cost is at most `N`. The cost of the first `n` questions is at most `B n`, but the number of
-questions has no bound. -/
+after `n` questions. The expected cost is at most `N`. The bound for each `n` is a separate application of `bayes_mse`, so the
+questions `rule n` may depend on `n`. The cost of the first `n` questions of `rule n` is at most `B n`, but neither the number of
+questions nor the cost of the whole run needs a bound: a run whose questions have no bound can be cut in a different way for each `n`. -/
 theorem bayes_stopping (H : Informed ν G δ Λ b I) (mp : Measurable p) (p0 : ∀ y, 0 < p y) {Ip : ℝ} (hI0 : 0 ≤ Ip)
     (hI : Tendsto (fun t : ℝ => chi p (t • δ) / ENNReal.ofReal (t ^ 2)) (𝓝[≠] 0) (𝓝 (ENNReal.ofReal Ip)))
-    {μ : Measure W} [IsProbabilityMeasure μ] {rule : ℕ → W × (ℕ → A) → Q} (mr : ∀ k, Measurable (rule k)) (a₀ : A) {B : ℕ → ℝ}
-    (hB : ∀ n θ w ζ, used rule (G θ) a₀ b n w ζ ≤ B n) {ψ : V → ℝ} (mψ : Measurable ψ) {c : ℝ}
-        (hψ : ∀ θ (t : ℝ), ψ (θ + t • δ) = ψ θ + t * c)
-    (h2ψ : MemLp ψ 2 (lawOf p)) {st : ℕ → Set (W × (ℕ → A))} (mst : ∀ n, MeasurableSet (st n)) {T : ℕ → W × (ℕ → A) → ℝ}
+    {μ : Measure W} [IsProbabilityMeasure μ] {rule : ℕ → ℕ → W × (ℕ → A) → Q} (mr : ∀ n k, Measurable (rule n k)) (a₀ : A) {B : ℕ → ℝ}
+    (hB : ∀ n θ w ζ, used (rule n) (G θ) a₀ b n w ζ ≤ B n) {ψ : V → ℝ} (mψ : Measurable ψ) {c : ℝ}
+    (hψ : ∀ θ (t : ℝ), ψ (θ + t • δ) = ψ θ + t * c) (h2ψ : MemLp ψ 2 (lawOf p)) {st : ℕ → Set (W × (ℕ → A))} (mst : ∀ n, MeasurableSet (st n)) {T : ℕ → W × (ℕ → A) → ℝ}
     (mT : ∀ n, Measurable (T n)) {S : (V × W) × (ℕ → Z) → ℝ}
-    (hS : ∀ n (ω : (V × W) × (ℕ → Z)), (ω.1.2, run rule (G ω.1.1) a₀ ω.1.2 ω.2 n) ∈ st n →
-      T n (ω.1.2, run rule (G ω.1.1) a₀ ω.1.2 ω.2 n) = S ω)
+    (hS : ∀ n (ω : (V × W) × (ℕ → Z)), (ω.1.2, run (rule n) (G ω.1.1) a₀ ω.1.2 ω.2 n) ∈ st n →
+      T n (ω.1.2, run (rule n) (G ω.1.1) a₀ ω.1.2 ω.2 n) = S ω)
     (stop : ∀ᵐ ω : (V × W) × (ℕ → Z) ∂((lawOf p).prod μ).prod (draws ν), ∀ᶠ n in atTop,
-        (ω.1.2, run rule (G ω.1.1) a₀ ω.1.2 ω.2 n) ∈ st n)
+      (ω.1.2, run (rule n) (G ω.1.1) a₀ ω.1.2 ω.2 n) ∈ st n)
     (h2 : MemLp (fun ω : (V × W) × (ℕ → Z) => S ω - ψ ω.1.1) 2 (((lawOf p).prod μ).prod (draws ν))) {N : ℝ}
-    (hN : ∀ n, ∫ ω : (V × W) × (ℕ → Z), used rule (G ω.1.1) a₀ b n ω.1.2 ω.2 ∂((lawOf p).prod μ).prod (draws ν) ≤ N) :
+    (hN : ∀ n, ∫ ω : (V × W) × (ℕ → Z), used (rule n) (G ω.1.1) a₀ b n ω.1.2 ω.2 ∂((lawOf p).prod μ).prod (draws ν) ≤ N) :
     c ^ 2 ≤ (∫ ω : (V × W) × (ℕ → Z), (S ω - ψ ω.1.1) ^ 2 ∂((lawOf p).prod μ).prod (draws ν)) * (Ip + I * N) := by
   classical
   have mp1 : MeasurePreserving (fun ω : (V × W) × (ℕ → Z) => ω.1.1) (((lawOf p).prod μ).prod (draws ν)) (lawOf p) :=
     measurePreserving_fst.comp measurePreserving_fst
   have hψ2 : MemLp (fun ω : (V × W) × (ℕ → Z) => ψ ω.1.1) 2 (((lawOf p).prod μ).prod (draws ν)) := h2ψ.comp_measurePreserving mp1
-  have m0 : ∀ n, Measurable fun ω : (V × W) × (ℕ → Z) => (ω.1.2, run rule (G ω.1.1) a₀ ω.1.2 ω.2 n) := fun n =>
-    measurable_fst.snd.prodMk (measurable_run H.mG mr measurable_fst.fst measurable_fst.snd n fun j _ => by fun_prop)
+  have m0 : ∀ n, Measurable fun ω : (V × W) × (ℕ → Z) => (ω.1.2, run (rule n) (G ω.1.1) a₀ ω.1.2 ω.2 n) := fun n =>
+    measurable_fst.snd.prodMk (measurable_run H.mG (mr n) measurable_fst.fst measurable_fst.snd n fun j _ => by fun_prop)
   let T' : ℕ → W × (ℕ → A) → ℝ := fun n => (st n).indicator (T n)
   have mT' : ∀ n, Measurable (T' n) := fun n => (mT n).indicator (mst n)
-  let X : ℕ → (V × W) × (ℕ → Z) → ℝ := fun n ω => T' n (ω.1.2, run rule (G ω.1.1) a₀ ω.1.2 ω.2 n) - ψ ω.1.1
+  let X : ℕ → (V × W) × (ℕ → Z) → ℝ := fun n ω => T' n (ω.1.2, run (rule n) (G ω.1.1) a₀ ω.1.2 ω.2 n) - ψ ω.1.1
   have mX : ∀ n, Measurable (X n) := fun n => ((mT' n).comp (m0 n)).sub (mψ.comp measurable_fst.fst)
   have cases : ∀ n ω, X n ω = S ω - ψ ω.1.1 ∨ X n ω = -ψ ω.1.1 := fun n ω => by
-    by_cases h : (ω.1.2, run rule (G ω.1.1) a₀ ω.1.2 ω.2 n) ∈ st n
+    by_cases h : (ω.1.2, run (rule n) (G ω.1.1) a₀ ω.1.2 ω.2 n) ∈ st n
     · left; simp only [X, T', Set.indicator_of_mem h, hS n ω h]
     · right; simp only [X, T', Set.indicator_of_notMem h, zero_sub]
   have bd : ∀ n ω, X n ω ^ 2 ≤ (S ω - ψ ω.1.1) ^ 2 + ψ ω.1.1 ^ 2 := fun n ω => by
@@ -234,7 +232,7 @@ theorem bayes_stopping (H : Informed ν G δ Λ b I) (mp : Measurable p) (p0 : �
     simp only [X, T', Set.indicator_of_mem hn, hS n ω hn]
   have I0 := info_nonneg H
   refine ge_of_tendsto' (lim.mul_const (Ip + I * N)) fun n => ?_
-  refine (bayes_mse H mp p0 hI0 hI mr a₀ n (hB n) mψ hψ (mT' n) (LX n)).trans ?_
+  refine (bayes_mse H mp p0 hI0 hI (mr n) a₀ n (hB n) mψ hψ (mT' n) (LX n)).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ (integral_nonneg fun ω => sq_nonneg _)
   linarith [mul_le_mul_of_nonneg_left (hN n) I0]
 

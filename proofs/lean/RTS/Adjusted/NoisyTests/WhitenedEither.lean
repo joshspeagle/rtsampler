@@ -3,10 +3,10 @@ import RTS.Adjusted.NoisyTests.NoisyTreesFloor
 import RTS.Adjusted.NoisyTests.SequentialGaussian
 
 /-!
-# Either a transition or an effective sample is expensive (paper: text after `prop:penalty-white`)
+# Either a transition or an effective sample is expensive (paper: `prop:f-batch-tests`, part (ii))
 
-If only the coordinate that moves least has variance one, the bounds of `prop:penalty`, `prop:any-rule`, `prop:sequential`
-and `prop:orbit-floor` read `c D σ₁² - E B ≤ avar · E B`. The larger one of `E B`, the cost of a transition, and
+If only the coordinate that moves least has variance one, the bounds for the penalty test, for every rule, for sequential rules
+and for paths read `c D σ₁² - E B ≤ avar · E B`. The larger one of `E B`, the cost of a transition, and
 `avar · E B`, the cost of an effective sample, is therefore at least `(c/2) D σ₁²`.
 -/
 
@@ -33,7 +33,7 @@ variable {q : Kernel (EuclideanSpace ℝ (Fin D)) (EuclideanSpace ℝ (Fin D))} 
   {μ : Measure (EuclideanSpace ℝ (Fin D))} [IsProbabilityMeasure μ]
   {T : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))} {Λ : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D) → ℝ}
 
-/-- `prop:penalty`: a transition or an effective sample costs at least `(2/κ) D σ₁²`. -/
+/-- The penalty test: a transition or an effective sample costs at least `(2/κ) D σ₁²`. -/
 theorem penalty (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
     (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {s : Eu × Eu → ℝ≥0} (hs : Measurable s)
     (hsw : ∀ z, s z.swap = s z) {B : Eu × Eu → ℝ} (mB : Measurable B) (B0 : ∀ z, 0 ≤ B z) (iB : Integrable B (μ ⊗ₘ q))
@@ -51,25 +51,23 @@ theorem penalty (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
   rw [show 2 / κ = 4 / κ / 2 by ring]
   exact either (h2.trans h1)
 
-/-- `prop:any-rule`: a transition or an effective sample costs at least `(e/4) D σ₁²`. -/
+/-- Every rule: a transition or an effective sample costs at least `1.505 D σ₁²`. -/
 theorem any_rule (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
     (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {v : Eu × Eu → ℝ≥0} (hv : Measurable v)
     (hvw : ∀ z, v z.swap = v z) {B : Eu × Eu → ℝ} (mB : Measurable B) (B0 : ∀ z, 0 ≤ B z) (iB : Integrable B (μ ⊗ₘ q))
     {σ2 : ℝ} (σ0 : 0 < σ2) (hn : ∀ z, σ2 * ‖z.2 - z.1‖ ^ 2 ≤ (v z : ℝ) * B z)
-    {a : ℝ≥0 → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) (a0 : ∀ s y, 0 ≤ a s y) (a1 : ∀ s y, a s y ≤ 1)
-    (hdb : ∀ s, s ≠ 0 → ∀ w, AnyRule.acc (a s) s w = exp (-w) * AnyRule.acc (a s) s (-w)) {i : Fin D}
+    {a : Eu × Eu → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) (a0 : ∀ z y, 0 ≤ a z y) (a1 : ∀ z y, a z y ≤ 1)
+    (hdb : ∀ z ∈ T, v z ≠ 0 → ∀ w, AnyRule.acc (a z) (v z) w = exp (-w) * AnyRule.acc (a z.swap) (v z) (-w)) {i : Fin D}
     (hmin : ∀ j, ejump (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ i ≤ ejump (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ j)
     (hv1 : Var[fun x : Eu => x i; μ] = 1) {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
     {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu}
     (C : ReversibleChain.Chain Q ℱ (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ x) {avar : ℝ}
     (hl : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)) :
-    exp 1 / 4 * (D * σ2) ≤ max (∫ z, B z ∂(μ ⊗ₘ q)) (avar * ∫ z, B z ∂(μ ⊗ₘ q)) := by
-  have h := (AnyProposal.any_rule hT hTs hΛ hv hvw mB B0 iB σ0 hn ha a0 a1 hdb hmin).2.2 hv1 C hl
-  rw [show exp 1 / 4 = exp 1 / 2 / 2 by ring]
-  exact either h
+    3.01 / 2 * (D * σ2) ≤ max (∫ z, B z ∂(μ ⊗ₘ q)) (avar * ∫ z, B z ∂(μ ⊗ₘ q)) := by
+  exact either ((AnyProposal.any_rule hT hTs hΛ hv hvw mB B0 iB σ0 hn ha a0 a1 hdb hmin).2.2 hv1 C hl)
 
 open SeqRule SeqPair SeqChain SeqGauss in
-/-- `prop:sequential`: a transition or an effective sample costs at least `(1/2) D σ₁²`. -/
+/-- Sequential rules: a transition or an effective sample costs at least `(1/2) D σ₁²`. -/
 theorem sequential {U : Type*} [MeasurableSpace U] {ν : Measure U} [IsProbabilityMeasure ν]
     (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
     (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {v : Eu × Eu → ℝ≥0} (hv : Measurable v) (hvs : ∀ z, v z.swap = v z)
@@ -98,7 +96,7 @@ variable {D : ℕ} {W Bt : Type*} [MeasurableSpace W] [MeasurableSpace Bt] {m : 
   [IsProbabilityMeasure m] [IsProbabilityMeasure U] [IsProbabilityMeasure Ξ]
   {Ψ : Bt → Ed D × W → Ed D × W} {R : Ed D × W → Ed D × W} {ιB : Bt → Bt} {V : Bt → Ed D × W → ℝ}
 
-/-- `prop:orbit-floor` for multinomial windows: a transition or an effective sample costs at least `D σ₁²/8`. -/
+/-- Multinomial windows (text of `sec:f-batch-tests`): a transition or an effective sample costs at least `D σ₁²/8`. -/
 theorem window (h : Paired (m.prod U) Ξ Ψ R ιB V) {K : ℕ} {σ2 : ℝ} (σ0 : 0 < σ2)
     {s B : ℕ → (Ed D × W) × (ℤ → Bt) → ℝ} (E : Levels h K σ2 s B)
     (hx : ∀ i, MemLp (fun x : Ed D => x i) 2 m) {EB : ℝ} (EB0 : 0 ≤ EB)
@@ -118,7 +116,7 @@ theorem window (h : Paired (m.prod U) Ξ Ψ R ιB V) {K : ℕ} {σ2 : ℝ} (σ0 
   rw [show (1 : ℝ) / 8 = 1 / 4 / 2 by norm_num]
   exact either (h2.trans h1)
 
-/-- `prop:orbit-floor` for doubling trees: a transition or an effective sample costs at least `D σ₁²/8`. -/
+/-- Doubling trees (text of `sec:f-batch-tests`): a transition or an effective sample costs at least `D σ₁²/8`. -/
 theorem tree (h : Paired (m.prod U) Ξ Ψ R ιB V) {n : ℕ} {σ2 : ℝ} (σ0 : 0 < σ2)
     {s B : ℕ → (Ed D × W) × (ℤ → Bt) → ℝ} (E : Levels h (2 ^ n - 1) σ2 s B)
     {f : (Ed D × W) × (ℤ → Bt) → Flags n} (hf : MeasFlags n f)

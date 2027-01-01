@@ -35,12 +35,14 @@ import RTS.Cost.Sghmc.SghmcLongRun
 import RTS.Cost.Sghmc.SghmcMoments
 import RTS.Cost.Sghmc.SghmcOneLaw
 import RTS.Cost.Subsampling.FloorForErrorDistributions
+import RTS.Cost.Subsampling.BatchMethods
+import RTS.Cost.Subsampling.BoundForBatchMethods
 
 /-!
 # Cost: information bounds for noisy scores and the cost of an effective sample
 
 * `AdaptiveRuns`: Cramér-Rao bounds for samplers that ask a noisy oracle (4 files)
-* `Subsampling`: information bounds for sequential subsampling and finite data (10 files)
+* `Subsampling`: information bounds for sequential subsampling and finite data (12 files)
 * `CostLaw`: the cost of an effective sample (20 files)
 * `Sghmc`: the average of a run of SGHMC for every distribution of the errors (3 files)
 -/

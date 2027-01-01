@@ -1,24 +1,23 @@
 import RTS.Adjusted.Exactness.DoublingAlgorithm
-import RTS.Adjusted.NoisyTests.PenaltyTest
-import RTS.Basics.MarkovChains.ReversibleChains
+import RTS.Adjusted.NoisyTests.NoisyTestChain
 import RTS.Adjusted.Exactness.ExactnessInstances
 import RTS.Dynamics.PolarGaussian.GaussianPolarStart
 
 /-!
-# Windows and doubling trees with noisy weights (paper: `prop:orbit-floor`, text of `sec:adjusted-cost` and `app:adjusted-nuts`)
+# Windows and doubling trees with noisy weights (paper: text of `sec:f-batch-tests`)
 
 The states of a path are tested with batch estimates of the log ratio. Edge `r` of the path has the noise level `s_r` and a
 standard normal variable `ξ_r`, and state `i` has the weight `ν_i exp(-∑_{r<i} (s_r ξ_r + s_r²/2))`, where `ν_i` is the
 exact weight.
 
 * `flip_law`, `noisy_orbit`: the reflection `ξ_r ↦ -ξ_r - s_r` of the edges before state `i` changes the root to `i`, and
-  the path with its noise satisfies the relation on which `thm:general`(iv) rests.
+  the path with its noise satisfies the relation on which the exactness of windows and trees rests.
 * `outward`: seen from the root, every edge has the factor `exp(-(s_r ξ_r + s_r²/2))`, on both sides of the root.
 * `clock_le`, `tail_step`, `pot_mean`: the variance between two states is bounded by potentials with mean at most 16.
 * `floor`: `σ₁²` times the expected squared jump is at most 16 times the mean number of datum-gradients.
 * `sel_rev`, `pos_rev`, `cost`, `chain_floor`: the chain of the positions is reversible, and the bound for the cost of an
   effective sample.
-* `window_floor`, `tree_floor`: `prop:orbit-floor` for multinomial windows and for doubling trees, `treeA_doubling` for the
+* `window_floor`, `tree_floor`: the bound for multinomial windows and for doubling trees, `treeA_doubling` for the
   algorithm.
 * `gauss_tree`: the ray tracer with mini-batch kicks on `N(0, I_D)`.
 -/
@@ -821,7 +820,7 @@ local notation "Eu" => EuclideanSpace ℝ (Fin D)
 /-- The expected squared jump of coordinate `i`. -/
 noncomputable def jump (Q : Kernel Eu Eu) (μ : Measure Eu) (i : Fin D) : ℝ := ∫ z, (z.2 i - z.1 i) ^ 2 ∂(μ ⊗ₘ Q)
 
-/-- The cost step of `prop:penalty` for any reversible chain whose total squared jump is at most `κ/σ₁²` times its mean cost
+/-- The cost step for any reversible chain whose total squared jump is at most `κ/σ₁²` times its mean cost
 `EB`. -/
 theorem cost {Q : Kernel Eu Eu} [IsMarkovKernel Q] {μ : Measure Eu} [IsProbabilityMeasure μ] (hr : Q.IsReversible μ)
     (hx : ∀ i, MemLp (fun x : Eu => x i) 2 μ) {σ2 κ EB : ℝ} (σ0 : 0 < σ2) (κ0 : 0 < κ) (B0 : 0 ≤ EB)
@@ -853,14 +852,7 @@ theorem cost {Q : Kernel Eu Eu} [IsMarkovKernel Q] {μ : Measure Eu} [IsProbabil
   refine ⟨b1, fun hv Ω m0 Pr _ ℱ x C avar hA' => ?_⟩
   obtain ⟨Jp, h1⟩ := ReversibleChain.ess C hi hr (hx i) (by rw [hv]; exact one_pos) (J := jump Q μ i) rfl hA'
   rw [hv, one_mul, mul_one] at h1
-  have J4 : jump Q μ i ≤ 4 := by
-    rw [jump, ReversibleChain.sq_jump hi (hx i), ReversibleChain.norm_cen, hv]
-    have := abs_real_inner_le_norm (ReversibleChain.cen (hx i)) (ReversibleChain.op hi (ReversibleChain.cen (hx i)))
-    have n1 := ReversibleChain.norm_op hi (ReversibleChain.cen (hx i))
-    have n2 : ‖ReversibleChain.cen (hx i)‖ ^ 2 = 1 := by rw [ReversibleChain.norm_cen, hv]
-    have n0 := norm_nonneg (ReversibleChain.cen (hx i))
-    have := (abs_le.mp this).1
-    nlinarith
+  have J4 : jump Q μ i ≤ 4 := by simpa [hv, jump] using TestChain.sq_jump_le hi (hx i)
   obtain ⟨c1, c2⟩ := Penalty.cost_ge Jp J4 κ0 (by positivity : 0 < D * σ2) b1
   exact ⟨c1.trans (by gcongr), c2⟩
 

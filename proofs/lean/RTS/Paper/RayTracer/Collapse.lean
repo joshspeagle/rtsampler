@@ -4,22 +4,22 @@ import RTS.Collapse.LowRankNoise.CollapseLimitAdditions
 /-!
 # Subspace collapse (`thm:collapse`, Theorem 9)
 
-The paper (using `𝒮` / `P_𝒮` for the noisy subspace, written `V` / `P_V` in Lean):
+The paper (the noisy subspace `𝒮` is `V` in Lean, and below):
 
-> **Theorem 9 (Subspace collapse).** Let `𝒮 ⊂ ℝ^D` be a subspace of dimension `k` with `2 ≤ k < D`, let `x_𝒮` and `x_⊥` be the components of `x` in `𝒮` and
-> orthogonal to it, and let `π(x) = π_𝒮(x_𝒮) π_⊥(x_⊥)` with two continuous derivatives of `log π`. Let the errors be Gaussian with covariance
-> `σ² (D/k) P_𝒮` in place of `σ² I`, where `P_𝒮` is the orthogonal projection onto `𝒮`, and run Algorithm 1 without any refresh. Let `𝒞` be the set of
-> states with `v_⊥ = 0` and `∇ log π_⊥(x_⊥) = 0`.
+> **Theorem 9 (Subspace collapse).** Let `𝒮 ⊂ ℝ^D` be a subspace of dimension `k` with `2 ≤ k < D`, let `x_𝒮` and `x_⊥` denote the
+> orthogonal projections of `x` onto `𝒮` and `𝒮^⊥`, and let `π(x) = π_𝒮(x_𝒮) π_⊥(x_⊥)` with `log π` twice continuously differentiable. Let
+> the gradient errors in (7) be Gaussian with covariance `σ² (D/k) P_𝒮`, where `P_𝒮` is orthogonal projection onto `𝒮`, and run
+> Algorithm 1 with `γ_r = 0` and no full refreshment. Define the collapsed manifold `𝒞 = {(x, v) : v_⊥ = 0, ∇ log π_⊥(x_⊥) = 0}`.
 >
-> (i) For every `h`, a chain that is in `𝒞` never leaves it, and `x_⊥` stays fixed.
+> (i) For every `h > 0`, the set `𝒞` is forward-invariant and `x_⊥` remains constant inside `𝒞`.
 >
-> (ii) As `h → 0` at a fixed `D` and `γ_n > 0`, the chain in `𝒞` converges in finite-dimensional distributions to a process that leaves the following
-> distribution invariant. The density of `x_V` is proportional to `π_V^{(k-1)/(D-1)}`, provided that this power is integrable, and `v_V` is independent of
-> `x_V` and uniform on the sphere of radius `√D` in `V`.
+> (ii) As `h → 0` at fixed `D` and `γ_n > 0`, the chain restricted to `𝒞` converges in finite-dimensional distributions to a diffusion
+> preserving the density proportional to `π_𝒮^{(k-1)/(D-1)}` (when integrable) paired with an independent velocity `v_𝒮` uniform on the
+> sphere of radius `√D` in `𝒮`.
 >
-> (iii) Let `k ≥ 4`, let `log π_⊥` be bounded above with three continuous derivatives, and let
-> `(1/√D) sup |∇ log π_V(x_V)| < (D/(D-1)) ((k-3)/k) γ_n`. (21)
-> Then every weak limit of stationary distributions of the chain for `h → 0` at fixed `D` and `γ_n` is concentrated on `𝒞`.
+> (iii) Suppose `k ≥ 4`, `log π_⊥` is bounded above with three continuous derivatives, and
+> `(1/√D) sup |∇ log π_𝒮(x_𝒮)| < (D/(D-1)) ((k-3)/k) γ_n`. (25) Then every weak limit of stationary distributions as `h → 0` at fixed `D`
+> and `γ_n` concentrates on `𝒞`.
 
 **Where to look.** `productPotential` is the target, `noisyInside` is the score with errors in `V`, `collapsed` is the set `𝒞`, `collapsedLaw` is the
 distribution in the part (ii), and `collapse` is the theorem. Convergence in finite-dimensional distributions is defined in `Process.lean`.
@@ -31,6 +31,7 @@ distribution in the part (ii), and `collapse` is the theorem. Convergence in fin
 **Differences from the paper.**
 * That `log π` has two continuous derivatives is stated for `log π_V` and `log π_⊥`.
 * The part (ii) names the stationary point `x₀ = x_⊥`, which does not change by the part (i), and the distribution of the state for this `x₀`.
+* The limit in the part (ii) is a Markov process. That it is a diffusion is proved in the text (`lem:s-small-steps`).
 * The number `M` in the part (iii) is any bound for `|∇ log π_V|`, for example the supremum. The condition `2 ≤ k` is not used there.
 
 **The conditions can hold**, for example for the target of `collapse_example`.
@@ -337,7 +338,7 @@ section Theorem
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- **Theorem 9 (Collapse).** Here `k = dim V` and `D = dim E`. -/
+/-- **Theorem 9 (Subspace collapse).** Here `k = dim V` and `D = dim E`. -/
 theorem collapse (V : Submodule ℝ E) (hk : 2 ≤ Module.finrank ℝ V) (hkD : Module.finrank ℝ V < Module.finrank ℝ E) {LV : V → ℝ} {Lp : Vᗮ → ℝ}
     (smoothV : ContDiff ℝ 2 LV) (smoothP : ContDiff ℝ 2 Lp) :
     -- (i) For every `h`, a chain in `𝒞` never leaves it, and `x_⊥` stays fixed.
@@ -377,7 +378,7 @@ theorem collapse (V : Submodule ℝ E) (hk : 2 ≤ Module.finrank ℝ V) (hkD : 
   exact A
 
 /-- **The conditions can hold.** For `k ≥ 4`, `π_V ∝ (1 + |x|²)^{-A}` and a normal `π_⊥` the potentials satisfy the assumptions of the part (iii) with `M = A`,
-and the inequality (21) holds for every large noise friction. -/
+and the inequality (25) holds for every large noise friction. -/
 theorem collapse_example (V : Submodule ℝ E) {A : ℝ} (hA : 0 ≤ A) :
     ContDiff ℝ 2 (fun x : V => A * log (1 + ‖x‖ ^ 2)) ∧ ContDiff ℝ 3 (fun x : Vᗮ => ‖x‖ ^ 2 / 2) ∧ (∀ x : Vᗮ, 0 ≤ ‖x‖ ^ 2 / 2) ∧
     (∀ x : V, ‖score (fun x : V => A * log (1 + ‖x‖ ^ 2)) x‖ ≤ A) ∧ score (fun x : Vᗮ => ‖x‖ ^ 2 / 2) 0 = 0 := by

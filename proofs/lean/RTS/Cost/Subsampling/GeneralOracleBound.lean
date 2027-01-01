@@ -1,7 +1,7 @@
 import RTS.Cost.Subsampling.SequentialSubsampling
 
 /-!
-# Lower bounds for sequential subsampling with a general oracle (paper: `thm:information`)
+# Lower bounds for sequential subsampling with a general oracle (paper: `thm:floor`(i) and `thm:price`)
 
 `Informed`: an oracle whose answers carry at most the information `I` per datum-gradient about the parameter in the direction
 `δ`. `cramer_rao`: a fixed parameter. `bayes`: a random parameter, which also covers equivariant samplers. `bayes_stopping`:
@@ -137,7 +137,7 @@ theorem change_joint (H : Informed ν G δ Λ b I) {μ : Measure W} [IsProbabili
       (H.nn t (Θ w)) mr (H.law t (Θ w)) w n
     (F := fun a => F (w, a)) (hF.comp (measurable_const.prodMk measurable_id))
 
-/-- `thm:information`(i): a start that does not depend on the parameter `θ`. `T` is any statistic of the start, the auxiliary
+/-- **A fixed parameter**: a start that does not depend on the parameter `θ`. `T` is any statistic of the start, the auxiliary
 randomness and the answers, and `d` is the derivative of its mean along `δ`. -/
 theorem cramer_rao (H : Informed ν G δ Λ b I) [MeasurableAdd V] {μ : Measure W} [IsProbabilityMeasure μ] (θ : V)
     {rule : ℕ → W × (ℕ → A) → Q} (mr : ∀ k, Measurable (rule k)) (a₀ : A) (n : ℕ) {B : ℝ}

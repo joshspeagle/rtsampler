@@ -7,21 +7,22 @@ import RTS.Bias.ReferenceSamplers.ConstantFrictionUniform
 /-!
 # State-dependent isotropic noise (`prop:position`, Proposition 10)
 
-The paper (Section 6.3, moved from Proposition 12 in the earlier draft):
+The paper:
 
-> **Proposition 10 (State-dependent isotropic noise).** Let the errors in (5) be `σ(x) ζ` with a standard Gaussian `ζ`.
+> **Proposition 10 (State-dependent isotropic noise).** Replace the constant noise amplitude in (7) with state-dependent isotropic errors
+> `σ(x) ζ`, where `ζ ~ N(0, I)` is drawn independently at each step.
 >
-> (i) Let `π` be regular, let `σ(x) = h^{-1/2} g(x)` with a bounded Lipschitz continuous function `g`, and let the ray tracer run without refreshes from the
-> distribution in Proposition 1(i). As `h → 0` at a fixed `D`, it converges in finite-dimensional distributions to a diffusion that leaves this distribution
-> invariant.
+> (i) Let `π` be regular, let `σ(x) = h^{-1/2} g(x)` for a bounded Lipschitz function `g`, and run the unrefreshed ray tracer from `ρ`. As
+> `h → 0` at fixed `D`, the chain converges in finite-dimensional distributions to a diffusion that leaves `ρ` invariant.
 >
-> (ii) Let `π = N(0, I)` and `σ(x)² = σ̄² φ_β(x₁)` (written `T_β` below) with `0 < β ≤ 1` and
-> `φ_β(z) = c_β exp(max{-2, min{2, β z - ½ β²}})`,
-> where the constant `c_β` gives `φ_β(x₁)` mean one under `π`. Let SGHMC run with the friction `γ = σ̄² h/2`, which is correct on average, and without added
-> noise. For a fixed `γ` and all small `h` it has stationary distributions, and each of them satisfies
-> `E(x₁³ - 3 x₁) = (4 γ²/(2 γ² + 1)) β + O(β³ + h)`.
+> (ii) Let `π = N(0, I)` and `σ(x)² = σ̄² φ_β(x₁)` with slope `0 < β ≤ 1` and `φ_β(z) = c_β exp(max{-2, min{2, β z - ½ β²}})`, where `c_β`
+> normalizes `E_π φ_β(x₁) = 1`. Run SGHMC with average-calibrated friction `γ = σ̄² h/2` and zero added noise. For fixed `γ` and all
+> sufficiently small `h`, stationary distributions exist and every stationary distribution satisfies
+> `E(x₁³ - 3 x₁) = (4 γ²/(2 γ² + 1)) β + O(β³ + h)`. (26)
 
-**Where to look.** `noisyAt` is a score with errors of the size `σ(x)`, `diffusionOperator` describes the diffusion in part (i), `noiseProfile` is `φ_β` (`T_β`),
+Here `ρ` is the distribution in Proposition 1(i). The function `φ_β` is written `T_β` below.
+
+**Where to look.** `noisyAt` is a score with errors of the size `σ(x)`, `diffusionOperator` describes the diffusion in part (i), `noiseProfile` is `φ_β`,
 `sghmcAt` is the step of SGHMC, and `noise_by_position` at the end is the proposition. Regular targets are defined in `WeakNoise.lean`, and convergence in
 finite-dimensional distributions is defined in `Process.lean`. The Online Supplement states part (ii) for every function with the conditions `Profile`
 (`prop:s-profile`), and this is `noise_by_position_general`.
@@ -80,7 +81,7 @@ noncomputable def noiseProfile (β z : ℝ) : ℝ :=
 noncomputable def sghmcAt (h γ : ℝ) (σ : E → ℝ) (z : State E) (ζ : E) : State E :=
   (z.1 + h • z.2, (1 - γ * h) • z.2 + h • noisyAt (fun y => -y) σ ζ (z.1 + h • z.2))
 
-/-- **General conditions on a function `T_β`** in place of `noiseProfile β`, for the statement of the online appendix: it is continuous with values between
+/-- **General conditions on a function `T_β`** in place of `noiseProfile β`, for the statement of the Online Supplement: it is continuous with values between
 zero and `A`, it has the mean one under `N(0, 1)`, and it is close to `1 + β z + (β²/2)(z² - 1) + (β³/6)(z³ - 3 z)`. -/
 structure Profile (A β : ℝ) (T : ℝ → ℝ) : Prop where
   continuous : Continuous T
@@ -417,13 +418,13 @@ theorem field_example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ 
 
 end Examples
 
-/-! ### The statement of the online appendix and the proposition -/
+/-! ### The statement of the Online Supplement and the proposition -/
 
 section Theorem
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- **The part (ii) for every function `T_β` with the conditions `Profile`**, a statement of the online appendix (`prop:s-profile`). Let SGHMC run on
+/-- **The part (ii) for every function `T_β` with the conditions `Profile`**, a statement of the Online Supplement (`prop:s-profile`). Let SGHMC run on
 `N(0, I)` with the errors `σ(x)² = σ₀² T(x₁)` and the friction `γ = σ₀² h/2`. For all small `h` there are stationary distributions, and each of them is
 skewed. -/
 theorem noise_by_position_general {A γ : ℝ} (hγ : 0 < γ) : ∃ C h₀ : ℝ, 0 < h₀ ∧ ∀ (β : ℝ) (T : ℝ → ℝ), 0 < β → β ≤ 1 → Profile A β T →

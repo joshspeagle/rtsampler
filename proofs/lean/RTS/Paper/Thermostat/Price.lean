@@ -1,83 +1,53 @@
 import RTS.Paper.Thermostat.NormalPosterior
-import RTS.Cost.CostLaw.CostUnderStepRule
+import RTS.Cost.Subsampling.BoundAttainedOneDirection
+import RTS.Cost.Subsampling.BoundForBatchMethods
 
 /-!
 # Minimax information lower bound (`thm:price`, Theorem 9)
 
-The paper (writing `x_⋆` for the unknown target mean, called `m` in the Lean definitions below):
+The paper (the unknown mean `x_⋆` is `m` in Lean, and below):
 
-> **Theorem 9 (Minimax information lower bound).** Let `π = N(x_⋆, H⁻¹)` with unknown mean `x_⋆ ∈ ℝ^D`. Consider any sequential algorithm that
-> at each oracle query chooses a query point and a batch size `b ≥ 1` (bounded by a query-specific maximum fixed in advance), receives
-> `s(x) + η` with `η ~ N(0, Σ₁/b)`, may adapt future choices using prior oracle replies and auxiliary randomness, and stops after finitely many
-> queries. If the algorithm estimates `w · x_⋆` with mean squared error at most `wᵀ H⁻¹ w / k` for every `x_⋆ ∈ ℝ^D` using at most `n` expected
-> single-observation gradient queries for every `x_⋆`, then `n ≥ k c(w)`.
+> **Theorem 9 (Minimax information lower bound).** Let `π = N(x_⋆, H⁻¹)` with unknown mean `x_⋆ ∈ ℝ^D`. Consider any sequential algorithm
+> that at each oracle query chooses a query point and any batch size `b ≥ 1`, receives `s(x) + η` with `η ~ N(0, Σ₁/b)`, adapts future
+> choices using past replies and auxiliary randomness, and stops after finitely many queries. If the algorithm estimates `w · x_⋆` with
+> MSE at most `wᵀ H⁻¹ w / k` for every `x_⋆ ∈ ℝ^D` using at most `n` expected single-observation queries for every `x_⋆`, then
+> `n ≥ k c(w)`.
 
-The cost is `c(w) = wᵀ H⁻¹ Σ₁ H⁻¹ w / wᵀ H⁻¹ w`, equation (24).
+The cost is `c(w) = wᵀ H⁻¹ Σ₁ H⁻¹ w / wᵀ H⁻¹ w`, equation (31).
 
-**Where to look.** `Method` says what a method is, and `answers`, `queries`, `gradients` and `result` describe what happens when it runs.
-`drawCost` is `c(w)`, and `price` is the theorem. `answer_error` says that the error of an answer has the distribution `N(0, Σ₁/b)`.
+**Where to look.** `BatchMethods.Method` says what a method is, and `Method.answers`, `Method.batches`, `Method.data` and `Method.result`
+describe what happens when it runs. In this file `answer` is the answer to a query, `drawCost` is `c(w)`, and `price` is the theorem.
+`answer_error` says that the error of an answer has the distribution `N(0, Σ₁/b)`, and `price_sharp` gives methods for which the bound is an
+equality.
 
-**Notation.** The matrix `Hinv` is `H⁻¹`. The additional randomness of the method is a random element of a set `W` with any distribution `μ`.
-The error of a single estimate is `R ξ`, where `ξ` is a standard normal vector and `R` is a matrix with `R Rᵀ = Σ₁`, so its distribution is
-`N(0, Σ₁)`. The vector for the estimate `j` in the answer to the query `i` is `ξ i j`, and all these vectors are independent. The answer to a
-query is the mean of its `b` estimates, so it is the score plus an error from `N(0, Σ₁/b)`.
+**Notation.** The matrix `Hinv` is `H⁻¹`. The additional randomness of the method is a random element of a set `W` with any distribution
+`μ`. The error of a single estimate is `R ξ`, where `ξ` is a standard normal vector and `R` is a matrix with `R Rᵀ = Σ₁`, so its
+distribution is `N(0, Σ₁)`. The vector for the estimate `j` in the answer to the query `i` is `ξ i j`, and all these vectors are
+independent. The answer to a query is the mean of its `b` estimates, so it is the score plus an error from `N(0, Σ₁/b)`. `∫⁻` is the
+expectation in the form that has the value `∞` if the expectation is infinite.
 
 **Differences from the paper.**
 * A query may also have `b = 0`. Its answer is then the zero vector and costs nothing.
-* The queries, the decision to stop and the estimate are measurable functions of what the method knows. The mean squared error and the
-  mean number of estimates are finite, which the paper implies when it bounds them.
+* The queries, the decision to stop and the estimate are measurable functions of what the method knows.
+* The mean lies in a known set `C`, and the bounds for the method are assumed for the means in `C` only. The set has to contain a line in
+  the direction `H⁻¹ Σ₁ H⁻¹ w`. The paper has `C = ℝ^D`.
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real Filter Topology
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace ENNReal NNReal
 
 namespace RTS.Paper.Thermostat
 
+open BatchMethods (Method)
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **The cost of a draw** (24), `c(w) = wᵀ H⁻¹ Σ₁ H⁻¹ w / wᵀ H⁻¹ w`, with `Hinv = H⁻¹` and `Sig = Σ₁`. -/
+/-- **The cost of a draw** (31), `c(w) = wᵀ H⁻¹ Σ₁ H⁻¹ w / wᵀ H⁻¹ w`, with `Hinv = H⁻¹` and `Sig = Σ₁`. -/
 noncomputable def drawCost (Hinv Sig : E →L[ℝ] E) (w : E) : ℝ := ⟪Hinv w, Sig (Hinv w)⟫ / ⟪w, Hinv w⟫
-
-/-! ### What a method is -/
-
-/-- **A method.** After `n` answers it knows its additional random number `r` and the answers `a 0, …, a (n - 1)`. -/
-structure Method (E W : Type*) [MeasurableSpace E] [MeasurableSpace W] where
-  /-- The next query: the point `x`, and the number `b` of estimates of the score at `x`, whose mean is the answer. -/
-  query : (n : ℕ) → W → (Fin n → E) → E × ℕ
-  /-- The decision to stop. -/
-  stops : (n : ℕ) → W → (Fin n → E) → Prop
-  /-- The estimate of the number `w · m`, if the method stops now. -/
-  estimate : (n : ℕ) → W → (Fin n → E) → ℝ
-  /-- The maximum of the number `b` in each query. -/
-  limit : ℕ → ℕ
-  within_limit : ∀ n r a, (query n r a).2 ≤ limit n
-  measurable_query : ∀ n, Measurable fun q : W × (Fin n → E) => query n q.1 q.2
-  measurable_stops : ∀ n, MeasurableSet {q : W × (Fin n → E) | stops n q.1 q.2}
-  measurable_estimate : ∀ n, Measurable fun q : W × (Fin n → E) => estimate n q.1 q.2
 
 /-- The answer to the query `(x, b)`: the mean of `b` estimates of the score `-H (x - m)` with the errors `R (ξ j)`. -/
 noncomputable def answer (H R : E →L[ℝ] E) (m : E) (q : E × ℕ) (ξ : ℕ → E) : E :=
   (q.2 : ℝ)⁻¹ • ∑ j ∈ range q.2, (-H (q.1 - m) + R (ξ j))
-
-namespace Method
-
-variable [MeasurableSpace E] {W : Type*} [MeasurableSpace W] (M : Method E W) (H R : E →L[ℝ] E) (m : E) (r : W) (ξ : ℕ → ℕ → E)
-
-/-- The first `n` answers, if the posterior mean is `m`. -/
-noncomputable def answers : (n : ℕ) → Fin n → E
-  | 0 => Fin.elim0
-  | n + 1 => Fin.snoc (answers n) (answer H R m (M.query n r (answers n)) (ξ n))
-
-/-- The number of queries: the first `n` at which the method stops. -/
-noncomputable def queries : ℕ := sInf {n | M.stops n r (M.answers H R m r ξ n)}
-
-/-- The number of estimates of the score that the method uses. -/
-noncomputable def gradients : ℝ := ∑ i ∈ range (M.queries H R m r ξ), ((M.query i r (M.answers H R m r ξ i)).2 : ℝ)
-
-/-- The estimate of `w · m` with which the method ends. -/
-noncomputable def result : ℝ := M.estimate (M.queries H R m r ξ) r (M.answers H R m r ξ (M.queries H R m r ξ))
-
-end Method
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {W : Type*} [MeasurableSpace W]
 
@@ -86,280 +56,6 @@ standard normal vectors. -/
 noncomputable def methodLaw (μ : Measure W) (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] : Measure (W × (ℕ → ℕ → E)) :=
   μ.prod (Measure.infinitePi fun _ => Measure.infinitePi fun _ => stdGaussian E)
-
-/-! ### These definitions are those of the archive -/
-
-section Bridge
-
-open CostSequential CostGaussian
-
-variable (M : Method E W) (H R : E →L[ℝ] E) (m : E) (r : W) (ξ : ℕ → ℕ → E)
-
-/-- The first `n` entries of a history. -/
-def firsts (n : ℕ) (a : ℕ → E) : Fin n → E := fun i => a i
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem firsts_measurable (n : ℕ) : Measurable fun q : W × (ℕ → E) => (q.1, firsts n q.2) :=
-  measurable_fst.prodMk (Measurable.of_eval fun i => (measurable_pi_apply (i : ℕ)).comp measurable_snd)
-
-/-- The method has stopped at or before the time `n`. -/
-def stopSet (n : ℕ) : Set (W × (ℕ → E)) := {q | ∃ j ≤ n, M.stops j q.1 (firsts j q.2)}
-
-/-- The method stops exactly at the time `j`. -/
-def firstStop (j : ℕ) : Set (W × (ℕ → E)) := {q | M.stops j q.1 (firsts j q.2) ∧ ∀ i < j, ¬ M.stops i q.1 (firsts i q.2)}
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem stops_measurable (j : ℕ) : MeasurableSet {q : W × (ℕ → E) | M.stops j q.1 (firsts j q.2)} :=
-  firsts_measurable j (M.measurable_stops j)
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem stopSet_measurable (n : ℕ) : MeasurableSet (stopSet M n) := by
-  have : stopSet M n = ⋃ j ∈ Set.Iic n, {q : W × (ℕ → E) | M.stops j q.1 (firsts j q.2)} := by ext q; simp [stopSet]
-  rw [this]
-  exact MeasurableSet.biUnion (Set.to_countable _) fun j _ => stops_measurable M j
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem firstStop_measurable (j : ℕ) : MeasurableSet (firstStop M j) := by
-  have : firstStop M j = {q : W × (ℕ → E) | M.stops j q.1 (firsts j q.2)} ∩
-      ⋂ i ∈ Set.Iio j, {q : W × (ℕ → E) | M.stops i q.1 (firsts i q.2)}ᶜ := by ext q; simp [firstStop]
-  rw [this]
-  exact (stops_measurable M j).inter (MeasurableSet.biInter (Set.to_countable _) fun i _ => (stops_measurable M i).compl)
-
-open Classical in
-/-- The queries of the method in the form of the archive. After it has stopped, it makes no query. -/
-noncomputable def rule (k : ℕ) (q : W × (ℕ → E)) : E × ℕ := if q ∈ stopSet M k then (0, 0) else M.query k q.1 (firsts k q.2)
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem rule_measurable (k : ℕ) : Measurable (rule M k) :=
-  Measurable.ite (stopSet_measurable M k) measurable_const ((M.measurable_query k).comp (firsts_measurable k))
-
-open Classical in
-/-- The estimate of the method in the form of the archive. -/
-noncomputable def outcome (n : ℕ) (q : W × (ℕ → E)) : ℝ :=
-  ∑ j ∈ range (n + 1), (firstStop M j).indicator (fun q => M.estimate j q.1 (firsts j q.2)) q
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem outcome_measurable (n : ℕ) : Measurable (outcome M n) :=
-  Finset.measurable_sum _ fun j _ => ((M.measurable_estimate j).comp (firsts_measurable j)).indicator (firstStop_measurable M j)
-
-/-- The answers in the archive. -/
-noncomputable def history (n : ℕ) : ℕ → E := run (rule M) (batchAns H R m) 0 r ξ n
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem history_succ (n : ℕ) : history M H R m r ξ (n + 1) =
-    Function.update (history M H R m r ξ n) n (batchAns H R m (rule M n (r, history M H R m r ξ n)) (ξ n)) := rfl
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- Later answers do not change the earlier ones. -/
-theorem history_firsts {j n : ℕ} (h : j ≤ n) : firsts j (history M H R m r ξ n) = firsts j (history M H R m r ξ j) := by
-  induction n, h using Nat.le_induction with
-  | base => rfl
-  | succ n hn ih =>
-    rw [← ih, history_succ]
-    funext i
-    exact Function.update_of_ne (by have := i.2; omega) _ _
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- As long as the method has not stopped, the archive has the same answers. -/
-theorem history_eq (n : ℕ) (h : ∀ i < n, ¬ M.stops i r (M.answers H R m r ξ i)) :
-    firsts n (history M H R m r ξ n) = M.answers H R m r ξ n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases n with _ | n
-    · funext i; exact i.elim0
-    have e := ih n (Nat.lt_succ_self n) fun i hi => h i (hi.trans (Nat.lt_succ_self n))
-    have ns : (r, history M H R m r ξ n) ∉ stopSet M n := by
-      rintro ⟨j, hj, s⟩
-      rw [history_firsts M H R m r ξ hj, ih j (Nat.lt_succ_of_le hj) fun i hi => h i (hi.trans (Nat.lt_succ_of_le hj))] at s
-      exact h j (Nat.lt_succ_of_le hj) s
-    have q : rule M n (r, history M H R m r ξ n) = M.query n r (M.answers H R m r ξ n) := by
-      rw [rule, ite_eq_right ns]; exact congrArg _ e
-    funext i
-    refine Fin.lastCases ?_ (fun i => ?_) i
-    · rw [Method.answers, Fin.snoc_last, history_succ, q]
-      exact Function.update_self _ _ _
-    · rw [Method.answers, Fin.snoc_castSucc, ← e, history_succ]
-      exact Function.update_of_ne (by have := i.2; simp; omega) _ _
-
-variable {M H R m r ξ}
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The first stop in the archive is the number of queries. -/
-theorem queries_eq {j n : ℕ} (hj : j ≤ n) (h : (r, history M H R m r ξ n) ∈ firstStop M j) :
-    M.queries H R m r ξ = j ∧ firsts j (history M H R m r ξ n) = M.answers H R m r ξ j := by
-  have a : ∀ i ≤ j, firsts i (history M H R m r ξ n) = M.answers H R m r ξ i := fun i => by
-    induction i using Nat.strong_induction_on with
-    | _ i ih =>
-      intro hi
-      rw [history_firsts M H R m r ξ (hi.trans hj)]
-      refine history_eq M H R m r ξ i fun l hl => ?_
-      rw [← ih l hl (hl.le.trans hi)]
-      exact h.2 l (hl.trans_le hi)
-  refine ⟨le_antisymm (Nat.sInf_le ?_) (le_csInf ⟨j, ?_⟩ fun i hi => ?_), a j le_rfl⟩
-  · change M.stops j r _; rw [← a j le_rfl]; exact h.1
-  · change M.stops j r _; rw [← a j le_rfl]; exact h.1
-  · by_contra lt
-    push Not at lt
-    refine h.2 i lt ?_
-    change M.stops i r (firsts i (history M H R m r ξ n))
-    rw [a i lt.le]; exact hi
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- If the method stops, it does so after the number of queries. -/
-theorem stops_at (h : ∃ i, M.stops i r (M.answers H R m r ξ i)) {n : ℕ} (hn : M.queries H R m r ξ ≤ n) :
-    (r, history M H R m r ξ n) ∈ firstStop M (M.queries H R m r ξ) := by
-  have b : ∀ i < M.queries H R m r ξ, ¬ M.stops i r (M.answers H R m r ξ i) := fun i hi s => absurd (Nat.sInf_le s) (not_le.mpr hi)
-  have a : ∀ i ≤ M.queries H R m r ξ, firsts i (history M H R m r ξ n) = M.answers H R m r ξ i := fun i hi => by
-    rw [history_firsts M H R m r ξ (hi.trans hn)]
-    exact history_eq M H R m r ξ i fun l hl => b l (hl.trans_le hi)
-  refine ⟨?_, fun i hi => ?_⟩
-  · change M.stops _ r (firsts _ (history M H R m r ξ n)); rw [a _ le_rfl]
-    exact Nat.sInf_mem (s := {n | M.stops n r (M.answers H R m r ξ n)}) h
-  · change ¬ M.stops i r (firsts i (history M H R m r ξ n)); rw [a i hi.le]; exact b i hi
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem outcome_eq {n : ℕ} (h : (r, history M H R m r ξ n) ∈ stopSet M n) :
-    outcome M n (r, history M H R m r ξ n) = M.result H R m r ξ := by
-  classical
-  -- the first stop
-  obtain ⟨j, hj, s⟩ : ∃ j ≤ n, (r, history M H R m r ξ n) ∈ firstStop M j := by
-    obtain ⟨j, hj, s⟩ := h
-    have ex : ∃ i, M.stops i r (firsts i (history M H R m r ξ n)) := ⟨j, s⟩
-    exact ⟨Nat.find ex, (Nat.find_min' ex s).trans hj, Nat.find_spec ex, fun i hi => Nat.find_min ex hi⟩
-  obtain ⟨q, a⟩ := queries_eq hj s
-  rw [outcome, sum_eq_single j]
-  · rw [Set.indicator_of_mem s, Method.result, q]; exact congrArg _ a
-  · intro i _ ne
-    refine Set.indicator_of_notMem (fun t => ne ?_) _
-    rcases lt_trichotomy i j with l | l | l
-    · exact absurd t.1 (s.2 i l)
-    · exact l
-    · exact absurd s.1 (t.2 j l)
-  · intro nj; exact absurd (mem_range.mpr (Nat.lt_succ_of_le hj)) nj
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- The archive counts the same estimates. -/
-theorem used_le (h : ∃ i, M.stops i r (M.answers H R m r ξ i)) (n : ℕ) :
-    used (rule M) (batchAns H R m) 0 (fun q => (q.2 : ℝ)) n r ξ ≤ M.gradients H R m r ξ := by
-  classical
-  have e : ∀ k, ((rule M k (r, history M H R m r ξ k)).2 : ℝ) =
-      if k < M.queries H R m r ξ then ((M.query k r (M.answers H R m r ξ k)).2 : ℝ) else 0 := fun k => by
-    split_ifs with hk
-    · have b : ∀ i < k, ¬ M.stops i r (M.answers H R m r ξ i) := fun i hi s => absurd (Nat.sInf_le s) (not_le.mpr (hi.trans hk))
-      have ns : (r, history M H R m r ξ k) ∉ stopSet M k := by
-        rintro ⟨j, hj, s⟩
-        rw [history_firsts M H R m r ξ hj, history_eq M H R m r ξ j fun i hi => b i (hi.trans_le hj)] at s
-        exact absurd (Nat.sInf_le s) (not_le.mpr (hj.trans_lt hk))
-      rw [rule, ite_eq_right ns]
-      change ((M.query k r (firsts k (history M H R m r ξ k))).2 : ℝ) = _
-      rw [history_eq M H R m r ξ k b]
-    · have : (r, history M H R m r ξ k) ∈ stopSet M k := ⟨_, not_lt.mp hk, (stops_at h (not_lt.mp hk)).1⟩
-      rw [rule, ite_eq_left this]; simp
-  have : used (rule M) (batchAns H R m) 0 (fun q => (q.2 : ℝ)) n r ξ =
-      ∑ k ∈ range n, ((rule M k (r, history M H R m r ξ k)).2 : ℝ) := rfl
-  rw [this, Method.gradients]
-  simp only [e]
-  rw [← sum_filter]
-  refine sum_le_sum_of_subset_of_nonneg (fun k hk => mem_range.mpr (mem_filter.mp hk).2) fun _ _ _ => Nat.cast_nonneg _
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-theorem used_limit (n : ℕ) (m : E) (r : W) (ξ : ℕ → ℕ → E) :
-    used (rule M) (batchAns H R m) 0 (fun q => (q.2 : ℝ)) n r ξ ≤ ∑ k ∈ range n, (M.limit k : ℝ) := by
-  classical
-  refine sum_le_sum fun k _ => Nat.cast_le.mpr ?_
-  rw [rule]; split_ifs
-  · exact Nat.zero_le _
-  · exact M.within_limit _ _ _
-
-variable (M H R)
-
-theorem sum_measurable (b : ℕ) : Measurable fun q : (E × E) × (ℕ → E) => ∑ j ∈ range b, (-H (q.1.2 - q.1.1) + R (q.2 j)) := by
-  have t : ∀ j, Measurable fun q : (E × E) × (ℕ → E) => R (q.2 j) := fun j =>
-    R.continuous.measurable.comp ((measurable_pi_apply j).comp measurable_snd)
-  have d : Measurable fun q : (E × E) × (ℕ → E) => q.1.2 - q.1.1 :=
-    (measurable_snd.comp measurable_fst).sub (measurable_fst.comp measurable_fst)
-  have s : Measurable fun q : (E × E) × (ℕ → E) => -H (q.1.2 - q.1.1) := (H.continuous.measurable.comp d).neg
-  exact Finset.measurable_sum _ fun j _ => s.add (t j)
-
-theorem fixed_measurable (b : ℕ) : Measurable fun q : (E × E) × (ℕ → E) => answer H R q.1.1 (q.1.2, b) q.2 := by
-  have u := (sum_measurable H R b).const_smul ((b : ℝ)⁻¹)
-  unfold answer
-  exact u
-
-theorem number_measurable : Measurable fun q : ℕ × ((E × E) × (ℕ → E)) => answer H R q.2.1.1 (q.2.1.2, q.1) q.2.2 :=
-  measurable_from_prod_countable_right (fixed_measurable H R)
-
-theorem answer_measurable : Measurable fun q : (E × (E × ℕ)) × (ℕ → E) => answer H R q.1.1 q.1.2 q.2 := by
-  have F : Measurable fun q : (E × (E × ℕ)) × (ℕ → E) => ((q.1.2.2, ((q.1.1, q.1.2.1), q.2)) : ℕ × ((E × E) × (ℕ → E))) :=
-    (measurable_snd.comp (measurable_snd.comp measurable_fst)).prodMk
-      (((measurable_fst.comp measurable_fst).prodMk (measurable_fst.comp (measurable_snd.comp measurable_fst))).prodMk measurable_snd)
-  have e := (number_measurable H R).comp F
-  exact e
-
-theorem next_measurable (n : ℕ) (ih : Measurable fun q : E × (W × (ℕ → ℕ → E)) => M.answers H R q.1 q.2.1 q.2.2 n) :
-    Measurable fun q : E × (W × (ℕ → ℕ → E)) => answer H R q.1 (M.query n q.2.1 (M.answers H R q.1 q.2.1 q.2.2 n)) (q.2.2 n) := by
-  have mr : Measurable fun q : E × (W × (ℕ → ℕ → E)) => q.2.1 := measurable_fst.comp measurable_snd
-  have mz : Measurable fun q : E × (W × (ℕ → ℕ → E)) => q.2.2 n := (measurable_pi_apply n).comp (measurable_snd.comp measurable_snd)
-  have qu := (M.measurable_query n).comp (mr.prodMk ih)
-  have e := (answer_measurable H R).comp ((measurable_fst.prodMk qu).prodMk mz)
-  exact e
-
-/-- The answers are measurable functions of the mean `m` and of all random numbers. -/
-theorem answers_measurable (n : ℕ) :
-    Measurable fun q : E × (W × (ℕ → ℕ → E)) => M.answers H R q.1 q.2.1 q.2.2 n := by
-  induction n with
-  | zero => exact Measurable.of_eval fun i => i.elim0
-  | succ n ih =>
-    have new := next_measurable M H R n ih
-    refine Measurable.of_eval fun i => ?_
-    refine Fin.lastCases ?_ (fun i => ?_) i
-    · simpa only [Method.answers, Fin.snoc_last] using new
-    · have e := (measurable_pi_apply i).comp ih
-      simp only [Method.answers, Fin.snoc_castSucc]
-      exact e
-
-theorem queries_measurable : Measurable fun q : E × (W × (ℕ → ℕ → E)) => M.queries H R q.1 q.2.1 q.2.2 := by
-  obtain ⟨Q, hQ⟩ : ∃ Q : ℕ → Set (E × (W × (ℕ → ℕ → E))), Q = fun n => {q | M.stops n q.2.1 (M.answers H R q.1 q.2.1 q.2.2 n)} := ⟨_, rfl⟩
-  have mQ : ∀ n, MeasurableSet (Q n) := fun n => by
-    rw [hQ]; exact ((measurable_fst.comp measurable_snd).prodMk (answers_measurable M H R n)) (M.measurable_stops n)
-  refine measurable_to_countable' fun j => ?_
-  have e : (fun q : E × (W × (ℕ → ℕ → E)) => M.queries H R q.1 q.2.1 q.2.2) ⁻¹' {j} =
-      (Q j ∩ ⋂ i ∈ Set.Iio j, (Q i)ᶜ) ∪ (if j = 0 then ⋂ i, (Q i)ᶜ else ∅) := by
-    ext q
-    have hq : M.queries H R q.1 q.2.1 q.2.2 = sInf {n | q ∈ Q n} := by rw [hQ]; rfl
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, hq, Set.mem_union, Set.mem_inter_iff, Set.mem_iInter, Set.mem_Iio,
-      Set.mem_compl_iff]
-    constructor
-    · intro h
-      by_cases ex : ∃ n, q ∈ Q n
-      · have mem : sInf {n | q ∈ Q n} ∈ {n | q ∈ Q n} := Nat.sInf_mem ex
-        rw [h] at mem
-        exact .inl ⟨mem, fun i hi hq => absurd (Nat.sInf_le hq) (not_le.mpr (h ▸ hi))⟩
-      · push Not at ex
-        have : {n | q ∈ Q n} = ∅ := Set.eq_empty_iff_forall_notMem.mpr ex
-        rw [this, Nat.sInf_empty] at h
-        right; rw [ite_eq_left h.symm]; simpa using ex
-    · rintro (⟨a, b⟩ | a)
-      · refine le_antisymm (Nat.sInf_le a) (le_csInf ⟨j, a⟩ fun i hi => ?_)
-        by_contra lt
-        exact b i (not_le.mp lt) hi
-      · split_ifs at a with j0
-        · have : {n | q ∈ Q n} = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun n => by simpa using Set.mem_iInter.mp a n
-          rw [this, Nat.sInf_empty, j0]
-        · exact absurd a (Set.notMem_empty _)
-  rw [e]
-  refine ((mQ j).inter (MeasurableSet.biInter (Set.to_countable _) fun i _ => (mQ i).compl)).union ?_
-  split_ifs
-  · exact MeasurableSet.iInter fun i => (mQ i).compl
-  · exact MeasurableSet.empty
-
-theorem result_measurable : Measurable fun q : E × (W × (ℕ → ℕ → E)) => M.result H R q.1 q.2.1 q.2.2 := by
-  have : Measurable fun q : ℕ × (E × (W × (ℕ → ℕ → E))) => M.estimate q.1 q.2.2.1 (M.answers H R q.2.1 q.2.2.1 q.2.2.2 q.1) :=
-    measurable_from_prod_countable_right fun n =>
-      (M.measurable_estimate n).comp ((measurable_fst.comp measurable_snd).prodMk (answers_measurable M H R n))
-  exact this.comp ((queries_measurable M H R).prodMk measurable_id)
-
-end Bridge
 
 /-! ### The error of an answer -/
 
@@ -424,34 +120,65 @@ theorem answer_error (H R : E →L[ℝ] E) (m x : E) {b : ℕ} (hb : 1 ≤ b) :
 
 /-! ### The theorem -/
 
-/-- **Theorem 9** (`thm:price`). -/
+/-- **Theorem 9 (Minimax information lower bound).** Suppose that a method estimates `w · m` with a mean squared error of at most `wᵀ H⁻¹ w / k`
+and uses on average at most `n` estimates of the score, for all means `m` on a line in the direction `H⁻¹ Σ₁ H⁻¹ w`. Then `n ≥ k c(w)`. -/
 theorem price {H Hinv Sig R : E →L[ℝ] E}
     -- the posterior precision `H` is symmetric and positive definite, `Hinv = H⁻¹`, and `R Rᵀ = Σ₁`
     (symm : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (pos : ∀ x, x ≠ 0 → 0 < ⟪x, H x⟫) (inverse : H * Hinv = 1)
-    (root : R * ContinuousLinearMap.adjoint R = Sig)
+    (root : R * ContinuousLinearMap.adjoint R = Sig) {w : E} (hw : w ≠ 0)
+    -- the mean `m` lies in a set `C` that contains a line in the direction `H⁻¹ Σ₁ H⁻¹ w`, such as the whole space
+    {C : Set E} {x : E} (line : ∀ t : ℝ, x + t • Hinv (Sig (Hinv w)) ∈ C)
     -- a method with any additional randomness, which stops after finitely many queries
-    (M : Method E W) (μ : Measure W) [IsProbabilityMeasure μ]
-    (stops : ∀ m, ∀ᵐ ω ∂methodLaw μ E, ∃ i, M.stops i ω.1 (M.answers H R m ω.1 ω.2 i))
+    (M : Method W E E) (μ : Measure W) [IsProbabilityMeasure μ] (stops : ∀ m ∈ C, ∀ᵐ ω ∂methodLaw μ E, M.Stops (answer H R m) ω)
     -- its mean squared error is at most `wᵀ H⁻¹ w / k`, and it uses on average at most `n` estimates of the score
-    {w : E} (hw : w ≠ 0) {k n : ℝ} (hk : 0 < k)
-    (finite_error : ∀ m, MemLp (fun ω => M.result H R m ω.1 ω.2 - ⟪w, m⟫) 2 (methodLaw μ E))
-    (error : ∀ m, ∫ ω, (M.result H R m ω.1 ω.2 - ⟪w, m⟫) ^ 2 ∂methodLaw μ E ≤ ⟪w, Hinv w⟫ / k)
-    (finite_use : ∀ m, Integrable (fun ω => M.gradients H R m ω.1 ω.2) (methodLaw μ E))
-    (use : ∀ m, ∫ ω, M.gradients H R m ω.1 ω.2 ∂methodLaw μ E ≤ n) :
+    {k : ℝ} {n : ℝ≥0} (hk : 0 < k)
+    (error : ∀ m ∈ C, ∫⁻ ω, ENNReal.ofReal ((M.result (answer H R m) ω - ⟪w, m⟫) ^ 2) ∂methodLaw μ E ≤ ENNReal.ofReal (⟪w, Hinv w⟫ / k))
+    (use : ∀ m ∈ C, ∫⁻ ω, (M.data (answer H R m) ω : ℝ≥0∞) ∂methodLaw μ E ≤ n) :
     k * drawCost Hinv Sig w ≤ n := by
   have inv : ∀ x, H (Hinv x) = x := fun x => congrArg (fun T : E →L[ℝ] E => T x) inverse
-  have symC : ∀ x y, ⟪Hinv x, y⟫ = ⟪x, Hinv y⟫ := fun x y => by conv_lhs => rw [← inv y, ← symm, inv]
-  have rt : ∀ x, R (ContinuousLinearMap.adjoint R x) = Sig x := fun x => congrArg (fun T : E →L[ℝ] E => T x) root
-  have main := CostRule.lower (S := R) (C := Sig) (I := Hinv) (w := w) rt (fun x hx => by rw [real_inner_comm]; exact pos x hx) inv symC hw
-    (μ := μ) (rule := rule M) (rule_measurable M) (B := fun n => ∑ k ∈ range n, (M.limit k : ℝ)) (fun n c x ξ => used_limit n c x ξ)
-    (st := stopSet M) (stopSet_measurable M) (T := outcome M) (outcome_measurable M) (X := fun c ω => M.result H R c ω.1 ω.2)
-    (result_measurable M H R) (fun n c x ξ h => outcome_eq h)
-    (fun c => (stops c).mono fun ω h => eventually_atTop.mpr ⟨M.queries H R c ω.1 ω.2, fun n hn => ⟨_, hn, (stops_at h hn).1⟩⟩)
-    hk finite_error error (N := n) fun c i => ?_
-  · have : CostLaw.unit Hinv Sig w = drawCost Hinv Sig w := by
-      rw [CostLaw.unit, drawCost, real_inner_comm]
-    rwa [this] at main
-  · refine le_trans (integral_mono_of_nonneg (.of_forall fun ω => CostSequential.used_nonneg (fun q => Nat.cast_nonneg _) _ _ _)
-      (finite_use c) ((stops c).mono fun ω h => used_le h i)) (use c)
+  have symC : ∀ x y, ⟪Hinv x, y⟫ = ⟪x, Hinv y⟫ := CostLaw.symJ symm inv
+  have u0 : 0 < ⟪w, Hinv w⟫ := CostLaw.posJ (fun x hx => by rw [real_inner_comm]; exact pos x hx) inv hw
+  subst root
+  -- the direction in which the errors hide `w · m` best, and the information `v` of one estimate about it
+  obtain ⟨h1, h2⟩ := CostGaussian.worst_shift (S := R) inv symC w
+  obtain ⟨Λ, info⟩ := CostGaussian.informed_batch H R h1
+  have key := BatchBound.lower_bound info M μ line w (by positivity) stops use error
+  have cost : drawCost Hinv (R * ContinuousLinearMap.adjoint R) w = ‖ContinuousLinearMap.adjoint R (Hinv w)‖ ^ 2 / ⟪w, Hinv w⟫ := by
+    rw [drawCost, ← real_inner_self_eq_norm_sq, ContinuousLinearMap.adjoint_inner_left]; rfl
+  rw [h2] at key
+  rw [cost]
+  obtain ⟨v, hv⟩ : ∃ v, v = ‖ContinuousLinearMap.adjoint R (Hinv w)‖ ^ 2 := ⟨_, rfl⟩
+  have v0 : 0 ≤ v := by rw [hv]; positivity
+  rw [← hv] at key ⊢
+  rcases v0.eq_or_lt with h | h
+  · rw [← h, zero_div, mul_zero]; exact n.2
+  · have a : v ≤ ⟪w, Hinv w⟫ / k * n := le_of_mul_le_mul_left (by linarith) h
+    rw [← mul_div_assoc, div_le_iff₀ u0]
+    calc k * v ≤ k * (⟪w, Hinv w⟫ / k * n) := by gcongr
+      _ = _ := by field_simp
+
+/-- **The bound is attained.** For every number `b ≥ 1` there is a method that makes one query with `b` estimates and has the mean squared
+error `wᵀ H⁻¹ w c(w) / b` for every mean `m`. If `c(w) > 0`, this error is `wᵀ H⁻¹ w / k` with `k = b / c(w)`, and with `n = b` the bound
+`k c(w) ≤ n` of `price` is an equality. -/
+theorem price_sharp {H Hinv Sig R : E →L[ℝ] E} (symm : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (pos : ∀ x, x ≠ 0 → 0 < ⟪x, H x⟫) (inverse : H * Hinv = 1)
+    (root : R * ContinuousLinearMap.adjoint R = Sig) {w : E} (hw : w ≠ 0) {b : ℕ} (hb : 1 ≤ b) :
+    ∃ M : Method Unit E E, ∀ m, (∀ᵐ ω ∂methodLaw (Measure.dirac ()) E, M.Stops (answer H R m) ω) ∧
+      ∫⁻ ω, (M.data (answer H R m) ω : ℝ≥0∞) ∂methodLaw (Measure.dirac ()) E = b ∧
+      ∫⁻ ω, ENNReal.ofReal ((M.result (answer H R m) ω - ⟪w, m⟫) ^ 2) ∂methodLaw (Measure.dirac ()) E =
+        ENNReal.ofReal (⟪w, Hinv w⟫ * drawCost Hinv Sig w / b) := by
+  have inv : ∀ x, H (Hinv x) = x := fun x => congrArg (fun T : E →L[ℝ] E => T x) inverse
+  have u0 : 0 < ⟪w, Hinv w⟫ := CostLaw.posJ (fun x hx => by rw [real_inner_comm]; exact pos x hx) inv hw
+  have mf : Measurable fun a : E => ⟪Hinv w, a⟫ := by fun_prop
+  refine ⟨BatchMethods.once Unit 0 b mf, fun m => ?_⟩
+  have run := fun ω => BatchMethods.once_run (W := Unit) (0 : E) b mf (answer H R m) ω
+  have pr : IsProbabilityMeasure (methodLaw (Measure.dirac ()) E) := by unfold methodLaw; infer_instance
+  refine ⟨.of_forall fun ω => (run ω).1, ?_, ?_⟩
+  · simp only [(run _).2.1, lintegral_const, measure_univ, mul_one]
+  · simp only [(run _).2.2]
+    obtain ⟨h1, h2⟩ := (CostSharp.attained (S := R) inv symm w hb).2.2.2.2 m
+    have e := ofReal_integral_eq_lintegral_ofReal h1.integrable_sq (.of_forall fun _ => sq_nonneg _)
+    rw [h2] at e
+    refine e.symm.trans (congrArg ENNReal.ofReal ?_)
+    rw [drawCost, mul_div_cancel₀ _ u0.ne', ← root, real_inner_comm]; rfl
 
 end RTS.Paper.Thermostat

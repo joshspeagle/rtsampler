@@ -6,27 +6,28 @@ import RTS.Accuracy.Epochs.IndependentBatchesCase
 
 The paper (writing `γ_r` for refresh friction and `r(t)` for position autocorrelation, called `γ` and `ρ(t)` in the Lean definitions below):
 
-> **Proposition 5 (Shuffled-epoch duality).** Suppose `L` and the per-observation gradient errors satisfy the bounded-derivative conditions of
-> Appendix B (such as logistic regression with a Gaussian prior). Let each epoch traverse the `N` observations in an independent random
-> permutation, fix `γ_r > 0` and the number of steps per epoch `N/B`, and let `h → 0`.
+> **Proposition 5 (Shuffled-epoch duality).** Suppose `L` and per-observation gradient errors satisfy the bounded-derivative conditions of
+> Appendix B. Let each epoch traverse the `N` observations in an independent random permutation, fix `γ_r > 0` and `N/B`, and let `h → 0`. In
+> parts (i) and (ii) the stationary distribution is that of the states at the ends of the epochs. The stated orders also hold for the states
+> after each step within an epoch.
 >
-> (i) Under the undamped kick `v⁺ = v + h ḡ(y)`, the stationary bias of every smooth observable `f` as in Theorem 4 is `O(h²)`.
+> (i) Under the undamped kick `v⁺ = v + h ḡ(y)`, the stationary bias of every smooth `f` as in Theorem 4 is `O(h²)`.
 >
-> (ii) Under the directional kick, the stationary bias is `O(h)` in general. For `π = N(0, I_D)` with position-independent errors, the
+> (ii) Under the directional kick (17), the stationary bias is `O(h)` in general. For `π = N(0, I_D)` with position-independent errors, the
 > stationary variance along any unit vector `u ∈ ℝ^D` satisfies
 >
 > `1 - (h/(2γ_r)) (N/(N - 1)) (uᵀ Σ₁ u)/B + O(h²)`.
 >
-> (iii) Let `π = N(0, I_D)` with position-independent errors, and take `h → 0` while holding the epoch duration `τ = hN/B` fixed. Averaged
-> across steps within an epoch, the undamped kick retains the exact fraction
+> (iii) Let `π = N(0, I_D)` with position-independent errors, and take `h → 0` with fixed epoch duration `τ = hN/B`. Averaged over steps within
+> an epoch, the undamped kick retains the fraction
 >
 > `1 - (2/τ²) ∫_0^τ (τ - t) r(t) dt`
 >
-> of the excess variance produced by independent batches, where `r(t)` is the position autocorrelation function of a coordinate of the Langevin
-> dynamics. This retained fraction is at most `(1/12) τ²` for every `γ_r > 0`. Along any principal axis of a general Gaussian target with
-> standard deviation `σ`, the same formula holds with `τ/σ` and `γ_r σ` replacing `τ` and `γ_r`.
+> of the excess variance of independent batches, where `r(t)` is the position autocorrelation function of a coordinate of (3). This fraction is
+> at most `(1/12) τ²` for every `γ_r > 0`. Along any principal axis of a general Gaussian target with standard deviation `σ`, the same formula
+> holds with `τ/σ` and `γ_r σ` replacing `τ` and `γ_r`.
 >
-> For independent mini-batches, parts (i) and (ii) reverse: the undamped kick has `O(h)` bias, whereas the directional kick achieves `O(h²)` bias.
+> For independent mini-batches, parts (i) and (ii) reverse: the undamped kick has `O(h)` bias, whereas (17) achieves `O(h²)` bias.
 
 **Where to look.** The epochs are defined in `EpochChain.lean`: `epoch S` makes the `m` steps of one epoch with the one-step map `S`, and
 `epochLaw` is the distribution of its random numbers, in which all orders of the data are equally likely. `undampedStep` is the step with the
@@ -39,7 +40,7 @@ undamped kick, and `step` is Algorithm 1. The theorems are
 * `shuffled_heat_limit`: the limit of this fraction for `h → 0` and `m h → τ`, and the bound `τ²/12`,
 * `shuffled_heat_axis` and `shuffled_heat_axis_limit`: the last sentence of part (iii),
 * `plain_independent` and `plain_independent_normal`: the undamped kick with independent batches.
-The kick (14) with independent batches is Theorem 4 (`Bias.lean`) and, under the assumptions of parts (i) and (ii), Theorem 11
+The kick (17), `eq:kick`, with independent batches is Theorem 4 (`Bias.lean`) and, under the assumptions of parts (i) and (ii), Theorem 11
 (`Coefficient.lean`). The definitions for part (iii) are in `EpochHeat.lean`: `epochVariance` is the mean of a variance over the steps of an
 epoch, and `Autocorrelation γ ρ` says what `ρ` is.
 
@@ -50,9 +51,8 @@ batches, and `ν₀` for the undamped kick with exact scores, which is the case 
 variance of `u · x`, compared with `ν₀`, is called the heat of the chain.
 
 **Differences from the paper.**
-* The stationary distribution in parts (i) and (ii) is that of the state at the end of an epoch, because the state inside an epoch depends on
-  the batches that remain. The theorem `EpoRec.records` in the file `RTS/Accuracy/Epochs/StatesInsideEpoch.lean` of the archive says that the
-  mean of `f` after any other number of steps differs from this one by `O(h²)`, so the orders in both parts are the same at every step.
+* The theorems for parts (i) and (ii) are about the ends of the epochs. For the other steps of an epoch, `EpoRec.records` in the file
+  `RTS/Accuracy/Epochs/StatesInsideEpoch.lean` of the archive says that the mean of `f` differs from the one at the end by `O(h²)`.
 * The functions `f` in parts (i) and (ii) belong to the class `𝒮` of Appendix B, which contains the functions of Theorem 4
   (`ExponentialGrowth.slow`).
 * Part (iii) compares the variances with that of the chain with exact scores, which differs from the variance of the target by `O(h²)`. The
@@ -269,7 +269,7 @@ theorem plain_kick (A : SmoothSetting L p g) (uniform : ∀ i, p.real {i} = 1 / 
   obtain ⟨μ, hμ⟩ := choose_laws mT k one
   exact ⟨h₁, h10, μ, hμ, fun f hf => let ⟨b, O⟩ := H f (slowGrowth_iff.mp hf); ⟨b, biasSecond_of_order mT k hμ O⟩⟩
 
-/-- **Proposition 5 (ii), the order.** With the kick (14) the bias on shuffled data is `h c_f + O(h²)`. -/
+/-- **Proposition 5 (ii), the order.** With the kick (17) the bias on shuffled data is `h c_f + O(h²)`. -/
 theorem friction_shuffled (A : SmoothSetting L p g) (uniform : ∀ i, p.real {i} = 1 / Fintype.card ι) (hB : 2 ≤ Fintype.card J) (hγ : 0 < γ)
     (steps : Fintype.card ι = m * (2 * Fintype.card J)) :
     ∃ h₁ : ℝ, 0 < h₁ ∧ ∃ μ : ℝ → Measure (State E),

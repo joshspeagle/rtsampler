@@ -2,7 +2,7 @@ import RTS.Directional.StepRule.StepRuleAverages
 import RTS.Cost.Subsampling.GaussianPriorBound
 
 /-!
-# The cost of one effective sample in datum-gradients (paper: `thm:cost-law`)
+# The cost of one effective sample in datum-gradients (paper: the cost `c(w)` of `thm:price`)
 
 `unit J C w = ⟪C J w, J w⟫ / ⟪w, J w⟫`, with `J = H⁻¹` and the covariance `C` of the score of one datum, is the number of
 datum-gradients that one effective sample of `⟪w, x⟫` costs. `attained`: the damped sampler has this cost up to the factor of
@@ -38,7 +38,7 @@ theorem posJ (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (HJ : ∀ x, H (J x) =
   have := posH _ h
   rwa [HJ] at this
 
-/-- `thm:cost-law`(iii): the cost is at most `κ` in every direction if and only if `C ≤ κ H`. -/
+/-- The cost is at most `κ` in every direction if and only if `C ≤ κ H`. -/
 theorem worst (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (HJ : ∀ x, H (J x) = x) {κ : ℝ} :
     (∀ w, w ≠ 0 → unit J C w ≤ κ) ↔ ∀ x, ⟪C x, x⟫ ≤ κ * ⟪H x, x⟫ := by
   refine ⟨fun h x => ?_, fun h w hw => ?_⟩
@@ -52,7 +52,7 @@ theorem worst (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (HJ : ∀ x, H (J x) 
     have := h (J w)
     rwa [HJ] at this
 
-/-- `thm:cost-law`(iii): the costs of `D` uncorrelated coordinates `⟪u i, x⟫` with unit variances add up to `tr (H⁻¹ C)`. -/
+/-- The costs of `D` uncorrelated coordinates `⟪u i, x⟫` with unit variances add up to `tr (H⁻¹ C)`. -/
 theorem total [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] [DecidableEq ι] (sJ : ∀ x y, ⟪J x, y⟫ = ⟪x, J y⟫) {u : ι → E}
     (hu : ∀ i j, ⟪u i, J (u j)⟫ = if i = j then 1 else 0) (hc : Fintype.card ι = Module.finrank ℝ E) :
     ∑ i, unit J C (u i) = LinearMap.trace ℝ E (J ∘L C : E →L[ℝ] E).toLinearMap := by
@@ -76,8 +76,7 @@ theorem total [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] [DecidableEq �
     change _ = ⟪u i, J (C (J (u i)))⟫
     rw [← sJ, real_inner_comm]
 
-/-- In whitened coordinates, `H = 1`, the mean cost over any orthonormal basis is `tr C / D`, the number `σ₁²` of `def:noise`.
--/
+/-- In whitened coordinates, `H = 1`, the mean cost over any orthonormal basis is `tr C / D`, the number `σ₁²`. -/
 theorem mean_white [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι] [DecidableEq ι] (b : OrthonormalBasis ι ℝ E) :
     (∑ i, unit (ContinuousLinearMap.id ℝ E) C (b i)) / Fintype.card ι =
         LinearMap.trace ℝ E C.toLinearMap / Module.finrank ℝ E := by
@@ -109,7 +108,7 @@ variable {w : ι → ℝ} {ξ : ι → E} {H : E →L[ℝ] E} {m : E} {h κ z g 
 omit [Fintype ι] [DecidableEq J] [Fintype J] in
 theorem rem_eq {j C V r : ℝ} (r0 : r ≠ 0) (V0 : V ≠ 0) : j / (r * r * V) * (C * (2 * r)) = 2 * j * C / V / r := by field_simp
 
-/-- `thm:cost-law`(i). A run of `k` steps with batches of `|J|` draws uses `k |J|` datum-gradients. The number of
+/-- **The cost of the damped sampler.** A run of `k` steps with batches of `|J|` draws uses `k |J|` datum-gradients. The number of
 datum-gradients times the variance of the average of the midpoints, in units of the variance `⟪u, H⁻¹ u⟫` of the target, tends
 to the cost `unit` from above, up to the factor of the covariance estimate. It does not depend on the step size `h` or the batch
 size. -/
@@ -191,7 +190,7 @@ open CostSequential CostBayes CostGaussian
 
 variable {W : Type*} [MeasurableSpace W]
 
-/-- `thm:cost-law`(ii). The score errors are Gaussian with covariance `S S*` for each datum-gradient. The sampler chooses points
+/-- **The lower bound.** The score errors are Gaussian with covariance `S S*` for each datum-gradient. The sampler chooses points
 and batch sizes from its start and the earlier answers, and it stops when it likes. If its final estimate `X` of `⟪w, c⟫` has a
 mean squared error of at most `V` for every center `c`, and it uses at most `N` datum-gradients on average, then
 `V N ≥ ⟪S S* H⁻¹ w, H⁻¹ w⟫`. -/
@@ -208,92 +207,28 @@ theorem needed {H S J : E →L[ℝ] E} (HJ : ∀ x, H (J x) = x) (sJ : ∀ x y, 
     (hN : ∀ c n, ∫ ω : W × (ℕ → ℕ → E), used rule (batchAns H S c) 0 (fun q =>
         (q.2 : ℝ)) n ω.1 ω.2 ∂μ.prod (draws (draws (stdGaussian E))) ≤ N) :
     ⟪S (S.adjoint (J w)), J w⟫ ≤ V * N := by
-  obtain ⟨D, hD⟩ : ∃ D, D = draws (draws (stdGaussian E)) := ⟨_, rfl⟩
-  have pD : IsProbabilityMeasure D := by rw [hD]; infer_instance
+  obtain ⟨h1, h2'⟩ := worst_shift (S := S) HJ sJ w
+  obtain ⟨Λ, hΛ⟩ := informed_batch H S h1
   obtain ⟨σ, hσ⟩ : ∃ σ, σ = ‖S.adjoint (J w)‖ ^ 2 := ⟨_, rfl⟩
   have eσ : ⟪S (S.adjoint (J w)), J w⟫ = σ := by
     rw [hσ, ← ContinuousLinearMap.adjoint_inner_right, real_inner_self_eq_norm_sq]
+  -- the centers `t δ` with `δ = J S S* J w` and `⟪w, δ⟫ = σ`
+  have ψ : ∀ t : ℝ, 0 + t * σ = ⟪w, 0 + t • J (S (S.adjoint (J w)))⟫ := fun t => by
+    rw [zero_add, zero_add, real_inner_smul_right, h2', hσ]
+  have h := every_center (line hΛ 0) 0 σ (μ := μ) (fun _ => mr) 0 (fun n t x ζ => hB n _ x ζ) mst mT
+    (X := fun t => X (0 + t • J (S (S.adjoint (J w))))) (mX.comp (by fun_prop : Measurable fun r : ℝ × (W × (ℕ → ℕ → E)) =>
+      ((0 : E) + r.1 • J (S (S.adjoint (J w))), r.2))) (fun n t x ζ => hX n _ x ζ) (fun t => stop _) (V := V) (N := N)
+    (fun t => by rw [ψ]; exact h2 _) (fun t => by rw [ψ]; exact hV _) fun t n => hN _ n
+  rw [← hσ] at h
   have V0 : 0 ≤ V := (integral_nonneg fun ω => sq_nonneg _).trans (hV 0)
   have N0 : 0 ≤ N := by have := hN 0 0; simpa [used] using this
-  have mGb : Measurable fun p : (E × (E × ℕ)) × (ℕ → E) => batchAns H S p.1.1 p.1.2 p.2 :=
-    (informed_batch H S (HJ (S (S.adjoint (J w))))).choose_spec.mG
-  -- the center `s θ` with a standard Gaussian `θ`
-  have key : ∀ s : ℝ, 0 < s → σ ^ 2 ≤ V * (‖J (S (S.adjoint (J w)))‖ ^ 2 / s ^ 2 + σ * N) := fun s s0 => by
-    have as := measurePreserving_prodAssoc (stdGaussian E) μ D
-    have mc : Measurable fun q : E × (W × (ℕ → ℕ → E)) => (s • q.1, q.2) := by fun_prop
-    have mg : Measurable fun q : E × (W × (ℕ → ℕ → E)) => X (s • q.1) q.2 - ⟪w, s • q.1⟫ := (mX.comp mc).sub (by fun_prop)
-    have il : Integrable (fun q : E × (W × (ℕ → ℕ → E)) => (X (s • q.1) q.2 - ⟪w, s • q.1⟫) ^ 2)
-        ((stdGaussian E).prod (μ.prod D)) := by
-      rw [integrable_prod_iff (mg.pow_const 2).aestronglyMeasurable]
-      refine ⟨.of_forall fun θ => by rw [hD]; exact (h2 (s • θ)).integrable_sq, ?_⟩
-      refine Integrable.mono' (integrable_const V) ?_ (.of_forall fun θ => ?_)
-      · exact ((mg.pow_const 2).norm.aestronglyMeasurable).integral_prod_right'
-      · rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-        simp only [Real.norm_of_nonneg (sq_nonneg _)]
-        rw [hD]; exact hV _
-    have l2 : MemLp (fun q : E × (W × (ℕ → ℕ → E)) => X (s • q.1) q.2 - ⟪w, s • q.1⟫) 2 ((stdGaussian E).prod (μ.prod D)) :=
-      (memLp_two_iff_integrable_sq mg.aestronglyMeasurable).mpr il
-    have mu : ∀ n, Measurable fun q : E × (W × (ℕ → ℕ → E)) => used rule (batchAns H S (s • q.1)) 0 (fun q =>
-        (q.2 : ℝ)) n q.2.1 q.2.2 := fun n =>
-      measurable_used (V := E) (G := batchAns H S) mGb (by fun_prop) mr (by fun_prop) (by fun_prop) n fun j _ => by fun_prop
-    have h := direction (S := S) HJ sJ w 0 s0 (μ := μ) mr hB mst mT (X := fun ω => X (s • ω.1.1) (ω.1.2, ω.2))
-      (fun n ω hn => by simp only [zero_add] at hn ⊢; exact hX n _ _ _ hn) ?_ ?_ (N := N) fun n => ?_
-    · simp only [zero_add, ← hD, ← hσ] at h
-      have e : ∫ ω : (E × W) × (ℕ → ℕ → E), (X (s • ω.1.1) (ω.1.2, ω.2) - ⟪w, s • ω.1.1⟫) ^ 2 ∂((stdGaussian E).prod μ).prod D ≤
-          V := by
-        have := as.integral_comp' (g := fun q : E × (W × (ℕ → ℕ → E)) => (X (s • q.1) q.2 - ⟪w, s • q.1⟫) ^ 2)
-        refine le_of_eq_of_le this ?_
-        rw [integral_prod _ il]
-        calc _ ≤ ∫ _θ : E, V ∂stdGaussian E := integral_mono il.integral_prod_left (integrable_const V) fun θ => by
-              dsimp only; rw [hD]; exact hV _
-          _ = V := by simp
-      refine h.trans (mul_le_mul_of_nonneg_right e ?_)
-      have : 0 ≤ σ := by rw [hσ]; positivity
-      positivity
-    · simp only [zero_add, ← hD]
-      have hs : ∀ᵐ q : E × (W × (ℕ → ℕ → E)) ∂(stdGaussian E).prod (μ.prod D),
-          ∀ᶠ n in atTop, (q.2.1, run rule (batchAns H S (s • q.1)) 0 q.2.1 q.2.2 n) ∈ st n := by
-        refine (Measure.ae_prod_iff_ae_ae ?_).mpr (.of_forall fun θ => by rw [hD]; exact stop (s • θ))
-        have mf : ∀ n, Measurable fun q : E × (W × (ℕ → ℕ → E)) => (q.2.1, run rule (batchAns H S (s • q.1)) 0 q.2.1 q.2.2 n) :=
-            fun n =>
-          measurable_snd.fst.prodMk (measurable_run (V := E) (G := batchAns H S) mGb mr (by fun_prop) (by fun_prop) n fun j _ =>
-              by fun_prop)
-        have es : {q : E × (W × (ℕ → ℕ → E)) | ∀ᶠ n in atTop, (q.2.1,
-            run rule (batchAns H S (s • q.1)) 0 q.2.1 q.2.2 n) ∈ st n} =
-            ⋃ N : ℕ, ⋂ n : ℕ, ⋂ (_ : N ≤ n),
-              (fun q : E × (W × (ℕ → ℕ → E)) => (q.2.1, run rule (batchAns H S (s • q.1)) 0 q.2.1 q.2.2 n)) ⁻¹' st n := by
-          ext q; simp [eventually_atTop]
-        rw [es]
-        exact MeasurableSet.iUnion fun N => MeasurableSet.iInter fun n => MeasurableSet.iInter fun _ => mf n (mst n)
-      exact as.quasiMeasurePreserving.ae hs
-    · simp only [zero_add, ← hD]
-      exact l2.comp_measurePreserving as
-    · simp only [zero_add, ← hD]
-      have iu : Integrable (fun q : E × (W × (ℕ → ℕ → E)) => used rule (batchAns H S (s • q.1)) 0 (fun q =>
-          (q.2 : ℝ)) n q.2.1 q.2.2)
-          ((stdGaussian E).prod (μ.prod D)) := by
-        refine Integrable.mono' (integrable_const (B n)) (mu n).aestronglyMeasurable (.of_forall fun q => ?_)
-        rw [Real.norm_of_nonneg (used_nonneg (fun q => Nat.cast_nonneg _) _ _ _)]
-        exact hB _ _ _ _
-      have := as.integral_comp' (g := fun q : E × (W × (ℕ → ℕ → E)) => used rule (batchAns H S (s • q.1)) 0 (fun q =>
-          (q.2 : ℝ)) n q.2.1 q.2.2)
-      refine le_of_eq_of_le this ?_
-      rw [integral_prod _ iu]
-      calc _ ≤ ∫ _θ : E, N ∂stdGaussian E := integral_mono iu.integral_prod_left (integrable_const N) fun θ => by
-            dsimp only; rw [hD]; exact hN _ n
-        _ = N := by simp
-  -- a flat prior
   rw [eσ]
-  have lim : Tendsto (fun s : ℝ => V * (‖J (S (S.adjoint (J w)))‖ ^ 2 / s ^ 2 + σ * N)) atTop (𝓝 (V * (0 + σ * N))) :=
-    ((tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero)).add_const _).const_mul _
-  have h := ge_of_tendsto lim ((eventually_gt_atTop 0).mono fun s hs => key s hs)
   have s0 : 0 ≤ σ := by rw [hσ]; positivity
   rcases s0.eq_or_lt with h0 | h0
   · rw [← h0]; positivity
-  · have : σ * σ ≤ σ * (V * N) := by nlinarith
-    exact le_of_mul_le_mul_left this h0
+  · exact le_of_mul_le_mul_left (a := σ) (by linarith) h0
 
-/-- `thm:cost-law`(ii) in units of the cost: `k` effective samples of `⟪w, x⟫` need at least `k · unit` datum-gradients. -/
+/-- The lower bound in units of the cost: `k` effective samples of `⟪w, x⟫` need at least `k · unit` datum-gradients. -/
 theorem needed_unit {H S J : E →L[ℝ] E} (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (HJ : ∀ x, H (J x) = x) {w : E} (hw : w ≠ 0)
     {k N : ℝ} (k0 : 0 < k)
     (h : ⟪S (S.adjoint (J w)), J w⟫ ≤ ⟪w, J w⟫ / k * N) : k * unit J (S ∘L S.adjoint) w ≤ N := by

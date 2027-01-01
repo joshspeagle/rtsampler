@@ -14,8 +14,8 @@ small share of `E X̂` and with the refresh:
 
 * `Safe`: the condition. `Safe.shrink`: smaller steps satisfy it. `safe_of_rule`: the last two conditions of `thm:rule` imply it.
 * `exists_largest`: the steps that satisfy it form an interval `(0, h₊]`, and one of the two conditions is an equality at `h₊`, the second one in the direction of a unit vector.
-* `keeps_of_loss`: the bounds of the step rule if the cap may remove a share `t - 1` of the capped noise in addition to what the refresh can remove. The step rule has `t = 1`.
 * `Safe.keeps`: **every step that satisfies the condition and `h² H ≤ 1/2` keeps the variances between `0.716` and `1.267` times their values under the posterior.**
+  This is a case of `WarmBounds.band`, in which the cap may remove a share of the capped noise in addition to what the refresh can remove.
 
 As in the archive, a half `a` of a batch has the probability `μ a`, and its estimate at the step `h` is `h² A a`.
 -/
@@ -213,97 +213,32 @@ section bounds
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 variable {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} {A R : Ω → E →L[ℝ] E} {v : Ω → E} {H : E →L[ℝ] E} {m : E} {h γ z g t r a : ℝ}
 
-/-- **The bounds of the step rule with a share.** `z` bounds the mean covariance of the kick noise, and `g` bounds `h² H`. The heat `E X` may exceed `t E X̂` by
-`r tanh (γh/2) I`, so the cap may remove the share `t - 1` of the capped noise in addition to what the refresh can remove. The number `a` is the factor of the upper bound. The
-second moments of the positions converge from every start to one matrix between `lo z g` and `a` times `H⁻¹`, and those of `b · v` to a number between `lo z g` and `a / uu z g`
-times `|b|²`, where `uu z g = 1 - q/4` with `q = 19/16 z + g`. -/
-theorem keeps_of_loss (T : Half μ R v h) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (hγ : 0 < γ)
-    (z0 : 0 ≤ z) (g0 : 0 < g) (q3 : 19 / 16 * z + g ≤ 3) (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ g * ‖x‖ ^ 2)
-    (hz : ∀ e, ∑ a, μ a * ⟪R a e, e⟫ ≤ z * ‖e‖ ^ 2) (t0 : 0 < t) (r0 : 0 ≤ r)
-    (loss : ∀ e, ∑ a, μ a * ⟪R a e, e⟫ ≤ t * ⟪Cm μ R (3 / 2) e, e⟫ + r * tanh (γ * h / 2) * ‖e‖ ^ 2) (a1 : 1 ≤ a)
-    (ha : t ≤ a * (1 - 3 / 16 * Gu (3 / 2) (19 / 16 * z + g))) (hr : r ≤ 4 * uu z g ^ 2 * (a - 1)) :
-    Keeps m H (chain2 μ R v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h))) (lo z g) a (a / uu z g) := by
-  have u1 := uu_ge q3
-  have u0 : 0 < uu z g := by linarith
-  have qe : (1 + 3 / 2 / 8) * z + g = 19 / 16 * z + g := by ring
-  have ue : 1 - (19 / 16 * z + g) / 4 = uu z g := rfl
-  obtain ⟨r3, r4⟩ := refresh hγ h0
-  have c1 : exp (-γ * h) < 1 := by rw [exp_lt_one_iff]; nlinarith [mul_pos hγ h0]
-  have c0 := exp_pos (-γ * h)
-  have th : tanh (γ * h / 2) = (1 - exp (-γ * h)) / (1 + exp (-γ * h)) := by rw [← AlgoRule.tanh_eq, neg_mul]
-  have L0 : 0 ≤ r * tanh (γ * h / 2) := mul_nonneg r0 (tanh_pos (by positivity)).le
-  have C1 := fun e => (T.below (ω := 3 / 2) e).trans (hz e)
-  have hL : r * tanh (γ * h / 2) * (1 + exp (-γ * h)) ≤ 4 * uu z g ^ 2 * (1 - exp (-γ * h)) * (a - 1) := by
-    have p1 : 0 < 1 + exp (-γ * h) := by linarith
-    have e : r * tanh (γ * h / 2) * (1 + exp (-γ * h)) = r * (1 - exp (-γ * h)) := by rw [th]; field_simp
-    rw [e]
-    calc r * (1 - exp (-γ * h)) ≤ 4 * uu z g ^ 2 * (a - 1) * (1 - exp (-γ * h)) := mul_le_mul_of_nonneg_right hr (by linarith)
-      _ = _ := by ring
-  have lw : lo z g ≤ min (1 - (19 / 16 * z + g) / 4) (1 + 3 / 4 / 4 * Gl (3 / 2))⁻¹ := min_le_min le_rfl (by unfold Gl; norm_num)
-  constructor
-  · obtain ⟨I, h1, Γ, h2, h3⟩ := halves_limit (m := m) (ω := 3 / 2) (a := a) (t := t) (L := r * tanh (γ * h / 2)) (z := z) (g := g) T (by norm_num)
-      (by norm_num) sH posH h0 r3 r4 c0.le C1 hH (by positivity) (by linarith) loss a1 t0 L0
-      (by rw [qe, show (3 / 2 / 8 : ℝ) = 3 / 16 by norm_num]; exact ha) (by rw [qe, ue]; exact hL)
-    refine halves_matrix (by norm_num) T ⟨I, h1, Γ, fun y => ⟨?_, (h2 y).2⟩, h3⟩
-    refine le_trans (mul_le_mul_of_nonneg_right ?_ (inv_form posH h1 y)) (h2 y).1
-    rw [qe, show (3 / 2 / 8 : ℝ) = 3 / 4 / 4 by norm_num]; exact lw
-  · obtain ⟨I, V, -, hV, Γ, b1, l1⟩ := RevAHeat.split_all (m := m) (n := nv v) (H := H) (ζ := 3 / 4) (q := 19 / 16 * z + g)
-      (a := a) (t := t) (L := r * tanh (γ * h / 2)) (T.pair (ω := 3 / 2) (by norm_num)) (by norm_num) sH posH h0 r3 r4 c0.le
-      T.noise_mean (by norm_num) (fun e => by have := (T.pair (ω := 3 / 2) (by norm_num)).U_le e; norm_num at this ⊢; exact this)
-      (by positivity) (by linarith) (fun x => by linarith [C1 x, hH x]) (fun e => by rw [T.noise_cov]; exact T.below e)
-      (fun e => by rw [T.noise_cov]; exact loss e) a1 t0 L0 (by rw [show (3 / 4 / 4 : ℝ) = 3 / 16 by norm_num]; exact ha) (by rw [ue]; exact hL)
-    have g' : ∀ b : E, Gs I V (0, b) = ⟪b, V b⟫ := fun b => by simp [Gs]
-    have l00 : 0 ≤ lo z g := le_min u0.le (by norm_num)
-    refine ⟨fun b => Γ (0, b), fun b => ⟨?_, ?_⟩, fun X hX => ?_⟩
-    · have k := (b1 (0, b)).1
-      rw [g'] at k
-      have n0 : 0 ≤ ‖b‖ ^ 2 := sq_nonneg _
-      calc _ ≤ lo z g * ⟪b, V b⟫ := mul_le_mul_of_nonneg_left (hV b).1 l00
-        _ ≤ _ := mul_le_mul_of_nonneg_right lw (n0.trans (hV b).1)
-        _ ≤ _ := k
-    · have k := (b1 (0, b)).2
-      rw [g'] at k
-      have q : ⟪b, V b⟫ ≤ ‖b‖ ^ 2 / uu z g := by rw [le_div_iff₀ u0, mul_comm]; exact (hV b).2
-      calc _ ≤ _ := k
-        _ ≤ a * (‖b‖ ^ 2 / uu z g) := mul_le_mul_of_nonneg_left q (by linarith)
-        _ = _ := by ring
-    · obtain ⟨K, ρ, K0, ρ0, ρ1, k⟩ := l1 X hX
-      refine ⟨K * (uu z g)⁻¹, ρ, by positivity, ρ0, ρ1, fun j b => ?_⟩
-      have k := k j (0, b)
-      rw [g'] at k
-      simp only [NoiseLimit.lin, inner_zero_left, zero_add] at k
-      have q : ⟪b, V b⟫ ≤ ‖b‖ ^ 2 / uu z g := by rw [le_div_iff₀ u0, mul_comm]; exact (hV b).2
-      unfold chain2
-      refine k.trans ?_
-      calc _ ≤ K * ρ ^ j * (‖b‖ ^ 2 / uu z g) := mul_le_mul_of_nonneg_left q (by positivity)
-        _ = _ := by ring
+/-- The mean of the capped estimate under the condition `Safe`. -/
+theorem Safe.heat_form (S : Safe μ A γ h) (T : ∀ h, Half μ (fun a => h ^ 2 • A a) v h) (e : E) :
+    ⟪Cm μ (fun a => h ^ 2 • A a) (3 / 2) e, e⟫ ≤ 4 / 3 * 0.4 * ‖e‖ ^ 2 := by
+  have k := mul_le_mul_of_nonneg_left ((WarmUp.half_one T).rule_mean le_rfl e) (sq_nonneg h)
+  have b : ∑ a, μ a * ⟪(h ^ 2 • A a) e, e⟫ = h ^ 2 * ∑ a, μ a * ⟪A a e, e⟫ := by
+    rw [mul_sum]
+    refine sum_congr rfl fun a _ => ?_
+    change μ a * ⟪h ^ 2 • A a e, e⟫ = _
+    rw [real_inner_smul_left]; ring
+  refine ((T h).below e).trans ?_
+  rw [b]
+  refine k.trans ?_
+  rw [← mul_assoc]
+  exact mul_le_mul_of_nonneg_right S.heat (sq_nonneg _)
 
 /-- **`thm:s-automatic`(i).** Let the step `h` satisfy the condition `Safe` and `h² H ≤ 1/2`. From every start with finite second moments the second moments of the positions
 converge geometrically to one matrix between `0.716` and `1.267` times `H⁻¹`, and those of `b · v` to a number between `0.716 |b|²` and `1.767 |b|²`. -/
 theorem Safe.keeps (S : Safe μ A γ h) (T : ∀ h, Half μ (fun a => h ^ 2 • A a) v h) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫)
     (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (hγ : 0 < γ) (h0 : 0 < h) (cur : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 1 / 2 * ‖x‖ ^ 2) :
     Keeps m H (chain2 μ (fun a => h ^ 2 • A a) v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h))) 0.716 1.267 1.767 := by
-  have T1 := WarmUp.half_one T
-  have u : uu (4 / 3 * 0.4) (1 / 2) = 43 / 60 := by unfold uu; norm_num
-  have heat : ∀ e, ∑ a, μ a * ⟪(h ^ 2 • A a) e, e⟫ ≤ 4 / 3 * 0.4 * ‖e‖ ^ 2 := fun e => by
-    have k := mul_le_mul_of_nonneg_left (T1.rule_mean le_rfl e) (sq_nonneg h)
-    have b : ∑ a, μ a * ⟪(h ^ 2 • A a) e, e⟫ = h ^ 2 * ∑ a, μ a * ⟪A a e, e⟫ := by
-      rw [mul_sum]
-      refine sum_congr rfl fun a _ => ?_
-      change μ a * ⟪h ^ 2 • A a e, e⟫ = _
-      rw [real_inner_smul_left]; ring
-    rw [b]
-    refine k.trans ?_
-    rw [← mul_assoc]
-    exact mul_le_mul_of_nonneg_right S.heat (sq_nonneg _)
-  have loss : ∀ e, ∑ a, μ a * ⟪(h ^ 2 • A a) e, e⟫ ≤
-      1.03 * ⟪Cm μ (fun a => h ^ 2 • A a) (3 / 2) e, e⟫ + 4 / 3 * 0.41 * tanh (γ * h / 2) * ‖e‖ ^ 2 := fun e => by
-    rw [kept_eq, lost_add_kept]
-    have := S.tail e
-    linarith
-  have k := keeps_of_loss (m := m) (z := 4 / 3 * 0.4) (g := 1 / 2) (t := 1.03) (r := 4 / 3 * 0.41) (a := 1.2661) (T h) sH posH h0 hγ (by norm_num)
-    (by norm_num) (by norm_num) cur heat (by norm_num) (by norm_num) loss (by norm_num) (by unfold Gu; norm_num) (by rw [u]; norm_num)
-  exact keeps_mono posH (by unfold lo; rw [u]; norm_num) (by norm_num) (by rw [u]; norm_num) k
+  have heat := S.heat_form T
+  have tp : 0 < tanh (γ * h / 2) := tanh_pos (by positivity)
+  have k := band (m := m) (q := 17 / 15) (t := 1.03) (L := 4 / 3 * (0.41 * tanh (γ * h / 2))) (a := 1.2661) (T h) sH posH h0 hγ (by norm_num) (by norm_num)
+    (fun x => by linarith [heat x, cur x]) (by norm_num) (by positivity) (fun e => by rw [kept_eq, lost_add_kept]; linarith [S.tail e])
+    (by unfold Gu; norm_num) (by linarith)
+  exact keeps_mono posH (by norm_num) (by norm_num) (by norm_num) k
 
 end bounds
 

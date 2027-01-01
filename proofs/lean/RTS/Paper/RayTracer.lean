@@ -20,29 +20,29 @@ import RTS.Paper.RayTracer.StepBias
 /-!
 # The statements of "Why Constant-Speed Samplers Tolerate Gradient Noise, and When They Do Not"
 
-Each file contains the text of a statement of the paper, the same statement in Lean, and a list of all differences between the two. The proofs refer
-to the archive in the other folders of `RTS`. A reader who wants to know what has been proved needs only these files, and in each of them only the
-first part up to the definitions and the theorem at the end.
+Each file contains the text of a statement of the paper in plain notation, the same statement in Lean, and a list of all differences between the
+two. The proofs refer to the archive in the other folders of `RTS`. A reader who wants to know what has been proved needs only these files, and in
+each of them only the first part up to the definitions and the theorem at the end.
 
 | Statement of the paper | File | Theorem |
 |---|---|---|
-| Algorithm 1 and the equations (2) to (6) | `Algorithm.lean` | `step`, `pass`, `trajectory` (definitions) |
-| Proposition 1, one step | `Step.lean` | `one_step` |
-| Theorem 2, weak noise | `WeakNoise.lean` | `weak_noise` |
-| Proposition 3, other samplers | `OtherSamplers.lean` | `other_samplers` |
-| Theorem 4, strong noise | `StrongNoise.lean` | `strong_noise` |
+| Algorithm 1 and the equations (4) to (7) | `Algorithm.lean` | `step`, `pass`, `trajectory` (definitions) |
+| Proposition 1, one-step reversibility and volume Jacobian | `Step.lean` | `one_step` |
+| Theorem 2, weak-noise tempering | `WeakNoise.lean` | `weak_noise` |
+| Proposition 3, variable-norm samplers | `OtherSamplers.lean` | `other_samplers` |
+| Theorem 4, strong-noise Langevin limit | `StrongNoise.lean` | `strong_noise` |
 | Proposition 5, variance and autocorrelation times | `Times.lean` | `times` |
-| Proposition 6, partial refreshes | `Refreshes.lean` | `refreshes` |
-| Theorem 7, a lower bound for the cost | `Floor.lean` | `floor` |
-| Proposition 8, temperatures of the coordinates | `Temperatures.lean` | `temperatures` |
-| Theorem 9, collapse | `Collapse.lean` | `collapse` |
-| Theorem 10, a test with full gradients | `Test.lean` | `test` |
-| Proposition 11, a test with batches | `BatchTest.lean` | `batch_test` |
-| Proposition 12, noise that depends on the position | `NoiseByPosition.lean` | `noise_by_position` |
+| Proposition 6, optimal partial refreshment | `Refreshes.lean` | `refreshes` |
+| Theorem 7, minimax oracle lower bound | `Floor.lean` | `floor` |
+| Proposition 8, directional temperatures | `Temperatures.lean` | `temperatures` |
+| Theorem 9, subspace collapse | `Collapse.lean` | `collapse` |
+| Proposition 10, state-dependent isotropic noise | `NoiseByPosition.lean` | `noise_by_position` |
+| Theorem 11, Metropolis adjustment with full gradients | `Test.lean` | `test` |
+| Proposition 12, mini-batch Metropolis bound | `BatchTest.lean` | `batch_test` |
 
-These files contain statements of the online appendix. The table gives their labels in the sources, because the numbers can change.
+These files contain statements of the Online Supplement. The table gives their labels in the sources, because the numbers can change.
 
-| Statement of the online appendix | Label | File | Theorem |
+| Statement of the Online Supplement | Label | File | Theorem |
 |---|---|---|---|
 | Averages over long runs, for functions with several values | `thm:s-strong`(iii) | `LongRuns.lean` | `long_runs` |
 | Autocorrelations at the full refreshes | `thm:s-refreshes`(ii) | `RefreshCorrelations.lean` | `refresh_correlations` |
@@ -52,6 +52,6 @@ These files contain statements of the online appendix. The table gives their lab
 | Bias of the steps for unequal curvatures | `prop:f-unequal-steps` | `StepBias.lean` | `unequal_steps` |
 
 `RefreshUnique.lean` proves a step of `thm:s-refreshes`(ii): the positions at the full refreshes have at most one stationary distribution, and it is invariant
-under rotations. `Process.lean` says what the convergence to a process means in Theorem 9 and Proposition 12. The files `Lemmas`, `Endpoints`, `OrbitAttracts`,
+under rotations. `Process.lean` says what the convergence to a process means in Theorem 9 and Proposition 10. The files `Lemmas`, `Endpoints`, `OrbitAttracts`,
 `SmallStepLimit`, `CoordinateLimit` and `TimesLimit` contain only steps of proofs.
 -/

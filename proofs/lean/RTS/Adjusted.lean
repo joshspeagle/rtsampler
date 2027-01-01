@@ -78,6 +78,7 @@ import RTS.Adjusted.NoisyTests.PenaltyGaussianRemarks
 import RTS.Adjusted.NoisyTests.PenaltyAnisotropicNoise
 import RTS.Adjusted.NoisyTests.CostBoundExamples
 import RTS.Adjusted.NoisyTests.EfficiencyBoundExample
+import RTS.Adjusted.NoisyTests.PenaltyConstant
 import RTS.Adjusted.AdjustedRemarks.ExactnessRemarks
 import RTS.Adjusted.AdjustedRemarks.QuarterTurnRemarks
 import RTS.Adjusted.AdjustedRemarks.FixedHorizonResonance
@@ -136,7 +137,7 @@ import RTS.Adjusted.RadialLimit.TrajectoryWithAnyLength
 * `RadialLimit`: the limit chain of the radius for the adjusted samplers (10 files)
 * `FarStarts`: starts far from the mode and geometric ergodicity with a first KDK step (16 files)
 * `OffShell`: starts off the typical shell, the block KDK DKD KDK (18 files)
-* `NoisyTests`: accept tests on a noisy log ratio (25 files)
+* `NoisyTests`: accept tests on a noisy log ratio (26 files)
 * `AdjustedRemarks`: claims of the running text on tests, trees and efficiency (7 files)
 * `GeneralAcceptance`: the acceptance rate on general targets (36 files)
 -/

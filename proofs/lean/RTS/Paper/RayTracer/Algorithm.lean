@@ -10,26 +10,27 @@ import RTS.Accuracy.BiasSize.PoissonGradientEveryFriction
 
 The paper:
 
-> We use a symmetric step of size `h`, which moves the position for half of the time, turns the velocity with the score at the midpoint
-> `y`, and then moves the position for the remaining half of the time,
-> `y = x + (h/2) v`, `v' = 𝒦_h(v; ŝ(y))`, `x' = y + (h/2) v'`. (2)
-> Here `ŝ(y) ∈ ℝ^D` is the score at `y` or an estimate of it, and `𝒦_h(v; g)` denotes the exact solution of the second equation in (1)
-> after the time `h` if the score is replaced by a constant vector `g ∈ ℝ^D`. […] With the unit vectors `u = v/√D` and `e = g/|g|` and the
-> strength `δ = √D h |g|/(D - 1)` of the turn, it is
-> `𝒦_h(v; g) = √D (u + [sinh δ + (cosh δ - 1)(u · e)] e) / Z`, `Z = cosh δ + (u · e) sinh δ`. (3)
+> The symmetric drift-kick-drift step of size `h > 0` is `y = x + (h/2) v`, `v' = 𝒦_h(v; ŝ(y))`, `x' = y + (h/2) v'`. (4) Here `y ∈ ℝ^D`
+> is the midpoint and `ŝ(y) ∈ ℝ^D` is either the exact score or a stochastic estimate of it. The map `𝒦_h(v; g)` is the exact solution of
+> the velocity equation in (1) over time `h` under a constant vector `g ∈ ℝ^D`. Setting `u = v/√D` and `e = g/|g|`, it is
+> `𝒦_h(v; g) = √D (u + [sinh δ + (cosh δ - 1)(u · e)] e) / z_h`, `z_h = cosh δ + (u · e) sinh δ`, (5) with the turn strength
+> `δ = √D h |g|/(D - 1)`.
 >
-> **Algorithm 1 (A trajectory of the ray tracer).** Input: position `x`, velocity `v` with `|v| = √D`, step `h`, number of steps `K`,
-> friction `γ_r ≥ 0`, score or estimate of the score `ŝ`.
-> 1. If full refreshes: draw `ξ ~ N(0, I)` and set `v ← √D ξ/|ξ|`.
+> Partial refreshment with friction rate `γ_r ≥ 0` perturbs `v` after every step via `v ← √D (v + √(2 γ_r h) ξ) / |v + √(2 γ_r h) ξ|`,
+> `ξ ~ N(0, I)`. (6)
+>
+> **Algorithm 1 (A trajectory of the ray tracer).** Input: position `x`, velocity `v` with `|v| = √D`, step size `h`, step count `K`,
+> refresh friction `γ_r ≥ 0`, score or stochastic estimator `ŝ`.
+> 1. If full refreshment: draw `ξ ~ N(0, I)` and set `v ← √D ξ/|ξ|`.
 > 2. For `k = 1, …, K`:
 > 3. `y ← x + (h/2) v`
-> 4. `v ← 𝒦_h(v; ŝ(y))` by (3), with a new batch if `ŝ` is an estimate
+> 4. `v ← 𝒦_h(v; ŝ(y))` via (5), drawing a fresh mini-batch if `ŝ` is stochastic
 > 5. `x ← y + (h/2) v`
-> 6. if `γ_r > 0`: change `v` by the partial refresh `v ← √D (v + √(2 γ_r h) ξ) / |v + √(2 γ_r h) ξ|` with `ξ ~ N(0, I)`. (4)
+> 6. if `γ_r > 0`: apply partial refreshment (6) to `v`
 >
-> Output: `x` and `v`.
+> Output: updated state `(x, v)`.
 
-**Where to look.** `turn` is the map `𝒦_h`, `step` is one step (2), `pass` is one pass through the loop, and `trajectory` is Algorithm 1.
+**Where to look.** `turn` is the map `𝒦_h` with the normalizer `Z` for `z_h`, `step` is one step (4), `pass` is one pass through the loop, and `trajectory` is Algorithm 1.
 `path` lists the states of a chain, and `Stationary` and `StationaryLaw` say what a stationary distribution is. All theorems in the
 folder `RTS/Paper/RayTracer` are about these definitions.
 
@@ -40,7 +41,7 @@ error. For the score with normal errors of the paper it is `noisy s σ`, with `n
 for a distribution.
 
 **Differences from the paper.**
-* The turn is defined by the formula (3). The theorem `turn_solves` says that it is the exact solution of the second equation in (1) for a
+* The turn is defined by the formula (5). The theorem `turn_solves` says that it is the exact solution of the second equation in (1) for a
   constant vector `g`, and that this equation has no other solution.
 * A state is a pair of any two vectors. The condition `|v| = √D` on the input stands in the theorems.
 * If a vector of length zero has to be brought to the length `√D`, the definition keeps the old velocity. For the normal vectors of the

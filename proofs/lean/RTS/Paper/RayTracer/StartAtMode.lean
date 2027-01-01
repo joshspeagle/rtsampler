@@ -3,19 +3,19 @@ import RTS.Adjusted.OffShell.AdjustedChainFromMode
 import RTS.Adjusted.OffShell.UntestedReachShell
 
 /-!
-# A start at the mode (`prop:s-start`, a statement of Online Appendix 1)
+# A start at the mode (`prop:s-start`, a statement of the Online Supplement)
 
-The paper shows in the figure on the Metropolis test that a chain with the test can remain where its first trajectory from the mode has put it. The online
-appendix states this for the standard normal target in its section on a start at the mode:
+The paper shows in the figure on the Metropolis test that a chain with the test can remain where its first trajectory from the mode has put it. The Online
+Supplement states this for the standard normal target in its section on a start at the mode:
 
 > **Proposition (A start at the mode).** Let `π = N(0, I)`, let the scores be exact, and start every trajectory with a full refresh. Let
 > `D → ∞`, `h → 0`, `h √D → ∞` and `K h → ϑ > 0`, and let the chain start at `x = 0`.
 >
-> (i) With the test, the first trajectory ends at the distance `K h √D` from the mode and is always accepted. If `ϑ > 1`, then for every `n`
+> (i) With Metropolis adjustment, the first trajectory ends at distance `K h √D` from the mode and is always accepted. If `ϑ > 1`, then for every `n`
 > the probability that the chain is still at this point after `n` further trajectories converges to one.
 >
-> (ii) Without the test and for `ϑ < π/√2`, there is for every `ε > 0` a number `n₀` such that for every `n ≥ n₀` the position after `n`
-> trajectories satisfies `| |x|/√D - 1 | ≤ ε` with a probability that converges to one.
+> (ii) Without Metropolis adjustment and for `ϑ < π/√2`, there is for every `ε > 0` a number `n₀` such that for every `n ≥ n₀` the position after `n`
+> trajectories satisfies `| |x|/√D - 1 | ≤ ε` with probability converging to one.
 
 **Where to look.** `refreshed` is a trajectory without the test, `refreshedTested` is a trajectory with the test, and `start_at_mode` is the
 statement. The states, the energy error and the test are those of Theorem 11 (file `Test.lean`).
@@ -401,20 +401,20 @@ end Limits
 
 /-! ### The proposition -/
 
-/-- **A start at the mode** (`prop:s-start` of the online appendix). -/
+/-- **A start at the mode** (`prop:s-start` of the Online Supplement). -/
 theorem start_at_mode :
     -- (i) With the test, the first trajectory from the mode is accepted for all random numbers and ends at the distance `K h √D`.
     (∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E], 2 ≤ Module.finrank ℝ E →
       ∀ (h : ℝ) (K : ℕ), 0 < h → ∀ z : State E, z.1 = 0 → ‖z.2‖ = √(dim E) → ∀ ω : E × unitInterval,
         refreshedTested h K z ω = refreshed h K z ω.1 ∧ ‖(refreshedTested h K z ω).1‖ = K * h * √(dim E)) ∧
-    -- For `ϑ > 1` the chain is still at this point after `n` further trajectories, with a probability that converges to one.
+    -- For `ϑ > 1` the chain is still at this point after `n` further trajectories, with probability converging to one.
     (∀ ϑ : ℝ, 1 < ϑ → ∀ (n : ℕ) (p : ℝ), 0 < p → ∃ δ : ℝ, 0 < δ ∧ ∃ H₀ : ℝ, ∃ D₀ : ℕ,
       ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
         D₀ ≤ Module.finrank ℝ E → ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ δ → H₀ ≤ h * √(dim E) → |K * h - ϑ| ≤ δ →
           ∀ z : State E, z.1 = 0 → ‖z.2‖ = √(dim E) → 1 - p ≤
             (Measure.infinitePi fun _ : ℕ => (stdGaussian E).prod (volume : Measure unitInterval)).real
               {ω | (path (refreshedTested h K) z ω (n + 1)).1 = (path (refreshedTested h K) z ω 1).1}) ∧
-    -- (ii) Without the test and for `ϑ < π/√2`, the position after `n ≥ n₀` trajectories is close to the distance `√D`.
+    -- (ii) Without Metropolis adjustment and for `ϑ < π/√2`, the position after `n ≥ n₀` trajectories is close to the distance `√D`.
     (∀ ϑ : ℝ, 0 < ϑ → ϑ < π / √2 → ∀ ε : ℝ, 0 < ε → ∃ n₀ : ℕ, ∀ n, n₀ ≤ n → ∀ p : ℝ, 0 < p → ∃ δ : ℝ, 0 < δ ∧ ∃ D₀ : ℕ,
       ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
         D₀ ≤ Module.finrank ℝ E → ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ δ → |K * h - ϑ| ≤ δ →

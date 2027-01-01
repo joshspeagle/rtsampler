@@ -20,7 +20,7 @@ See [papers/README.md](papers/README.md) for manuscript layout, build commands, 
 | Path | Content |
 |---|---|
 | `src/rtsampler/`, `tests/`, `examples/`, `pyproject.toml` | Installable `rtsampler` v0.2.1 JAX package (`pip install .`), full test suite, and standalone examples. |
-| `proofs/` | Complete Lean 4 and SymPy proof archive (21,726 audited declarations across 1,663 Lean files; 18 SymPy suites), statement ledgers, and verification guide ([proofs/README.md](proofs/README.md)). |
+| `proofs/` | Complete Lean 4 and SymPy proof archive (21,828 audited declarations across 1,677 Lean files; 18 SymPy suites), statement ledgers, and verification guide ([proofs/README.md](proofs/README.md)). |
 | `experiments/` | Paper reproduction scripts, LaTeX number macros, dataset downloader (`download_data.py`), and unmodified Behroozi (2026) C comparison driver (Apache 2.0). |
 | `papers/` | LaTeX sources, vector figures, and compiled PDFs for both companion manuscripts and their online supplements. |
 
@@ -195,7 +195,7 @@ second = directional.run(
 
 Every numbered proposition, theorem, lemma, corollary, and algorithm in both manuscripts and their unified Online Supplements is machine-checked in Lean 4 and SymPy:
 
-- **21,726 audited Lean declarations** (18,248 explicit `theorem` declarations plus generated instances/fields) across **1,663 `.lean` files** under `proofs/lean/RTS/` (1,645 non-index modules + 18 topic index files).
+- **21,828 audited Lean declarations** (18,338 explicit `theorem` declarations plus generated instances/fields) across **1,677 `.lean` files** under `proofs/lean/RTS/` (1,659 non-index modules + 18 topic index files).
 - **Zero `sorry` and standard axioms only** (`propext`, `Classical.choice`, `Quot.sound`), checked across the full dependency graph (including Mathlib) by [proofs/lean/Audit.lean](proofs/lean/Audit.lean).
 - **Three independent external type-checkers** (`nanoda`, `con-ron`, `con-leche`) re-verify every compiled `.olean` proof term via [proofs/recheck.sh](proofs/recheck.sh).
 - **18 SymPy symbolic and interval-arithmetic test suites** under `proofs/sympy/`.

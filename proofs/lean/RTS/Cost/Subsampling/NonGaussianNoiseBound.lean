@@ -1,7 +1,7 @@
 import RTS.Cost.Subsampling.GaussianPriorBound
 
 /-!
-# Score noise that is not Gaussian (paper: `prop:noise-laws`)
+# Score noise that is not Gaussian (paper: `prop:f-laws`)
 
 `informed`: score errors with a positive density `ρ` of finite information. `least`: among all laws with a given covariance the
 Gaussian has the smallest information, so its bound is the largest. `midrange`: with errors `±σ` the midrange of `n` answers has
@@ -38,7 +38,7 @@ noncomputable def ans (H : E →L[ℝ] E) (c y z : E) : E := -H (y - c) + z
 
 variable {ρ : E → ℝ} [IsProbabilityMeasure (lawOf ρ)]
 
-/-- `prop:noise-laws`(i): the errors have a positive density `ρ` with the information `I` for shifts along `H δ`. -/
+/-- The oracle of `prop:f-laws`: the errors have a positive density `ρ` with the information `I` for shifts along `H δ`. -/
 theorem informed (mρ : Measurable ρ) (ρ0 : ∀ z, 0 < ρ z) (H : E →L[ℝ] E) {δ : E} {I : ℝ} (I0 : 0 ≤ I) (hI : HasInfo ρ (H δ) I) :
     Informed (lawOf ρ) (ans H) δ (fun t _ _ z => ratio ρ (t • H δ) z) (fun _ => 1) I where
   mG := by unfold ans; fun_prop
@@ -77,7 +77,7 @@ theorem informed (mρ : Measurable ρ) (ρ0 : ∀ z, 0 < ρ z) (H : E →L[ℝ] 
       rw [mul_one, exp_log p, ← ofReal_integral_eq_lintegral_ofReal h1.integrable_sq (.of_forall fun z => sq_nonneg _)]
       congr 1; linarith
 
-/-- `prop:noise-laws`(ii): `⟪a, u⟫² ≤ Var ⟪z, a⟫ · I(u)` for every direction `a`. -/
+/-- The last claim of `prop:f-laws`: `⟪a, u⟫² ≤ Var ⟪z, a⟫ · I(u)` for every direction `a`. -/
 theorem least (mρ : Measurable ρ) (ρ0 : ∀ z, 0 < ρ z) {u : E} {I : ℝ} (I0 : 0 ≤ I) (hI : HasInfo ρ u I) (a : E)
     (h2 : MemLp (fun z : E => ⟪z, a⟫) 2 (lawOf ρ)) : ⟪u, a⟫ ^ 2 ≤ Var[fun z : E => ⟪z, a⟫; lawOf ρ] * I := by
   refine ge_of_tendsto ((hI.real I0).const_mul _) ?_
@@ -148,7 +148,7 @@ theorem mid_sub {c σ : ℝ} (σ0 : 0 ≤ σ) {n : ℕ} [NeZero n] (s : Fin n �
         rwa [show two c σ s i = c - σ by simp [two, hi', sub_eq_add_neg]] at this
       rw [mid, a1, a2]; ring
 
-/-- `prop:noise-laws`(iii): for `n` errors that are `σ` or `-σ` with probability one half each, the midrange has mean `c` and
+/-- Without a density the bound fails (text after the proof of `thm:floor`(i)): for `n` errors that are `σ` or `-σ` with probability one half each, the midrange has mean `c` and
 variance `2 σ² / 2ⁿ`. For `n ≥ 3` this is below `σ² / n`. -/
 theorem midrange (c : ℝ) {σ : ℝ} (σ0 : 0 < σ) {n : ℕ} [NeZero n] :
     (∑ s : Fin n → Bool, mid c σ s) / 2 ^ n = c ∧ (∑ s : Fin n → Bool, (mid c σ s - c) ^ 2) / 2 ^ n = 2 * σ ^ 2 / 2 ^ n ∧

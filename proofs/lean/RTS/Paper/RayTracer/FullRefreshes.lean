@@ -2,17 +2,17 @@ import RTS.Paper.RayTracer.Endpoints
 import RTS.Paper.RayTracer.Refreshes
 
 /-!
-# Full refreshes (`prop:s-full-refreshes`, a statement of Online Appendix 1)
+# Full refreshes (`prop:s-full-refreshes`, a statement of the Online Supplement)
 
-The paper says after Proposition 6 that for small `γ_n` full refreshes at a suitable time are more efficient than partial ones on the standard normal target. The
-online appendix states the comparison in its section on refreshes:
+The paper says after Proposition 6 that for small `γ_n` full refreshes at tuned trajectory lengths can be more efficient than partial ones on isotropic normal
+targets. The Online Supplement states the comparison in its section on refreshes:
 
-> **Proposition (Full refreshes).** Let `π = N(0, I)`, let the errors be normal with `σ² = σ₁²/B`, and let `D → ∞` and then `h → 0` at a fixed `γ_n` with
+> **Proposition (Full refreshes).** Let `π = N(0, I)`, let the errors be Gaussian with `σ² = σ₁²/B`, and let `D → ∞` and then `h → 0` at a fixed `γ_n` with
 > `0 < γ_n < 2`.
 >
 > (i) Full refreshes after the time `ϑ₀(γ_n) = (π/2 + arcsin(γ_n/2)) / √(1 - γ_n²/4)` make the values of `x₁` at successive refreshes independent.
 >
-> (ii) The positions at the refreshes then cost `½ ϑ₀(γ_n) σ₁²/γ_n` gradients for each draw.
+> (ii) The positions at the refreshes then cost `½ ϑ₀(γ_n) σ₁²/γ_n` gradients per effective sample.
 >
 > (iii) For `γ_n < 1` this is less than the cost `σ₁²/γ_n` with the best partial refresh exactly if `γ_n < γ_c`. The best partial refresh always costs less than
 > `4/π ≈ 1.273` times as much as these full refreshes.

@@ -76,6 +76,10 @@ AnisoSemigroup	RTS.Collapse.LimitProcess.LimitSemigroup	RTS.AnisoSemigroup
 AnisoStationary	RTS.Directional.DirectionalLimit.StationaryWeakLimits	RTS.AnisoStationary
 AnisoTransverse	RTS.Collapse.LowRankNoise.TransverseCollapse	RTS.AnisoTransverse
 AnisoUnique	RTS.Collapse.IsotropicNoise.IsotropicUniqueLaw	RTS.AnisoUnique
+AnyErrorBand	RTS.LargeData.WarmUp.AnyErrorBand	RTS.AnyError
+AnyErrorChain	RTS.Directional.StepRule.AnyErrorChain	RTS.AnyError
+AnyErrorLaw	RTS.LargeData.WarmUp.AnyErrorLaw	RTS.AnyError
+AnyErrorMoments	RTS.Directional.StepRule.AnyErrorMoments	RTS.AnyError
 AnyProposal	RTS.Adjusted.NoisyTests.PenaltyEveryProposal	RTS.AnyProposal
 AnyRule	RTS.Adjusted.NoisyTests.AnyNoisyRule	RTS.AnyRule
 Attraction	RTS.Concentration.LimitMap.GlobalAttraction	RTS.Attraction
@@ -104,8 +108,10 @@ AvgStep	RTS.Bias.AveragedStep.AveragedStepLaw	RTS.AvgStep
 AvgTaylor	RTS.Bias.AveragedStep.TaylorChains	RTS.AvgTaylor
 AvgTemper	RTS.Bias.AveragedStep.TemperedLeadingOrder	RTS.AvgTemper
 AvgWord	RTS.Bias.AveragedStep.AveragedSplittingNoise	RTS.AvgWord
+BatchBound	RTS.Cost.Subsampling.BoundForBatchMethods	RTS.BatchBound
 BatchErrorProducts	RTS.Directional.OtherKicks.BatchErrorProducts	RTS.SpreadAnyErrors
 Batches	RTS.Basics.Metropolis.ReversalPairedMaps	RTS
+BatchMethods	RTS.Cost.Subsampling.BatchMethods	RTS.BatchMethods
 BatchNoReplace	RTS.Directional.StepRule.BatchesWithoutReplacement	RTS.BatchNoReplace
 BatchPasses	RTS.Adjusted.Exactness.BlockPasses	RTS.BatchPasses
 BatchSchedules	RTS.Adjusted.Exactness.BatchSchedules	RTS.BatchSchedules
@@ -563,6 +569,7 @@ FinDTay	RTS.Langevin.FixedDimension.EvenTaylor	RTS.FinDTay
 FinDTemper	RTS.Langevin.FixedDimension.TemperedDefect	RTS.FinDTemper
 FinDThm	RTS.Langevin.FixedDimension.FixedDimensionStatement	RTS.FinDThm
 FinDUniq	RTS.Langevin.FixedDimension.OneStationaryLaw	RTS.FinDUniq
+FiniteWeights	RTS.Directional.StepRule.FiniteWeights	RTS.FiniteWeights
 FirstZero	RTS.Dynamics.LinearLangevin.OscillatorFirstZero	RTS.FirstZero
 FixedPointExpansion	RTS.Concentration.UnequalScales.FixedPointExpansion	RTS.UnequalScales
 FixedPointRate	RTS.Concentration.GeneralCovariance.FixedPointRate	RTS.FixedPointRate
@@ -1111,7 +1118,6 @@ NfxCost	RTS.Directional.NoiseLimit.NoiseLimitCostPrinted	RTS.NfxCost
 NfxEx	RTS.Directional.NoiseLimit.NoiseLimitExample	RTS.NfxEx
 NfxForm	RTS.Directional.NoiseLimit.NoiseLimitMatrix	RTS.NfxForm
 NfxRadius	RTS.Concentration.FixedStep.OrbitRadiusExpansion	RTS.NfxRadius
-NfxRule	RTS.Directional.StepRule.StepRuleOneMatrix	RTS.NfxRule
 NmixCases	RTS.Bias.NoisySchemes.NoiseShiftKdkRdkd	RTS.NmixCases
 NmixChain	RTS.Bias.NoisySchemes.NoisyRandomStepChain	RTS.NmixChain
 NmixConst	RTS.Bias.NoisySchemes.LongTrajectoryNoiseConstant	RTS.NmixConst
@@ -1192,6 +1198,7 @@ PairMeans	RTS.Dynamics.ProductTargets.CoordinateMeans	RTS.PairMeans
 PartialRefresh	RTS.Dynamics.LinearLangevin.PartialRefreshCorrelation	RTS.PartialRefresh
 PassLimit	RTS.Concentration.UnequalScales.PassLimit	RTS.UnequalScales
 Penalty	RTS.Adjusted.NoisyTests.PenaltyTest	RTS.Penalty
+PenaltyConst	RTS.Adjusted.NoisyTests.PenaltyConstant	RTS.PenaltyConst
 PlanarForm	RTS.Concentration.LimitMap.StepInPlaneForm	RTS.PlanarForm
 PlanarStep	RTS.Dynamics.Step.StepInPlane	RTS.PlanarStep
 PlaneCalc	RTS.Basics.Analysis.PartialDerivatives	D2 RTS
@@ -1391,6 +1398,7 @@ SafeStepExample	RTS.LargeData.WarmUp.SafeStepExample	RTS.SafeStep
 Sampler	RTS.Dynamics.Step.RayTracer	RTS.Sampler
 SamplerRun	RTS.Dynamics.ProductTargets.ProductSamplerRun	RTS.SamplerRun
 SamplerStep	RTS.Concentration.UnequalScales.SamplerStep	RTS.UnequalScales
+ScalarFriction	RTS.Directional.NoiseLimit.ScalarFriction	RTS.ScalarFriction
 Scale	RTS.Basics.Analysis.UniformOrders	Om RTS Regime
 Schedules	RTS.Directional.PoissonEquation.ShiftSchedules	RTS.Schedules
 Schemes	RTS.Dynamics.LinearLangevin.SplittingConstants	RTS.Schemes
@@ -1577,8 +1585,10 @@ TextNoiseSphere	RTS.Collapse.IsotropicNoise.SphericalDiffusion	RTS.TextNoiseSphe
 TextNoiseSym	RTS.Concentration.FixedStep.RotationalSymmetry	RTS.TextNoiseSym
 TextNoiseTemper	RTS.Bias.BiasRemarks.TemperingFirstOrder	RTS.TextNoiseTemper
 ThermoAlgorithm	RTS.Paper.Thermostat.Algorithm	RTS.Paper.Thermostat
+ThermoAnyErrors	RTS.Paper.Thermostat.AnyErrors	RTS.Paper.Thermostat
 ThermoAutomaticStep	RTS.Paper.Thermostat.AutomaticStep	RTS.Paper.Thermostat
 ThermoBias	RTS.Paper.Thermostat.Bias	RTS.Paper.Thermostat
+ThermoCalibration	RTS.Paper.Thermostat.Calibration	RTS.Paper.Thermostat
 ThermoCoefficient	RTS.Paper.Thermostat.Coefficient	RTS.Paper.Thermostat
 ThermoCost	RTS.Paper.Thermostat.Cost	RTS.Paper.Thermostat
 ThermoEpochChain	RTS.Paper.Thermostat.EpochChain	RTS.Paper.Thermostat
@@ -1587,6 +1597,7 @@ ThermoEpochs	RTS.Paper.Thermostat.Epochs	RTS.Paper.Thermostat
 ThermoHalves	RTS.Paper.Thermostat.Halves	RTS.Paper.Thermostat
 ThermoLemmas	RTS.Paper.Thermostat.Lemmas	RTS.Paper.Thermostat
 ThermoManyData	RTS.Paper.Thermostat.ManyData	RTS.Paper.Thermostat
+ThermoMeanEigenvalues	RTS.Paper.Thermostat.MeanEigenvalues	RTS.Paper.Thermostat
 Thermometer	RTS.Directional.Thermometer.SplitBatchThermometer	RTS.Thermometer
 ThermometerLimit	RTS.Directional.Thermometer.ThermometerHighDim	RTS.ThermometerLimit
 ThermoNormalMoments	RTS.Paper.Thermostat.NormalMoments	RTS.Paper.Thermostat
@@ -1596,6 +1607,8 @@ ThermoOneParameter	RTS.Paper.Thermostat.OneParameter	RTS.Paper.Thermostat
 ThermoPosterior	RTS.Paper.Thermostat.Posterior	RTS.Paper.Thermostat
 ThermoPrice	RTS.Paper.Thermostat.Price	RTS.Paper.Thermostat
 ThermoRefresh	RTS.Paper.Thermostat.Refresh	RTS.Paper.Thermostat
+ThermoSafeForms	RTS.Paper.Thermostat.SafeForms	RTS.Paper.Thermostat
+ThermoScalarFrictionLimit	RTS.Paper.Thermostat.ScalarFrictionLimit	RTS.Paper.Thermostat
 ThermoSkewedErrors	RTS.Paper.Thermostat.SkewedErrors	RTS.Paper.Thermostat
 ThermoSmoothPosterior	RTS.Paper.Thermostat.SmoothPosterior	RTS.Paper.Thermostat
 Thermostat	RTS.Paper.Thermostat	
@@ -1613,6 +1626,7 @@ TwoHalvesMean	RTS.Directional.OtherKicks.TwoHalvesMean	RTS.OtherKicks
 UlaNoise	RTS.Bias.ReferenceSamplers.NoisyUla	RTS.UlaNoise
 UnseenErrorsInRuns	RTS.Directional.StepRule.UnseenErrorsInRuns	RTS.UnseenErrorsInRuns
 VarianceAtFixedStep	RTS.HighDim.ExactGradients.VarianceAtFixedStep	RTS.FixedStepVariance
+VarianceLimit	RTS.Basics.MarkovChains.AsymptoticVarianceLimit	RTS.VarianceLimit
 VariancesWithFullRefreshes	RTS.Concentration.UnequalScales.VariancesWithFullRefreshes	RTS.FullRefreshScales
 VaryAvg	RTS.Bias.RandomLength.LengthMeans	RTS.VaryAvg
 VaryBias	RTS.Bias.RandomLength.RandomLengthBias	RTS.VaryBias

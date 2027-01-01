@@ -8,21 +8,21 @@ import RTS.Models.ModelAlgorithm.ModelsTwoSidedAverages
 The paper (writing `γ_r` for refresh friction and `n` for run length, called `γ` and `K` in the Lean definitions below):
 
 > **Theorem 4 (Second-order weak error).** Let `π` be the posterior of any model in the upper section of Table 1, and fix `γ_r > 0` and an even
-> batch size `B ≥ 4`. Let `f : ℝ^D → ℝ` be a smooth observable whose value and all partial derivatives grow at most exponentially.
+> batch size `B ≥ 4`. Let `f : ℝ^D → ℝ` be a smooth observable whose value and partial derivatives grow at most exponentially.
 >
-> (i) Augment Algorithm 1 with a tail-excursion reset that replaces any state satisfying `|x|² + |v|² > A (log (1/h))^{3/2}` by a fixed state,
-> for any constant `A > 0`. Then for all sufficiently small `h`, the chain has a unique stationary distribution `μ_h` and there exists `b_f ∈ ℝ`
+> (i) Augment Algorithm 1 with a reset that replaces any state satisfying `|x|² + |v|² > A (log (1/h))^{3/2}` by a fixed state,
+> for any `A > 0`. For all sufficiently small `h`, the chain has a unique stationary distribution `μ_h` and there exists `b_f ∈ ℝ`
 > with
 >
 > `E_{μ_h}[f] = E_π[f] + h² b_f + O(h³)`.
 >
 > Under `μ_h`, the reset triggers with probability smaller than every power of `h`.
 >
-> (ii) For the unmodified Algorithm 1 without the reset, let `f̄_n` denote the time average of `f` over the first `n` steps from a fixed start,
-> with integration time `T = n h ≥ 1`. For every `q > 0`, there exists `C > 0` such that for all sufficiently small `h`, all `n ≥ 1/h`, and all
+> (ii) For the unmodified Algorithm 1 without the reset, let `f̄_n` be the average of `f` over the first `n` steps from a fixed start,
+> with `T = n h ≥ 1`. For every `q > 0`, there exists `C > 0` such that for all sufficiently small `h`, all `n ≥ 1/h`, and all
 > `δ > 0`,
 >
-> `P(|f̄_K - E_π f| ≥ δ) ≤ C K h^q + (C / δ²) (T^{-1/2} + h²)²`.
+> `P(|f̄_n - E_π[f]| ≥ δ) ≤ C n h^q + (C / δ²) (T^{-1/2} + h²)²`.
 
 **Where to look.** `SecondOrder` is the conclusion of the theorem. It uses `OnlyStationary` and `BiasSecond` from `StationaryLaw.lean`.
 The theorem has one part for each row of the table:
@@ -236,8 +236,8 @@ theorem bias_linear (X : ι → P → H) {ψ : ι → H → ℝ} (hψ : ∀ i, L
     ∃ b, SecondOrder J p (withPrior (fun i (β : EuclideanSpace ℝ P) => ψ i (linear (X i) β)) fun β => normalPrior m v β) γ b :=
   bias_covered (covered_linear X hψ growth m v0) uniform hB hγ
 
-/-- **Theorem 4 for networks** of any depth and width, also with shared weights, with the activation function `σ`, the inputs `a i` and
-losses `ψ i` of the class in the appendix `app:bias` that grow at most polynomially. -/
+/-- **Theorem 4 for networks** of any depth and width, also with weights shared within a layer, with the activation function `σ`, the
+inputs `a i` and losses `ψ i` of the class in the appendix `app:bias` that grow at most polynomially. -/
 theorem bias_network {U : ℕ → Type*} [∀ k, Fintype (U k)] {l : ℕ} (N : Network P U l) {σ : ℝ → ℝ} (hσ : Activation σ) (a : ι → U 0 → ℝ)
     {ψ : ι → (U (l + 1) → ℝ) → ℝ} (hψ : ∀ i, LossClass (ψ i)) (growth : ∀ i, Polynomial (ψ i)) (m : P → ℝ) {v : P → ℝ}
     (v0 : ∀ j, 0 < v j) :

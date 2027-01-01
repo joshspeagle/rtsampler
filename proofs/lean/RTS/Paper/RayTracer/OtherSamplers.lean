@@ -4,18 +4,16 @@ import RTS.Bias.ReferenceSamplers.NoisyHmcSmallStep
 import RTS.Bias.ReferenceSamplers.SghmcStationaryLaw
 
 /-!
-# Other samplers (`prop:others`, Proposition 3)
+# Variable-norm samplers (`prop:others`, Proposition 3)
 
 The paper:
 
-> The first is the unadjusted Langevin algorithm, which makes the steps `x' = x + ½ h² ŝ(x) + h ξ` with a new `ξ ~ N(0, I)` […]. The second
-> is HMC with leapfrog steps and a new velocity after every quarter turn. The third is stochastic gradient HMC (SGHMC) with a fixed
-> friction `γ`, which adds the random pushes that balance this friction as if the scores were exact.
+> The three samplers are the unadjusted Langevin algorithm `x' = x + ½ h² ŝ(x) + h ξ`, leapfrog HMC refreshed every quarter turn, and
+> SGHMC with fixed friction `γ` whose injected noise balances `γ` without subtracting `σ²`.
 >
-> **Proposition 3 (Other samplers).** Let `π = N(0, I)`, and let the errors in (5) be standard normal. The noise raises the stationary
-> variance of every coordinate by
-> `σ² h²/4` (Langevin), `(π/4) σ² h` (HMC), `σ² h/(2 γ)` (SGHMC) (11)
-> to leading order in `h`, for the three samplers above, where HMC is refreshed after every quarter turn and SGHMC has the friction `γ`.
+> **Proposition 3 (Variable-norm samplers).** Let `π = N(0, I)` with standard Gaussian gradient errors in (7). To leading order in `h`,
+> the noise increases the stationary variance of every coordinate by `σ² h²/4` (Langevin), `(π/4) σ² h` (HMC), `σ² h/(2 γ)` (SGHMC), (13)
+> where HMC refreshes every quarter turn and SGHMC has friction `γ`.
 
 **Where to look.** `langevinStep`, `hmcTrajectory` and `sghmcStep` are the three samplers, `StationaryVariance` says what the stationary
 variance is, and `other_samplers` is the proposition.
@@ -27,7 +25,7 @@ coordinate is `⟪e, x⟫` with a vector `e` of length one. The trajectories of 
 * "To leading order in `h`" is written out with a bound: the raise differs from its leading term by at most `C h²` times this term, for all
   `h ≤ h₀`, all `σ` and all dimensions.
 * The proposition also says that every one of the chains has exactly one stationary distribution.
-* The steps of HMC and SGHMC are written out. The leapfrog step is the step (2) of the ray tracer with the velocity `v' = v + h ŝ(y)`. A step
+* The steps of HMC and SGHMC are written out. The leapfrog step is the step (4) of the ray tracer with the velocity `v' = v + h ŝ(y)`. A step
   of SGHMC is `x' = x + h v`, `v' = (1 - γ h) v + h ŝ(x') + √(2 γ h) ξ`.
 
 **The conditions can hold.** They are conditions on numbers, and they are true for `h = π/(2 K)` with a large `K`.
@@ -196,7 +194,7 @@ end Bridge
 
 section Theorem
 
-/-- **Proposition 3 (Other samplers).** -/
+/-- **Proposition 3 (Variable-norm samplers).** -/
 theorem other_samplers {γ : ℝ} (hγ : 0 < γ) : ∃ C h₀ : ℝ, 0 < h₀ ∧
     ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (h σ : ℝ),
       0 < h → h ≤ h₀ →

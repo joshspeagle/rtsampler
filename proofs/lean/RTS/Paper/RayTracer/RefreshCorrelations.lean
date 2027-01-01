@@ -5,9 +5,9 @@ import RTS.Concentration.LimitMap.UniformDirectionCosine
 import RTS.Langevin.SquareTimes.ObservableAutocorrelationTimes
 
 /-!
-# Autocorrelations at the full refreshes (`thm:s-refreshes`(ii), a statement of Online Appendix 1)
+# Autocorrelations at the full refreshes (`thm:s-refreshes`(ii), a statement of the Online Supplement)
 
-The online appendix, for `π = N(0, I)`, standard normal errors, `σ² = 2γ_n/h`, and `D → ∞` and then `h → 0`:
+The Online Supplement, for `π = N(0, I)`, standard normal errors, `σ² = 2γ_n/h`, and `D → ∞` and then `h → 0`:
 
 > (ii) Let `γ_r = 0` and `ϑ > 0`, and let the direction be replaced by an independent uniform one after every `⌊ϑ/h⌋` steps. Let `𝒞` solve
 > `𝒞'' + γ_n 𝒞' + 𝒞 = 0`, `𝒞(0) = 1`, `𝒞'(0) = 0`. Under stationary distributions […] The autocorrelations of `x₁` and `x₁²` at lag `j` converge to
@@ -403,7 +403,7 @@ end Limits
 
 /-! ### The theorem -/
 
-/-- **Autocorrelations at the full refreshes** (`thm:s-refreshes`(ii) of the online appendix, last sentence). -/
+/-- **Autocorrelations at the full refreshes** (`thm:s-refreshes`(ii) of the Online Supplement, last sentence). -/
 theorem refresh_correlations {γn ϑ : ℝ} (gn : 0 < γn) (t0 : 0 < ϑ)
     -- Let `𝒞` solve `𝒞'' + γ_n 𝒞' + 𝒞 = 0` with `𝒞(0) = 1` and `𝒞'(0) = 0`.
     {c c' : ℝ → ℝ} (h1 : ∀ t, HasDerivAt c (c' t) t) (h2 : ∀ t, HasDerivAt c' (-γn * c' t - c t) t) (c0 : c 0 = 1) (c0' : c' 0 = 0)

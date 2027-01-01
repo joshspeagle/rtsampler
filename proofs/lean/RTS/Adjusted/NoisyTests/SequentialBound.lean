@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Rules that choose their batch size: the information bound (paper: `prop:sequential`)
+# Rules that choose their batch size: the information bound (paper: `prop:f-batch-tests`)
 
 A sequential rule sees independent terms one at a time. After `n` terms it accepts, rejects or draws the next term, as a function
 of the terms so far and of an independent randomization `u`. The number of terms has no upper bound. For two laws `P`, `P'` of a

@@ -878,7 +878,7 @@ def _parse_topics_and_modules(
                 topic_desc[name] = cols[1]
 
     # Parse proofs/lean/INDEX.md descriptions/keys, then enumerate all
-    # 1,645 non-index filesystem modules so none are silently omitted.
+    # 1,659 non-index filesystem modules so none are silently omitted.
     index_txt = (repo_root / "proofs" / "lean" / "INDEX.md").read_text(
         encoding="utf-8"
     )
@@ -1286,7 +1286,7 @@ def _pick_featured_theorems(
         (1, "Test"): {"test"},
         (1, "BatchTest"): {"batch_test"},
         (1, "Algorithm"): {"turn_solves", "refresh_zero", "turn_zero"},
-        (2, "OneFriction"): {"one_friction"},
+        (2, "OneFriction"): {"one_friction_posterior", "one_friction"},
         (2, "Refresh"): {"refresh", "balancedKick_iff"},
         (2, "Halves"): {"halves", "halves_of_batch", "friction_eigenvalues"},
         (2, "Bias"): {
@@ -1306,7 +1306,11 @@ def _pick_featured_theorems(
             "shuffled_heat_limit",
             "plain_independent",
         },
-        (2, "StepRule"): {"step_rule"},
+        (2, "StepRule"): {
+            "step_rule_separate",
+            "step_rule",
+            "stable_every_noise",
+        },
         (2, "AutomaticStep"): {
             "automatic_step",
             "automaticStep_largest",
@@ -1951,8 +1955,8 @@ def render_all(
         "lean_files": total_files,
         "non_index_modules": len(modules),
         "lean_lines": total_lines,
-        "audited_declarations": 21726,
-        "explicit_theorems": 18248,
+        "audited_declarations": 21828,
+        "explicit_theorems": 18338,
         "sorry_count": 0,
         "external_checkers": ["nanoda", "con-ron", "con-leche"],
         "ledger_total": len(all_rows),
@@ -2060,9 +2064,9 @@ def _check_outputs(
         "paper1_wrappers": 13,
         "paper2_wrappers": 12,
         "core_definitions": 12,
-        "lean_files": 1663,
-        "non_index_modules": 1645,
-        "lean_lines": 408883,
+        "lean_files": 1677,
+        "non_index_modules": 1659,
+        "lean_lines": 409775,
         "sympy_suites": 18,
     }
     for key, exp in expected.items():

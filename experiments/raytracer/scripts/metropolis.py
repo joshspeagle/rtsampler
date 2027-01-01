@@ -6,8 +6,8 @@ Exports two main-paper figures at JMLR width (6.0 in):
           (ridge, mixture, logistic, Gaussian limit) and no legend box.
       (b) Cost [passes] vs D comparing full-gradient adjusted (blue filled +
           D^{1/4} law), full-gradient unadjusted (blue open), mini-batch
-          unadjusted (gray open), gray hatched forbidden region >= D/4 for
-          mini-batch MH, and the crossover tick at D = 341.
+          unadjusted (gray open), gray hatched region >= D that contains every
+          mini-batch MH rule, and the crossover tick at D = 341.
   - `figures/metropolis_coldstart.pdf` (Fig B, §7.3):
       (a) [ANALYTIC] Promoted exact radial ODE overshoot to pi/2 from the mode
           (dark gray) vs typical shell (blue) and outer start (light gray).
@@ -41,7 +41,7 @@ LAW = marks.LAW
 TEST = marks.RAY
 NO_TEST = marks.opened(marks.RAY)
 BATCH_NO_TEST = {**marks.opened(marks.RAY), "color": figkit.DARK_GREY}
-BATCH_BOUND = 0.25
+BATCH_BOUND = 1.0
 TARGETS = ("ridge", "mixture", "logistic")
 
 
@@ -187,13 +187,13 @@ def draw_rejections(ax: axes.Axes, data: np.lib.npyio.NpzFile) -> None:
 
 
 def draw_costs(ax: axes.Axes, data: np.lib.npyio.NpzFile) -> None:
-    """Fig A panel (b): cost vs D with forbidden mini-batch MH region and crossover."""
+    """Fig A panel (b): cost vs D with the region of mini-batch MH rules and crossover."""
     dims = np.geomspace(10, 1.5e6, 200)
     tested_factor = tested_cost(1.386)
     untested_lvl = untested_cost()
     crossing = (untested_lvl / tested_factor) ** 4
 
-    # Gray hatched forbidden region above y = D / 4 for mini-batch Metropolis
+    # Gray hatched region above y = D: every mini-batch Metropolis rule costs at least D passes
     y_top = 1.5e3
     ax.fill_between(
         dims,
@@ -240,9 +240,9 @@ def draw_costs(ax: axes.Axes, data: np.lib.npyio.NpzFile) -> None:
 
     # Clean direct labels
     ax.text(
-        5.5e1,
-        3.1e2,
-        "forbidden for\nmini-batch MH\n" r"($\geq D/4$)",
+        1.25e1,
+        4.2e2,
+        "mini-batch MH\n" r"($\geq D$)",
         ha="left",
         va="center",
         fontsize=figkit.SMALL - 1.1,
@@ -403,7 +403,9 @@ def numbers(
         "LawTestedFactor": f"{tested:.2f}",
         "CostTestedThousand": f"{tested * 1e3**0.25:.1f}",
         "CostTestedMillion": f"{tested * 1e6**0.25:.0f}",
-        "CostBatchTestedThousand": f"{BATCH_BOUND * 1e3:.0f}",
+        "CostBatchTestedThousand": f"{BATCH_BOUND * 1e3:,.0f}".replace(
+            ",", "{,}"
+        ),
         "CostBatchTestedMillion": f"{BATCH_BOUND * 1e6:,.0f}".replace(
             ",", "{,}"
         ),

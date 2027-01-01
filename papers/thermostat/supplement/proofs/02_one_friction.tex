@@ -2,53 +2,61 @@
 
 \RoleHead This section proves \cref{M-prop:one-friction} and the linear-regression score-covariance identity in \cref{M-sec:heating}, supplying the exact distortion law behind the opening benchmark (\cref{M-fig:average}) and the scalar-versus-directional contrast of \cref{M-fig:scalar-vs-directional}.
 
-\IntuitionHead A scalar friction removes the same fraction of kinetic energy along every coordinate, whereas mini-batch noise injects energy unevenly according to the directional noise covariance. Because the stationary covariance mixes the true posterior covariance with the normalized noise covariance while keeping the trace unchanged, the average variance stays exact even as individual coordinate variances distort silently.
+\IntuitionHead A scalar friction removes the same fraction of kinetic energy along every coordinate, whereas mini-batch noise injects energy unevenly according to the directional noise covariance. At the matched average noise level, the stationary variances measured in posterior units still average to one, while the individual directions distort silently in proportion to their share of the noise.
 
 \MirrorHead \emph{Cross-paper mirror (M3, \cref{tab:s-cross-paper}).} Paper~1 \citep{speagle_2026raytracer} derives the exact same trace-only ceiling on the constant-speed sphere, where directional temperatures distort as $T_i = (\gr + \gn C_i)/(\gr + \gn)$ and noiseless axes, which exist when $D > N$, collapse under strong noise. \Cref{sec:s-refresh} resolves this failure by replacing the scalar friction with a directional damping matrix.
 
-\ArchitectureHead The proof proceeds in three steps for a Gaussian target with constant noise: (1)~rewrite the SGHMC update \eqref{M-eq:sghmc} as a linear recursion on the midpoint-velocity pair $(q, v)$ yielding the Kronecker-factored Lyapunov equation \eqref{eq:s-lyapunov}; (2)~exhibit the exact stationary fixed point $C_*$ by direct block substitution; and (3)~verify via the characteristic polynomial that the $2\times 2$ transition matrix $A$ is strictly stable whenever $h^2 + 2\gamma h < 4$ (the step that guarantees convergence from any start).
+\ArchitectureHead The proof follows the variance of one linear function of the midpoint and the velocity through the steps. (1)~A step maps linear functions to linear functions and adds noise along the direction $e$ of the kick. (2)~The friction takes exactly $2\gamma h\abs{e}^2$ from the comparison form $G$ of \cref{M-app:rule}, so all linear functions are forgotten, and the losses of all steps add up to $G$ (the step that guarantees convergence from any start). (3)~The limit is therefore the sum of the noise of all steps, and it differs from $G$ only through the matrix $M$, the ratio of noise to friction.
 
-\leancorr{\leanfile{RTS/Paper/Thermostat/OneFriction.lean}}{\lean{ThermoOneFriction.one\_friction}, \lean{ThermoOneFriction.two\_directions}}{}
+\leancorr{\leanfile{RTS/Paper/Thermostat/OneFriction.lean}}{\lean{ThermoOneFriction.one\_friction\_posterior}, \lean{ThermoOneFriction.one\_friction}, \lean{ThermoOneFriction.two\_directions}}{}
 
 Throughout this section we write $\gamma$ for the scalar SGHMC friction as in \eqref{M-eq:sghmc}.
 
 \begin{proof}[Proof of \cref{M-prop:one-friction}]
-Let $a = \gamma h$ and $b = a + \frac12h^2$, and write $q = x + \frac h2v$ for the midpoint. Let $\zbar$ be the error of $\bar g(x')$ and
+Let $a = \gamma h$, shift $\xstar = 0$, and write $q = x + \frac h2v$ for the midpoint. The conditions give $0<a<2$. Let $\zbar$ be the error of $\bar g(x')$ and $\eta = h\zbar + (2a - h^2\bar\sigma^2)^{1/2}\,\xi$. The root is real because $\gamma\ge h\bar\sigma^2/2$. Given everything before the kick, $\eta$ has the mean zero and the covariance matrix
 \[
-\eta = h\zbar + (2a - h^2\bar\sigma^2)^{1/2}\,\xi,\qquad Q = h^2\Sigma + (2a - h^2\bar\sigma^2)I .
-\]
-The root is real because $\gamma\ge h\bar\sigma^2/2$. Given everything before the kick, $\eta$ has the mean zero and the covariance matrix $Q$, because the covariance matrix of $\zbar$ does not depend on the position. We insert $x' = q + \frac h2v$ and $s(x') = -x'$ into \eqref{M-eq:sghmc}. The new velocity and the new midpoint $q' = x' + \frac h2v'$ are
-\[
-v' = -hq + (1 - b)v + \eta,\qquad q' = \bigl(1 - \tfrac12h^2\bigr)q + \tfrac h2(2 - b)v + \tfrac h2\eta .
+h^2\Sigma + (2a - h^2\bar\sigma^2)I = 2a\,M .
 \]
 
-Let $C_k$ be the $2D\times2D$ covariance matrix of the pair $(q, v)$ after $k$ steps. The noise $\eta$ is uncorrelated with $(q, v)$, so
-\begin{equation}\label{eq:s-lyapunov}
-C_{k+1} = (A\otimes I)C_k(A\otimes I)^\top + \beta\beta^\top\otimes Q,\qquad A = \begin{pmatrix}1 - \frac12h^2&\frac h2(2 - b)\\-h&1 - b\end{pmatrix},\qquad\beta = \begin{pmatrix}\frac h2\\1\end{pmatrix} .
+\emph{One step.} Since $x' = q + \frac h2v$, the new velocity and the new midpoint are $v' = (1 - a)v - hHx' + \eta$ and $q' = x' + \frac h2v'$. For $d = (d_x, d_v)\in\R^{2D}$ let
+\[
+e(d) = \tfrac h2d_x + d_v,\qquad Td = \bigl(d_x - hHe,\ \tfrac h2d_x + (1 - a)e - \tfrac{h^2}2He\bigr)\quad\text{with }e = e(d) .
+\]
+Then $d\cdot(q', v') = Td\cdot(q, v) + e(d)\cdot\eta$. Let $u_k(d)$ be the variance of $d\cdot(q, v)$ after $k$ steps. The noise $\eta$ is uncorrelated with $(q, v)$, so $u_{k+1}(d) = u_k(Td) + 2a\,e(d)\cdot Me(d)$. With $e_j = e(T^jd)$ this gives
+\begin{equation}\label{eq:s-one-sum}
+u_k(d) = u_0(T^kd) + \sum_{j=0}^{k-1}2a\,e_j\cdot Me_j .
 \end{equation}
-The condition $h^2 + 2\gamma h<4$ says that $b<2$. Let $V = (1 - \frac b2)^{-1}>0$, so that $(2 - b)V = 2$. The three different entries of the $2\times2$ matrix $A\diag(1, V)A^\top + 2a\,\beta\beta^\top$ are
-\begin{gather*}
-\bigl(1 - \tfrac12h^2\bigr)^2 + \tfrac{h^2}4(2 - b)^2V + \tfrac12ah^2 = 1 + \tfrac14h^4 - \tfrac12h^2(b - a) = 1,\\
--h\bigl(1 - \tfrac12h^2\bigr) + \tfrac h2(2 - b)(1 - b)V + ah = h\bigl(\tfrac12h^2 + a - b\bigr) = 0,\\
-h^2 + (1 - b)^2V + 2a = 2b + V - b(2 - b)V = V .
-\end{gather*}
-Hence $C_* = \diag(1, V)\otimes\frac1{2a}Q$ is a fixed point of \eqref{eq:s-lyapunov}.
 
-It remains to show that the powers of $A$ tend to zero. The matrix has the trace $2 - a - h^2$ and the determinant $(1 - \frac12h^2)(1 - b) + \frac12h^2(2 - b) = 1 - a$, so its eigenvalues are the zeros of
+\emph{The friction uses up the comparison form.} The step is that of \cref{M-app:rule} without a refresh ($\alpha_r = 1$) and with the damping matrix $(1 - a)I$, which does not fluctuate. The matrix $V = (I - \frac14(2aI + h^2H))^{-1}$ exists and is positive definite by the condition on $h$. For $G(d) = d_x\cdot H^{-1}d_x + d_v\cdot Vd_v$ the relation \eqref{M-eq:a-G} is therefore the identity
+\begin{equation}\label{eq:s-one-loss}
+G(Td) = G(d) - 2a\abs{e(d)}^2 .
+\end{equation}
+It gives $\sum_{j<k}2a\abs{e_j}^2 = G(d) - G(T^kd)\le G(d)$, so $e_j\to0$. The definition of $T$ gives $e(Td) = h\,d_x + (1 - a)e(d) - h^2He(d)$. Applied to $T^jd$ this shows that the first component of $T^jd$ tends to zero. The second component is $e_j$ minus $\frac h2$ times the first one and tends to zero as well. Hence $T^kd\to0$, and
+\begin{equation}\label{eq:s-one-total}
+\sum_{j=0}^\infty2a\abs{e_j}^2 = G(d) .
+\end{equation}
+
+\emph{The limit.} The start has finite second moments, so $u_0(d)\le C\abs d^2$ and $u_0(T^kd)\to0$. By \eqref{eq:s-one-total} the sum in \eqref{eq:s-one-sum} converges, and from every such start
+\begin{equation}\label{eq:s-one-limit}
+u_k(d)\to\sum_{j=0}^\infty2a\,e_j\cdot Me_j .
+\end{equation}
+The limit is a quadratic form in $d$. Its values at $d = (w, 0)$ define the matrix $S$, and its values at $d = (0, w)$ define the limit $S_v$ of the covariance matrix of the velocities. Since $\lambda_{\min}(M)\abs{e_j}^2\le e_j\cdot Me_j\le\lambda_{\max}(M)\abs{e_j}^2$ and $G(w, 0) = w\cdot H^{-1}w$, the relations \eqref{eq:s-one-total} and \eqref{eq:s-one-limit} give the bounds in~(ii).
+
+\emph{Eigenvectors of $H$.} Let $Hw = \lambda w$. For $d = (w, 0)$ both components of every $T^jd$ are multiples of $w$, so $e_j = c_jw$ with numbers $c_j$ that depend on $\lambda$, $\gamma$ and $h$ alone. Equation \eqref{eq:s-one-total} says $\sum_j2ac_j^2 = 1/\lambda$, and \eqref{eq:s-one-limit} says
 \[
-p(z) = z^2 - (2 - a - h^2)z + 1 - a .
+w\cdot Sw = \sum_j2ac_j^2\;w\cdot Mw = \frac{w\cdot Mw}\lambda .
 \]
-We have $0<a<2$, because $\Sigma\ne0$ and $\gamma\ge h\bar\sigma^2/2$, and $p(-1) = 4 - 2a - h^2>0$. Zeros that are not real satisfy $\abs z^2 = 1 - a<1$. A real zero $z\ge1$ is impossible because $p(z) = (z - 1)(z - 1 + a) + h^2z>0$. A real zero $z\le-1$ is impossible because $p(z) = (z + 1)(z + 1 - a) - p(-1)z>0$. Both eigenvalues are therefore smaller than one in absolute value, and
-\[
-C_k - C_* = (A^k\otimes I)(C_0 - C_*)(A^k\otimes I)^\top\to0
-\]
-from every start with finite second moments. The covariance matrix of the midpoints converges to the first block of $C_*$, which is
-\[
-\frac1{2a}Q = \Bigl(1 - \frac{h\bar\sigma^2}{2\gamma}\Bigr)I + \frac h{2\gamma}\,\Sigma = (1 - \theta)I + \theta\,\frac\Sigma{\bar\sigma^2} .
-\]
-The condition on $\gamma$ and $\Sigma\ne0$ give $\theta\in(0, 1]$.
+Summing $w\cdot HSw = w\cdot Mw$ over an orthonormal basis of eigenvectors of $H$ gives $\tr(HS) = \tr(M) = D + \frac h{2\gamma}(\tr\Sigma - D\bar\sigma^2)$, which proves~(i). If $H$ and $\Sigma$ commute, they have a common orthonormal basis of eigenvectors. For two different members $w$ and $w'$ of this basis the terms of the bilinear form that belongs to \eqref{eq:s-one-limit} are multiples of $w\cdot Mw' = 0$. Hence $S = H^{-1}M$, which completes~(ii). For $H = I$ and $\bar\sigma^2 = \tr(\Sigma)/D>0$ this is \eqref{M-eq:one-friction}, and the condition on $\gamma$ gives $\theta\in(0, 1]$.
 \end{proof}
 
-The second block of $C_*$ is the limit of the covariance matrix of the velocities, and it equals $V$ times the covariance matrix $S$ of the midpoints. The average of the $D$ mean squares is therefore $V$ for every $\theta$, and a thermostat that controls this average cannot detect that the individual variances are wrong.
+The same argument with $d = (0, w)$ gives the velocities, because $G(0, w) = w\cdot Vw$. We obtain $\tr(V^{-1}S_v) = \tr(M)$ and $\lambda_{\min}(M)\,V\preceq S_v\preceq\lambda_{\max}(M)\,V$. For $H = I$ the matrix $V$ is the number $(1 - \frac12\gamma h - \frac14h^2)^{-1}$, and $S_v = VS$. The average of the $D$ mean squares of the velocity is therefore $V$ for every $\theta$ at the exact $\bar\sigma^2$, and a thermostat that controls this average cannot detect that the individual variances are wrong.
+
+If $H$ and $\Sigma$ do not commute, the entries of $S$ and $S_v$ between different eigenvectors of $H$ are also explicit. For unit eigenvectors $w_i$ and $w_j$ with the eigenvalues $\lambda_i$ and $\lambda_j$ the limits of the four covariances between $w_i\cdot q$, $w_i\cdot v$ and $w_j\cdot q$, $w_j\cdot v$ satisfy four linear equations. Their solution is
+\begin{equation}\label{eq:s-one-entries}
+\begin{gathered}
+w_i\cdot Sw_j = \frac{\gamma^2\bigl(8 - 4\gamma h - h^2(\lambda_i + \lambda_j)\bigr)}{2n_{ij}}\;w_i\cdot Mw_j,\qquad w_i\cdot S_vw_j = \frac{2\gamma^2(\lambda_i + \lambda_j)}{n_{ij}}\;w_i\cdot Mw_j,\\
+n_{ij} = (1 - \gamma h)(\lambda_i - \lambda_j)^2 + \gamma^2\bigl((2 - \gamma h)(\lambda_i + \lambda_j) - h^2\lambda_i\lambda_j\bigr)>0 .
+\end{gathered}
+\end{equation}
 
 \Cref{M-sec:heating} also relates the noise to the information in a linear regression. Let $y_i = a_i\cdot x_* + e_i$ with independent errors $e_i$ of mean zero and known variance $\tau^2$. The information matrix of the data is then $H_{\rm d} = \tau^{-2}\sum_ia_ia_i^\top$. At the true parameters $x_*$ the vector $u_i = \tau^{-2}e_ia_i$ is the score of the likelihood of observation $i$, and the prior contributes the same vector to all $G_i$ and drops out of their covariance matrix. This leaves $\Sigma_1 = N\sum_iu_iu_i^\top - \bigl(\sum_iu_i\bigr)\bigl(\sum_iu_i\bigr)^\top$. The mean of $\sum_iu_iu_i^\top$ over the errors $e_i$ is $H_{\rm d}$, and because the $u_i$ are uncorrelated, the last term has the same mean. The mean of $\Sigma_1$ at the true parameters is therefore $(N - 1)H_{\rm d}$. For every model the errors $\zeta_1, \dots, \zeta_N$ add up to zero at each position. The rank of $\Sigma_1$ is therefore at most $N - 1$, and at least $D - N + 1$ directions receive no noise if there are more parameters than observations.

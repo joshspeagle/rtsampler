@@ -2,32 +2,32 @@ import RTS.Paper.RayTracer.Times
 import RTS.Langevin.GaussianLangevin.OptimalDamping
 
 /-!
-# Partial refreshes (`prop:refreshes`, Proposition 6)
+# Optimal partial refreshment (`prop:refreshes`, Proposition 6)
 
 The paper:
 
-> We define the cost of a draw as the number of gradients of single data that the sampler evaluates per independent draw […]. The average over a batch of `B` data
-> then has the variance `σ² = σ₁²/B` […]. The chain makes `1/h` steps per unit of time and evaluates `B` gradients in each of them, and one unit of time therefore
-> costs `B/h = σ₁²/(2γ_n)` (18) gradients. […] a draw of a statistic `g` takes `τ(g)` units of time […].
+> Averaging over a mini-batch of `B` observations sampled with replacement reduces the variance to `σ² = σ₁²/B`. Because the chain takes
+> `1/h` steps per unit integration time and evaluates `B` per-observation gradients per step, one unit of integration time costs
+> `B/h = σ₁²/(2γ_n)` (21) per-observation gradient evaluations.
 >
-> **Proposition 6 (Partial refreshes).** Let `π = N(0, I)`, let the errors be normal with `σ² = σ₁²/B`, and let `D → ∞` and then `h → 0` at a fixed `γ_n > 0`.
-> Consider the cost of a draw of `x₁` or of `x₁²`, whichever is higher.
+> **Proposition 6 (Optimal partial refreshment).** Let `π = N(0, I)` with Gaussian gradient errors of variance `σ² = σ₁²/B`, and take
+> `D → ∞` followed by `h → 0` at fixed `γ_n > 0`. Consider the maximum gradient cost per effective sample across `x₁` and `x₁²`.
 >
-> (i) If `γ_n ≥ 1`, the cost without refreshes is `σ₁²`, and every partial refresh increases it.
+> (i) If `γ_n ≥ 1`, the unrefreshed chain (`γ_r = 0`) achieves cost `σ₁²`, and any `γ_r > 0` increases this cost.
 >
-> (ii) If `γ_n < 1`, the best partial refresh has the friction `γ_r = 1 - γ_n`. The cost is then `σ₁²/γ_n`, and it is higher for every other partial refresh and
-> without a refresh.
+> (ii) If `γ_n < 1`, the unique optimal partial refresh friction is `γ_r = 1 - γ_n`, which achieves cost `σ₁²/γ_n`. Every other partial
+> refresh friction and the unrefreshed chain have strictly higher cost.
 
-**Where to look.** `cost` is the cost of a draw, `LimitCost` says what its limit is, and `refreshes` is the proposition. The autocorrelation time `τ(g)` is
-defined in `Times.lean`, and Algorithm 1 with its stationary distributions in `Algorithm.lean`. The comparison with full refreshes is a statement of the online
-appendix, and it is in `FullRefreshes.lean`.
+**Where to look.** `cost` is the gradient cost of an effective sample (a draw), `LimitCost` says what its limit is, and `refreshes` is the proposition. The autocorrelation time `τ(g)` is
+defined in `Times.lean`, and Algorithm 1 with its stationary distributions in `Algorithm.lean`. The comparison with full refreshes is a statement of the Online
+Supplement, and it is in `FullRefreshes.lean`.
 
 **Notation.** `E` is `ℝ^D`, and `Module.finrank ℝ E` is `D`. One pass through the loop of Algorithm 1 is `pass h γr ŝ`, and `noisy (fun y => -y) σ` is the score of
 `N(0, I)` with the errors `σ ζ`. A coordinate `x₁` is `⟪e, x⟫` with a vector `e` of length one.
 
 **Differences from the paper.**
-* "`D → ∞` and then `h → 0`" is written out in `LimitCost`, with an error `ε`, a largest step `h₁` and a smallest dimension `D₁`.
-* A higher cost is a limit `c σ₁²` with a larger number `c`. The case "without a refresh" in (ii) is `γ_r = 0`.
+* "`D → ∞` followed by `h → 0`" is written out in `LimitCost`, with an error `ε`, a largest step `h₁` and a smallest dimension `D₁`.
+* A higher cost is a limit `c σ₁²` with a larger number `c`. The unrefreshed chain is the case `γ_r = 0`.
 * The theorem also says that the stationary distributions exist.
 
 **The conditions can hold.** They are conditions on numbers, for example `σ₁ = √(2 γ_n B/h)`, and the proposition gives the stationary distributions.
@@ -107,7 +107,7 @@ end Bridge
 
 /-! ### The proposition -/
 
-/-- **Proposition 6 (Partial refreshes).** -/
+/-- **Proposition 6 (Optimal partial refreshment).** -/
 theorem refreshes {γn : ℝ} (gn : 0 < γn) :
     -- (i) If `γ_n ≥ 1`, the cost without refreshes is `σ₁²`, and every partial refresh increases it.
     (1 ≤ γn → LimitCost γn 0 1 ∧ ∀ γr, 0 < γr → ∃ c, 1 < c ∧ LimitCost γn γr c) ∧

@@ -3,9 +3,9 @@ import RTS.Accuracy.Blocks.DelocalizedEntries
 import RTS.Accuracy.BiasSize.BiasSizeBetter
 
 /-!
-# The size of the bias, and one parameter among many (`thm:s-size`, `prop:many`, statements of Online Appendix 1)
+# The size of the bias, and one parameter among many (`thm:s-size`, `prop:many`, statements of the Online Supplement)
 
-The section `sec:s-many` of Online Appendix 1 contains these statements, and the paper mentions them in `sec:cancellation`. The assumptions are
+The section `sec:s-many` of the Online Supplement contains these statements, and the paper mentions them in `sec:cancellation`. The assumptions are
 those of the appendix `app:bias` of the paper: the derivatives of `L` of order two and higher are bounded, the score points inward far from the
 origin, and the errors of the gradients are bounded together with all their derivatives.
 

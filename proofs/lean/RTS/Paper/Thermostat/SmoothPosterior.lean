@@ -9,7 +9,7 @@ import RTS.Accuracy.BiasSize.BochnerPoincare
 /-!
 # The assumptions of the appendix `app:bias`
 
-The statements on the coefficient of the bias (Theorem 11), on shuffled epochs (Proposition 5) and, in Online Appendix 1, on the size of the
+The statements on the coefficient of the bias (Theorem 11), on shuffled epochs (Proposition 5) and, in the Online Supplement, on the size of the
 bias are about functions `L` with bounded derivatives of order two and higher. This file contains what these statements share.
 
 **Where to look.** `SmoothSetting` holds the assumptions of the appendix `app:bias`, and `SlowGrowth` is the class `𝒮` of functions.

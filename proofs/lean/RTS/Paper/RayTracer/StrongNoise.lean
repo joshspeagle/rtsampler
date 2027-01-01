@@ -2,27 +2,26 @@ import RTS.Paper.RayTracer.LongRuns
 import RTS.Langevin.GeneralTargets.PartialRefreshExamples
 
 /-!
-# Strong noise (`thm:strong`, Theorem 4)
+# Strong-noise Langevin limit (`thm:strong`, Theorem 4)
 
 The paper:
 
-> **Theorem 4 (Strong noise).** Let the score `s` be continuously differentiable with the Lipschitz constant `M > 0`, and let the errors
-> in (5) be standard normal. Run Algorithm 1 without full refreshes from `x₀ ~ π` and a uniform direction, with `h ≤ 1` and with fixed
-> frictions `γ_n > 0` and `γ_r ≥ 0`, and let `γ = γ_n + γ_r`.
+> The Langevin equation is `dX_t = V_t dt`, `dV_t = s(X_t) dt - γ V_t dt + √(2 γ) dW_t` (15) with a Brownian motion `W_t`.
 >
-> (i) There is a solution `(X, V)` of (13), with `X_t ~ π` and an independent `V_t ~ N(0, I)` at every time `t`, such that for every `T`
-> `(1/D) E[|x_n - X_{nh}|² + |v_n - V_{nh}|²] ≤ C (1/D + h²)` as long as `n h ≤ T`. (14)
-> The constant `C` depends only on `M`, `γ` and `T`.
+> **Theorem 4 (Strong-noise Langevin limit).** Let the score `s` be continuously differentiable with Lipschitz constant `M > 0`, and let
+> the gradient errors `ζ` in (7) be standard Gaussian. Run Algorithm 1 without full refreshment from `x₀ ~ π` and a uniform velocity
+> direction, with `h ≤ 1` and fixed frictions `γ_n > 0` and `γ_r ≥ 0`, setting `γ = γ_n + γ_r`.
 >
-> (ii) Suppose in addition that the eigenvalues of the Hessian of `L` lie between `m > 0` and `M` everywhere, and let `κ = M/m`. If
-> `γ ≥ 3 √M max{(κ - 1)^{1/3}, κ - 1}`, then for every `r ≥ 1` there is a constant `C`, which depends only on `m`, `M`, `γ` and `r`, such that
-> `(1/D) ∑_{i=1}^D E((1/n) ∑_{k=1}^n g_i(x_{k,i}) - E_π g_i(x_i))² ≤ C (ε + 1/(n h))`, `ε = 1/D + h²`, (15)
-> for all `n` with `n h ≤ ε^{-r}` and all functions `g_1, …, g_D` on the real line with values in `[-1, 1]` and the Lipschitz constant one,
-> where `x_{k,i}` is the coordinate `i` of `x_k`.
+> (i) There exists a stationary solution `(X_t, V_t)` of (15), with `X_t ~ π` independent of `V_t ~ N(0, I)` at every `t ≥ 0`, such that
+> for every horizon `t_max > 0`, `(1/D) E[|x_n - X_{nh}|² + |v_n - V_{nh}|²] ≤ c₁ (1/D + h²)` for all `n h ≤ t_max`, (16) where the
+> constant `c₁` depends only on `M`, `γ`, and `t_max`.
+>
+> (ii) Suppose in addition that the eigenvalues of `∇²L(x)` lie in `[m, M]` everywhere with `m > 0`, and let `κ = M/m`. If
+> `γ ≥ 3 √M max{(κ - 1)^{1/3}, κ - 1}`, then for every `r ≥ 1` there exists a constant `c₂` depending only on `m`, `M`, `γ`, and `r` such
+> that `(1/D) ∑_{i=1}^D E((1/n) ∑_{k=1}^n g_i(x_{k,i}) - E_π g_i(x_i))² ≤ c₂ (ε + 1/(n h))`, `ε = 1/D + h²`, (17) for all `n` satisfying
+> `n h ≤ ε^{-r}` and all 1-Lipschitz functions `g_1, …, g_D : ℝ → [-1, 1]`, where `x_{k,i}` denotes coordinate `i` of `x_k`.
 
-The equation (13) is the Langevin equation `dX = V dt`, `dV = s(X) dt - γ V dt + √(2 γ) dW` with a Brownian motion `W`.
-
-**Where to look.** `LipschitzTarget` is the first assumption, `LangevinSolution` says what a solution of (13) is, and `strong_noise` is the
+**Where to look.** `LipschitzTarget` is the first assumption, `LangevinSolution` says what a solution of (15) is, and `strong_noise` is the
 theorem. The proof of the part (ii) for functions with values in a Euclidean space is in `LongRuns.lean`.
 
 **Notation.** `L` is the negative log density of the target, so `score L` is `s = -∇L`. The noise friction is `noiseFriction σ h = σ² h/2`.
@@ -76,7 +75,7 @@ structure BrownianMotion (W : Ω → ℝ → E) (P : Measure Ω) : Prop where
   increments : ∀ t : ℕ → ℝ, 0 ≤ t 0 → Monotone t → P.map (fun a n => W a (t (n + 1)) - W a (t n)) =
     Measure.infinitePi fun n => (stdGaussian E).map fun ζ => √(t (n + 1) - t n) • ζ
 
-/-- **`(X, V)` solves the Langevin equation (13)** with the score `s`, the friction `γ` and the Brownian motion `W`. The start `(X_0, V_0)` is
+/-- **`(X, V)` solves the Langevin equation (15)** with the score `s`, the friction `γ` and the Brownian motion `W`. The start `(X_0, V_0)` is
 independent of `W`, and `X_t = X_0 + ∫_0^t V_r dr` and `V_t = V_0 + ∫_0^t (s(X_r) - γ V_r) dr + √(2 γ) W_t` for all `t ≥ 0`. -/
 structure LangevinSolution (s : E → E) (γ : ℝ) (W X V : Ω → ℝ → E) (P : Measure Ω) : Prop where
   brownian : BrownianMotion W P
@@ -255,7 +254,7 @@ theorem allCoordinates_lipschitz (hD : 2 ≤ Module.finrank ℝ E) (b : Orthonor
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- The left side of (15) without the expectation is four times the squared error for `f`. -/
+/-- The left side of (17) without the expectation is four times the squared error for `f`. -/
 theorem allCoordinates_error (hD : 2 ≤ Module.finrank ℝ E) (b : OrthonormalBasis (Fin (Module.finrank ℝ E)) ℝ E)
     {g : Fin (Module.finrank ℝ E) → ℝ → ℝ} (gc : ∀ i, Continuous (g i)) (g1 : ∀ i t, |g i t| ≤ 1) {ν : Measure E} [IsProbabilityMeasure ν]
     (n : ℕ) (x : ℕ → E) : 1 / dim E * ∑ i, ((∑ k ∈ Finset.range n, g i ⟪b i, x k⟫) / n - ∫ y, g i ⟪b i, y⟫ ∂ν) ^ 2 =
@@ -337,7 +336,7 @@ theorem coordinate_averages {m M γ r : ℝ} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0
 
 section Theorem
 
-/-- **Theorem 4 (Strong noise).** -/
+/-- **Theorem 4 (Strong-noise Langevin limit).** -/
 theorem strong_noise :
     -- (i) There is one function `C` of `M`, `γ` and `T` for all targets.
     (∃ C : ℝ → ℝ → ℝ → ℝ, ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]

@@ -9,7 +9,7 @@ The rows of the table that Theorem 4 covers, "with independent normal priors for
 
 | Model | Parameters | Conditions | Lean |
 |---|---|---|---|
-| Generalized linear models | coefficients | normal, Student, logistic, softmax or Poisson likelihood, or another convex loss of the class in Appendix B | `linear` |
+| Generalized linear models | coefficients | normal, Student, logistic, softmax or Poisson likelihood, or another smooth convex loss of at most exponential growth (Appendix B) | `linear` |
 | Networks of any depth and width, also with weights shared within a layer | weights and biases | smooth activation such as tanh, sigmoid, softplus or swish, and normal, Student, logistic or softmax likelihood | `Network` |
 | Hierarchical models, non-centered | coefficients, standardized effects, logarithms of the scales | same likelihoods as for networks | `nonCentered` |
 | Hierarchical linear models, centered | coefficients, effects, logarithms of the scales | known noise levels, and data that determine every effect | `centeredPrior` |

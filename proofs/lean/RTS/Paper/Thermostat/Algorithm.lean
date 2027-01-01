@@ -6,8 +6,8 @@ import RTS.Accuracy.GrowingNoise.SmallBatchRuns
 
 The paper (writing `γ_r` for the refresh friction, called `γ` in the Lean definitions below):
 
-> **Algorithm 1 (One step of the directional thermostat).** Input: position `x` and velocity `v` in `ℝ^D`, step size `h` (from
-> Algorithm 2), refresh friction `γ_r` (default `0.7` for standard Gaussian priors), even batch size `B ≥ 4` (default `16`)
+> **Algorithm 1 (One step of the matrix-free directional friction sampler).** Input: position `x` and velocity `v` in `ℝ^D`, step size `h`
+> (from Algorithm 2), refresh friction `γ_r` (default `0.7` for standard Gaussian priors), even batch size `B ≥ 4` (default `16`)
 > 1. Move to the midpoint `y = x + (h/2) v`
 > 2. Draw `B` observations independently and compute the estimates `g_j = -N ∇L_{i_j}(y)` of the score, their mean `ḡ`, and the means
 >    `ḡ₁` and `ḡ₂` of the two halves
@@ -19,8 +19,8 @@ The paper (writing `γ_r` for the refresh friction, called `γ` in the Lean defi
 >
 > Output: the state `(x', v')`, the directional thermometer reading `(v · û)²`, and the excess `max {λ_max(X_a) - 3/2, 0}` for `a = 1, 2`
 
-Equation (13) is `X_a = 2h² / (B (B - 2)) ∑_{j ∈ a} (g_j - ḡ_a)(g_j - ḡ_a)ᵀ`, and the direction in (7) is
-`û = (ḡ₁ - ḡ₂) / |ḡ₁ - ḡ₂|`.
+Equation (16), `eq:halves`, is `X_a = 2h² / (B (B - 2)) ∑_{j ∈ a} (g_j - ḡ_a)(g_j - ḡ_a)ᵀ`, and the direction in (10),
+`eq:thermometer`, is `û = (ḡ₁ - ḡ₂) / |ḡ₁ - ḡ₂|`.
 
 **Where to look.** `halfCov` is `X_a`, `cut` replaces the eigenvalues above the cap `3/2`, `damping` is the damping matrix, which
 multiplies the velocity in line 4, `kick` is line 4, and `step` is one step of the algorithm. `state` is the state after `k` steps. All
@@ -33,7 +33,7 @@ measure `p` on `ι` is the distribution of one draw. The word `Law` in the name 
 
 **Differences from the paper.**
 * The distribution `p` of a draw is arbitrary. The paper draws uniformly, so `p {i} = 1/N`.
-* The matrices `X_a` are written down as they stand in (13). The paper finds their eigenvectors from the inner products of the
+* The matrices `X_a` are written down as they stand in (16). The paper finds their eigenvectors from the inner products of the
   gradients. This gives the same matrix `X̂_a`, because `X_a` is zero on the complement of the span of the vectors `g_j - ḡ_a`.
 * If `ḡ₁ = ḡ₂`, the reading of the thermometer is zero here, because Lean sets `1/0 = 0`.
 -/

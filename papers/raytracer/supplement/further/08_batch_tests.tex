@@ -1,51 +1,39 @@
 \section{Sharper Bounds for Mini-Batch Metropolis Adjustments}\label{sec:f-batch-tests}
 
-\RoleHead This section sharpens the mini-batch Metropolis lower bound of \cref{M-prop:batch-test} and \cref{sec:s-batch-test} to cover the Ceperley--Dewing penalty rule, sequential adaptive batch-sizing rules, multi-step window/tree selectors, and targets with arbitrary variances outside the slowest coordinate.
+\RoleHead This section sharpens the mini-batch Metropolis lower bound of \cref{M-prop:batch-test} and \cref{sec:s-batch-test} with a larger constant for the joint cost of a transition and an effective sample, and extends it to sequential adaptive batch-sizing rules, multi-step window/tree selectors, and targets with arbitrary variances outside the slowest coordinate.
 
 \IntuitionHead Neither penalty-corrected acceptance rules \citep{ceperley_1999}, nor sequential rules that keep expanding a mini-batch until confident, nor multi-step windows and NUTS-style trees escape the $\Omega(D\sigma_1^2)$ curse of exact mini-batch Metropolis adjustment because the barrier is purely information-theoretic. Any exact detailed-balance test seeing only Gaussian log-ratio estimates needs a number of observation evaluations at least proportional to the squared jump to distinguish forward from reversed transitions reliably, so spreading one batch budget across $D$ coordinates still traps the slowest coordinate at $O(1/D)$ mean squared jump.
 
 \MirrorHead This section separates two kinds of subsampling Metropolis adjustment: black-box noisy log-ratio tests (all trapped above $\Omega(D\sigma_1^2)$, regardless of sequential or tree adaptivity) versus exact subsampling schemes (Firefly, scalable MH, and control-variate zig-zag) that break the black-box oracle model by supplying deterministic per-observation bounds or Taylor control variates.
 
-\ArchitectureHead \Cref{prop:f-batch-tests} sharpens the $\frac14 D\sigma_1^2$ floor of \Cref{prop:s-batch-test} to $\kappa = 1$ for Ceperley--Dewing, extends it to sequential adaptive rules ($\kappa = \frac1{25}$) via the likelihood-ratio information inequality \eqref{eq:f-information} (the hard step), and removes equal-variance assumptions on the remaining coordinates (part~ii). The closing subsection records the deterministic-bound and two-valued-error exceptions outside the oracle model.
+\ArchitectureHead \Cref{prop:f-batch-tests} extends the $\sigma_1^2V$ floor of \Cref{prop:s-batch-test} to sequential adaptive rules with the factor $\frac1{25}$ via the likelihood-ratio information inequality \eqref{eq:f-information} (the hard step), and bounds the joint cost of a transition and an effective sample without any assumption on the variances of the remaining coordinates (part~ii). The closing subsection records the deterministic-bound and two-valued-error exceptions outside the oracle model.
 
-\leancorr{\leanfile{RTS/Adjusted/NoisyTests/WhitenedNumbers.lean}, \leanfile{RTS/Adjusted/NoisyTests/}}{\lean{WhitePenalty.white\_penalty}, \lean{WhiteSeq.white\_sequential}, \lean{WhiteScalar.tail\_le}, \lean{TextAdjFloor.tree\_floor}}{None (constants verified in \texttt{checks/batch\_tests.py})}
+\leancorr{\leanfile{RTS/Adjusted/NoisyTests/}}{\lean{AnyProposal.any\_rule}, \lean{PenaltyConst.max\_le}, \lean{WhiteSeq.white\_sequential}, \lean{TextAdjFloor.tree\_floor}}{None (constants also checked numerically in \texttt{checks/batch\_tests.py})}
 
 We keep the notation of \cref{prop:s-batch-test} and its proof: $S = \abs{x' - x}^2$, $m = e^{-\Lambda}$, $a$ is the mean acceptance probability of a pair and its reverse with weights $1$ and $m$, and $\bar b$ is the mean batch cost with the same weights.
 
-If the estimate of $\Lambda$ is $y$, the penalty rule of \citet{ceperley_1999} accepts with probability
-\[
-a_s(y) = \min\bigl\{1, e^{-y - s^2/2}\bigr\} .
-\]
 A \emph{sequential rule} observes independent terms $y_1, y_2, \dots\sim\Normal(\Lambda, t^2)$ one at a time and evaluates one gradient for each of them, where $t = t(x, x') = t(x', x)$ satisfies $t^2\ge\sigma_1^2\abs{x' - x}^2$. After each number of terms, including zero, it accepts, rejects, or requests the next term using the terms seen so far and independent randomness. Let $f(w)$ be its acceptance probability and $n(w)$ its mean number of terms if $\Lambda = w$. We assume $f(w) = e^{-w}f(-w)$ for all $w\in\R$ and finite mean terms per iteration in stationarity; this mean takes the place of $\bar B$.
 
 \begin{proposition}[Bounds for mini-batch Metropolis adjustments]\label{prop:f-batch-tests}
-Let $\mathsf a_i\bar B$ be the cost of an effective sample of the coordinate $i$ that moves least, as in \cref{prop:s-batch-test}(ii).
+Suppose that $\frac1n\Var(\sum_{k<n}x_i^{(k)})$ converges to a number $\mathsf a_i$ for the coordinate $i$ that is named below.
 \begin{enumerate}[label=(\roman*)]
-\item If every coordinate has variance one under $\pi$, then $\mathsf a_i\bar B\ge\kappa D\sigma_1^2$ with $\kappa = 1$ for the rule of \citet{ceperley_1999} and $\kappa = \frac1{25}$ for every sequential rule.
-\item If coordinate $i$ has variance one and the others have arbitrary variances, then $\bar B + \mathsf a_i\bar B\ge\kappa'D\sigma_1^2$. Here $\kappa'$ is $3.01$ for the rule of \citet{ceperley_1999}, $\mathrm e/2$ for every rule of \cref{prop:s-batch-test}, and $1$ for every sequential rule.
+\item If every coordinate has a finite variance $v_j$ under $\pi$, $V = \sum_jv_j$, and $i$ is the coordinate of \cref{prop:s-batch-test}(ii), then $\frac{\mathsf a_i}{v_i}\bar B\ge\frac1{25}\sigma_1^2V$ for every sequential rule.
+\item Let $i$ be the coordinate with the smallest mean squared jump. If it has variance one and the others have arbitrary variances, then $\bar B + \mathsf a_i\bar B\ge\kappa'D\sigma_1^2$. Here $\kappa'$ is $3.01$ for every rule of \cref{prop:s-batch-test} and $1$ for every sequential rule.
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
-The machine-checked versions are \lean{WhitePenalty.white\_penalty} and \lean{WhiteSeq.white\_sequential} for part~(i), and \lean{AnyProposal.penalty}, \lean{AnyProposal.any\_rule}, and \lean{SeqGauss.sequential} for part~(ii). The proof of \cref{prop:s-batch-test}(ii) uses the acceptance rule only through \eqref{eq:s-pair-cost}. If a number $\kappa>0$ satisfies
+The machine-checked versions are \lean{WhiteSeq.white\_sequential} for part~(i), and \lean{AnyProposal.any\_rule} and \lean{SeqGauss.sequential} for part~(ii). The proof of \cref{prop:s-batch-test}(ii) uses the acceptance rule only through \eqref{eq:s-pair-cost}. If a number $\kappa>0$ satisfies
 \begin{equation}\label{eq:f-pair-cost}
 \tfrac\kappa2\,\sigma_1^2S\,a\le\bar b\,(1 - a)
 \end{equation}
-at almost every pair, then the same steps give $\mathsf a_i\bar B\ge\kappa D\sigma_1^2$. For~(ii) we need a constant $c$ with
+at almost every pair, then the same steps give $\frac{\mathsf a_i}{v_i}\bar B\ge\kappa\sigma_1^2V$. For~(ii) we need a constant $c$ with
 \begin{equation}\label{eq:f-pair-jump}
 \sigma_1^2S\,a\le c\,\bar b .
 \end{equation}
 We multiply it by $1 + m$, take the mean, and obtain $\sigma_1^2\sum_j\mathsf J_j\le c\bar B$. So $\mathsf J_i\le c\bar B/(D\sigma_1^2)$, and \cref{lem:s-jump} with $v = 1$ gives $(1 + \mathsf a_i)\bar B\ge4\bar B/\mathsf J_i\ge\frac4cD\sigma_1^2$.
 
-We begin with rules that observe one estimate. If $a\le A(s)$ for a function $A$, then $\sigma_1^2S\le s^2\bar b$ shows that \eqref{eq:f-pair-jump} holds with $c = \max_ss^2A(s)$. For every rule of \cref{prop:s-batch-test} we have $A(s) = e^{-s^2/8}$, so $c = 8/\mathrm e$ and $4/c = \mathrm e/2$. For the rule of \citet{ceperley_1999} we show that $A(s) = 2\Phi(-s/2)$, where $\Phi$ is the standard Gaussian distribution function and $\phi = \Phi'$. Let $Y\sim\Normal(s^2/2, s^2)$ and $\mathsf b = e^{-Y}$. The rule accepts with probability $f_s(w) = \E\min\{1, m\mathsf b\}$ for $m = e^{-w}$. The density $p$ of $Y$ satisfies $p(-y) = e^{-y}p(y)$, and hence $\E g(Y) = \E[e^{-Y}g(-Y)]$ for $g\ge0$. We apply this to $f_s(w)$ and to $mf_s(-w)$ and find that both equal half of
-\[
-\E\bigl[\min\{1, m\mathsf b\} + \min\{m, \mathsf b\}\bigr]\le(1 + m)\,\E\min\{1, \mathsf b\} .
-\]
-The inequality holds for every value of $\mathsf b$, as one checks separately for $\mathsf b\le1$ and $\mathsf b\ge1$. The same relation gives $\E\min\{1, \mathsf b\} = 2\Prob(Y\le0) = 2\Phi(-s/2)$. So detailed balance holds and $a\le2\Phi(-s/2)$. The maximum of $2s^2\Phi(-s/2)$ is $1.3257$ and is attained at $s = 2.381$, so $4/c>3.01$. Finally \eqref{eq:f-pair-cost} with $\kappa = 1$ follows from $s^2A(s)\le2(1 - A(s))$. With $t = s/2$ this reads
-\[
-(2 + 4t^2)\,\Phi(-t)\le1\qquad\text{for } t\ge0 .
-\]
-For $0 \le t \le \frac32$, the alternating seventh-degree Taylor bound $\Phi(-t) \le \frac12 - \phi(0)\bigl(t - \frac{t^3}{6} + \frac{t^5}{40} - \frac{t^7}{336}\bigr)$ reduces the inequality to elementary polynomial comparisons in $u = t^2$ verified on the four subintervals $[0, 0.4]$, $[0.4, 0.9]$, $[0.9, 1.5]$, and $[1.5, 2.25]$; for $t \ge \frac32$, Mills' ratio $\Phi(-t) \le \phi(t)/t$ suffices (\lean{WhiteScalar.tail\_le} in \leanfile{RTS/Adjusted/NoisyTests/WhitenedNumbers.lean}).
+For a rule that observes one estimate, \eqref{eq:s-pair-acceptance} and $\sigma_1^2S\le s^2\bar b$ show that \eqref{eq:f-pair-jump} holds with $c = \max_s2s^2\Phi(-s/2)$. The maximum is $1.3257$ and is attained at $s = 2.381$, so $4/c>3.01$ (\lean{PenaltyConst.max\_le}).
 
 For a sequential rule we first show that
 \begin{equation}\label{eq:f-information}

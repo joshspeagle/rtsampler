@@ -3,22 +3,22 @@ import RTS.Bias.EveryLength.EveryLengthStatements
 import RTS.Bias.ShortTrajectories.MixturesLogisticRegular
 
 /-!
-# Weak noise (`thm:weak`, Theorem 2)
+# Weak-noise tempering (`thm:weak`, Theorem 2)
 
 The paper:
 
-> `η = (D/(D - 1)) σ² h²/12 = (D/(D - 1)) γ_n h/6`. (8)
+> `η = (D/(D - 1)) σ² h²/12 = (D/(D - 1)) γ_n h/6`. (10)
 >
-> We call `π` regular if `L` has six continuous derivatives, if `x · ∇L(x) ≥ m |x|² - b` with constants `m > 0` and `b`, and if the Hessian
-> of `L` is bounded and locally Lipschitz continuous with a constant that grows at most exponentially in `|x|`.
+> We call `π` regular if `L` has six continuous derivatives and satisfies the coercivity bound `x · ∇L(x) ≥ m |x|² - b` for constants
+> `m > 0` and `b ∈ ℝ`. We also require `∇²L` to be bounded and locally Lipschitz with a local Lipschitz constant growing at most
+> exponentially in `|x|`.
 >
-> **Theorem 2 (Weak noise).** Let `π` be regular, and let the errors `ζ` in (5) be standard normal. Refresh the velocity fully after
-> trajectories of a fixed duration `ϑ = K h`, and fix a bound `σ̄`. If `h` is small enough and `σ ≤ σ̄`, the positions at the ends of the
-> trajectories have exactly one stationary distribution `μ`. For every measurable function `f` that grows at most exponentially
-> `E_μ f = E_π f + h² b_f + η Cov_π(f, L) + o(h²)` (9)
-> uniformly in `σ ≤ σ̄`, where `h² b_f` is the bias of the same chain with exact scores to leading order. The positions at a fixed time
-> after the last refresh have the same `η` and a number `b_f` that depends on this time. If all scores are multiplied by `1 + η`, the term
-> with `η` disappears.
+> **Theorem 2 (Weak-noise tempering).** Let `π` be regular, and let the gradient errors `ζ` in (7) be standard Gaussian. Run Algorithm 1
+> with full refreshment after trajectories of fixed duration `ϑ = K h`, and fix `σ̄ > 0`. For all sufficiently small `h` and all `σ ≤ σ̄`,
+> the trajectory endpoints admit a unique stationary distribution `μ`. For every measurable function `f` of at most exponential growth,
+> `E_μ f = E_π f + h² b_f + η Cov_π(f, L) + o(h²)` (11) uniformly over `σ ≤ σ̄`, where `h² b_f` is the leading discretization bias of the
+> noiseless chain. Positions at any fixed intermediate fraction of a trajectory share the same `η` with a time-dependent `b_f`. Rescaling
+> all scores by `1 + η` removes the `η` term.
 
 **Where to look.** `Regular` is the class of targets, `positionLaw` is the distribution of the position after `k` steps of a trajectory,
 `StationaryEnds` says what a stationary distribution of the ends is, `shift` is `η`, and `weak_noise` is the theorem. The examples of
@@ -80,7 +80,7 @@ variable (E) in
 noncomputable def shift (σ h : ℝ) : ℝ := dim E / (dim E - 1) * (σ ^ 2 * h ^ 2 / 12)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The two forms of `η` in (8). -/
+/-- The two forms of `η` in (10). -/
 theorem shift_eq (σ h : ℝ) : shift E σ h = dim E / (dim E - 1) * (noiseFriction σ h * h / 6) := by
   rw [shift, noiseFriction]; ring
 
@@ -311,7 +311,7 @@ section Theorem
 open Sampler (cod)
 open BiasMain (wt)
 
-/-- **Theorem 2 (Weak noise).** -/
+/-- **Theorem 2 (Weak-noise tempering).** -/
 theorem weak_noise (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (hL : Regular L) {ϑ σmax : ℝ} (hϑ : 0 < ϑ) (hσ : 0 ≤ σmax) :
     ∃ h₀ : ℝ, 0 < h₀ ∧
       -- If `h` is small enough, there is exactly one stationary distribution, for the scores and for the scores multiplied by `1 + η`.
@@ -319,7 +319,7 @@ theorem weak_noise (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (hL : Regul
         (∃! μ, StationaryEnds L h σ 1 K μ) ∧ ∃! μ, StationaryEnds L h σ (1 + shift E σ h) K μ) ∧
       ∀ f : E → ℝ, Measurable f → GrowsExponentially f → ∃ (b : ℝ) (b' : ℝ → ℝ), ∀ ε : ℝ, 0 < ε → ∃ h₁ : ℝ, 0 < h₁ ∧
         ∀ (K : ℕ) (h σ : ℝ) (μ : Measure E), 0 < h → h ≤ h₁ → K * h = ϑ → 0 ≤ σ → σ ≤ σmax →
-          -- The formula (9) for the ends, and for the positions at the time `k h` after the last refresh with the number `b' (k h)`.
+          -- The formula (11) for the ends, and for the positions at the time `k h` after the last refresh with the number `b' (k h)`.
           (StationaryEnds L h σ 1 K μ →
             (Integrable f μ ∧
               |∫ x, f x ∂μ - (∫ x, f x ∂target L + h ^ 2 * b + shift E σ h * cov[f, L; target L])| ≤ ε * h ^ 2) ∧

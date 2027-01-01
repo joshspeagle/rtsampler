@@ -3,9 +3,9 @@ import RTS.Directional.StepRule.CurvatureAnySign
 /-!
 # The velocity under the step rule (paper: `thm:step-rule`, the thermometer of `alg:directional`)
 
-`HalvesRule.step_rule` bounds the second moments of the position. The same comparison function bounds those of the velocity. Under the step rule the second
-moment of `v · b` converges from every start to a number between `0.841` and `1.363` for every unit vector `b`. A thermometer that averages `(v · b)²` over unit
-vectors `b` that are independent of `v` therefore has a limit in this range (`reading`).
+The comparison function that bounds the second moments of the position also bounds those of the velocity (`split_all`). `WarmBounds.band` and
+`AnyError.HalfLaw.band` give the bounds as functions of the conditions, and `ThermoStepRule.step_rule` gives the numbers: under the step rule
+the second moment of `v · b` converges from every start to a number between `0.841` and `1.363` for every unit vector `b`.
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real
@@ -60,88 +60,5 @@ theorem split_all (S : Pair p C₁ C₂ C ω) (ω8 : ω ≤ 8) (sH : ∀ x y, �
   exact ⟨J, V, T.HJ, fun x => ⟨T.V_ge x, T.V_le x⟩, Γ, h1, h2⟩
 
 end general
-
-variable {J : Type*} [Fintype J] [DecidableEq J] {ι : Type*} [Fintype ι] {w : ι → ℝ} {ξ : ι → E} {H : E →L[ℝ] E} {m : E} {h γ : ℝ}
-
-/-- **The velocity under the step rule.** For every `b` the second moment of `v · b` converges from every start to a number `Θ b` between `0.841 |b|²` and
-`1.363 |b|²`. -/
-theorem velocity (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (hγ : 0 < γ)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) (hr : Rule J w ξ γ h) :
-    ∃ Θ : E → ℝ, (∀ b, 0.841 * ‖b‖ ^ 2 ≤ Θ b ∧ Θ b ≤ 1.363 * ‖b‖ ^ 2) ∧
-      ∀ X : Measure (E × E), Fin2 m X → ∃ C ρ, 0 ≤ C ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ k b,
-        |∫ x, ⟪b, x.2⟫ ^ 2 ∂run J w ξ H m h γ X k - Θ b| ≤ C * ρ ^ k * ‖b‖ ^ 2 := by
-  have T := half_batch (J := J) (h := h) w0 w1 hξ hN
-  have r1 : ∑ b, pp (pr w) b * (h ^ 2 * both (J := J) ξ b) ≤ 0.4 := (rule_iff.mp hr).1
-  have hz : ∀ e, ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫ ≤ 0.4 * ‖e‖ ^ 2 := fun e => by
-    have a : ∑ b, pp (pr w) b * ⟪pool (fun β : J → ι => Rb ξ h β) b e, e⟫ = ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫ := by
-      have k : ∀ b : (J → ι) × (J → ι), pp (pr w) b * ⟪pool (fun β : J → ι => Rb ξ h β) b e, e⟫ =
-          1 / 2 * (pr w b.2 * (pr w b.1 * ⟪Rb ξ h b.1 e, e⟫)) + 1 / 2 * (pr w b.1 * (pr w b.2 * ⟪Rb ξ h b.2 e, e⟫)) :=
-        fun b => by rw [pool_form, pp]; ring
-      simp only [k, sum_add_distrib, ← mul_sum, Fintype.sum_prod_type]
-      rw [sum_comm]
-      simp only [← mul_sum, ← sum_mul, T.p1, one_mul]; ring
-    rw [← a]
-    calc _ ≤ ∑ b, pp (pr w) b * (h ^ 2 * both ξ b * ‖e‖ ^ 2) := sum_le_sum fun b _ =>
-          mul_le_mul_of_nonneg_left (pool_top w0 w1 hξ hN h b e) (mul_nonneg (pr_nonneg w0 b.1) (pr_nonneg w0 b.2))
-      _ = (∑ b, pp (pr w) b * (h ^ 2 * both ξ b)) * ‖e‖ ^ 2 := by rw [sum_mul]; exact sum_congr rfl fun b _ => by ring
-      _ ≤ _ := by gcongr
-  have ex : ∀ (β : J → ι) (x : E), ⟪Rb ξ h β x, x⟫ ≤ (3 / 2 + max (h ^ 2 * top ξ β - 3 / 2) 0) * ‖x‖ ^ 2 := fun β x =>
-    (half_top h β x).trans (by
-      have := le_max_left (h ^ 2 * top ξ β - 3 / 2) 0
-      gcongr; linarith)
-  obtain ⟨r3, r4⟩ := refresh hγ h0
-  have c1 : exp (-γ * h) < 1 := by rw [exp_lt_one_iff]; nlinarith [mul_pos hγ h0]
-  have c0 := exp_pos (-γ * h)
-  have e : tanh (γ * h / 2) = (1 - exp (-γ * h)) / (1 + exp (-γ * h)) := by rw [← AlgoRule.tanh_eq, neg_mul]
-  have r2 : ∑ β : J → ι, pr w β * max (h ^ 2 * top ξ β - 3 / 2) 0 ≤ 0.41 * tanh (γ * h / 2) := hr.2
-  rw [e] at r2
-  have C1 := fun e => (T.below (ω := 3 / 2) e).trans (hz e)
-  obtain ⟨I, V, -, hV, Γ, b1, l1⟩ := split_all (m := m) (n := nv (av ξ)) (H := H) (ζ := 3 / 4) (q := 0.635) (a := 1.146) (t := 1)
-    (L := ∑ β : J → ι, pr w β * max (h ^ 2 * top ξ β - 3 / 2) 0) (T.pair (ω := 3 / 2) (by norm_num)) (by norm_num) sH posH h0 r3 r4 c0.le
-    T.noise_mean (by norm_num) (fun e => by have := (T.pair (ω := 3 / 2) (by norm_num)).U_le e; norm_num at this ⊢; exact this)
-    (by norm_num) (by norm_num) (fun x => by linarith [C1 x, hH x]) (fun e => by rw [T.noise_cov]; exact T.below e)
-    (fun e => by rw [T.noise_cov]; exact T.missed (fun β => le_max_right _ _) ex e) (by norm_num) one_pos
-    (sum_nonneg fun β _ => mul_nonneg (T.p0 β) (le_max_right _ _)) (by unfold Gu; norm_num) (by
-      have p1 : 0 < 1 + exp (-γ * h) := by linarith
-      have := mul_le_mul_of_nonneg_right r2 p1.le
-      have k : 0.41 * ((1 - exp (-γ * h)) / (1 + exp (-γ * h))) * (1 + exp (-γ * h)) = 0.41 * (1 - exp (-γ * h)) := by field_simp
-      rw [k] at this
-      refine this.trans ?_
-      have d : 0 ≤ 1 - exp (-γ * h) := by linarith
-      nlinarith)
-  have g : ∀ b : E, Gs I V (0, b) = ⟪b, V b⟫ := fun b => by simp [Gs]
-  have lw : (0.841 : ℝ) ≤ min (1 - 0.635 / 4) (1 + 3 / 4 / 4 * Gl (3 / 2))⁻¹ := le_min (by norm_num) (by unfold Gl; norm_num)
-  refine ⟨fun b => Γ (0, b), fun b => ⟨?_, ?_⟩, fun X hX => ?_⟩
-  · have a := (b1 (0, b)).1
-    rw [g] at a
-    have n0 : 0 ≤ ‖b‖ ^ 2 := sq_nonneg _
-    calc _ ≤ 0.841 * ⟪b, V b⟫ := mul_le_mul_of_nonneg_left (hV b).1 (by norm_num)
-      _ ≤ _ := mul_le_mul_of_nonneg_right lw (n0.trans (hV b).1)
-      _ ≤ _ := a
-  · have a := (b1 (0, b)).2
-    rw [g] at a
-    linarith [(hV b).2, sq_nonneg ‖b‖]
-  · obtain ⟨K, ρ, K0, ρ0, ρ1, k⟩ := l1 X hX
-    refine ⟨K * (1 - 0.635 / 4)⁻¹, ρ, by positivity, ρ0, ρ1, fun j b => ?_⟩
-    have a := k j (0, b)
-    rw [g] at a
-    simp only [lin, inner_zero_left, zero_add] at a
-    rw [run_eq hN]
-    refine a.trans ?_
-    have q : ⟪b, V b⟫ ≤ (1 - 0.635 / 4 : ℝ)⁻¹ * ‖b‖ ^ 2 := by
-      rw [← div_eq_inv_mul, le_div_iff₀ (by norm_num)]; linarith [(hV b).2]
-    calc _ ≤ K * ρ ^ j * ((1 - 0.635 / 4 : ℝ)⁻¹ * ‖b‖ ^ 2) := mul_le_mul_of_nonneg_left q (by positivity)
-      _ = _ := by ring
-
-/-- **The thermometer.** An average of the limits over unit vectors `u i` with the probabilities `P i` is between `0.841` and `1.363`. -/
-theorem reading {Θ : E → ℝ} (hΘ : ∀ b, 0.841 * ‖b‖ ^ 2 ≤ Θ b ∧ Θ b ≤ 1.363 * ‖b‖ ^ 2) {K : Type*} [Fintype K] {P : K → ℝ} (P0 : ∀ i, 0 ≤ P i)
-    (P1 : ∑ i, P i = 1) {u : K → E} (hu : ∀ i, ‖u i‖ = 1) : 0.841 ≤ ∑ i, P i * Θ (u i) ∧ ∑ i, P i * Θ (u i) ≤ 1.363 := by
-  have a : ∀ i, 0.841 ≤ Θ (u i) ∧ Θ (u i) ≤ 1.363 := fun i => by simpa [hu i] using hΘ (u i)
-  constructor
-  · calc (0.841 : ℝ) = ∑ i, P i * 0.841 := by rw [← sum_mul, P1, one_mul]
-      _ ≤ _ := sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (a i).1 (P0 i)
-  · calc _ ≤ ∑ i, P i * 1.363 := sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (a i).2 (P0 i)
-      _ = _ := by rw [← sum_mul, P1, one_mul]
 
 end RTS.RevAHeat
