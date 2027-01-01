@@ -10,11 +10,11 @@ leaves $\rho = \pi \otimes \Normal(0, I_D)$ invariant.
 Fix $\gamma_r > 0$ and an even batch size $B \ge 4$. Under the bounded-derivative assumptions above, for all sufficiently small $h$ the chain of \cref{alg:thermostat} has a unique stationary distribution $\mu_h$. For every observable $f \in \mathcal{S}$ depending on $x$ alone,
 \begin{equation}\label{eq:coefficient}
 \begin{aligned}
-\E_{\mu_h}[f] &= \E_\pi[f] + h^2 b_f + O(h^3),\\
-b_f &= b_f^0 - \E\Bigl[\tfrac{1}{4}(\Sigma s)\cdot\nabla_v\phi + \tfrac{1}{6}(\zbar\cdot\nabla_v)^3\phi - \tfrac{1}{2}(\hat\Sigma v \cdot \nabla_v)(\zbar \cdot \nabla_v)\phi\Bigr],
+\E_{\mu_h}[f] &= \E_\pi[f] + h^2 b_f + O(h^3), \qquad b_f = -\E\bigl[\nabla_v\phi \cdot W\bigr],\\
+W(x, v) &= \tfrac{1}{4}(H + \Sigma)s + \nabla_x\bigl[\tfrac{1}{12}\Delta L + \tfrac{1}{24}\,v \cdot Hv\bigr] - \tfrac{1}{3B^2}\,\E_\zeta\bigl[\bigl((\zeta \cdot v)^2 - \abs{\zeta}^2\bigr)\zeta\bigr],
 \end{aligned}
 \end{equation}
-where $b_f^0$ is the exact-gradient coefficient, $\phi \in \mathcal{S}$ solves $\Lang\phi = f - \E_\pi[f]$, and the expectation is over $(x, v) \sim \rho$ and an independent mini-batch at $x$.
+where $\phi \in \mathcal{S}$ is any solution of $\Lang\phi = f - \E_\pi[f]$ and the outer expectation is over $(x, v) \sim \rho$. The matrices $H = \nabla^2 L$ and $\Sigma$, the score $s$, and the error $\zeta$ of a single estimate are taken at $x$. For exact scores the same formula without $\Sigma$ and $\zeta$ gives the coefficient $b_f^0$.
 \end{theorem}
 
 \begin{proof}
@@ -34,7 +34,11 @@ so $T = T_0 + \frac{1}{2}(\Lang\mathcal{N} + \mathcal{N}\Lang) + T_1$. The middl
 \begin{equation}\label{eq:b-telescope}
 \tfrac{1}{h}(Q_h - I)(\phi + h\phi_1 + h^2\phi_2) = f - \E_\pi[f] + h^2\int T\phi\,\dd\rho + O(h^3).
 \end{equation}
-The stationary distribution of $Q_h$ has the same positions as $\mu_h$, and integrating under it annihilates the left-hand side. Since $f$ depends on $x$ alone, this proves \eqref{eq:coefficient} with $b_f^0 = -\int T_0\phi\,\dd\rho$. The same argument with exact scores shows that $b_f^0$ is the exact-gradient coefficient.
+The stationary distribution of $Q_h$ has the same positions as $\mu_h$, and integrating under it annihilates the left-hand side. Since $f$ depends on $x$ alone, this gives $b_f = -\int(T_0 + T_1)\phi\,\dd\rho$, and the same argument with exact scores gives $b_f^0 = -\int T_0\phi\,\dd\rho$. Integration by parts moves all velocity derivatives but one from $\phi$ to the Gaussian density. For example, a vector $e$ that does not depend on $v$ satisfies
+\[
+\E_v\bigl[(e \cdot \nabla_v)^3\phi\bigr] = \E_v\bigl[\bigl((e \cdot v)^2 - \abs{e}^2\bigr)\,e \cdot \nabla_v\phi\bigr].
+\]
+The proof of Online Supplement, \cref{S-thm:s-size}(i) carries this out for all terms of $T_0$ and $T_1$ and finds $\int(T_0 + T_1)\phi\,\dd\rho = \E[\nabla_v\phi \cdot W]$, which proves \eqref{eq:coefficient}.
 \end{proof}
 
 \paragraph{Extension to \cref{tab:models}.}\label{app:models}
@@ -44,4 +48,4 @@ For the first three rows, write $L(x) = \sum_{i=1}^N \psi_i(\eta_i(x)) + R(x)$, 
 \end{equation}
 Condition~\eqref{eq:loss-class} holds whenever $\psi_i$ is nonnegative and convex (covering Gaussian, logistic, softmax, and Poisson likelihoods) and also holds for Student-$t$ likelihoods whose derivatives decay in the tails. Suppose also that $\psi_i(t)$ grows at most exponentially in $\abs{t}$ for generalized linear models, and at most polynomially for neural networks and hierarchical models. Every score is then $O(e^{C\abs{x}})$ for some $C$, so inside the reset ball of \cref{thm:bias}(i) it stays smaller than every power of $1/h$. The Poisson likelihood grows exponentially and therefore appears in the first row alone, while the other four likelihoods grow polynomially.
 
-The last two rows do not have this form, because there an unknown scale also sets the variance of a Gaussian term. Online Supplement, \cref{S-prop:s-models} verifies them directly and states the conditions of every row in full. Online Supplement, \cref{S-sec:s-bias} solves $\Lang\phi = g$ in weights built from $L(x) + \abs{v}^2$, proving \cref{thm:bias}(i)--(ii).
+The last two rows do not have this form, because there an unknown scale also sets the variance of a Gaussian term. Online Supplement, \cref{S-prop:s-models} verifies them directly and states the conditions of every row in full. Online Supplement, \cref{S-sec:s-bias} solves $\Lang\phi = g$ in weights built from $L(x) + \abs{v}^2$, proving \cref{thm:bias}(i)--(ii) with the same field $W$ and solutions $\phi$ in these weights.

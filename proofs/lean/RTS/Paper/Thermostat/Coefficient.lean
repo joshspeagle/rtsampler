@@ -1,44 +1,53 @@
-import RTS.Paper.Thermostat.SmoothPosterior
+import RTS.Paper.Thermostat.BiasField
+import RTS.Accuracy.Blocks.BlockPoisson
 
 /-!
 # Theorem 11 (`thm:coefficient`): explicit second-order bias coefficient
 
 Appendix B (`app:bias`) of the paper (writing `γ_r` for refresh friction, called `γ` in the Lean definitions below):
 
-> Suppose `L` is smooth with bounded derivatives of order two and higher, satisfies `x · s(x) ≤ -α |x|² + β` (`α > 0`, `β ∈ ℝ`), and has bounded
-> per-observation score errors with bounded derivatives. Write `Σ̂(x) = 1/(2h²) (X₁ + X₂)` for the empirical estimate of
-> `Σ(x) = (1/B) Σ₁(x)`. Let `𝒮` be the smooth functions on `ℝ^{2D}` whose derivatives are `O(e^{θ(|x|² + |v|²)})` for all `θ > 0`. The generator of
-> (3),
+> Suppose `L` is smooth with bounded derivatives of order two and higher, satisfies `x · s(x) ≤ -α |x|² + β` (`α > 0`, `β ∈ ℝ`), and has
+> bounded per-observation score errors with bounded derivatives. Write `Σ̂(x) = 1/(2h²) (X₁ + X₂)` for the empirical estimate of
+> `Σ(x) = (1/B) Σ₁(x)`. Let `𝒮` be the smooth functions on `ℝ^{2D}` whose derivatives are `O(e^{θ(|x|² + |v|²)})` for all `θ > 0`. The
+> generator of (3),
 >
 > `𝓛 = v · ∇_x + s · ∇_v + γ_r (Δ_v - v · ∇_v)`,
 >
 > leaves `ρ = π ⊗ N(0, I_D)` invariant.
 >
 > **Theorem 11 (Explicit second-order bias coefficient).** Fix `γ_r > 0` and an even batch size `B ≥ 4`. Under the bounded-derivative
-> assumptions above, for all sufficiently small `h` the chain of Algorithm 1 has a unique stationary distribution `μ_h`. For every observable
-> `f ∈ 𝒮` depending on `x` alone,
+> assumptions above, for all sufficiently small `h` the chain of Algorithm 1 has a unique stationary distribution `μ_h`. For every
+> observable `f ∈ 𝒮` depending on `x` alone,
 >
-> `E_{μ_h}[f] = E_π[f] + h² b_f + O(h³)`,
-> `b_f = b_f⁰ - E[(1/4) (Σ s) · ∇_v φ + (1/6) (ζ̄ · ∇_v)³ φ - (1/2) (Σ̂ v · ∇_v)(ζ̄ · ∇_v) φ]`,
+> `E_{μ_h}[f] = E_π[f] + h² b_f + O(h³)`, `b_f = -E[∇_v φ · W]`,
 >
-> where `b_f⁰` is the exact-gradient coefficient, `φ ∈ 𝒮` solves `𝓛 φ = f - E_π[f]`, and the expectation is over `(x, v) ~ ρ` and an
-> independent mini-batch at `x`.
+> `W(x, v) = (1/4) (H + Σ) s + ∇_x [ΔL/12 + v · H v/24] - (1/(3B²)) E_ζ[((ζ · v)² - |ζ|²) ζ]`,
+>
+> where `φ ∈ 𝒮` is any solution of `𝓛 φ = f - E_π[f]` and the outer expectation is over `(x, v) ~ ρ`. The matrices `H = ∇²L` and `Σ`, the
+> score `s`, and the error `ζ` of a single estimate are taken at `x`. For exact scores the same formula without `Σ` and `ζ` gives the
+> coefficient `b_f⁰`.
 
-Here `ζ̄(x)` is the error of the batch mean at the position `x`.
+**Where to look.** The theorem is `bias_coefficient` at the end. The operator `𝓛` (`generator`) and the field `W` (`biasField`, with the
+parts `fullField` for exact scores and `batchField` for the batches) are defined in `BiasField.lean`, where `laws_exist` gives the
+stationary distributions. `Poisson` is the equation for `φ`. The assumptions are `SmoothSetting` in `SmoothPosterior.lean`, and
+`OnlyStationary` and `BiasSecond` are defined in `StationaryLaw.lean`. The corollary `coefficient_logistic` applies the theorem to a
+logistic regression with a normal prior, so its assumptions can hold.
 
-**Where to look.** The theorem is `bias_coefficient` at the end. The definitions that belong to it are `generator` (the operator `𝓛`), `Poisson`
-(the equation for `φ`) and `batchTerm` (the expectation in the formula). The assumptions are `SmoothSetting` in `SmoothPosterior.lean`, and
-`OnlyStationary` and `BiasSecond` are defined in `StationaryLaw.lean`. The corollary `coefficient_logistic` applies the theorem to a logistic
-regression with a normal prior, so its assumptions can hold.
+The theorem `coefficient_split` belongs to the proof in the paper. With the error `ζ̄` of a batch and the operator `T₁` of equation (53) it
+says that `b_f - b_f⁰` is `-∫ T₁φ dρ`, that is
+
+`-E[(1/4) (Σ s) · ∇_v φ + (1/6) (ζ̄ · ∇_v)³ φ - (1/2) (Σ̂ v · ∇_v)(ζ̄ · ∇_v) φ]`,
+
+and `batchTerm` is this expectation.
 
 **Notation.** `B = 2 |J|`, `score L` is `s`, `batchError L g b` is `ζ̄`, `batchCov J p g` is `Σ`, `covEstimate g b` is `Σ̂`, and `b` is a
 batch. `velocityDeriv X φ` is `(X · ∇_v) φ` for a vector field `X(x)`. The derivative of `φ` at `z` in the direction `(a, b)` is
 `fderiv ℝ φ z (a, b)`, so `fderiv ℝ φ z (0, b)` is `b · ∇_v φ(z)`.
 
 **Differences from the paper.**
-* The number `h₁` that says what "small `h`" means does not depend on `f`. In the paper this is left open.
-* The theorem also states that the chain with full scores has exactly one stationary distribution, that `f` is integrable under the
-  posterior, and that the equation for `φ` has a solution in `𝒮`. The paper says the last point in the proof.
+* The number `h₁` that says what "small `h`" means does not depend on `f`.
+* The theorem also states that the chain with exact scores has exactly one stationary distribution, that `f` is integrable under the
+  posterior, that the equation for `φ` has a solution in `𝒮`, and that the means in both coefficients exist.
 -/
 
 open MeasureTheory Measure ProbabilityTheory Finset
@@ -56,11 +65,6 @@ noncomputable def velocityDeriv (X : E → E) (φ : State E → ℝ) (z : State 
 
 variable [FiniteDimensional ℝ E]
 
-/-- **The generator** `𝓛 φ = v·∇_x φ + s·∇_v φ + γ (Δ_v φ - v·∇_v φ)` of the Langevin equation. -/
-noncomputable def generator (L : E → ℝ) (γ : ℝ) (φ : State E → ℝ) (z : State E) : ℝ :=
-  fderiv ℝ φ z (z.2, 0) + fderiv ℝ φ z (0, score L z.1) +
-    γ * (∑ i, fderiv ℝ (fderiv ℝ φ) z (0, stdOrthonormalBasis ℝ E i) (0, stdOrthonormalBasis ℝ E i) - fderiv ℝ φ z (0, z.2))
-
 /-- `φ ∈ 𝒮` solves the Poisson equation `𝓛 φ = f - E_π f`. -/
 def Poisson [MeasurableSpace E] [BorelSpace E] (L : E → ℝ) (γ : ℝ) (f : E → ℝ) (φ : State E → ℝ) : Prop :=
   SlowGrowth φ ∧ ∀ z, generator L γ φ z = f z.1 - ∫ x, f x ∂posterior L
@@ -75,11 +79,6 @@ omit [FiniteDimensional ℝ E] in
 /-- The estimate `Σ̂(x) = (X₁ + X₂) / (2h²)` from the batch `b`. It does not depend on `h`, and we compute it with `h = 1`. -/
 noncomputable def covEstimate (g : ι → E → E) (b : (J → ι) × (J → ι)) (x : E) : E →L[ℝ] E :=
   (1 / 2 : ℝ) • (halfCov 1 (fun j => g (b.1 j) x) + halfCov 1 fun j => g (b.2 j) x)
-
-omit [FiniteDimensional ℝ E] in
-/-- The covariance matrix `Σ(x) = Σ₁(x) / B` of the error of a batch mean, where `Σ₁(x)` is that of one estimate. -/
-noncomputable def batchCov (J : Type*) [Fintype J] (p : Measure ι) (g : ι → E → E) (x : E) : E →L[ℝ] E :=
-  (2 * Fintype.card J : ℝ)⁻¹ • covMatrix p fun i => g i x
 
 /-- **The expectation in the formula** for `b_f`, over a state `z = (x, v)` with the distribution `π ⊗ N(0, I_D)` and a batch `b` at
 `x`: `E[(1/4) (Σ s) · ∇_v φ + (1/6) (ζ̄ · ∇_v)³ φ - (1/2) (Σ̂ v · ∇_v)(ζ̄ · ∇_v) φ]`. -/
@@ -97,12 +96,6 @@ end Definitions
 section Bridge
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-theorem generator_eq (L : E → ℝ) (γ : ℝ) (φ : State E → ℝ) (z : State E) :
-    generator L γ φ z = ChainGenerator.gen (score L) γ φ z := by
-  have e : ((z.2, score L z.1 - γ • z.2) : E × E) = (z.2, 0) + (0, score L z.1) - γ • ((0 : E), z.2) := by
-    ext <;> simp
-  rw [ChainGenerator.gen, e, map_sub, map_add, map_smul, smul_eq_mul, generator, ChainGenerator.lapV]; ring
 
 variable {J ι : Type*} [Fintype J] [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] {p : Measure ι} [IsProbabilityMeasure p]
   {L : E → ℝ} {g : ι → E → E}
@@ -198,6 +191,81 @@ theorem batchTerm_eq [DecidableEq J] (hB : 2 ≤ Fintype.card J) (φ : State E �
   rw [batchTerm]
   exact congrArg (fun F : State E → ℝ => ∫ z, F z ∂(posterior L).prod (stdGaussian E)) (funext fun z => noise_point hB φ z)
 
+/-- The noise of the batches and its covariance satisfy the conditions of the archive. -/
+theorem SmoothSetting.batch [DecidableEq J] (A : SmoothSetting L p g) (hB : 2 ≤ Fintype.card J) :
+    ∃ M h₀ R, CutSharp.BatchP ({0} : Set E) (fun b x => CutSharp.nv (BatchVar.av fun i => g i x - score L x) b)
+      (fun (b : (J → ι) × (J → ι)) x => (1 / 2 : ℝ) • (CutSharp.Rb (fun i => g i x - score L x) 1 b.1 +
+        CutSharp.Rb (fun i => g i x - score L x) 1 b.2)) (batchLaw J p)
+      (CutSharp.Kx (3 / 2) fun (a : J → ι) x => CutSharp.Rb (fun i => g i x - score L x) 1 a) M h₀ R :=
+  CutSharp.batch_ok (S := fun (a : J → ι) x => CutSharp.Rb (fun i => g i x - score L x) 1 a)
+    (v := fun a x => BatchVar.av (fun i => g i x - score L x) a)
+    (fun x => CutSharp.half_batch (h := 1) (fun i => measureReal_nonneg) (weights_sum (p := p)) (A.mean_zero x) hB) (by norm_num)
+    (fun a => CutSharp.bd_av A.errors a) (fun a => CutSharp.bd_Rb A.errors a)
+    (fun a u hu x => by rw [Set.mem_singleton_iff.mp hu, add_zero]) (fun a u hu x => by rw [Set.mem_singleton_iff.mp hu, add_zero])
+    (batch_prob p)
+
+/-- The covariance of the error of a batch is `Σ = Σ₁ / B`. -/
+theorem SmoothSetting.batch_cov [DecidableEq J] (A : SmoothSetting L p g) (hB : 2 ≤ Fintype.card J) (x w : E) :
+    ∑ b, (batchLaw J p).real {b} • ⟪CutSharp.nv (BatchVar.av fun i => g i x - score L x) b, w⟫ •
+      CutSharp.nv (BatchVar.av fun i => g i x - score L x) b = batchCov J p g x w := by
+  obtain ⟨M, h₀, R, B⟩ := A.batch (J := J) hB
+  rw [← B.cov x w, ← covEstimate_mean hB, integral_fintype Integrable.of_finite, _root_.sum_apply]
+  exact sum_congr rfl fun b _ => by rw [covEstimate_eq (L := L) hB b x]; rfl
+
+/-- **Integration by parts for the chain with exact scores.** The mean of the third-order term of its step is the mean of
+`⟨∇_v φ, W₀⟩` with the field `W₀`. -/
+theorem full_mean (A : SmoothSetting L p g) {γ : ℝ} (hγ : 0 < γ) {φ : State E → ℝ} (hφ : SlowGrowth φ) :
+    Integrable (fun z => ⟪velocityGradient φ z, fullField L z⟫) ((posterior L).prod (stdGaussian E)) ∧
+    ∫ z, MinibatchBias.T0 (score L) γ φ z ∂(posterior L).prod (stdGaussian E) =
+      ∫ z, ⟪velocityGradient φ z, fullField L z⟫ ∂(posterior L).prod (stdGaussian E) := by
+  obtain ⟨S, hs⟩ := A.force
+  obtain ⟨α, ζ, α0, inw⟩ := A.inward
+  obtain ⟨c, G⟩ := MinibatchInstances.good_space hγ A.smooth (grad_score L) hs α0 inw
+  have t := slowGrowth_iff.mp hφ
+  obtain ⟨-, sW, e₁, e₂⟩ := BlkAlgo.coef_in G (NfxBias.batch0 ({0} : Set E)) (A.smooth.add contDiff_const)
+    (fun x w => by rw [fderiv_add_const, grad_score]) hs.smooth t
+  rw [MinibatchInstances.tilt_const] at e₁ e₂
+  have x0 : ExplNoise.X (score L) (fun (_ : Unit) (_ : E) => (0 : E)) (fun _ _ => 0) (dirac ()) = fun _ => 0 := funext fun z =>
+    sum_eq_zero fun b _ => by simp [ExplNoise.Xb]
+  have P := GrowTheorem.prd_space one_pos A.smooth (grad_score L) hs α0 inw
+  have V0 : ∀ z : E × E, 0 ≤ ‖z‖ ^ 2 := fun _ => sq_nonneg _
+  have iW := P.int _ (ExplGrad.SC_inner V0 (ExplGrad.SC_gv V0 t.1) sW)
+  simp only [x0, inner_zero_right, integral_zero, add_zero] at e₁ e₂ iW
+  rw [e₁, add_zero] at e₂
+  have eg : ∀ z, velocityGradient φ z = ExplGrad.gv φ z := velocityGradient_eq hφ.1
+  simp only [eg, fullField_eq A.smooth]
+  exact ⟨iW, e₂⟩
+
+/-- **Integration by parts for the batches.** The mean of the noise term is the mean of `⟨∇_v φ, ·⟩` for the field of the batches. -/
+theorem batch_mean [DecidableEq J] (A : SmoothSetting L p g) (hB : 2 ≤ Fintype.card J) {φ : State E → ℝ} (hφ : SlowGrowth φ) :
+    Integrable (fun z => ⟪velocityGradient φ z, batchField J L p g z⟫) ((posterior L).prod (stdGaussian E)) ∧
+    batchTerm J L p g φ = ∫ z, ⟪velocityGradient φ z, batchField J L p g z⟫ ∂(posterior L).prod (stdGaussian E) := by
+  obtain ⟨S, hs⟩ := A.force
+  obtain ⟨α, ζ, α0, inw⟩ := A.inward
+  obtain ⟨M', h₀, R, B⟩ := A.batch (J := J) hB
+  obtain ⟨c, G⟩ := MinibatchInstances.good_space one_pos A.smooth (grad_score L) hs α0 inw
+  have t := slowGrowth_iff.mp hφ
+  obtain ⟨sX, -, e₁, -⟩ := BlkAlgo.coef_in G B (A.smooth.add contDiff_const) (fun x w => by rw [fderiv_add_const, grad_score]) hs.smooth t
+  rw [MinibatchInstances.tilt_const] at e₁
+  have P := GrowTheorem.prd_space one_pos A.smooth (grad_score L) hs α0 inw
+  have V0 : ∀ z : E × E, 0 ≤ ‖z‖ ^ 2 := fun _ => sq_nonneg _
+  have eg : ∀ z, velocityGradient φ z = ExplGrad.gv φ z := velocityGradient_eq hφ.1
+  rw [batchTerm_eq hB]
+  simp only [eg, batchField_eq hB A.mean_zero]
+  exact ⟨P.int _ (ExplGrad.SC_inner V0 (ExplGrad.SC_gv V0 t.1) sX), e₁⟩
+
+/-- **The coefficient in two parts**, equation (53): that of the chain with exact scores, and the expectation `batchTerm` with three derivatives
+of `φ`. -/
+theorem coefficient_split (A : SmoothSetting L p g) (hB : 2 ≤ Fintype.card J) {γ : ℝ} (hγ : 0 < γ) {φ : State E → ℝ} (hφ : SlowGrowth φ) :
+    Integrable (fun z => ⟪velocityGradient φ z, biasField J L p g z⟫) ((posterior L).prod (stdGaussian E)) ∧
+    -∫ z, ⟪velocityGradient φ z, biasField J L p g z⟫ ∂(posterior L).prod (stdGaussian E) =
+      -∫ z, ⟪velocityGradient φ z, fullField L z⟫ ∂(posterior L).prod (stdGaussian E) - batchTerm J L p g φ := by
+  classical
+  obtain ⟨i₀, -⟩ := full_mean A hγ hφ
+  obtain ⟨i₁, e⟩ := batch_mean (J := J) A hB hφ
+  simp only [biasField, inner_add_right]
+  exact ⟨i₀.add i₁, by rw [e, ← neg_add', ← integral_add i₀ i₁]⟩
+
 end Bridge
 
 /-! ### The theorem -/
@@ -215,35 +283,30 @@ theorem bias_coefficient {L : E → ℝ} {g : ι → E → E} (A : SmoothSetting
       ∀ f : E → ℝ, SlowGrowth (fun z : State E => f z.1) →
         -- the Poisson equation has a solution
         Integrable f (posterior L) ∧ (∃ φ, Poisson L γ f φ) ∧
-        -- the chain with full scores has the coefficient `b₀`, and the formula holds for every solution `φ`
-        ∃ b₀, BiasSecond μ₀ h₁ (posterior L) f b₀ ∧
-          ∀ φ, Poisson L γ f φ → BiasSecond μ h₁ (posterior L) f (b₀ - batchTerm J L p g φ) := by
+        -- for every solution `φ` the means of `∇_v φ · W` and `∇_v φ · W₀` exist,
+        ∀ φ, Poisson L γ f φ →
+          (Integrable (fun z => ⟪velocityGradient φ z, biasField J L p g z⟫) ((posterior L).prod (stdGaussian E)) ∧
+            Integrable (fun z => ⟪velocityGradient φ z, fullField L z⟫) ((posterior L).prod (stdGaussian E))) ∧
+          -- and they give the coefficients of both chains
+          BiasSecond μ h₁ (posterior L) f
+            (-∫ z, ⟪velocityGradient φ z, biasField J L p g z⟫ ∂(posterior L).prod (stdGaussian E)) ∧
+          BiasSecond μ₀ h₁ (posterior L) f
+            (-∫ z, ⟪velocityGradient φ z, fullField L z⟫ ∂(posterior L).prod (stdGaussian E)) := by
   classical
   obtain ⟨S, hs⟩ := A.force
   obtain ⟨α, ζ, α0, inw⟩ := A.inward
   obtain ⟨h₁, h10, one, H⟩ := NfxBias.algo2 (κ := 3 / 2) (ν := batchLaw J p) (ξ := fun i x => g i x - score L x) hγ A.smooth
     (grad_score L) hs α0 inw (by norm_num) hB (fun i => measureReal_nonneg) (weights_sum (p := p)) A.errors A.mean_zero (batch_prob p)
-  have kA := fun h z => algorithm_kernel (p := p) hB A.continuous_score (fun i => (A.errors i).1.continuous)
-    (fun i x => (add_sub_cancel (score L x) (g i x)).symm) h γ z
-  have kF := fun h z => full_kernel A.continuous_score h γ z
-  have mA : ∀ h, Measurable fun q : State E × Draws J ι E => step h γ g q.1 q.2 := fun h =>
-    step_measurable (fun i => (A.continuous i).measurable) h γ
-  have mF := fun h => fullStep_measurable A.continuous_score h γ
-  have ex : ∀ h, ∃ m : Measure (State E) × Measure (State E), 0 < h → h ≤ h₁ →
-      OnlyStationary (step h γ g) (drawLaw J E p) m.1 ∧ OnlyStationary (fullStep L h γ) (stdGaussian E) m.2 := fun h => by
-    by_cases c : 0 < h ∧ h ≤ h₁
-    · obtain ⟨m, hm⟩ := exists_only (mA h) (kA h) (one h c.1 c.2).1
-      obtain ⟨m', hm'⟩ := exists_only (mF h) (kF h) (one h c.1 c.2).2
-      exact ⟨(m, m'), fun _ _ => ⟨hm, hm'⟩⟩
-    · exact ⟨(0, 0), fun a b => (c ⟨a, b⟩).elim⟩
-  choose m hm using ex
-  refine ⟨h₁, h10, fun h => (m h).1, fun h => (m h).2, hm, fun f hf => ?_⟩
+  obtain ⟨μ, μ₀, hμ, or⟩ := laws_exist (J := J) A hB one
+  refine ⟨h₁, h10, μ, μ₀, hμ, fun f hf => ?_⟩
   obtain ⟨⟨φ, t, e⟩, b₀, O, K⟩ := H f (slowGrowth_iff.mp hf)
-  refine ⟨A.integrable.2 f hf, ⟨φ, slowGrowth_iff.mpr t, fun z => by rw [generator_eq]; exact e z⟩, b₀,
-    biasSecond_of_order mF kF (fun h a b => (hm h a b).2) O, fun φ hφ => ?_⟩
-  rw [batchTerm_eq hB]
-  exact biasSecond_of_order mA kA (fun h a b => (hm h a b).1)
-    (K φ (slowGrowth_iff.mp hφ.1) fun z => by rw [← generator_eq]; exact hφ.2 z).2.1
+  refine ⟨A.integrable.2 f hf, ⟨φ, slowGrowth_iff.mpr t, fun z => by rw [generator_eq]; exact e z⟩, fun φ hφ => ?_⟩
+  obtain ⟨i₀, e₀⟩ := full_mean A hγ hφ.1
+  obtain ⟨q, o, -⟩ := K φ (slowGrowth_iff.mp hφ.1) fun z => by rw [← generator_eq]; exact hφ.2 z
+  have q' : b₀ = -∫ z, ⟪velocityGradient φ z, fullField L z⟫ ∂(posterior L).prod (stdGaussian E) := q.trans (congrArg _ e₀)
+  obtain ⟨i, split⟩ := coefficient_split (J := J) A hB hγ hφ.1
+  rw [split, ← q', batchTerm_eq hB]
+  exact ⟨⟨i, i₀⟩, (or f _).1 o, (or f b₀).2 O⟩
 
 /-- **An example.** The theorem holds for a logistic regression with the prior `N(0, I / lam)` and observations
 that are drawn uniformly. -/
@@ -253,7 +316,7 @@ theorem coefficient_logistic [Nonempty ι] (a : ι → E) (y : ι → ℝ) {lam 
       (∀ h, 0 < h → h ≤ h₁ → OnlyStationary (step h γ (dataScore (logisticPosterior a y lam))) (drawLaw J E p) (μ h)) ∧
       BiasSecond μ h₁ (posterior (total (logisticPosterior a y lam))) f b := by
   obtain ⟨h₁, h10, μ, μ₀, o, H⟩ := bias_coefficient (J := J) (logistic_setting a y lam uniform l0) hγ hB
-  obtain ⟨-, ⟨φ, hφ⟩, b₀, -, K⟩ := H f hf
-  exact ⟨h₁, μ, _, h10, fun h a b => (o h a b).1, K φ hφ⟩
+  obtain ⟨-, ⟨φ, hφ⟩, K⟩ := H f hf
+  exact ⟨h₁, μ, _, h10, fun h a b => (o h a b).1, (K φ hφ).2.1⟩
 
 end RTS.Paper.Thermostat

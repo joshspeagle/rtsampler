@@ -129,6 +129,7 @@ import RTS.LargeData.CostLargeData.AverageCostRate
 import RTS.LargeData.CostLargeData.CostLawRate
 import RTS.LargeData.CostLargeData.ControlVariateCostRate
 import RTS.LargeData.CostLargeData.CostRateExample
+import RTS.LargeData.CostLargeData.AnyErrorCost
 import RTS.LargeData.AllTimes.LongLangevinDefinitions
 import RTS.LargeData.AllTimes.EquilibriumSmallTerms
 import RTS.LargeData.AllTimes.ShrinkingWhileSmall
@@ -158,6 +159,7 @@ import RTS.LargeData.AllTimes.StationaryRunSums
 import RTS.LargeData.AllTimes.LongRunsTheorem
 import RTS.LargeData.AllTimes.OneStepAllStarts
 import RTS.LargeData.AllTimes.PrintedCoefficients
+import RTS.LargeData.AllTimes.LongLangevinHighFriction
 import RTS.LargeData.GaussianRates.RateFromCutMean
 import RTS.LargeData.Logistic.LogisticRegularData
 import RTS.LargeData.NearMode.ChainNearMode
@@ -167,8 +169,6 @@ import RTS.LargeData.NearMode.ChangedScores
 import RTS.LargeData.NearMode.Cutoff
 import RTS.LargeData.NearMode.QuarticExample
 import RTS.LargeData.WarmUp.HeatAboveCap
-import RTS.LargeData.WarmUp.LargestSafeStep
-import RTS.LargeData.WarmUp.SafeStepCovariance
 import RTS.LargeData.WarmUp.SafeStepExample
 import RTS.LargeData.WarmUp.WarmUpFailure
 import RTS.LargeData.WarmUp.AnyErrorBand
@@ -180,12 +180,12 @@ import RTS.LargeData.Window.PosteriorRelativeRate
 
 * `GaussianRates`: rates at every friction on and near Gaussian targets (38 files)
 * `NearMode`: conditions that hold only near the mode (6 files)
-* `WarmUp`: the step that the warm-up picks (15 files)
+* `WarmUp`: the step that the warm-up picks (13 files)
 * `ReferencePath`: the algorithm stays close to a Gaussian reference chain (14 files)
 * `DataSets`: assumptions on the data and on the loss (8 files)
 * `Window`: the algorithm samples a law close to the posterior (22 files)
 * `Logistic`: convex losses and logistic regression (7 files)
 * `LongRuns`: long runs with a safeguard (15 files)
-* `CostLargeData`: the cost law for large data sets (22 files)
-* `AllTimes`: long runs on strongly log-concave targets (29 files)
+* `CostLargeData`: the cost law for large data sets (23 files)
+* `AllTimes`: long runs on strongly log-concave targets (30 files)
 -/

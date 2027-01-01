@@ -105,27 +105,27 @@ theorem base (hN : 2 ≤ Fintype.card J) {κ l ς r γ₀ γ₁ C₀ Λ : ℝ} (
       cov (by omega) D q₀ hq1 ν hν h γ h1 h4 hγ (soft h h0.le h3)⟩
 
 /-- **The warm-up and a long run.** `R` batches at the point `q₀` and ten steps of power iteration with a symmetric and positive definite matrix `H₀` with eigenvalues at most `N Λ` give
-the step `ĥ`. The constants `β₀`, `C` and `c`, and the number `N₀` for an accuracy `ε ≤ 1/2` and a number `q`, depend only on the constants of the data set, on `|J|`, `Λ`, `C₀`, the
-dimension and the bounds of the friction. For `N ≥ N₀` data the following holds except with probability `exp (-c R)`. The step `ĥ` is at least `β₀ / N`. For every step `h`
+the step `ĥ`. The constants `β₀`, `β₁`, `C` and `c`, and the number `N₀` for an accuracy `ε ≤ 1/2` and a number `q`, depend only on the constants of the data set, on `|J|`, `Λ`, `C₀`, the
+dimension and the bounds of the friction. For `N ≥ N₀` data the following holds except with probability `exp (-c R)`. The step `ĥ` is between `β₀ / N` and `β₁ / N`. For every step `h`
 between `β₀ / N` and `ĥ` the reference chain has exactly one stationary law. Its mean is the mode, and its covariance is between `0.841` and `1.146` times `(N H)⁻¹`. For
 `C log (1 / ε) N ≤ k ≤ N ^ (q + 1)` the position of the algorithm after `k` steps has a coupling with this law in which the distance is less than `ε N ^ (-1/2)`, except with probability `ε`. -/
-theorem warm (hN : 2 ≤ Fintype.card J) {κ l ς r γ₀ γ₁ C₀ Λ : ℝ} (γ0 : 0 < γ₀) : ∃ β₀ C c : ℝ, 0 < β₀ ∧ 0 < C ∧ 0 < c ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ q : ℕ, ∃ N₀ : ℕ,
+theorem warm (hN : 2 ≤ Fintype.card J) {κ l ς r γ₀ γ₁ C₀ Λ : ℝ} (γ0 : 0 < γ₀) : ∃ β₀ β₁ C c : ℝ, 0 < β₀ ∧ 0 < C ∧ 0 < c ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ q : ℕ, ∃ N₀ : ℕ,
     ∀ {ι : Type u} [Fintype ι] [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))], N₀ ≤ Fintype.card ι → ∀ {g : ι → E → E} {m : E}
     {H : E →L[ℝ] E}, Data g m H κ l ς r → ∀ q₀, √(Fintype.card ι) * ‖q₀ - m‖ ≤ C₀ → ∀ (ν : Measure ((J → ι) × (J → ι))) [IsProbabilityMeasure ν],
     (∀ b, ν.real {b} = pp (pr (unif ι)) b) → ∀ γ, γ₀ ≤ γ → γ ≤ γ₁ → ∀ H₀ : E →L[ℝ] E, (∀ x y, ⟪H₀ x, y⟫ = ⟪x, H₀ y⟫) → (∀ x, x ≠ 0 → 0 < ⟪H₀ x, x⟫) →
     (∀ x, ⟪H₀ x, x⟫ ≤ Fintype.card ι * Λ * ‖x‖ ^ 2) → ∀ R : ℕ,
-    (WarmUp.draws R ν E).real {ω | ¬ (β₀ ≤ Fintype.card ι * WarmUp.step (fun i => err g i q₀) H₀ γ ω ∧
+    (WarmUp.draws R ν E).real {ω | ¬ (β₀ ≤ Fintype.card ι * WarmUp.step (fun i => err g i q₀) H₀ γ ω ∧ Fintype.card ι * WarmUp.step (fun i => err g i q₀) H₀ γ ω ≤ β₁ ∧
       ∀ h, β₀ ≤ Fintype.card ι * h → h ≤ WarmUp.step (fun i => err g i q₀) H₀ γ ω →
         Win g m H q₀ ν h γ ((dirac q₀).prod (stdGaussian E)) 0.841 1.146 ε (C * log (1 / ε)) ((Fintype.card ι : ℝ) ^ q))} ≤ exp (-(c * R)) := by
   obtain ⟨β₀, β₁, C₁, c, β0, c0, C01, N₁, base⟩ := base.{u, v, w} (E := E) (J := J) (κ := κ) (l := l) (ς := ς) (r := r) (γ₁ := γ₁) (C₀ := C₀) (Λ := Λ) hN γ0
   obtain ⟨a₁, C, C0, win⟩ := BigLong.window.{u, v, w} (E := E) (J := J) (κ := κ) (l := l) (ς := ς) (r := r) (β₁ := β₁) (γ₁ := γ₁) (C₀ := C₁) hN β0 γ0
-  refine ⟨β₀, C, c, β0, C0, c0, fun ε ε0 ε1 q => ?_⟩
+  refine ⟨β₀, β₁, C, c, β0, C0, c0, fun ε ε0 ε1 q => ?_⟩
   obtain ⟨N₂, win⟩ := win ε ε0 ε1 q
   refine ⟨N₁ + N₂, ?_⟩
   intro ι _ _ _ hn g m H D q₀ hq ν _ hν γ g1 g2 H₀ sH pH tH R
   refine le_trans (measureReal_mono ?_) (base (by omega) D q₀ hq ν hν γ g1 g2 H₀ sH pH tH R)
   intro ω hω good
-  refine hω ⟨good.1, fun h h1 h2 => ?_⟩
+  refine hω ⟨good.1, (good.2 _ good.1 le_rfl).1, fun h h1 h2 => ?_⟩
   obtain ⟨h3, st, cov⟩ := good.2 h h1 h2
   exact win_cov (win (by omega) D q₀ (hq.trans C01) ν hν h γ h1 h3 g1 g2 _ st).1 cov
 

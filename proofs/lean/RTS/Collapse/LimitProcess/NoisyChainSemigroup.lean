@@ -32,11 +32,9 @@ theorem plain_reg {lam : ℝ} {κ : E → Dir E → Dir E} (mκ : Measurable fun
     Reg (stdGaussian E) id (stepG κ S K c τ) (drG c τ K) (drB lam c τ S K) fun h => |h| :=
   ⟨plain mκ hκ c τ hS hK, lip_drG c τ hK, lip_drB lam c τ hS hK, abs_small⟩
 
-/-- Locally Lipschitz functions of compact support give test functions. -/
-theorem cls_up {g : E × E → ℝ} (hg : LocallyLipschitz g) (cg : HasCompactSupport g) :
-    ∃ C, Cls (fun z : Phase E => g (up z)) C := by
-  obtain ⟨C, hC⟩ := cg.exists_bound_of_continuous hg.continuous
-  refine ⟨C, fun z => hC _, fun R => ?_⟩
+/-- Bounded locally Lipschitz functions give test functions. -/
+theorem cls_of {g : E × E → ℝ} (hg : LocallyLipschitz g) {C : ℝ} (hC : ∀ z : Phase E, |g (up z)| ≤ C) : Cls (fun z : Phase E => g (up z)) C := by
+  refine ⟨hC, fun R => ?_⟩
   obtain ⟨Q, hQ⟩ : ∃ Q : Set (E × E), Q = Metric.closedBall (0 : E) R ×ˢ Metric.closedBall (0 : E) 1 := ⟨_, rfl⟩
   have cQ : IsCompact Q := hQ ▸ (isCompact_closedBall _ _).prod (isCompact_closedBall _ _)
   obtain ⟨L, hL⟩ := (hg.locallyLipschitzOn (s := Q)).exists_lipschitzOnWith_of_compact cQ
@@ -48,6 +46,12 @@ theorem cls_up {g : E × E → ℝ} (hg : LocallyLipschitz g) (cg : HasCompactSu
   rw [Real.dist_eq] at h1
   have h2 : dist (up z) (up z') ≤ ‖em z - em z'‖ := dist_le_em z z'
   exact h1.trans (mul_le_mul_of_nonneg_left h2 L.2)
+
+/-- Locally Lipschitz functions of compact support give test functions. -/
+theorem cls_up {g : E × E → ℝ} (hg : LocallyLipschitz g) (cg : HasCompactSupport g) :
+    ∃ C, Cls (fun z : Phase E => g (up z)) C := by
+  obtain ⟨C, hC⟩ := cg.exists_bound_of_continuous hg.continuous
+  exact ⟨C, cls_of hg fun z => hC _⟩
 
 section ll
 variable {X F : Type*} [PseudoEMetricSpace X] [NormedAddCommGroup F] [NormedSpace ℝ F]

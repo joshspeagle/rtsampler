@@ -36,7 +36,7 @@ The chain with the reset applies this rule before every step of \cref{M-alg:ther
 \end{figure}
 
 \begin{theorem}[Second order for scores with unbounded derivatives]\label{thm:s-models}
-Let $L$ have a descent field, and let $L(x)\ge c_0\abs x^2 - C_0$ with numbers $c_0>0$ and $C_0$. Let the coordinates of every $G_i$ be slow, and let every $G_i$ and its first derivative be $O(e^{C\abs x})$ for some $C$. Fix $\gamma>0$ and an even $B\ge4$. Let $f\in\Smooth$ depend on $x$ alone, let $\phi\in\Smooth$ be a solution of $\Lang\phi = f - \E_\pi f$, and let $b_f$ be given by \eqref{M-eq:coefficient} with $b_f^0 = -\int T_0\phi\,\dd\rho$, where $T_0$ is the term of third order in the step with full scores as in \cref{M-app:bias}.
+Let $L$ have a descent field, and let $L(x)\ge c_0\abs x^2 - C_0$ with numbers $c_0>0$ and $C_0$. Let the coordinates of every $G_i$ be slow, and let every $G_i$ and its first derivative be $O(e^{C\abs x})$ for some $C$. Fix $\gamma>0$ and an even $B\ge4$. Let $f\in\Smooth$ depend on $x$ alone, let $\phi\in\Smooth$ be a solution of $\Lang\phi = f - \E_\pi f$, and let $b_f = -\E[\nabla_v\phi\cdot W]$ with the field $W$ in \eqref{M-eq:coefficient}.
 \begin{enumerate}[label=(\roman*)]
 \item For all $A>0$ and $z_*$ there is $h_1>0$ such that for every $h\in(0, h_1]$ the chain with the reset has exactly one stationary distribution $\mu_h$. The mean of $e^{J/128}$ under $\mu_h$ is bounded uniformly in $h$. For every $q$ the reset acts on a state from $\mu_h$ with a probability of $O(h^q)$, and
 \[
@@ -264,7 +264,7 @@ Q_h\varphi&= \varphi + h\Lang\varphi + h^2\bigl(\tfrac12\Lang^2 + \mathcal N\big
 P_h\varphi&= \varphi + h\Lang\varphi + h^2\mathcal A_2\varphi + h^3\mathcal A_3\varphi + O(h^4e^{\theta J}) .
 \end{aligned}
 \end{equation}
-Here $\mathcal N$ and $T$ are the operators in \eqref{M-eq:b-step}, and $\mathcal N$, $T$, $\mathcal A_2$ and $\mathcal A_3$ map $\Smooth$ to itself. \Cref{M-app:bias} computes the means of $\Lang\varphi$, $\mathcal N\varphi$ and $T\varphi$ under $\rho$. The computation uses \eqref{eq:s-moments-batch} and integration by parts, which hold here as well.
+Here $\mathcal N$ and $T$ are the operators in \eqref{M-eq:b-step}, and $\mathcal N$, $T$, $\mathcal A_2$ and $\mathcal A_3$ map $\Smooth$ to itself. \Cref{M-app:bias} computes the means of $\Lang\varphi$, $\mathcal N\varphi$ and $T\varphi$ under $\rho$. The computation, and the one that yields the field $W$ in the proof of \cref{thm:s-size}(i), use \eqref{eq:s-moments-batch} and integration by parts, which hold here as well.
 
 \subsection{The Stationary Distribution and the Bias}\label{sec:s-stationary}
 

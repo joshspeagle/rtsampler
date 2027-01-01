@@ -9,7 +9,7 @@
 
 \ArchitectureHead The proof has three steps: (1)~use concavity of $\tanh$ to verify monotonicity of the step constraints and apply the monotone covariance sandwich of \cref{M-app:rule} at the relaxed threshold $h_+$ to prove part~(i) (\cref{fig:s-matrix-sandwich}); (2)~combine an exact randomized power-iteration tail bound (\cref{lem:s-power}) with one-sided Bernstein and Chebyshev inequalities for nonnegative averages (\cref{lem:s-low}, the main probabilistic step) to control warm-up overshoot in parts~(ii)--(iii); and (3)~bound overly conservative step selection in part~(iv).
 
-\leancorr{\leanfile{RTS/Paper/Thermostat/AutomaticStep.lean}}{\lean{ThermoAutomaticStep.automatic\_step}, \lean{WarmUpFailure.automatic}, \lean{RevANorm.ratio}, \lean{WarmTail.lower\_tail}, \lean{WarmTail.upper\_tail}}{In Lean, all $R$ warm-up batches are sampled at a single position, and \cref{M-alg:step} formalizes the step calculation without the adaptation phases}
+\leancorr{\leanfile{RTS/Paper/Thermostat/AutomaticStep.lean}}{\lean{ThermoAutomaticStep.automatic\_step}, \lean{ThermoWarmUpRisk.warm\_up\_failure}, \lean{ThermoWarmUpRisk.rarely\_short}, \lean{RevANorm.ratio}, \lean{WarmTail.lower\_tail}, \lean{WarmTail.upper\_tail}}{In Lean, all $R$ warm-up batches are sampled at a single position, and \cref{M-alg:step} formalizes the step calculation without the adaptation phases}
 
 \Cref{fig:s-matrix-sandwich} visualizes the spectral range of $\hat K$ from \eqref{eq:s-friction-range} alongside the monotone covariance trapping that establishes \cref{M-thm:rule,M-thm:automatic}.
 
@@ -27,9 +27,9 @@ Let $\lambda_1$, $\lambda_2$ and $\bar\lambda$ be the largest eigenvalues of $X_
 be the average excess of the two halves, which have the same distribution. In this notation the last two conditions in \eqref{M-eq:rule} are $h^2\,\E\bar\lambda\le0.4$ and $\E\hat r(h)\le0.41\tanh(\gamma h/2)$, and the first condition in \eqref{M-eq:safe} is $h^2\,\E\bar\lambda\le\frac43\cdot0.4$. In \cref{M-alg:step} the averages $\langle\cdot\rangle$ over $R$ independent batches replace the means, and $\hat\Lambda = \abs{H^{11}u}/\abs{H^{10}u}$ with a uniformly random unit vector $u$ that is independent of the batches.
 
 \begin{theorem}[Automatic step, full version]\label{thm:s-automatic}
-In the setting of \cref{M-thm:automatic} the following statements hold. In parts~(iii) and~(iv) the errors take finitely many values.
+In the setting of \cref{M-thm:automatic} the following statements hold.
 \begin{enumerate}[label=(\roman*)]
-\item The steps that satisfy \eqref{M-eq:safe} form an interval $(0, h_+]$ with $0<h_+<\infty$. For every step $h\le h_+$ with $h^2\lambda_{\max}(H)\le\frac12$ the chain of \cref{M-alg:thermostat} has exactly one stationary distribution. Its mean is $(\xstar, 0)$, the covariance matrix $S$ of its positions satisfies $0.716\,H^{-1}\preceq S\preceq1.267\,H^{-1}$, and that of its velocities lies between $0.716\,I$ and $1.767\,I$. From every start with finite second moments the means and the covariance matrices converge to these values geometrically.
+\item The steps that satisfy \eqref{M-eq:safe} form an interval $(0, h_+]$ with $0<h_+<\infty$. For every step $h\le h_+$ with $h^2\lambda_{\max}(H)\le\frac12$ the chain of \cref{M-alg:thermostat} has exactly one stationary distribution. Its mean is $(\xstar, 0)$, the covariance matrix $S$ of its positions satisfies $0.716\,H^{-1}\preceq S\preceq1.267\,H^{-1}$, and that of its velocities lies between $0.716\,I$ and $1.767\,I$. From every start with finite second moments the means and the covariance matrices of the positions and of the velocities converge geometrically to these values.
 \item For every outcome of the warm-up the steps that satisfy the three conditions of \cref{M-alg:step} form an interval $(0, \hat h]$ with $0<\hat h<\infty$. Except on an event with a probability of at most $p_+ + 3.7\cdot10^{-6}\sqrt D$ we have $\hat h\le h_+$ and $\hat h^2\lambda_{\max}(H)\le\frac12$.
 \item Let $q_+$ be the probability that $\hat r(h_+)>0.41\,R\tanh(\gamma h_+/2)$ for one batch. Then $p_+\le(1 - q_+)^R$. At the step $h_+$ one of the two conditions in \eqref{M-eq:safe} is an equality, the second one in the direction of a unit vector $w$. In the second case this means that at the step $h_+$
 \begin{equation}\label{eq:s-touch}
@@ -82,7 +82,7 @@ Markov's inequality for $\exp(\eta\sum_r(\mu - Y_r))$ bounds the first probabili
 \end{proof}
 
 \begin{proof}[Proof of \cref{thm:s-automatic}]
-\emph{The heat above the cap.} Let $\nu_j\ge0$ be the eigenvalues of $X_1$ at $h = 1$, and let $u_j$ be orthonormal eigenvectors. At the step $h$ the matrix $X_1$ has the same eigenvectors and the eigenvalues $h^2\nu_j$, and those of $\hat X_1$ are $\min\{h^2\nu_j, \omega\}$. For every $w\in\R^D$ we therefore have
+\emph{The heat above the cap.} The matrices $X_a$ and $\hat X_a$ and their largest eigenvalues are continuous functions of the errors in the batch. Each of the numbers below is at most a multiple of $\sum_j\abs{\zeta_j}^2$, so all means exist for every error distribution with finite second moments. Let $\nu_j\ge0$ be the eigenvalues of $X_1$ at $h = 1$, and let $u_j$ be orthonormal eigenvectors. At the step $h$ the matrix $X_1$ has the same eigenvectors and the eigenvalues $h^2\nu_j$, and those of $\hat X_1$ are $\min\{h^2\nu_j, \omega\}$. For every $w\in\R^D$ we therefore have
 \begin{equation}\label{eq:s-excess}
 \begin{gathered}
 w\cdot\hat X_1w = \sum_j\min\{h^2\nu_j,\,\omega\}\,(u_j\cdot w)^2,\\

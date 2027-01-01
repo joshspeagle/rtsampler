@@ -29,7 +29,7 @@ Let $0<\beta_0\le hN\le\beta_1$ and $\abs{q_0 - m}\le C_0N^{-1/2}$, and let the 
 \Prob\bigl(\sqrt N\abs{x_k - x_*}\ge\epsilon\bigr)\le\epsilon .
 \end{equation}
 \item Let the run start at $q_0$ with a standard Gaussian velocity, and let $p\ge1$. There are $C_1$ and, for every $0<\epsilon\le\frac12$, a number $N_0$ that depends only on $\epsilon$ and on the numbers above, such that \eqref{eq:d-couple} holds for $N\ge N_0$ and $C_1\log(\frac1\epsilon)N\le k\le N^p$.
-\item Let \cref{M-alg:step} take the step $\hat h$ from $R$ batches at $q_0$. There are $c, \beta_0, \beta_1>0$ that depend only on $M$, $\lambda$, $\varsigma$, $r$, $D$, $B$ and $\gamma$ such that for large $N$ the following holds, except on an event of the warm-up with a probability of at most $e^{-cR}$. We have $\beta_0\le\hat hN\le\beta_1$, and at the step $h = \hat h$ the matrix in~(ii) satisfies $0.841\,H^{-1}\preceq S\preceq1.146\,H^{-1}$.
+\item Let \cref{M-alg:step} take the step $\hat h$ from $R$ batches at $q_0$. There are $c, \beta_0, \beta_1>0$ that depend only on $M$, $\lambda$, $\varsigma$, $r$, $D$, $B$ and $\gamma$ such that for large $N$ the following holds, except on an event of the warm-up with a probability of at most $e^{-cR}$. We have $\beta_0\le\hat hN\le\beta_1$, and at every step $h$ with $\beta_0/N\le h\le\hat h$ the matrix in~(ii) satisfies $0.841\,H^{-1}\preceq S\preceq1.146\,H^{-1}$.
 \item If $L$ is convex, then the covariance matrix $S_\pi$ of the posterior satisfies
 \[
 \bigl(1 - CN^{-1/2}\bigr)H^{-1}\preceq S_\pi\preceq\bigl(1 + CN^{-1/2}\bigr)H^{-1},\qquad\sqrt N\,\abs{\E_\pi x - m}\le CN^{-1/2} .
@@ -37,7 +37,7 @@ Let $0<\beta_0\le hN\le\beta_1$ and $\abs{q_0 - m}\le C_0N^{-1/2}$, and let the 
 \end{enumerate}
 \end{theorem}
 
-\Cref{M-thm:many} follows from parts~(iii) to~(v). The batches of the run are independent of the warm-up, so part~(iii) applies to the step $\hat h$ for every outcome of the warm-up outside of the event in~(iv). For a convex negative log posterior and large $N$ part~(v) turns the factors $0.841$ and $1.146$ for $H^{-1}$ into $0.841 - \epsilon$ and $1.146 + \epsilon$ for $S_\pi$. The machine-checked theorems \lean{BigLongWarm.warm} and \lean{BigLongWarm.warm\_ever} state that such numbers $C$ exist and depend only on the numbers in the assumptions, and the machine-checked version of part~(v) is \lean{PosteriorRelativeRate.posterior\_covariance}.
+\Cref{M-thm:many} follows from parts~(iii) to~(v). The distribution $\nu$ is the stationary distribution of the position of the reference chain, which depends on the step $h$ and not on $k$. The batches of the run are independent of the warm-up, so part~(iii) applies to every step $h$ with $\beta_0/N\le h\le\hat h$ for every outcome of the warm-up outside of the event in~(iv). For a convex negative log posterior and large $N$ part~(v) turns the factors $0.841$ and $1.146$ for $H^{-1}$ into $0.841 - \epsilon$ and $1.146 + \epsilon$ for $S_\pi$, and it gives $\sqrt N\,\abs{\E_\pi x - m}\le\epsilon$. The machine-checked theorems \lean{BigLongWarm.warm} and \lean{BigLongWarm.warm\_ever} state that such numbers $C$ exist and depend only on the numbers in the assumptions, and the machine-checked version of part~(v) is \lean{PosteriorRelativeRate.posterior\_covariance}.
 
 \subsection{A Comparison at Every Position}\label{sec:s-data-pair}
 
@@ -312,7 +312,7 @@ The left sides in \eqref{eq:d-soft} are continuous and nondecreasing in $h$, and
 \[
 \langle\hat r(h_*)\rangle\le0.41\tanh\frac{\gamma h_*}2\le\frac{0.21\,\gamma\beta_1}N\le\tfrac34r_* = \tfrac34\,\E\hat r(h_*) .
 \]
-So $\langle X\rangle\le\frac34\E X$ in both cases. By \cref{lem:s-low} this has at most the probability $e^{-cR}$ with $c = 1/(32\chi_1 - \frac{88}3)$. If $\hat h\le h_*$, then $\hat hN\le\beta_1$ and \eqref{eq:d-soft} holds at $\hat h$. This proves part~(iv).
+So $\langle X\rangle\le\frac34\E X$ in both cases. By \cref{lem:s-low} this has at most the probability $e^{-cR}$ with $c = 1/(32\chi_1 - \frac{88}3)$. If $\hat h\le h_*$, then $\hat hN\le\beta_1$ and \eqref{eq:d-soft} holds at $\hat h$ and at every smaller step. This proves part~(iv).
 
 \subsection{Long Runs}\label{sec:s-data-long}
 

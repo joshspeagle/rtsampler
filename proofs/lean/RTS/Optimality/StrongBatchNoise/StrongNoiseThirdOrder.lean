@@ -65,7 +65,7 @@ theorem fiber (Q : Quad V Cq) (H : Noise V Γ s (nB (J := J) ξ) (SB ξ) ν Kh h
     fiber_deriv (h.along (sn i)).1 (sψ i).1 (f1 i) v (ξ i x)
   have f3 : ∀ i v, along (nf ξ i) (along (nf ξ i) (along (nf ξ i) φ)) (x, v) = dir (0, ξ i x) (dir (0, ξ i x) (ψ i)) (x, v) :=
     fun i v => fiber_deriv ((h.along (sn i)).along (sn i)).1 (SC_dir V0 _ (sψ i)).1 (f2 i) v (ξ i x)
-  have k2 := fun i => two_ibp Q (sψ i) x (ξ i x)
+  have k2 := fun i => two_ibp (.of_quad Q) (sψ i) x (ξ i x)
   -- the right-hand side after two integrations by parts
   have R1 : ∫ v, cub w ξ φ (x, v) ∂stdGaussian E = ∫ v, ∑ i, w i * ((⟪ξ i x, v⟫ ^ 2 - ‖ξ i x‖ ^ 2) * ψ i (x, v)) ∂stdGaussian E := by
     simp only [cub, f3]
@@ -76,7 +76,7 @@ theorem fiber (Q : Quad V Cq) (H : Noise V Γ s (nB (J := J) ξ) (SB ξ) ν Kh h
   have iF : Integrable F (stdGaussian E) := by
     rw [hF]
     exact integrable_finsetSum _ fun b _ => ((fi (SC_dir V0 (0, SB (J := J) ξ b x (s x)) h)).const_mul _).const_mul _
-  have iX := fi (SC_inner V0 (SC_gv V0 h) (SC_X Q H))
+  have iX := fi (SC_inner V0 (SC_gv V0 h) (SC_X (.of_quad Q) H.alg))
   have pt : ∀ v, ⟪gv φ (x, v), X s (nB (J := J) ξ) (SB ξ) ν (x, v)⟫ - F v =
       -(3 * (2 * Fintype.card J : ℝ) ^ 2)⁻¹ * ∑ i, w i * ((⟪ξ i x, v⟫ ^ 2 - ‖ξ i x‖ ^ 2) * ψ i (x, v)) := fun v => by
     obtain ⟨u, hu⟩ : ∃ u, u = gv φ (x, v) := ⟨_, rfl⟩
@@ -105,7 +105,7 @@ theorem fiber (Q : Quad V Cq) (H : Noise V Γ s (nB (J := J) ξ) (SB ξ) ν Kh h
   have L1 : ∀ v, T3 s (nB (J := J) ξ) (SB ξ) ν c φ (x, v) = c ^ 3 * (noiseTerm s (nB (J := J) ξ) (SB ξ) ν φ (x, v) - F v) := fun v => by
     rw [T3_eq V0 H h, hF]
   simp only [L1]
-  rw [integral_const_mul, integral_sub (fi (SC_noiseTerm Q H h)) iF, noise_fiber Q H h, ← integral_sub iX iF, R1]
+  rw [integral_const_mul, integral_sub (fi (SC_noiseTerm (.of_quad Q) H.alg h)) iF, noise_fiber (.of_quad Q) H.alg h, ← integral_sub iX iF, R1]
   simp only [pt]
   rw [integral_const_mul]; ring
 

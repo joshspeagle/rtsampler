@@ -285,7 +285,7 @@ If $\bar\sigma^2 = \sigma_1^2/B$ for batches of $B$ observations, then a unit of
 We follow the proof of \cref{prop:s-profile}. A push now has variance $h^2\sigma(y)^2 + Q_0 = 2\gamma h\bigl(1 + \frac1k(T_\beta(y_1) - 1)\bigr)\le2\gamma Ah$. The bounds for the moments remain the same, and $T_\beta - 1$ is replaced by $\frac1k(T_\beta - 1)$ in all equations. So \eqref{eq:s-third-moment} becomes $(1 + 2\gamma^2)\mathsf e_{30} = \frac1k(4\gamma^2\mathsf t_{10} + 4\gamma\mathsf t_{01}) + O(h)$, and the values of $\mathsf t_{10}$ and $\mathsf t_{01}$ do not change. The cost follows from the definition of $\gamma$ (\lean{ConstFriction.const\_friction}, \lean{ConstFriction.cost}).
 \end{proof}
 
-A skewness that is $k$ times smaller thus costs $k$ times as many gradients. Both parts of \cref{M-prop:position} assume a bounded noise level, and for this reason the function $T_\beta$ in part~(ii) cuts off the logarithm of the noise variance. The next proposition shows what can happen without this assumption.
+A skewness that is $k$ times smaller thus costs $k$ times as many gradients. \Cref{M-prop:position}(ii) assumes a bounded noise level, and for this reason the function $T_\beta$ cuts off the logarithm of the noise variance. Part~(i) allows unbounded levels because it concerns the limit $h\to0$. The next proposition shows what unbounded levels can cause at a fixed step.
 
 \begin{proposition}[Unbounded noise levels]\label{prop:f-unbounded}
 Let the error of the score at position $y$ be $\sigma(y)\zeta$ with a fresh $\zeta\sim\Normal(0, I)$ in every step.

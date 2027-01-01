@@ -6,9 +6,9 @@
 
 \MirrorHead Together with \cref{sec:s-temperatures,sec:s-collapse}, this section completes the structural boundary mirror of scalar speed control: constant-speed dynamics break down when noise is anisotropic across directions, yet automatically survive spatially varying scalar noise without needing the It\^o--Stratonovich divergence correction or thermostat inertia tuning required by variable-norm Langevin methods.
 
-\ArchitectureHead Two steps prove \cref{M-prop:position}: (1)~part~(i) specializes the fixed-dimension diffusion limit of \Cref{lem:s-small-steps}(iii) directly to scalar noise $G(x) = g(x)I$; and (2)~\Cref{prop:s-profile} generalizes part~(ii) to any bounded profile $T_\beta$ with Taylor expansion \eqref{eq:s-profile}, combining an exponential Lyapunov moment bound with third-order stationary monomial balance to extract the exact skewness formula \eqref{M-eq:skewness}.
+\ArchitectureHead Two steps prove \cref{M-prop:position}: (1)~part~(i) is the fixed-dimension diffusion limit of \Cref{lem:s-small-steps} with its condition for the invariance of $\rho$; and (2)~\Cref{prop:s-profile} generalizes part~(ii) to any bounded profile $T_\beta$ with Taylor expansion \eqref{eq:s-profile}, combining an exponential Lyapunov moment bound with third-order stationary monomial balance to extract the exact skewness formula \eqref{M-eq:skewness}.
 
-\leancorr{\leanfile{RTS/Paper/RayTracer/NoiseByPosition.lean}}{\lean{RayNoiseByPosition.noise\_by\_position}, \lean{RayNoiseByPosition.noise\_by\_position\_general}, \lean{ConstFriction.const\_friction}}{None (relies on \Cref{lem:s-small-steps} for part~(i))}
+\leancorr{\leanfile{RTS/Paper/RayTracer/NoiseByPosition.lean}, \leanfile{RTS/Paper/RayTracer/PositionLimit.lean}}{\lean{RayNoiseByPosition.noise\_by\_position}, \lean{RayNoiseByPosition.noise\_by\_position\_general}, \lean{ConstFriction.const\_friction}}{None (relies on \Cref{lem:s-small-steps} for part~(i))}
 
 \begin{proposition}[Noise levels with a slope]\label{prop:s-profile}
 Let $\pi = \Normal(0, I)$ and $\sigma(x)^2 = \bar\sigma^2T_\beta(x_1)$ with $0<\beta\le1$. Let the functions $T_\beta$ be continuous with values between zero and a number $A$, let $T_\beta(x_1)$ have mean one under $\pi$, and let
@@ -25,7 +25,7 @@ The function $T_\beta$ of \cref{M-prop:position}(ii) satisfies these conditions 
 Where the exponent is cut, $\beta(1 + \abs z)\ge2$, and each term on the left side is at most a multiple of $\beta^4(1 + \abs z)^4$. The polynomial in \eqref{eq:s-profile} has mean one under $\pi$, so that $c_\beta = 1 + O(\beta^4)$, and the factor $c_\beta$ does not change the form of the bound. The machine-checked version is \lean{RTS.Paper.RayTracer.noiseProfile\_conditions}, and the same argument applies to a cut at any level (\lean{ConstFriction.clipped}).
 
 \begin{proof}[Proof of \cref{M-prop:position}(i)]
-This is \eqref{eq:s-general-noise} with $G(x) = g(x)I$. The score of a regular target has a continuous derivative. By \cref{lem:s-small-steps}(i) and the Markov property the joint distributions of the states at finitely many times converge to those of the process with generator $\mathcal A$, uniformly for starts in bounded sets. For a start in $\rho$ we integrate over the start. By \cref{lem:s-small-steps}(iii) the process leaves $\rho$ invariant.
+The errors are those of \eqref{eq:s-general-noise}. By \cref{lem:s-small-steps}(i) and the Markov property the joint distributions of the states at finitely many times converge to those of the process with generator $\mathcal A$, uniformly for starts in bounded sets. For a random start we integrate over the start, which lies in a bounded set up to an arbitrarily small probability. \Cref{lem:s-small-steps}(iii) says when the process leaves $\rho$ invariant (\lean{RayPositionLimit.diffusion\_limit}).
 \end{proof}
 
 \begin{proof}[Proof of \cref{prop:s-profile}]

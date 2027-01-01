@@ -3,7 +3,7 @@ import RTS.Models.Posteriors.PosteriorAlgorithm
 import RTS.Models.ModelAlgorithm.AlgorithmModelExamples
 
 /-!
-# The models of Table 1 (`tab:models`, upper part)
+# The models of Table 2 (`tab:models`, upper part)
 
 The rows of the table that Theorem 4 covers, "with independent normal priors for all coefficients, weights and logarithms of scales":
 

@@ -27,10 +27,8 @@ local notation "dd" => (Module.finrank ℝ E : ℝ)
 /-- The squared distance of two states of the reference chain, divided by the dimension. -/
 noncomputable def dst (w w' : E × E) : ℝ := (‖w.1 - w'.1‖ ^ 2 + ‖w.2 - w'.2‖ ^ 2) / dd
 
-theorem dst_nonneg (w w' : E × E) : 0 ≤ dst w w' := by unfold dst; positivity
-
 /-- The factor between the quadratic form and the squared distance. -/
-noncomputable def cF (k : LngDefs.Num) : ℝ := (k.β + 1) / k.lo
+noncomputable def cF (k : LngDefs.Num) : ℝ := (k.b + 1) / (min k.b 1 / 8)
 
 /-- The bound for the mean squared distance of two independent states. -/
 noncomputable def cD (m M : ℝ) : ℝ := 16 * M / m ^ 2 + 16
@@ -39,6 +37,14 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 variable {s : E → E} {U : E → ℝ} {m M γ h c₁ c₂ : ℝ} {k : LngDefs.Num}
 
 theorem dst_meas : Measurable fun q : (E × E) × (E × E) => dst q.1 q.2 := by unfold dst; fun_prop
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The coefficient of the quadratic form for two copies. -/
+theorem nums (ok : k.Ok m M γ) (m0 : 0 < m) (M0 : 0 < M) (g0 : 0 < γ) : 0 < k.b ∧ k.ε ^ 2 ≤ k.b / 2 := by
+  have e0 := ok.ε0
+  constructor
+  · rw [ok.hb]; positivity
+  · rw [ok.hb]; nlinarith [mul_le_mul_of_nonneg_left ok.ε1 e0.le]
 
 /-- The number `rt h` is a rate. -/
 theorem rate_le (ok : k.Ok m M γ) (m0 : 0 < m) (mM : m ≤ M) (h0 : 0 < h) (hh : h ≤ hr m M γ k.ε) :
@@ -50,18 +56,19 @@ theorem rate_le (ok : k.Ok m M γ) (m0 : 0 < m) (mM : m ≤ M) (h0 : 0 < h) (hh 
 theorem run_dst (T : CTar U s m M) (g0 : 0 < γ) (ok : k.Ok m M γ) (h0 : 0 < h) (hh : h ≤ hr m M γ k.ε) (w w' : E × E) (ω : ℕ → E × E) (n : ℕ) :
     dst (run (refP s γ h c₁ c₂) w ω n) (run (refP s γ h c₁ c₂) w' ω n) ≤ cF k * (1 - rt m M γ k.ε * h) ^ n * dst w w' := by
   obtain ⟨-, r1⟩ := rate_le ok T.m0 T.mM h0 hh
-  obtain ⟨b0, e2, lo0, -⟩ := LngForm.ok_facts ok T.m0 T.M0 g0
-  have a : ∀ n, nf k.β k.ε ((run (refP s γ h c₁ c₂) w ω n).1 - (run (refP s γ h c₁ c₂) w' ω n).1)
+  obtain ⟨b0, e2⟩ := nums ok T.m0 T.M0 g0
+  have lo0 : 0 < min k.b 1 / 8 := div_pos (lt_min b0 one_pos) (by norm_num)
+  have a : ∀ n, nf k.b k.ε ((run (refP s γ h c₁ c₂) w ω n).1 - (run (refP s γ h c₁ c₂) w' ω n).1)
       ((run (refP s γ h c₁ c₂) w ω n).2 - (run (refP s γ h c₁ c₂) w' ω n).2) ≤
-        (1 - rt m M γ k.ε * h) ^ n * nf k.β k.ε (w.1 - w'.1) (w.2 - w'.2) := fun n => by
+        (1 - rt m M γ k.ε * h) ^ n * nf k.b k.ε (w.1 - w'.1) (w.2 - w'.2) := fun n => by
     induction n with
     | zero => rw [pow_zero, one_mul]; exact le_rfl
     | succ n ih =>
-      refine (two_step T.toTar.fld T.conv ok.hβ T.m0 T.mM ok.ε0 ok.ε1 ok.ref h0 hh _ _ (c₁ • (ω n).1 + c₂ • (ω n).2)).trans ?_
+      refine (two_step T.toTar.fld T.conv ok.hb T.m0 T.mM ok.ε0 ok.ε1 ok.ref h0 hh _ _ (c₁ • (ω n).1 + c₂ • (ω n).2)).trans ?_
       rw [pow_succ']
       refine (mul_le_mul_of_nonneg_left ih (by linarith)).trans (le_of_eq ?_)
       ring
-  have lower : ∀ X V : E, k.lo * (‖X‖ ^ 2 + ‖V‖ ^ 2) ≤ nf k.β k.ε X V := fun X V => by
+  have lower : ∀ X V : E, min k.b 1 / 8 * (‖X‖ ^ 2 + ‖V‖ ^ 2) ≤ nf k.b k.ε X V := fun X V => by
     have := LngForm.phi_ge b0 e2 le_rfl X V 0
     simp only [LngForm.phi, zero_div, zero_mul, add_zero] at this
     exact this
@@ -70,7 +77,7 @@ theorem run_dst (T : CTar U s m M) (g0 : 0 < γ) (ok : k.Ok m M γ) (h0 : 0 < h)
       ‖(run (refP s γ h c₁ c₂) w ω n).2 - (run (refP s γ h c₁ c₂) w' ω n).2‖ ^ 2 ≤
         cF k * (1 - rt m M γ k.ε * h) ^ n * (‖w.1 - w'.1‖ ^ 2 + ‖w.2 - w'.2‖ ^ 2) := by
     have e : cF k * (1 - rt m M γ k.ε * h) ^ n * (‖w.1 - w'.1‖ ^ 2 + ‖w.2 - w'.2‖ ^ 2) =
-        (1 - rt m M γ k.ε * h) ^ n * ((k.β + 1) * (‖w.1 - w'.1‖ ^ 2 + ‖w.2 - w'.2‖ ^ 2)) / k.lo := by rw [cF]; ring
+        (1 - rt m M γ k.ε * h) ^ n * ((k.b + 1) * (‖w.1 - w'.1‖ ^ 2 + ‖w.2 - w'.2‖ ^ 2)) / (min k.b 1 / 8) := by rw [cF]; ring
     rw [e, le_div_iff₀ lo0]; linarith
   have D0 : (0 : ℝ) ≤ dd := Nat.cast_nonneg _
   calc _ ≤ cF k * (1 - rt m M γ k.ε * h) ^ n * (‖w.1 - w'.1‖ ^ 2 + ‖w.2 - w'.2‖ ^ 2) / dd := div_le_div_of_nonneg_right y D0
@@ -148,7 +155,8 @@ theorem stat_dst (T : CTar U s m M) (hD : 2 ≤ Module.finrank ℝ E) :
   congr 1; ring
 
 theorem cF_pos (ok : k.Ok m M γ) (m0 : 0 < m) (M0 : 0 < M) (g0 : 0 < γ) : 0 < cF k := by
-  obtain ⟨b0, -, lo0, -⟩ := LngForm.ok_facts ok m0 M0 g0
+  obtain ⟨b0, -⟩ := nums ok m0 M0 g0
+  have := lt_min b0 one_pos
   unfold cF; positivity
 
 theorem cD_pos (m0 : 0 < m) (M0 : 0 < M) : 0 < cD m M := by unfold cD; positivity

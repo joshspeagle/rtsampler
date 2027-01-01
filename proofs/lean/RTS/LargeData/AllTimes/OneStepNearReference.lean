@@ -1,3 +1,4 @@
+import RTS.LargeData.AllTimes.LongLangevinHighFriction
 import RTS.LargeData.AllTimes.OneStepUnits
 /-!
 # One step close to the reference chain (paper: `thm:long-langevin`)
@@ -106,7 +107,7 @@ theorem pt (H : Fld s M) (hD : 2 ≤ Module.finrank ℝ E) (g0 : 0 ≤ γ) (h0 :
 end
 
 /-- **One step close to the reference chain.** Let the target be strongly log-concave with the constants `0 < m ≤ M`, and let the friction be at least
-`thr m M = 3 √M max{(M/m - 1)^{1/3}, M/m - 1}`. There are numbers `k` that depend only on `m`, `M` and `γ` and satisfy the relations `k.Ok`, such
+`thr m M = min{3 √M max{(M/m - 1)^{1/3}, M/m - 1}, 2 M/√m}`. There are numbers `k` that depend only on `m`, `M` and `γ` and satisfy the relations `k.Ok`, such
 that one step of the ray tracer and one step of the reference chain with common normal vectors satisfy `k.Step`: in every dimension `D ≥ 2`, for
 every step length `h ≤ 1` and every splitting `c₁² + c₂² = 1` of the friction between the noise of the score and the partial refresh, if the
 Lyapunov function is at most `k.δ` before the step, then its `q`-th power decreases in the mean by the factor `1 - k.c h`, up to `C_q h J_q`, for every
@@ -114,26 +115,13 @@ Lyapunov function is at most `k.δ` before the step, then its `q`-th power decre
 theorem one_step.{u} {m M γ : ℝ} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ) :
     ∃ k : LngDefs.Num, k.Ok m M γ ∧ LngDefs.Num.Step.{u} k m M γ := by
   have M0 : 0 < M := by linarith
-  obtain ⟨ε, η, C⟩ := exists_coef m0 mM g0 hγ
-  obtain ⟨c₀, C₀, δ, c0, C00, δ0, δ1, hd⟩ := drift_le.{u} C m0 mM g0
-  obtain ⟨β, hβ⟩ : ∃ β, β = (M + m) / 2 + ε * γ := ⟨_, rfl⟩
-  simp only [← hβ] at hd
-  have ε0 := C.ε0
-  have η0 := C.η0
-  have β0 : 0 < β := by rw [hβ]; positivity
-  have e2 : ε ^ 2 ≤ β / 2 := by rw [hβ]; nlinarith [mul_le_mul_of_nonneg_left C.ε1 ε0.le]
+  obtain ⟨β, ε, η, c₀, C₀, δ, β0, e2, ε0, ε1, η0, hr, c0, C00, δ0, δ1, hd⟩ := LngHigh.exists_drift.{u} m0 mM g0 hγ
   choose A A0 hA using fun q : ℕ => inc_pow.{u} (γ := γ) q β0 e2 ε0.le η0.le c0 C00
   obtain ⟨l, hl⟩ : ∃ l, l = min β 1 / 8 := ⟨_, rfl⟩
   have l0 : 0 < l := by rw [hl]; exact div_pos (lt_min β0 one_pos) (by norm_num)
   have L1 := (lam_facts M0.le g0.le).1
-  refine ⟨⟨β, ε, η, min (c₀ / 2) 1, δ, fun q => A (q - 1) * (10 ^ 8 * (1 + 1 / l) * lam M γ ^ 10) ^ (8 * q) * cN (40 * q), fun q => 40 * q⟩,
-    ⟨hβ, ε0, by dsimp only; linarith [C.ε1], η0, ?_, lt_min (by positivity) one_pos, min_le_right _ _, δ0, fun q => ?_⟩, ?_⟩
-  · dsimp only
-    have t := C.t1
-    have k0 : 0 ≤ ε * m := by positivity
-    have k1 : 9 / 10 * γ * (ε * m) ≤ (γ - ε) * (ε * m) := mul_le_mul_of_nonneg_right (by linarith [C.ε1]) k0
-    have k2 : 0 ≤ γ * (ε * m) := by positivity
-    linarith
+  refine ⟨⟨β, (M + m) / 2 + ε * γ, ε, η, min (c₀ / 2) 1, δ, fun q => A (q - 1) * (10 ^ 8 * (1 + 1 / l) * lam M γ ^ 10) ^ (8 * q) * cN (40 * q), fun q => 40 * q⟩,
+    ⟨β0, e2, rfl, ε0, by dsimp only; linarith, η0, hr, lt_min (by positivity) one_pos, min_le_right _ _, δ0, fun q => ?_⟩, ?_⟩
   · dsimp only
     have a1 := cN_nonneg (40 * q)
     have a2 := A0 (q - 1)

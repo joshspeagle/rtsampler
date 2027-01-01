@@ -8,6 +8,8 @@ import RTS.Paper.Thermostat.Bias
 import RTS.Paper.Thermostat.Epochs
 import RTS.Paper.Thermostat.StepRule
 import RTS.Paper.Thermostat.AutomaticStep
+import RTS.Paper.Thermostat.AutomaticStepExample
+import RTS.Paper.Thermostat.WarmUpRisk
 import RTS.Paper.Thermostat.ManyData
 import RTS.Paper.Thermostat.Price
 import RTS.Paper.Thermostat.Cost
@@ -28,9 +30,9 @@ to the archive in the other folders of `RTS`. A reader who wants to know what ha
 | Proposition 3, two halves | `Halves.lean` | `halves`, `halves_of_batch` |
 | Text of `sec:algorithm`, eigenvalues of the damping matrix | `Halves.lean` | `friction_eigenvalues` |
 | Text of `sec:thermostat`, mean of the kick | `SkewedErrors.lean` | `kick_mean`, `positions_mean` |
-| Theorem 4, second-order bias, with Table 1 | `Bias.lean`, `Table.lean` | `bias_linear` and six more, one for each row |
-| Proposition 5, shuffled epochs, parts (i) and (ii) | `Epochs.lean` | `plain_kick`, `friction_shuffled`, `friction_shuffled_normal` |
-| Proposition 5, part (iii) | `Epochs.lean` | `shuffled_heat`, `shuffled_heat_limit`, `shuffled_heat_axis`, `shuffled_heat_axis_limit` |
+| Theorem 4, second-order bias, with Table 2 | `Bias.lean`, `Table.lean` | `bias_linear` and six more, one for each row |
+| Proposition 5, shuffled epochs, parts (i) and (ii) | `Epochs.lean` | `plain_kick`, `plain_shuffled`, `friction_shuffled`, `friction_shuffled_normal` |
+| Proposition 5, part (iii) | `Epochs.lean` | `shuffled_heat`, `shuffled_heat_bound`, `shuffled_heat_limit`, `shuffled_heat_axis`, `shuffled_heat_axis_limit` |
 | Proposition 5, independent batches with the undamped kick | `Epochs.lean` | `plain_independent`, `plain_independent_normal` |
 | Theorem 6, step rule | `StepRule.lean` | `step_rule_separate`, `step_rule` (weaker conditions) |
 | Theorem 7, automatic step, with Algorithm 2 | `AutomaticStep.lean` | `automatic_step`, `automaticStep` (definition) |
@@ -44,10 +46,12 @@ These statements belong to the Online Supplement. The table gives their labels i
 | Statement of the Online Supplement | Label | File | Theorem |
 |---|---|---|---|
 | Mean of the product of the estimate and the noise | `prop:s-skewed`(i) | `SkewedErrors.lean` | `skewed_product` |
-| Size of the bias | `eq:size` in `thm:s-size`(ii) | `OneParameter.lean` | `bias_size` |
+| Size of the bias | `eq:size` in `thm:s-size`(ii) | `OneParameter.lean` | `bias_size_poincare`, `bias_size` (convex `L`) |
 | One parameter among many | `prop:many` | `OneParameter.lean` | `one_parameter` |
+| How often the automatic step is too long or too short | `thm:s-automatic`(iii), (iv) | `WarmUpRisk.lean` | `warm_up_failure`, `rarely_short` |
 
-The files `NormalPosterior`, `Calibration`, `ScalarFrictionLimit`, `Posterior`, `StationaryLaw`, `SmoothPosterior`, `EpochChain` and
-`EpochHeat` contain definitions that the statements use, and the proofs that these definitions agree with those of the archive. The files
-`Lemmas`, `AnyErrors`, `MeanEigenvalues`, `NormalMoments` and `SafeForms` contain lemmas for the proofs.
+The files `NormalPosterior`, `Calibration`, `ScalarFrictionLimit`, `Posterior`, `StationaryLaw`, `SmoothPosterior`, `BiasField`,
+`EpochChain`, `EpochBias`, `EpochHeat` and `WarmUpNumbers` contain definitions that the statements use, and the proofs that these definitions
+agree with those of the archive. The files `Lemmas`, `AnyErrors`, `MeanEigenvalues`, `NormalMoments`, `SafeForms` and `CostAnyErrors` contain
+lemmas for the proofs. `AutomaticStepExample` computes the step of Theorem 7 in an example.
 -/

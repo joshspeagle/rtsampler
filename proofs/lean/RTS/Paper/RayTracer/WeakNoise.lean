@@ -1,5 +1,6 @@
 import RTS.Paper.RayTracer.Lemmas
-import RTS.Bias.EveryLength.EveryLengthStatements
+import RTS.Bias.EveryLength.BiasEveryLength
+import RTS.Bias.NoisyChain.NoiseStatements
 import RTS.Bias.ShortTrajectories.MixturesLogisticRegular
 
 /-!
@@ -9,16 +10,15 @@ The paper:
 
 > `η = (D/(D - 1)) σ² h²/12 = (D/(D - 1)) γ_n h/6`. (10)
 >
-> We call `π` regular if `L` has six continuous derivatives and satisfies the coercivity bound `x · ∇L(x) ≥ m |x|² - b` for constants
-> `m > 0` and `b ∈ ℝ`. We also require `∇²L` to be bounded and locally Lipschitz with a local Lipschitz constant growing at most
-> exponentially in `|x|`.
+> We call `π` regular if `L` has six continuous derivatives and satisfies the coercivity bound `x · ∇L(x) ≥ m |x|² - b` for constants `m > 0` and `b ∈ ℝ`. We
+> also require `∇²L` to be bounded and locally Lipschitz with a local Lipschitz constant growing at most exponentially in `|x|`.
 >
-> **Theorem 2 (Weak-noise tempering).** Let `π` be regular, and let the gradient errors `ζ` in (7) be standard Gaussian. Run Algorithm 1
-> with full refreshment after trajectories of fixed duration `ϑ = K h`, and fix `σ̄ > 0`. For all sufficiently small `h` and all `σ ≤ σ̄`,
-> the trajectory endpoints admit a unique stationary distribution `μ`. For every measurable function `f` of at most exponential growth,
-> `E_μ f = E_π f + h² b_f + η Cov_π(f, L) + o(h²)` (11) uniformly over `σ ≤ σ̄`, where `h² b_f` is the leading discretization bias of the
-> noiseless chain. Positions at any fixed intermediate fraction of a trajectory share the same `η` with a time-dependent `b_f`. Rescaling
-> all scores by `1 + η` removes the `η` term.
+> **Theorem 2 (Weak-noise tempering).** Let `π` be regular, and let the gradient errors `ζ` in (7) be standard Gaussian. Run Algorithm 1 with full refreshment
+> after trajectories of fixed duration `ϑ = K h`, and fix `σ̄ > 0` and `λ > 0`. For all sufficiently small `h` and all `σ ≤ σ̄`, the trajectory endpoints
+> admit a unique stationary distribution `μ` and approach it from every start at a geometric rate per trajectory that does not depend on `h` and `σ`. There is
+> a continuous function `a` with `E_π a = 0` such that `E_μ f = E_π f + h² E_π[a f] + η Cov_π(f, L) + o(h²)` (11) uniformly over `σ ≤ σ̄` and all measurable
+> functions `f` with `|f(x)| ≤ e^{λ|x|}`. Positions at time `t ≤ ϑ` within a trajectory satisfy (11) uniformly in `t`, with a function `a_t` in place of `a`.
+> Multiplying all scores by `1 + η` removes the `η` term.
 
 **Where to look.** `Regular` is the class of targets, `positionLaw` is the distribution of the position after `k` steps of a trajectory,
 `StationaryEnds` says what a stationary distribution of the ends is, `shift` is `η`, and `weak_noise` is the theorem. The examples of
@@ -26,15 +26,15 @@ regular targets that the paper names are `regular_logistic` and `regular_mixture
 
 **Notation.** `E` is `ℝ^D`, `dim E` is `D`, and the target is `π ∝ e^{-L}`. A trajectory is `trajectory true h 0 ŝ K`, that is Algorithm 1
 with full refreshes, without partial refreshes and with `K` steps of size `h`. Here `ŝ` is the score with normal errors, multiplied by the
-number `r`, which is `1` or `1 + η`. The covariance `Cov_π(f, L)` is `cov[f, L; target L]`.
+number `r = 1 + χ h²`. The covariance `Cov_π(f, L)` is `cov[f, L; target L]`.
 
 **Differences from the paper.**
-* The error `o(h²)`, uniform in `σ`, is written out: for every `ε > 0` it is at most `ε h²` for all `h ≤ h₁` and all `σ ≤ σ̄`, where `h₁`
-  depends on `ε` and `f`.
-* The number `b_f` is the same for all `σ`. The case `σ = 0`, with `η = 0`, says that `h² b_f` is the bias of the chain with exact scores.
-* For the positions at the time `k h` after the last refresh, the number `b_f` is written `b' (k h)`. The error is at most `ε h²` for all
-  `k ≤ K`, with the same `h₁`.
-* For the scores with the factor `1 + η` the theorem also says that the stationary distribution is unique, and that `b_f` stays the same.
+* The error `o(h²)` is written out: for every `ε > 0` it is at most `ε h²` for all `h ≤ h₁`, all `σ ≤ σ̄`, all `|χ| ≤ X` and all `f` with `|f(x)| ≤ e^{λ|x|}`,
+  where `h₁` depends only on `L`, `D`, `ϑ`, `σ̄`, `X`, `λ` and `ε`. A function with `|f(x)| ≤ A e^{λ|x|}` is `A` times such a function.
+* The function `a` for the time `t` after a refresh is written `a t`, and the ends are the case `t = ϑ`. The error is at most `ε h²` for all `k ≤ K`.
+* The start of the chain is a point `x`, and the constants `C` and `ρ` do not depend on `x`.
+* The scores may have any factor `1 + χ h²`. It replaces `η` by `η - χ h²`. The factor `1 + η` is the case `χ = (D/(D - 1)) σ²/12`.
+* The number `σ` may be negative, which does not change the errors.
 * The Lipschitz constant of the Hessian is meant for points at a distance of at most one.
 * The velocity before the full refresh does not matter, and the definition sets it to zero.
 
@@ -62,9 +62,6 @@ structure Regular (L : E → ℝ) : Prop where
   growth : ∃ m b : ℝ, 0 < m ∧ ∀ x, m * ‖x‖ ^ 2 - b ≤ ⟪x, gradient L x⟫
   hessian : ∃ M : ℝ, ∀ x, ‖fderiv ℝ (gradient L) x‖ ≤ M
   lipschitz : ∃ C a : ℝ, ∀ x y, ‖y - x‖ ≤ 1 → ‖fderiv ℝ (gradient L) y - fderiv ℝ (gradient L) x‖ ≤ C * exp (a * ‖x‖) * ‖y - x‖
-
-/-- The function `f` grows at most exponentially: `|f(x)| ≤ C e^{a |x|}`. -/
-def GrowsExponentially (f : E → ℝ) : Prop := ∃ C a : ℝ, ∀ x, |f x| ≤ C * exp (a * ‖x‖)
 
 /-- **The distribution of the position after `k` steps** of a trajectory with a full refresh at its start, if the position at the start has
 the distribution `μ`. The scores with normal errors are multiplied by the number `r`. -/
@@ -271,15 +268,6 @@ theorem covL_eq {L : E → ℝ} (h : Regular L) {f : E → ℝ} (mf : Measurable
   rw [← c, e]
   rfl
 
-/-- The density corrections of the two theorems of the archive are the same function. -/
-theorem same_pot {L : E → ℝ} {m b M Γ γ : ℝ} (hD : 2 ≤ Module.finrank ℝ E) (T : BiasTame.Tame L m b M Γ γ) {S lam : ℝ} (S0 : 0 < S)
-    (l0 : 0 < lam) {r a a' : E → ℝ} (ha : BiasNoise.Pot L S lam r a) (ha' : BiasNoise.Pot L S lam r a') : a = a' := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have := BiasErgodic.markov_Pk T S
-  obtain ⟨⟨C, ρ, d⟩, -⟩ := ClasPaper.ue_const T hD S0 l0 (Sg := 0) le_rfl
-  obtain ⟨q₁, K₁, -, -, -, D⟩ := BiasErgodic.drift_flow T hD S0 l0
-  exact ha.unique T D (BiasNoise.erg_of_decay D d) ha'
-
 /-- The stationary distributions of the ends in the terms of the archive. -/
 theorem ends_iff (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (cs : Continuous (score L)) {h S : ℝ} (h0 : 0 < h) {K : ℕ}
     (hS : S / K = h * √(dim E)) {σ r C ρ M' : ℝ} {V : E → ℝ} {μ₀ : Measure E}
@@ -293,14 +281,15 @@ theorem ends_iff (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (cs : Continu
     have := e.prob
     exact ⟨e.prob, by rw [positionLaw_eq hD cs h0 hS]; exact e.stat⟩
 
-/-- A bound for a multiple of `f`. -/
-theorem scale_est {A D h X P I e c ε : ℝ} (A0 : 0 < A) (D0 : 0 < D)
-    (H : |X / A - P / A - D * h ^ 2 * (I / A) - e * (c / A)| ≤ ε / (A * D) * (D * h ^ 2)) :
-    |X - (P + h ^ 2 * (D * I) + e * c)| ≤ ε * h ^ 2 := by
-  have e1 : X - (P + h ^ 2 * (D * I) + e * c) = A * (X / A - P / A - D * h ^ 2 * (I / A) - e * (c / A)) := by field_simp; ring
-  rw [e1, abs_mul, abs_of_pos A0]
-  refine (mul_le_mul_of_nonneg_left H A0.le).trans (le_of_eq ?_)
-  field_simp
+/-- The distributions after `n` trajectories in the terms of the archive. -/
+theorem trajectories_eq (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (cs : Continuous (score L)) {h S : ℝ} (h0 : 0 < h) {K : ℕ}
+    (hS : S / K = h * √(dim E)) (σ r : ℝ) [IsMarkovKernel (BiasNoise.Nr (normalized L) S K σ r K)] (n : ℕ) (x : E) :
+    (positionLaw L h σ r K)^[n] (Measure.dirac x) = (BiasNoise.Nr (normalized L) S K σ r K ^ n) x := by
+  induction n with
+  | zero => rw [Function.iterate_zero, id, pow_zero]; exact (Kernel.id_apply x).symm
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, positionLaw_eq hD cs h0 hS, pow_succ']
+    exact (Kernel.comp_apply _ _ x).symm
 
 end Bridge
 
@@ -311,29 +300,32 @@ section Theorem
 open Sampler (cod)
 open BiasMain (wt)
 
-/-- **Theorem 2 (Weak-noise tempering).** -/
-theorem weak_noise (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (hL : Regular L) {ϑ σmax : ℝ} (hϑ : 0 < ϑ) (hσ : 0 ≤ σmax) :
-    ∃ h₀ : ℝ, 0 < h₀ ∧
-      -- If `h` is small enough, there is exactly one stationary distribution, for the scores and for the scores multiplied by `1 + η`.
-      (∀ (K : ℕ) (h σ : ℝ), 0 < h → h ≤ h₀ → K * h = ϑ → 0 ≤ σ → σ ≤ σmax →
-        (∃! μ, StationaryEnds L h σ 1 K μ) ∧ ∃! μ, StationaryEnds L h σ (1 + shift E σ h) K μ) ∧
-      ∀ f : E → ℝ, Measurable f → GrowsExponentially f → ∃ (b : ℝ) (b' : ℝ → ℝ), ∀ ε : ℝ, 0 < ε → ∃ h₁ : ℝ, 0 < h₁ ∧
-        ∀ (K : ℕ) (h σ : ℝ) (μ : Measure E), 0 < h → h ≤ h₁ → K * h = ϑ → 0 ≤ σ → σ ≤ σmax →
-          -- The formula (11) for the ends, and for the positions at the time `k h` after the last refresh with the number `b' (k h)`.
-          (StationaryEnds L h σ 1 K μ →
-            (Integrable f μ ∧
-              |∫ x, f x ∂μ - (∫ x, f x ∂target L + h ^ 2 * b + shift E σ h * cov[f, L; target L])| ≤ ε * h ^ 2) ∧
-            ∀ k ≤ K, Integrable f (positionLaw L h σ 1 k μ) ∧
-              |∫ x, f x ∂positionLaw L h σ 1 k μ -
-                (∫ x, f x ∂target L + h ^ 2 * b' (k * h) + shift E σ h * cov[f, L; target L])| ≤ ε * h ^ 2) ∧
-          -- If all scores are multiplied by `1 + η`, the term with `η` disappears.
-          (StationaryEnds L h σ (1 + shift E σ h) K μ →
-            (Integrable f μ ∧ |∫ x, f x ∂μ - (∫ x, f x ∂target L + h ^ 2 * b)| ≤ ε * h ^ 2) ∧
-            ∀ k ≤ K, Integrable f (positionLaw L h σ (1 + shift E σ h) k μ) ∧
-              |∫ x, f x ∂positionLaw L h σ (1 + shift E σ h) k μ - (∫ x, f x ∂target L + h ^ 2 * b' (k * h))| ≤ ε * h ^ 2) := by
+/-- **Theorem 2 (Weak-noise tempering).** The scores are multiplied by the factor `1 + χ h²`, and the scores themselves are the case `χ = 0`. The class of the
+functions `f` is given by `|f(x)| ≤ e^{λ|x|}` for a number `λ > 0`. -/
+theorem weak_noise (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (hL : Regular L) {ϑ σmax X lam : ℝ} (hϑ : 0 < ϑ) (hσ : 0 ≤ σmax) (hX : 0 ≤ X)
+    (hlam : 0 < lam) :
+    ∃ (h₀ C ρ A : ℝ) (a : ℝ → E → ℝ), 0 < h₀ ∧ 0 < ρ ∧ ρ < 1 ∧
+      -- The function `a ϑ` is continuous with the mean zero under the target, and the integrals of `a t f` under the target exist.
+      (Continuous (a ϑ) ∧ (∀ x, |a ϑ x| ≤ A * exp (lam * ‖x‖)) ∧ ∫ x, a ϑ x ∂target L = 0) ∧
+      (∀ t, 0 ≤ t → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ exp (lam * ‖x‖)) → Integrable (fun x => a t x * f x) (target L)) ∧
+      -- If `h` is small enough, there is exactly one stationary distribution `μ`. From every start `x` the means of all these `f` after `n` trajectories converge
+      -- to those under `μ` like `ρⁿ`, where `C` and `ρ` do not depend on `h`, `σ` and `χ`.
+      (∀ (K : ℕ) (h σ χ : ℝ), 0 < h → h ≤ h₀ → K * h = ϑ → |σ| ≤ σmax → |χ| ≤ X →
+        ∃ μ, (∀ μ', StationaryEnds L h σ (1 + χ * h ^ 2) K μ' ↔ μ' = μ) ∧ ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ exp (lam * ‖x‖)) →
+          Integrable f μ ∧ ∀ (n : ℕ) (x : E),
+            |∫ y, f y ∂(positionLaw L h σ (1 + χ * h ^ 2) K)^[n] (Measure.dirac x) - ∫ y, f y ∂μ| ≤ C * ρ ^ n * exp (lam * ‖x‖)) ∧
+      -- The formula (11) holds uniformly in `σ`, `χ`, and `f`, for the ends with the function `a ϑ`,
+      ∀ ε : ℝ, 0 < ε → ∃ h₁ : ℝ, 0 < h₁ ∧ ∀ (K : ℕ) (h σ χ : ℝ) (μ : Measure E), 0 < h → h ≤ h₁ → K * h = ϑ → |σ| ≤ σmax → |χ| ≤ X →
+        StationaryEnds L h σ (1 + χ * h ^ 2) K μ → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ exp (lam * ‖x‖)) →
+          |∫ x, f x ∂μ - (∫ x, f x ∂target L + h ^ 2 * ∫ x, a ϑ x * f x ∂target L + (shift E σ h - χ * h ^ 2) * cov[f, L; target L])| ≤ ε * h ^ 2 ∧
+          -- and for the positions at the time `k h` after the last refresh with `a (k h)` in place of `a ϑ`.
+          ∀ k ≤ K, Integrable f (positionLaw L h σ (1 + χ * h ^ 2) k μ) ∧
+            |∫ x, f x ∂positionLaw L h σ (1 + χ * h ^ 2) k μ - (∫ x, f x ∂target L + h ^ 2 * ∫ x, a (k * h) x * f x ∂target L +
+              (shift E σ h - χ * h ^ 2) * cov[f, L; target L])| ≤ ε * h ^ 2 := by
   have D0 := dim_pos hD
   have D1 : 0 < dim E - 1 := by linarith [one_lt_dim hD]
   have r0 := root_pos hD
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨m, b, M, Γ, γ, T⟩ := hL.tame
   have cs : Continuous (score L) := by
     have := T.score.lip.continuous
@@ -351,9 +343,6 @@ theorem weak_noise (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (hL : Regul
     have K1 : (0 : ℝ) < K := by exact_mod_cast K0
     have e : S / K = h * √(dim E) := by rw [hS, ← hK]; field_simp
     exact ⟨K0, e, by rw [e, mul_pow, sq_sqrt D0.le, mul_comm]⟩
-  have eta : ∀ (K : ℕ) (h σ : ℝ), 0 < h → K * h = ϑ → σ ^ 2 * (cod E : ℝ)⁻¹ * (S / K) ^ 2 / 12 = shift E σ h := by
-    intro K h σ h0 hK
-    rw [(arc K h h0 hK).2.2, cod_eq hD, shift]; field_simp
   have big : ∀ (N K : ℕ) (h : ℝ), 0 < h → h ≤ ϑ / (N + 1) → K * h = ϑ → N ≤ K := by
     intro N K h h0 h1 hK
     have n0 : (0 : ℝ) < N + 1 := by positivity
@@ -361,82 +350,62 @@ theorem weak_noise (hD : 2 ≤ Module.finrank ℝ E) {L : E → ℝ} (hL : Regul
     rw [← hK, mul_comm] at a
     have : (N : ℝ) + 1 ≤ K := le_of_mul_le_mul_right a h0
     exact_mod_cast (by linarith : (N : ℝ) ≤ K)
-  obtain ⟨_, _, _, K₀, μ₀, _, erg₀, -, -⟩ := ClasPaper.tempering T hD S0 one_pos hσ
-  obtain ⟨_, _, _, K₁, μ₁, _, erg₁, -, -⟩ := ClasPaper.detemper T hD S0 one_pos hσ
-  refine ⟨ϑ / ((K₀ + K₁ : ℕ) + 1), by positivity, fun K h σ h0 h1 hK s0 s1 => ?_, fun f mf ⟨C₁, a₁, hf⟩ => ?_⟩
+  have factor : ∀ (K : ℕ) (h χ : ℝ), 0 < h → K * h = ϑ → 1 + χ / dim E * (S / K) ^ 2 = 1 + χ * h ^ 2 := by
+    intro K h χ h0 hK
+    rw [(arc K h h0 hK).2.2]; field_simp
+  have small : ∀ χ : ℝ, |χ| ≤ X → |χ / dim E| ≤ X / dim E := fun χ hχ => by
+    rw [abs_div, abs_of_pos D0]; exact div_le_div_of_nonneg_right hχ D0.le
+  obtain ⟨C, ρ, M', K₀, μ₀, a, erg, pot, est⟩ := ClasMain.const_every T hD S0 hlam hσ (div_nonneg hX D0.le)
+  obtain ⟨A, hA⟩ := pot.bd
+  have er₀ := erg K₀ le_rfl 0 0 (by simpa using hσ) (by simpa using div_nonneg hX D0.le)
+  have rend : (√(dim E) * ϑ) = S := hS.symm
+  refine ⟨ϑ / (K₀ + 1), C, ρ, dim E * A, fun t x => dim E * BiasNoise.rcd (normalized L) a (√(dim E) * t) x, by positivity, er₀.r0, er₀.r1,
+    ⟨?_, fun x => ?_, ?_⟩, fun t t0 f mf hf => ?_, fun K h σ χ h0 h1 hK s1 x1 => ?_, fun ε ε0 => ?_⟩
+  · simp only [rend, BiasNoise.rcd_end pot]; exact pot.cont.const_mul _
+  · simp only [rend, BiasNoise.rcd_end pot]
+    rw [abs_mul, abs_of_pos D0, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hA x) D0.le
+  · simp only [rend, BiasNoise.rcd_end pot]
+    rw [integral_const_mul, ← pos_normalized hL, pot.mean, mul_zero]
+  · have i := (BiasNoise.rcd_int T hlam pot (mul_nonneg r0.le t0) mf hf).const_mul (dim E)
+    rw [pos_normalized hL] at i
+    simpa only [mul_assoc] using i
   · have hN := big _ K h h0 h1 hK
     obtain ⟨-, e, -⟩ := arc K h h0 hK
-    have i₀ := ends_iff hD cs h0 e (erg₀ K (by omega) σ s0 s1)
-    have i₁ := erg₁ K (by omega) σ s0 s1
-    rw [eta K h σ h0 hK] at i₁
-    have i₁ := ends_iff hD cs h0 e i₁
-    exact ⟨⟨_, (i₀ _).mpr rfl, fun y hy => (i₀ y).mp hy⟩, ⟨_, (i₁ _).mpr rfl, fun y hy => (i₁ y).mp hy⟩⟩
-  · obtain ⟨lam, hlam⟩ : ∃ lam, lam = |a₁| + 1 := ⟨_, rfl⟩
-    obtain ⟨A, hA⟩ : ∃ A, A = |C₁| + 1 := ⟨_, rfl⟩
-    have l0 : 0 < lam := by rw [hlam]; positivity
-    have A0 : 0 < A := by rw [hA]; positivity
-    have hf' : ∀ x, |f x| ≤ A * wt lam x := fun x => (hf x).trans <| by
-      rw [wt]
-      refine mul_le_mul (by linarith [le_abs_self C₁]) (exp_le_exp.mpr (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))) (exp_pos _).le A0.le
-      linarith [le_abs_self a₁]
-    have hg : ∀ x, |f x / A| ≤ wt lam x := fun x => by
-      rw [abs_div, abs_of_pos A0, div_le_iff₀ A0, mul_comm]; exact hf' x
-    have mg : Measurable fun x => f x / A := mf.div_const _
-    obtain ⟨_, _, _, K₂, μ₂, a₂, erg₂, pot₂, est₂⟩ := ClasPaper.tempering T hD S0 l0 hσ
-    obtain ⟨_, _, _, K₃, μ₃, a₃, erg₃, pot₃, est₃⟩ := ClasPaper.detemper T hD S0 l0 hσ
-    obtain rfl := same_pot hD T S0 l0 pot₂ pot₃
-    refine ⟨dim E * ∫ x, a₂ x * f x ∂target L,
-      fun t => dim E * ∫ x, BiasNoise.rcd (normalized L) a₂ (√(dim E) * t) x * f x ∂target L, fun ε ε0 => ?_⟩
-    have ε1 : 0 < ε / (A * dim E) := by positivity
-    obtain ⟨K₄, H₄⟩ := est₂ _ ε1
-    obtain ⟨K₅, H₅⟩ := est₃ _ ε1
-    have cv : BiasNoise.covL (normalized L) (fun x => f x / A) = cov[f, L; target L] / A := by
-      rw [← covL_eq hL mf l0 hf', BiasNoise.covL, BiasNoise.covL]
-      simp only [div_mul_eq_mul_div, integral_div]
-      ring
-    refine ⟨ϑ / ((K₂ + K₃ + K₄ + K₅ : ℕ) + 1), by positivity, fun K h σ μ h0 h1 hK s0 s1 => ?_⟩
+    have E1 := erg K hN σ _ s1 (small χ x1)
+    rw [factor K h χ h0 hK] at E1
+    refine ⟨_, ends_iff hD cs h0 e E1, fun f mf hf => ⟨E1.int.mono' mf.aestronglyMeasurable (.of_forall hf), fun n x => ?_⟩⟩
+    have := BiasNoise.markov_Nr T S K σ (1 + χ * h ^ 2)
+    rw [trajectories_eq hD cs h0 e]
+    exact E1.dec f mf hf n x
+  · obtain ⟨K₁, H⟩ := est (ε / dim E) (by positivity)
+    refine ⟨ϑ / ((K₀ + K₁ : ℕ) + 1), by positivity, fun K h σ χ μ h0 h1 hK s1 x1 st f mf hf => ?_⟩
     have hN := big _ K h h0 h1 hK
     obtain ⟨K0, e, q⟩ := arc K h h0 hK
-    have time : ∀ k : ℕ, (k : ℝ) * (S / K) = √(dim E) * (k * h) := fun k => by rw [e]; ring
-    constructor
-    · intro st
-      have er := erg₂ K (by omega) σ s0 s1
-      obtain rfl := (ends_iff hD cs h0 e er μ).mp st
-      have := er.prob
-      obtain ⟨Hk, He⟩ := H₄ K (by omega) σ s0 s1 _ mg hg
-      refine ⟨⟨(er.int.const_mul A).mono' mf.aestronglyMeasurable (.of_forall hf'), ?_⟩, fun k hk => ?_⟩
-      · refine scale_est A0 D0 ?_
-        rw [cv, eta K h σ h0 hK, q, pos_normalized hL] at He
-        simpa only [mul_div_assoc', integral_div] using He
-      · obtain ⟨i, j⟩ := nr_integral hD T S0 K0 σ 1 hk l0.le A0.le er.int mf hf'
-        rw [positionLaw_eq hD cs h0 e]
-        refine ⟨i, scale_est A0 D0 ?_⟩
-        have h3 := Hk k hk
-        rw [cv, eta K h σ h0 hK, q, pos_normalized hL, time] at h3
-        rw [j]
-        simpa only [mul_div_assoc', integral_div] using h3
-    · intro st
-      have er := erg₃ K (by omega) σ s0 s1
-      rw [eta K h σ h0 hK] at er
-      obtain rfl := (ends_iff hD cs h0 e er μ).mp st
-      have := er.prob
-      obtain ⟨Hk, He⟩ := H₅ K (by omega) σ s0 s1 _ mg hg
-      refine ⟨⟨(er.int.const_mul A).mono' mf.aestronglyMeasurable (.of_forall hf'), ?_⟩, fun k hk => ?_⟩
-      · have := scale_est (X := ∫ x, f x ∂μ₃ K σ) (P := ∫ x, f x ∂target L) (I := ∫ x, a₂ x * f x ∂target L) (e := 0) (c := 0) (h := h)
-          (ε := ε) A0 D0 (by
-            rw [q, pos_normalized hL] at He
-            simpa only [mul_div_assoc', integral_div, zero_mul, zero_div, sub_zero] using He)
-        simpa only [zero_mul, add_zero] using this
-      · obtain ⟨i, j⟩ := nr_integral hD T S0 K0 σ (1 + shift E σ h) hk l0.le A0.le er.int mf hf'
-        rw [positionLaw_eq hD cs h0 e]
-        refine ⟨i, ?_⟩
-        have h3 := Hk k hk
-        rw [eta K h σ h0 hK, q, pos_normalized hL, time] at h3
-        have := scale_est (X := ∫ x, ∫ y, f y ∂BiasNoise.Nr (normalized L) S K σ (1 + shift E σ h) k x ∂μ₃ K σ) (P := ∫ x, f x ∂target L)
-          (I := ∫ x, BiasNoise.rcd (normalized L) a₂ (√(dim E) * (k * h)) x * f x ∂target L) (e := 0) (c := 0) (h := h) (ε := ε) A0 D0 (by
-            simpa only [mul_div_assoc', integral_div, zero_mul, zero_div, sub_zero] using h3)
-        rw [j]
-        simpa only [zero_mul, add_zero] using this
+    have E1 := erg K (by omega) σ _ s1 (small χ x1)
+    have H := H K (by omega) σ _ s1 (small χ x1)
+    rw [factor K h χ h0 hK] at E1 H
+    obtain rfl := (ends_iff hD cs h0 e E1 μ).mp st
+    have := E1.prob
+    have hf' : ∀ x, |f x| ≤ 1 * wt lam x := fun x => by rw [one_mul]; exact hf x
+    have main : ∀ k ≤ K, Integrable f (positionLaw L h σ (1 + χ * h ^ 2) k (μ₀ K σ (χ / dim E))) ∧
+        |∫ x, f x ∂positionLaw L h σ (1 + χ * h ^ 2) k (μ₀ K σ (χ / dim E)) - (∫ x, f x ∂target L +
+          h ^ 2 * ∫ x, dim E * BiasNoise.rcd (normalized L) a (√(dim E) * (k * h)) x * f x ∂target L +
+            (shift E σ h - χ * h ^ 2) * cov[f, L; target L])| ≤ ε * h ^ 2 := fun k hk => by
+      obtain ⟨i, j⟩ := nr_integral hD T S0 K0 σ (1 + χ * h ^ 2) hk hlam.le zero_le_one E1.int mf hf'
+      rw [positionLaw_eq hD cs h0 e]
+      refine ⟨i, ?_⟩
+      have h3 := H k hk f mf hf
+      rw [covL_eq hL mf hlam hf', q, pos_normalized hL, show (k : ℝ) * (S / K) = √(dim E) * (k * h) by rw [e]; ring] at h3
+      rw [j]
+      simp only [mul_assoc (dim E) _ (f _), integral_const_mul]
+      refine le_trans (le_of_eq (congrArg abs ?_)) (h3.trans (le_of_eq (by field_simp)))
+      rw [shift, cod_eq hD]
+      field_simp
+      ring
+    refine ⟨?_, main⟩
+    have k := (main K le_rfl).2
+    rwa [st.2, hK] at k
 
 end Theorem
 

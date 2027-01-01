@@ -8,7 +8,7 @@
 
 \ArchitectureHead Two subsections cover non-equilibrium starts and warm-start adjustment: (1)~the first tabulates the quarter-turn radial map $\mathsf T$ and proves \Cref{prop:f-off-shell} (version-A/B off-shell energy error) and \Cref{prop:f-far} (asymptotic far-tail acceptance); and (2)~the second proves \Cref{prop:f-warm} by lifting step-and-refresh adjointness onto the extended $(\text{state}, \log U)$ measure $\hat\rho$.
 
-\leancorr{\leanfile{RTS/HighDim/ExactGradients/}, \leanfile{RTS/Adjusted/}}{\lean{ShelList.rand}, \lean{FarMix.up}, \lean{FarMix.low}, \lean{TestedPathDependentErrors.invariant\_with\_refreshes}, \lean{AccTeleMain.chain}}{Lean uses the general symmetric-step expansion in \Cref{prop:f-off-shell}; the eight distances \eqref{eq:f-distances} and slope $-0.606$ are verified numerically in \texttt{checks/equilibrium.py}}
+\leancorr{\leanfile{RTS/HighDim/ExactGradients/}, \leanfile{RTS/Adjusted/}}{\lean{ShelList.rand}, \lean{FarMix.up}, \lean{FarMix.low}, \lean{TestedPathDependentErrors.invariant\_with\_refreshes}, \lean{RvAWarm.chain}}{Lean uses the general symmetric-step expansion in \Cref{prop:f-off-shell}; the eight distances \eqref{eq:f-distances} and slope $-0.606$ are verified numerically in \texttt{checks/equilibrium.py}}
 
 \subsection{The Map of the Distances}
 
@@ -74,7 +74,7 @@ to the mean of $g$ after the acceptance step, because $\Rflip$ preserves $\hat\r
 \]
 We now take the mean over the errors of the scores. Since the operations read the same in both directions, $\mathcal T^*$ belongs to the same trajectory with the errors in the reversed order. These errors have the same distribution by the assumption of \cref{M-thm:test}(i), so the mean of the last integral is zero, and $\rho$ is invariant. The errors of different steps may depend on each other in this argument (\lean{TestedPathDependentErrors.invariant\_with\_refreshes}).
 
-(ii) The Metropolis-adjusted chain preserves $\rho$, so the density of its distribution relative to $\rho$ stays at most $\beta$. The probability of rejection from this distribution is at most $\beta$ times the probability from $\rho$. The latter is at most $\varepsilon$, also for trajectories with refreshes. A refresh preserves $\hat\rho$ and does not change $w$, so the argument that leads to \eqref{eq:s-one-by-one} still bounds the rejection rate of a trajectory by the sum of the rejection rates of its steps, each started from $\rho$. If all of the first $n$ trajectories are accepted, the two chains agree. The machine-checked version is \lean{AccTeleMain.chain}.
+(ii) The Metropolis-adjusted chain preserves $\rho$, so the density of its distribution relative to $\rho$ stays at most $\beta$. The probability of rejection from this distribution is at most $\beta$ times the probability from $\rho$. The latter is at most $\varepsilon$, also for trajectories with refreshes. A refresh preserves $\rho$ and does not change the energy error, so the argument that leads to \eqref{eq:s-one-by-one} still bounds the rejection rate of a trajectory by the sum of the rejection rates of its steps, each started from $\rho$. If all of the first $n$ trajectories are accepted, the two chains agree. The machine-checked version is \lean{RvAWarm.chain}.
 \end{proof}
 
 \citet{riouDurandVogrinc_2022} and \citet{robnikCohnGordon_2025} use partial refreshes within Metropolis-adjusted trajectories in this way.

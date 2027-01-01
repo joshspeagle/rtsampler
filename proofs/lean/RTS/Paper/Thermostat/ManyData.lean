@@ -15,28 +15,28 @@ The paper (writing `x_⋆` for the mode and `γ_r` for refresh friction, called 
 > `‖∇²L(x) - H‖ ≤ N M |x - x_⋆|`,
 > `N λ I ≼ H ≼ N M I`, `∑_{i=1}^N ∇L_i(x_⋆) ∇L_i(x_⋆)ᵀ ≽ N ς I`.
 >
-> **Theorem 8 (Large-sample variance guarantee).** Assume (29), and fix `D`, even `B ≥ 4`, `γ_r > 0`, and `p ≥ 1`. Let Algorithm 2 choose `h`
-> from `R` batches at `q₀` with `|q₀ - x_⋆| ≤ C₀ N^{-1/2}`, and start Algorithm 1 at `q₀` with standard Gaussian velocity. There exist
-> `c, C > 0`, and for every `ε ∈ (0, 1/2]` a threshold `N₀`, depending on the data only through `(M, λ, ς, r, C₀)`, such that for `N ≥ N₀` the
-> following holds outside a warm-up event of probability at most `e^{-cR}`. For every `k` with `C log(1/ε) N ≤ k ≤ N^p`, the position `x_k`
-> lies, with probability at least `1 - ε`, within `ε N^{-1/2}` of a random vector with mean `x_⋆` and covariance `S` satisfying
+> **Theorem 8 (Large-sample variance guarantee).** Assume (29), and fix `D`, even `B ≥ 4`, `γ_r > 0`, and `p ≥ 1`. Let Algorithm 2 choose
+> `h` from `R` batches at `q₀` with `|q₀ - x_⋆| ≤ C₀ N^{-1/2}`, and start Algorithm 1 at `q₀` with standard Gaussian velocity. There exist
+> `β₀, β₁, c, C > 0`, and for every `ε ∈ (0, 1/2]` a threshold `N₀`, depending on the data only through `(M, λ, ς, r, C₀)`, such that for
+> `N ≥ N₀` the following holds outside a warm-up event of probability at most `e^{-cR}`. The step size satisfies `β₀/N ≤ h ≤ β₁/N`, and
+> there is one distribution `ν` with mean `x_⋆` and covariance `S` satisfying
 >
-> `0.841 H⁻¹ ≼ S ≼ 1.146 H⁻¹`.
+> `0.841 H⁻¹ ≼ S ≼ 1.146 H⁻¹`
 >
-> If `L` is convex, the exact posterior covariance replaces `H⁻¹` after widening the factors by `ε`.
+> such that for every `k` with `C log(1/ε) N ≤ k ≤ N^p` the position `x_k` lies, with probability at least `1 - ε`, within `ε N^{-1/2}` of a
+> random vector with distribution `ν`. The same holds for every smaller step size down to `β₀/N`, with a distribution `ν` that depends on
+> the step size. If `L` is convex, the exact posterior covariance replaces `H⁻¹` after widening the factors by `ε`, and the posterior mean
+> lies within `ε N^{-1/2}` of `x_⋆`.
 
-The first sentence is the condition (29), `eq:regular`, in which `x_⋆` is the mode of the posterior and `H = ∇²L(x_⋆)`.
-
-**Where to look.** `Regular` is the condition (29). `Near` says that a random vector is close to one with a given mean and covariance
-matrix. `NearPosterior` is the conclusion for one step size, and `many_data` is the theorem.
+**Where to look.** `Regular` is the condition (29). `Near` says that a random vector is close to one with a given distribution.
+`NearPosterior` is the conclusion for one step size, and `many_data` is the theorem.
 
 **Notation.** The observations are the elements of a finite set `ι`, so `N` is `Fintype.card ι`. The loss `loss i` is `L_i`, and
 `total loss` is `L`. `Hinv` is `H⁻¹`. The numbers `M`, `λ`, `ς`, `r` are `M`, `lam`, `ς`, `r`.
 
 **Differences from the paper.**
 * `L` needs only a local minimum at `m`.
-* The matrix `S` is the same for all `k`, and Lean says so.
-* The power `p` is a natural number, and `c` and `C` do not depend on it.
+* The power `p` is a natural number, and `β₀`, `β₁`, `c` and `C` do not depend on it.
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real Filter Topology
@@ -88,27 +88,27 @@ section Conclusion
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- **Close to a random vector with the mean `m` and the covariance matrix `S`.** The measure `Q` is the joint distribution of a pair
-`(x, y)`. Here `x` has the distribution of the random vector `X`, the vector `y` has the mean `m` and the covariance matrix `S`, and
-`|x - y| < d` holds with a probability of at least `1 - ε`. -/
-def Near {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (X : Ω → E) (m : E) (S : E →L[ℝ] E) (d ε : ℝ) : Prop :=
-  ∃ Q : Measure (E × E), IsProbabilityMeasure Q ∧ Q.map Prod.fst = P.map X ∧
-    MemLp Prod.snd 2 Q ∧ ∫ q, q.2 ∂Q = m ∧ covMatrix Q Prod.snd = S ∧ Q.real {q | d ≤ ‖q.1 - q.2‖} ≤ ε
+/-- **Close to a random vector with the distribution `ν`.** The measure `Q` is the joint distribution of a pair `(x, y)`. Here `x` has the
+distribution of the random vector `X`, the vector `y` has the distribution `ν`, and `|x - y| < d` holds with a probability of at least
+`1 - ε`. -/
+def Near {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (X : Ω → E) (ν : Measure E) (d ε : ℝ) : Prop :=
+  ∃ Q : Measure (E × E), IsProbabilityMeasure Q ∧ Q.map Prod.fst = P.map X ∧ Q.map Prod.snd = ν ∧ Q.real {q | d ≤ ‖q.1 - q.2‖} ≤ ε
 
 variable (J : Type*) [Fintype J] {ι : Type*} [Fintype ι] [MeasurableSpace ι]
 
-/-- **The conclusion of Theorem 8 for the step size `h`.** The run starts at `q₀` with a standard normal velocity, and `k` is a number of
-steps between `k₀` and `k₁`. -/
+/-- **The conclusion of Theorem 8 for the step size `h`.** One distribution `ν` describes the positions at all steps between `k₀` and `k₁`.
+The run starts at `q₀` with a standard normal velocity. -/
 def NearPosterior (p : Measure ι) [IsProbabilityMeasure p] (loss : ι → E → ℝ) (m q₀ : E) (Hinv : E →L[ℝ] E) (γ ε k₀ k₁ h : ℝ) : Prop :=
-  ∃ S : E →L[ℝ] E,
-    -- `0.841 H⁻¹ ≼ S ≼ 1.146 H⁻¹`
-    ((0.841 : ℝ) • Hinv ≤ S ∧ S ≤ (1.146 : ℝ) • Hinv) ∧
-    -- the same with the covariance matrix of the posterior and wider factors, if `L` is convex
-    (ConvexOn ℝ Set.univ (total loss) → (0.841 - ε) • covMatrix (posterior (total loss)) id ≤ S ∧
-      S ≤ (1.146 + ε) • covMatrix (posterior (total loss)) id) ∧
+  ∃ ν : Measure E, IsProbabilityMeasure ν ∧ MemLp id 2 ν ∧ ∫ y, y ∂ν = m ∧
+    -- `0.841 H⁻¹ ≼ S ≼ 1.146 H⁻¹` for the covariance matrix `S` of `ν`
+    ((0.841 : ℝ) • Hinv ≤ covMatrix ν id ∧ covMatrix ν id ≤ (1.146 : ℝ) • Hinv) ∧
+    -- if `L` is convex, `m` is near the mean of the posterior, and `S` is compared with the covariance matrix of the posterior
+    (ConvexOn ℝ Set.univ (total loss) → ‖∫ x, x ∂posterior (total loss) - m‖ ≤ ε / √(Fintype.card ι) ∧
+      (0.841 - ε) • covMatrix (posterior (total loss)) id ≤ covMatrix ν id ∧
+      covMatrix ν id ≤ (1.146 + ε) • covMatrix (posterior (total loss)) id) ∧
     -- the position after `k` steps
     ∀ k : ℕ, k₀ ≤ k → k ≤ k₁ → Near (runLaw J p ((Measure.dirac q₀).prod (stdGaussian E)))
-      (fun ω => (state h γ (dataScore loss) k ω).1) m S (ε / √(Fintype.card ι)) ε
+      (fun ω => (state h γ (dataScore loss) k ω).1) ν (ε / √(Fintype.card ι)) ε
 
 end Conclusion
 
@@ -260,31 +260,22 @@ theorem covMatrix_map {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'
 omit [Fintype J] [Fintype ι] [MeasurableSingletonClass ι] in
 /-- The coupling of the archive gives a random vector near the position. -/
 theorem near_of_coupling {μ μs : Measure (E × E)} [IsProbabilityMeasure μ] {ν : Measure (Draws J ι E)} [IsProbabilityMeasure ν]
-    {F : E × E → Draws J ι E → E × E} (mF : Measurable fun q : (E × E) × Draws J ι E => F q.1 q.2) {k : ℕ} {m : E} (hs : MemLp Prod.fst 2 μs)
-    [IsProbabilityMeasure μs] (mean : ∀ y, ∫ o, ⟪y, o.1⟫ ∂μs = ⟪y, m⟫) {N ε : ℝ} (N0 : 0 < N) {Q : Measure ((E × E) × (E × E))}
+    {F : E × E → Draws J ι E → E × E} (mF : Measurable fun q : (E × E) × Draws J ι E => F q.1 q.2) {k : ℕ} [IsProbabilityMeasure μs]
+    {N ε : ℝ} (N0 : 0 < N) {Q : Measure ((E × E) × (E × E))}
     (hQ : Q ∈ RateTransport.Cpl ((μ.prod (Measure.infinitePi fun _ : ℕ => ν)).map fun o => path F o.1 o.2 k) μs)
     (small : Q.real {o | ε ≤ √N * ‖o.1.1 - o.2.1‖} ≤ ε) :
-    Near (μ.prod (Measure.infinitePi fun _ : ℕ => ν)) (fun ω => (path F ω.1 ω.2 k).1) m (covMatrix μs Prod.fst) (ε / √N) ε := by
+    Near (μ.prod (Measure.infinitePi fun _ : ℕ => ν)) (fun ω => (path F ω.1 ω.2 k).1) (μs.map Prod.fst) (ε / √N) ε := by
   obtain ⟨h1, h2⟩ := hQ
   have mp := path_measurable mF k
   have pQ : IsProbabilityMeasure Q := (Measure.isProbabilityMeasure_map_iff measurable_snd.aemeasurable).mp (h2 ▸ inferInstance)
   have mf : Measurable fun o : (E × E) × (E × E) => (o.1.1, o.2.1) :=
     (measurable_fst.comp measurable_fst).prodMk (measurable_fst.comp measurable_snd)
   have sq : 0 < √N := sqrt_pos.mpr N0
-  refine ⟨Q.map fun o => (o.1.1, o.2.1), (Measure.isProbabilityMeasure_map_iff mf.aemeasurable).mpr pQ, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨Q.map fun o => (o.1.1, o.2.1), (Measure.isProbabilityMeasure_map_iff mf.aemeasurable).mpr pQ, ?_, ?_, ?_⟩
   · have e1 : (Q.map fun o => (o.1.1, o.2.1)).map Prod.fst = (Q.map Prod.fst).map Prod.fst := by
       rw [Measure.map_map measurable_fst mf, Measure.map_map measurable_fst measurable_fst]; rfl
     rw [e1, h1, Measure.map_map measurable_fst mp]; rfl
-  · refine (memLp_map_measure_iff measurable_snd.aestronglyMeasurable mf.aemeasurable).mpr ?_
-    rw [← h2] at hs
-    exact (memLp_map_measure_iff measurable_fst.aestronglyMeasurable measurable_snd.aemeasurable).mp hs
-  · have e : ∫ q, q.2 ∂Q.map (fun o => (o.1.1, o.2.1)) = ∫ z, z.1 ∂μs := by
-      rw [integral_map mf.aemeasurable measurable_snd.aestronglyMeasurable, ← h2,
-        integral_map measurable_snd.aemeasurable measurable_fst.aestronglyMeasurable]
-    rw [e]
-    refine ext_inner_left ℝ fun y => ?_
-    rw [← mean y, integral_inner (hs.integrable one_le_two)]
-  · rw [covMatrix_map mf measurable_snd, ← h2, covMatrix_map measurable_snd measurable_fst]
+  · rw [← h2, Measure.map_map measurable_snd mf, Measure.map_map measurable_fst measurable_snd]; rfl
   · have ms : MeasurableSet {q : E × E | ε / √N ≤ ‖q.1 - q.2‖} := measurableSet_le measurable_const (measurable_fst.sub measurable_snd).norm
     rw [map_measureReal_apply mf ms]
     refine le_trans (le_of_eq ?_) small
@@ -310,13 +301,14 @@ theorem posterior_moments {m : E} {M lam ς r : ℝ} (A : Regular loss m M lam �
   exact ⟨pr, k⟩
 
 /-- The conclusion for one step size, from the archive. -/
-theorem nearPosterior_of_win (_hB : 2 ≤ Fintype.card J) {m q₀ : E} {M lam ς r γ ε k₀ k₁ h : ℝ} {Hinv : E →L[ℝ] E}
+theorem nearPosterior_of_win {m q₀ : E} {M lam ς r γ ε k₀ k₁ h : ℝ} {Hinv : E →L[ℝ] E}
     (A : Regular loss m M lam ς r) (N0 : 0 < Fintype.card ι) (inverse : hessian (total loss) m * Hinv = 1) {p : Measure ι}
     [IsProbabilityMeasure p] {T₀ T : ℝ} (e0 : k₀ = T₀ * Fintype.card ι) (e1 : k₁ = T * Fintype.card ι)
     (W : BigWin.Win (fun i => gradient (loss i)) m ((Fintype.card ι : ℝ)⁻¹ • hessian (total loss) m) q₀ (batchLaw J p) h γ
       ((Measure.dirac q₀).prod (stdGaussian E)) 0.841 1.146 ε T₀ T)
     (cov : ConvexOn ℝ Set.univ (total loss) → BigPost.Cov (BigPostGen.post (total loss)) (fun i => gradient (loss i)) m
-      ((Fintype.card ι : ℝ)⁻¹ • hessian (total loss) m) q₀ (batchLaw J p) h γ (0.841 - ε) (1.146 + ε)) :
+      ((Fintype.card ι : ℝ)⁻¹ • hessian (total loss) m) q₀ (batchLaw J p) h γ (0.841 - ε) (1.146 + ε))
+    (mode : ConvexOn ℝ Set.univ (total loss) → ‖∫ x, x ∂posterior (total loss) - m‖ ≤ ε / √(Fintype.card ι)) :
     NearPosterior J p loss m q₀ Hinv γ ε k₀ k₁ h := by
   have N1 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast N0
   obtain ⟨μs, ⟨pμ, f2⟩, st, -, mean, ⟨I, hI, band⟩, near⟩ := W
@@ -346,18 +338,26 @@ theorem nearPosterior_of_win (_hB : 2 ≤ Fintype.card J) {m q₀ : E} {M lam ς
   have sI : ∀ (t : ℝ) x y, ⟪(t • Hinv) x, y⟫ = ⟪x, (t • Hinv) y⟫ := fun t x y => by
     change ⟪t • Hinv x, y⟫ = ⟪x, t • Hinv y⟫; rw [real_inner_smul_left, real_inner_smul_right, symI]
   have sS := covMatrix_sym fst2
-  refine ⟨covMatrix μs Prod.fst, ⟨le_of_form (sI _) sS fun y => ?_, le_of_form sS (sI _) fun y => ?_⟩, fun cv => ?_, fun k a b => ?_⟩
-  · have := (band y).1
-    rw [hN, mm, real_inner_smul_right] at this
-    change ⟪y, (0.841 : ℝ) • Hinv y⟫ ≤ _
-    rw [real_inner_smul_right]
-    exact le_of_mul_le_mul_left (by linarith) N1
-  · have := (band y).2
-    rw [hN, mm, real_inner_smul_right] at this
-    change _ ≤ ⟪y, (1.146 : ℝ) • Hinv y⟫
-    rw [real_inner_smul_right]
-    exact le_of_mul_le_mul_left (by linarith) N1
-  · have K := cov cv μs pμ st
+  have eS : covMatrix (μs.map Prod.fst) id = covMatrix μs Prod.fst := covMatrix_map measurable_fst measurable_id
+  refine ⟨μs.map Prod.fst, (Measure.isProbabilityMeasure_map_iff measurable_fst.aemeasurable).mpr pμ,
+    (memLp_map_measure_iff aestronglyMeasurable_id measurable_fst.aemeasurable).mpr fst2, ?_, ?_, fun cv => ⟨mode cv, ?_⟩, fun k a b => ?_⟩
+  · rw [integral_map (f := fun y : E => y) measurable_fst.aemeasurable aestronglyMeasurable_id]
+    refine ext_inner_left ℝ fun y => ?_
+    rw [← mean y, integral_inner (fst2.integrable one_le_two)]
+  · rw [eS]
+    refine ⟨le_of_form (sI _) sS fun y => ?_, le_of_form sS (sI _) fun y => ?_⟩
+    · have := (band y).1
+      rw [hN, mm, real_inner_smul_right] at this
+      change ⟪y, (0.841 : ℝ) • Hinv y⟫ ≤ _
+      rw [real_inner_smul_right]
+      exact le_of_mul_le_mul_left (by linarith) N1
+    · have := (band y).2
+      rw [hN, mm, real_inner_smul_right] at this
+      change _ ≤ ⟪y, (1.146 : ℝ) • Hinv y⟫
+      rw [real_inner_smul_right]
+      exact le_of_mul_le_mul_left (by linarith) N1
+  · rw [eS]
+    have K := cov cv μs pμ st
     obtain ⟨pr, F⟩ := posterior_moments A N0 cv
     have sP : ∀ (t : ℝ) x y, ⟪(t • covMatrix (posterior (total loss)) id) x, y⟫ = ⟪x, (t • covMatrix (posterior (total loss)) id) y⟫ :=
       fun t x y => by
@@ -375,7 +375,7 @@ theorem nearPosterior_of_win (_hB : 2 ≤ Fintype.card J) {m q₀ : E} {M lam ς
     have e : (fun o : State E × (ℕ → Draws J ι E) => GrowRuns.run (BigDefs.alg (fun i => gradient (loss i)) h γ) o.1 o.2 k) =
         fun o => path (step h γ (dataScore loss)) o.1 o.2 k := funext fun o => (state_data h γ k o).symm
     rw [e] at hQ
-    exact near_of_coupling (step_measurable (dataScore_measurable A.smooth) h γ) fst2 mean N1 hQ small
+    exact near_of_coupling (step_measurable (dataScore_measurable A.smooth) h γ) N1 hQ small
 
 end Bridge
 
@@ -425,43 +425,72 @@ theorem total_gradient {ι : Type*} [Fintype ι] {loss : ι → E → ℝ} {m : 
     HasGradientAt (total loss) (∑ i, gradient (loss i) x) x := by
   rw [← gradient_total A.smooth]; exact (A.total_smooth.differentiable (by norm_num)).differentiableAt.hasGradientAt
 
-/-- **Theorem 8** (`thm:many`). The numbers `M`, `λ`, `ς`, `r` and `C₀` come first, then the numbers `c` and `C`, then `ε`, the power and
-`N₀`, and the data set comes last. So `c`, `C` and `N₀` are the same for all data sets with these numbers. -/
+/-- For a convex loss the distance of the mean of the posterior from the mode is of the order `1 / N`. -/
+theorem mean_near (M lam r : ℝ) {ε : ℝ} (e0 : 0 < ε) : ∃ n : ℕ, ∀ {ι : Type u} [Fintype ι], n ≤ Fintype.card ι → ∀ {loss : ι → E → ℝ} {m : E}
+    {ς : ℝ}, Regular loss m M lam ς r → ConvexOn ℝ Set.univ (total loss) → ‖∫ x, x ∂posterior (total loss) - m‖ ≤ ε / √(Fintype.card ι) := by
+  obtain ⟨C, -, hC⟩ := BigPost.rate.{u} (E := E) M lam r
+  refine ⟨max ⌈(C / ε) ^ 2⌉₊ 1, fun {ι} _ hN {loss m ς} A cv => ?_⟩
+  have N0 : 0 < Fintype.card ι := (le_max_right _ _).trans hN
+  have ne : Nonempty ι := Fintype.card_pos_iff.mp N0
+  have s0 : 0 < √(Fintype.card ι : ℝ) := sqrt_pos.mpr (by exact_mod_cast N0)
+  have big : C / ε ≤ √(Fintype.card ι) :=
+    le_sqrt_of_sq_le ((Nat.le_ceil _).trans (by exact_mod_cast (le_max_left _ _).trans hN))
+  obtain ⟨-, -, -, -, -, h⟩ := hC (A.data N0) (total_gradient A) cv
+  obtain ⟨pr, F⟩ := posterior_moments A N0 cv
+  have e : ∫ x, (x - m) ∂BigPostGen.post (total loss) = ∫ x, x ∂posterior (total loss) - m := by
+    have := integral_sub (F.integrable one_le_two) (integrable_const m)
+    rwa [integral_const, probReal_univ, one_smul] at this
+  rw [e] at h
+  rw [le_div_iff₀' s0]
+  refine h.trans ?_
+  rw [div_le_iff₀ s0, mul_comm]
+  rwa [div_le_iff₀ e0] at big
+
+/-- **Theorem 8** (`thm:many`). The numbers `M`, `λ`, `ς`, `r` and `C₀` come first, then the numbers `β₀`, `β₁`, `c` and `C`, then `ε`, the
+power and `N₀`, and the data set comes last. So these numbers and `N₀` are the same for all data sets with the same constants. Outside of
+one event of the warm-up the automatic step is between `β₀ / N` and `β₁ / N`, and the conclusion holds for every step from `β₀ / N` up to
+the automatic step. -/
 theorem many_data [Nontrivial E] (J : Type w) [Fintype J] (hB : 2 ≤ Fintype.card J) {M lam ς r C₀ γ : ℝ} (hγ : 0 < γ) :
-    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ power : ℕ, 1 ≤ power → ∃ N₀ : ℕ,
+    ∃ β₀ β₁ c C : ℝ, 0 < β₀ ∧ 0 < c ∧ 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ power : ℕ, 1 ≤ power → ∃ N₀ : ℕ,
       ∀ {ι : Type u} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι], N₀ ≤ Fintype.card ι →
       -- the data and the posterior
       ∀ (loss : ι → E → ℝ) (m : E), Regular loss m M lam ς r → ∀ Hinv : E →L[ℝ] E, hessian (total loss) m * Hinv = 1 →
       -- the start, and the distribution `p` of an observation in a batch
       ∀ q₀, ‖q₀ - m‖ ≤ C₀ / √(Fintype.card ι) → ∀ (p : Measure ι) [IsProbabilityMeasure p], (∀ i, p.real {i} = 1 / Fintype.card ι) →
-      -- the probability that the automatic step does not lead to the posterior
-      ∀ R : ℕ, (warmUpLaw J p R E).real {ω | ¬ NearPosterior J p loss m q₀ Hinv γ ε (C * log (1 / ε) * Fintype.card ι)
-        ((Fintype.card ι : ℝ) ^ power) (automaticStep (hessian (total loss) q₀) (fun i => dataScore loss i q₀) γ ω)} ≤ exp (-(c * R)) := by
+      -- the probability that the conclusion fails
+      ∀ R : ℕ, (warmUpLaw J p R E).real {ω | ¬ (
+        let h' := automaticStep (hessian (total loss) q₀) (fun i => dataScore loss i q₀) γ ω
+        β₀ / Fintype.card ι ≤ h' ∧ h' ≤ β₁ / Fintype.card ι ∧ ∀ h, β₀ / Fintype.card ι ≤ h → h ≤ h' →
+          NearPosterior J p loss m q₀ Hinv γ ε (C * log (1 / ε) * Fintype.card ι) ((Fintype.card ι : ℝ) ^ power) h)} ≤ exp (-(c * R)) := by
   classical
-  obtain ⟨β₀, C, c, β0, C0, c0, W⟩ := BigLongWarm.warm.{u} (E := E) (J := J) (κ := M) (l := lam) (ς := ς) (r := r) (γ₀ := γ) (γ₁ := γ)
+  obtain ⟨β₀, β₁, C, c, β0, C0, c0, W⟩ := BigLongWarm.warm.{u} (E := E) (J := J) (κ := M) (l := lam) (ς := ς) (r := r) (γ₀ := γ) (γ₁ := γ)
     (C₀ := C₀) (Λ := M * (1 + r)) hB hγ
-  refine ⟨c, C, c0, C0, fun ε e0 e1 power hp => ?_⟩
+  refine ⟨β₀, β₁, c, C, β0, c0, C0, fun ε e0 e1 power hp => ?_⟩
   obtain ⟨n₁, W⟩ := W ε e0 e1 (power - 1)
   obtain ⟨n₂, V⟩ := BigPost.cov_of_win.{u} (E := E) (J := J) M lam ς r 1.146 e0
   obtain ⟨n₃, G⟩ := start_facts.{u} (E := E) M lam ς r C₀
-  refine ⟨max (max n₁ n₂) n₃, fun {ι} _ _ _ hN loss m A Hinv inverse q₀ hq p _ hu R => ?_⟩
+  obtain ⟨n₄, P⟩ := mean_near.{u} (E := E) M lam r e0
+  refine ⟨max (max n₁ n₂) (max n₃ n₄), fun {ι} _ _ _ hN loss m A Hinv inverse q₀ hq p _ hu R => ?_⟩
   have N1 : n₁ ≤ Fintype.card ι := ((le_max_left _ _).trans (le_max_left _ _)).trans hN
   have N2 : n₂ ≤ Fintype.card ι := ((le_max_right _ _).trans (le_max_left _ _)).trans hN
-  have N3 : n₃ ≤ Fintype.card ι := (le_max_right _ _).trans hN
+  have N3 : n₃ ≤ Fintype.card ι := ((le_max_left _ _).trans (le_max_right _ _)).trans hN
+  have N4 : n₄ ≤ Fintype.card ι := ((le_max_right _ _).trans (le_max_right _ _)).trans hN
   obtain ⟨N0, hq', sym, pos, up⟩ := G N3 A q₀ hq
+  have N0' : (0 : ℝ) < Fintype.card ι := by exact_mod_cast N0
   have ne : Nonempty ι := Fintype.card_pos_iff.mp N0
   have D := A.data N0
   have hp' : ∀ b, (batchLaw J p).real {b} = CutSharp.pp (BatchVar.pr (BigDefs.unif ι)) b := fun b => by
     rw [batch_prob, uniform_weights hu]
   have K := W N1 D q₀ hq' (batchLaw J p) hp' γ le_rfl le_rfl (hessian (total loss) q₀) sym pos up R
   refine le_trans (measureReal_mono fun ω hω => ?_) K
-  refine fun ⟨lo, good⟩ => hω ?_
+  refine fun ⟨lo, hi, good⟩ => hω ?_
   rw [automaticStep_data hB]
-  have w := good _ lo le_rfl
   have pw : ((Fintype.card ι : ℝ) ^ power) = (Fintype.card ι : ℝ) ^ (power - 1) * Fintype.card ι := by
     rw [← pow_succ, Nat.sub_add_cancel hp]
-  exact nearPosterior_of_win hB A N0 inverse rfl pw w
-    (fun cv => V N2 D (total_gradient A) cv (by norm_num) (by norm_num) (by norm_num) w)
+  refine ⟨(div_le_iff₀' N0').mpr lo, (le_div_iff₀' N0').mpr hi, fun h h1 h2 => ?_⟩
+  have w := good h ((div_le_iff₀' N0').mp h1) h2
+  exact nearPosterior_of_win A N0 inverse rfl pw w
+    (fun cv => V N2 D (total_gradient A) cv (by norm_num) (by norm_num) (by norm_num) w) (P N4 A)
 
 /-! ### The assumptions can hold -/
 

@@ -7,26 +7,26 @@ import RTS.Paper.Thermostat.MeanEigenvalues
 The paper (writing `x_⋆` for the Gaussian mean and `γ_r` for refresh friction, called `m` and `γ` in the Lean definitions below):
 
 > **Theorem 6 (Finite-step variance guarantee).** Let `π = N(x_⋆, H⁻¹)`, and let the per-observation gradient errors have mean zero, finite
-> second moments, and a distribution that does not depend on the position. Fix even `B ≥ 4` and `γ_r > 0`, and let `λ₁` and `λ̄` be the largest
-> eigenvalues of `X₁` and `(1/2) (X₁ + X₂)` for one batch. If `h > 0` satisfies
+> second moments, and a distribution that does not depend on the position. Fix even `B ≥ 4` and `γ_r > 0`, and let `λ₁` and `λ̄` be the
+> largest eigenvalues of `X₁` and `(1/2) (X₁ + X₂)` for one batch. If `h > 0` satisfies
 >
 > `h² λ_max(H) ≤ 0.16`, `E[λ̄] ≤ 0.4`, `E[max {λ₁ - 3/2, 0}] ≤ 0.41 tanh (γ_r h/2)`,
 >
-> then Algorithm 1 has exactly one stationary distribution. Its mean is `(x_⋆, 0)`, and its covariance matrices `S` of the positions and `S_v`
-> of the velocities satisfy
+> then Algorithm 1 has exactly one stationary distribution. Its mean is `(x_⋆, 0)`, and its covariance matrices `S` of the positions and
+> `S_v` of the velocities satisfy
 >
 > `0.841 H⁻¹ ≼ S ≼ 1.146 H⁻¹`, `0.841 I ≼ S_v ≼ 1.363 I`.
 >
-> From every initial state with finite second moments, the means and covariance matrices of the positions and velocities converge to these
-> stationary values. The same conclusions hold under the weaker conditions
+> From every initial state with finite second moments, the means and covariance matrices of the positions and velocities converge
+> geometrically to these stationary values. The same conclusions hold under the weaker conditions
 >
 > `(19/16) E[λ̄] + h² λ_max(H) ≤ 0.636`, `E[max {λ₁ - 3/2, 0}] ≤ 0.413 tanh (γ_r h/2)`.
 
-**Where to look.** `step_rule_separate` is the theorem with the three conditions, which stand in `StepRule`. `step_rule` is its last sentence,
-with the two weaker conditions in `JointRule`. The conclusion of both is `Calibrated` in the file `Calibration.lean`. `step_rule_general` gives
-the bounds as functions of the numbers in the conditions, and `stable_every_noise` needs the bound for the curvature alone (`eq:a-stable`). The
-assumptions on the posterior and on the errors stand in `Setting` in the file `NormalPosterior.lean`. The algorithm is `state` in the file
-`Algorithm.lean`.
+**Where to look.** `step_rule_separate` is the theorem with the three conditions, which stand in `StepRule`. `step_rule` is its last
+sentence, with the two weaker conditions in `JointRule`. The conclusion of both is `Calibrated` in the file `Calibration.lean`.
+`step_rule_general` gives the bounds as functions of the numbers in the conditions, and `stable_every_noise` needs the bound for the
+curvature alone (`eq:a-stable`). The assumptions on the posterior and on the errors stand in `Setting` in the file `NormalPosterior.lean`.
+The algorithm is `state` in the file `Algorithm.lean`.
 
 **Notation.** The matrix `Hinv` is `H⁻¹`. For symmetric matrices `A ≤ A'` is the order `A ≼ A'`, that is `u · A u ≤ u · A' u` for all `u`.
 The errors take the value `ζ i` if the random index `i` has the distribution `p`. `MemLp ζ 2 p` says that the errors have finite second
@@ -34,7 +34,6 @@ moments, and `MemLp id 2 start` says it of the start.
 
 **Differences from the paper.**
 * `Measurable ζ` says that the error is a random vector.
-* The means and the covariance matrices converge geometrically.
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real Filter Topology

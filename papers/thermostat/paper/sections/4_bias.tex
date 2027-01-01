@@ -37,13 +37,13 @@ Uninformed centered effects & effects, log-scales & funnel geometry \citep{neal_
 Even under \cref{tab:models}, explicit unadjusted integrators on super-quadratic potentials can diverge when initialized or kicked far into the tails because local curvature outstrips a fixed step size $h$ \citep{robertsTweedie_1996,mattingly_2002,hutzenthaler_2011}. Part~(i) of \cref{thm:bias} prevents this super-polynomially rare explosion with a mild tail-excursion reset outside a logarithmically growing ball (Online Supplement, \cref{S-fig:s-reset-ball}), preserving $O(h^2)$ stationary bias without altering the bulk dynamics. Part~(ii) governs unmodified \cref{alg:thermostat} over any polynomially long horizon.
 
 \begin{theorem}[Second-order weak error]\label{thm:bias}
-Let $\pi$ be the posterior of any model in the upper section of \cref{tab:models}, and fix $\gamma_r > 0$ and an even batch size $B \ge 4$. Let $f \colon \R^D \to \R$ be a smooth observable whose value and partial derivatives grow at most exponentially.
+Let $\pi$ be the posterior of any model in the upper section of \cref{tab:models}, and fix $\gamma_r > 0$ and an even batch size $B \ge 4$. Let $f \colon \R^D \to \R$ be smooth, and let $f$ and all its partial derivatives be $O(e^{\theta\abs{x}^2})$ for every $\theta > 0$, which includes at most exponential growth.
 \begin{enumerate}[label=(\roman*)]
-\item Augment \cref{alg:thermostat} with a reset that replaces any state satisfying $\abs{x}^2 + \abs{v}^2 > A(\log\frac{1}{h})^{3/2}$ by a fixed state, for any $A > 0$. For all sufficiently small $h$, the chain has a unique stationary distribution $\mu_h$ and there exists $b_f \in \R$ with
+\item Augment \cref{alg:thermostat} with a reset that replaces any state satisfying $\abs{x}^2 + \abs{v}^2 > A(\log\frac{1}{h})^{3/2}$ by a fixed state, for any $A > 0$. For all sufficiently small $h$, the chain has a unique stationary distribution $\mu_h$, and
 \[
-\E_{\mu_h}[f] = \E_\pi[f] + h^2 b_f + O(h^3).
+\E_{\mu_h}[f] = \E_\pi[f] + h^2 b_f + O(h^3)
 \]
-Under $\mu_h$, the reset triggers with probability smaller than every power of $h$.
+with the explicit coefficient $b_f = -\E[\nabla_v\phi \cdot W]$ of \cref{thm:coefficient}, where $\phi$ solves the Poisson equation $\Lang\phi = f - \E_\pi[f]$. Under $\mu_h$, the reset triggers with probability smaller than every power of $h$.
 \item For the unmodified \cref{alg:thermostat} without the reset, let $\bar f_n$ be the average of $f$ over the first $n$ steps from a fixed start, with $T = n h \ge 1$. For every $q > 0$, there exists $C > 0$ such that for all sufficiently small $h$, all $n \ge 1/h$, and all $\delta > 0$,
 \[
 \Prob\bigl(\abs{\bar f_n - \E_\pi[f]} \ge \delta\bigr) \le C n h^q + \frac{C}{\delta^2}\bigl(T^{-1/2} + h^2\bigr)^2.
@@ -61,27 +61,31 @@ Expanding one transition of \cref{alg:thermostat} against the kinetic Langevin g
 \end{equation}
 At every fixed midpoint $y$, \eqref{eq:refresh-generator} is the generator of an OU velocity refresh with diffusion covariance $Z(y)$. Because every OU refresh preserves $\Normal(0, I_D)$, Gaussian integration by parts in $v$ gives zero expectation under $\rho = \pi \otimes \Normal(0, I_D)$ for every $\phi$ and every positive semidefinite $Z(y)$. Mini-batch noise thus modifies local velocity mixing without shifting the stationary distribution at $O(h)$, extending the discrete fluctuation-dissipation cancellation of \cref{prop:refresh} to non-Gaussian targets and non-Gaussian noise. Omitting directional friction leaves the unbalanced diffusion $\frac{1}{2}\tr(Z\nabla_v^2 \phi)$ and $O(h)$ bias proportional to gradient variance, as seen in undamped SG-UBU \citep{lu_2026}.
 
-At next order, the bias coefficient $b_f$ decomposes into the exact-gradient discretization bias $b_f^0$, a pre-kick asymmetry term proportional to $\frac{1}{4}\Sigma_1 s / B$ arising because damping acts before the midpoint kick rather than symmetrically across it, and a third-moment noise term that vanishes for symmetric gradient distributions. \Cref{app:bias} derives $b_f$ explicitly (\cref{thm:coefficient}) for bounded-derivative negative log posteriors via the kinetic Langevin Poisson equation $\Lang\phi = f - \E_\pi[f]$ \citep{talayTubaro_1990,mattingly_2010}, whose solution and exponential ergodicity rely on hypocoercivity and Harris-type contraction \citep{hairerMattingly_2011,dolbeault_2015,bernard_2022,yeWangZhang_2026}. Online Supplement, \cref{S-sec:s-bias} extends this expansion to the unbounded-derivative models of \cref{tab:models}. On strongly log-concave targets, the batch share of $b_f$ scales with the posterior standard deviation (SD) of $f$, and for weakly coupled coordinates at fixed $B/N$ that bound is independent of $D$ (Online Supplement, \cref{S-sec:s-many}, paralleling \citealp{chenCheng_2026a,chenCheng_2026b}).
+At next order, the bias coefficient is $b_f = -\E[\nabla_v\phi \cdot W]$ with one explicit vector field $W(x, v)$. This field is the sum of the exact-gradient discretization error, a pre-kick asymmetry term $\frac{1}{4}\Sigma_1 s / B$ arising because damping acts before the midpoint kick rather than symmetrically across it, and a third-moment noise term that vanishes for symmetric gradient distributions. \Cref{app:bias} derives $W$ (\cref{thm:coefficient}) for bounded-derivative negative log posteriors via the kinetic Langevin Poisson equation \citep{talayTubaro_1990,mattingly_2010}, whose solution and exponential ergodicity rely on hypocoercivity and Harris-type contraction \citep{hairerMattingly_2011,dolbeault_2015,bernard_2022,yeWangZhang_2026}. Online Supplement, \cref{S-sec:s-bias} extends this expansion to the unbounded-derivative models of \cref{tab:models}. On targets that satisfy a Poincar\'e inequality, which include all strongly log-concave ones, the batch share of $b_f$ is at most a multiple of the posterior standard deviation (SD) of $f$, and for weakly coupled coordinates at fixed $B/N$ that bound is independent of $D$ (Online Supplement, \cref{S-sec:s-many}, paralleling \citealp{chenCheng_2026a,chenCheng_2026b}).
 
 \subsection{Shuffled Epochs}\label{sec:epochs}
 
 A standard alternative to independent mini-batch sampling traverses a fresh random permutation of all $N$ observations each epoch \citep{gurbuzbalaban_2021,mishchenko_2020,franzese_2022,paulin_2025,shawWhalley_2025}. Because every observation appears exactly once per $N/B$ steps, the batch score errors sum to zero across each pass, $\sum_{k=1}^{N/B}\zbar_k = 0$. This deterministic constraint creates an exact physical mirror flip relative to independent batches. With independent batches, successive kicks are uncorrelated, so kinetic energy accumulates linearly across steps and requires directional friction to reach $O(h^2)$ bias. With shuffled epochs, negative correlation across steps cancels later kicks against earlier ones whenever the epoch duration $\tau = hN/B$ is shorter than the trajectory's position autocorrelation time. Almost no net heat accumulates over a short epoch, so adding directional friction removes energy that was never deposited, over-cooling the chain back to $O(h)$ bias. Conversely, once $\tau$ exceeds the decorrelation time at large $N/B$, the particle has moved across the posterior before compensating observations arrive, breaking negative-correlation cancellation and restoring independent-batch heating.
 
 \begin{proposition}[Shuffled-epoch duality]\label{prop:epochs}
-Suppose $L$ and per-observation gradient errors satisfy the bounded-derivative conditions of \cref{app:bias}. Let each epoch traverse the $N$ observations in an independent random permutation, fix $\gamma_r > 0$ and $N/B$, and let $h \to 0$. In parts~(i) and~(ii) the stationary distribution is that of the states at the ends of the epochs. The stated orders also hold for the states after each step within an epoch.
+Suppose $L$ and per-observation gradient errors satisfy the bounded-derivative conditions of \cref{app:bias}. Let each epoch traverse the $N$ observations in an independent random permutation, fix $\gamma_r > 0$ and $N/B$, and let $h \to 0$. Let $f$ be as in \cref{thm:bias}, and let $\phi$ solve $\Lang\phi = f - \E_\pi[f]$. In parts~(i) and~(ii) the stationary distribution is that of the states at the ends of the epochs, and the same expansions hold for the states after each earlier step of an epoch.
 \begin{enumerate}[label=(\roman*)]
-\item Under the undamped kick $v^+ = v + h\,\bar g(y)$, the stationary bias of every smooth $f$ as in \cref{thm:bias} is $O(h^2)$.
-\item Under the directional kick \eqref{eq:kick}, the stationary bias is $O(h)$ in general. For $\pi = \Normal(0, I_D)$ with position-independent errors, the stationary variance along any unit vector $u \in \R^D$ satisfies
+\item Under the undamped kick $v^+ = v + h\,\bar g(y)$, the stationary bias of $f$ is $h^2 b_f^{\rm sh} + O(h^3)$ with the coefficient $b_f^{\rm sh}$ of Online Supplement, \cref{S-eq:s-epoch-second}. For every other distribution of the order, such as the same fixed order in all epochs, the bias is $O(h^2)$ as well.
+\item Under the directional kick \eqref{eq:kick}, the stationary bias of $f$ is $h\,c_f + O(h^2)$ with
+\[
+c_f = \frac{N}{N - 1}\cdot\frac{1}{2B}\,\E\bigl[(\Sigma_1 v)\cdot\nabla_v\phi\bigr], \qquad (x, v) \sim \rho.
+\]
+For $\pi = \Normal(0, I_D)$ with position-independent errors, the stationary variance along any unit vector $u \in \R^D$ satisfies
 \[
 1 - \frac{h}{2\gamma_r}\,\frac{N}{N - 1}\,\frac{u^\top \Sigma_1 u}{B} + O(h^2).
 \]
-\item Let $\pi = \Normal(0, I_D)$ with position-independent errors, and take $h \to 0$ with fixed epoch duration $\tau = hN/B$. Averaged over steps within an epoch, the undamped kick retains the fraction
+\item Let $\pi = \Normal(0, I_D)$ with position-independent errors, and let $\tau = hN/B$ be the epoch duration. Averaged over steps within an epoch, the undamped kick retains at most the fraction $\frac{N}{N - 1}\cdot\frac{1}{12}(\tau^2 - h^2)$ of the variance that independent batches add to the chain with exact gradients, for every $\gamma_r > 0$, $h < 2$, and $N/B \ge 2$. For $h \to 0$ with fixed $\tau$ the retained fraction converges to
 \[
-1 - \frac{2}{\tau^2}\int_0^\tau (\tau - t)\,r(t)\,\dd t
+1 - \frac{2}{\tau^2}\int_0^\tau (\tau - t)\,r(t)\,\dd t \le \frac{\tau^2}{12},
 \]
-of the excess variance of independent batches, where $r(t)$ is the position autocorrelation function of a coordinate of \eqref{eq:langevin}. This fraction is at most $\frac{1}{12}\tau^2$ for every $\gamma_r > 0$. Along any principal axis of a general Gaussian target with standard deviation $\sigma$, the same formula holds with $\tau/\sigma$ and $\gamma_r \sigma$ replacing $\tau$ and $\gamma_r$.
+where $r(t)$ is the position autocorrelation function of a coordinate of \eqref{eq:langevin}. Along any principal axis of a general Gaussian target with standard deviation $\sigma$, the same formulas hold with $\tau/\sigma$, $h/\sigma$, and $\gamma_r \sigma$ replacing $\tau$, $h$, and $\gamma_r$.
 \end{enumerate}
-For independent mini-batches, parts~(i) and~(ii) reverse: the undamped kick has $O(h)$ bias, whereas \eqref{eq:kick} achieves $O(h^2)$ bias.
+For independent mini-batches, parts~(i) and~(ii) reverse: the undamped kick has the bias $-\frac{N - 1}{N}\,h\,c_f + O(h^2)$, whereas \eqref{eq:kick} achieves $O(h^2)$ bias.
 \end{proposition}
 
 \begin{figure}[t]

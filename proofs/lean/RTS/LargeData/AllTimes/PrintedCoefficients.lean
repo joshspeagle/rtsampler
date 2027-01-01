@@ -10,7 +10,7 @@ function are the printed ones, `eq:s-coefficients`,
 
 and one level `δ` serves for the drift and for the step. `LngStep.one_step` and `LngForm.exists_coef` say only that such coefficients exist.
 
-* `coef`: the five inequalities between the coefficients follow from the friction `γ ≥ thr m M = 3 √M max{(M/m - 1)^{1/3}, M/m - 1}`.
+* `coef`: the five inequalities between the coefficients follow from the friction `γ ≥ thrL m M = 3 √M max{(M/m - 1)^{1/3}, M/m - 1}`.
 * `Drift`: the statement of the drift lemma. The vectors `X`, `Z`, `S`, `S̃` are divided by `√D`. `LngDrift.drift` is the derivative `𝒟` of the
   Lyapunov function `LngDefs.lyap`, and `LngDefs.err` is the disturbance `ℰ`.
 * `drift_and_step`: the drift lemma and the inequality for one step, `E φ₁^q ≤ (1 - c h) φ^q + C_q h ℰ^q 𝒜^{40 q}` with `𝒜 = LngDefs.siz`.
@@ -36,8 +36,8 @@ noncomputable def be (m M γ : ℝ) : ℝ := (M + m) / 2 + ka m M γ * γ
 
 variable {m M γ : ℝ}
 
-/-- **The printed coefficients satisfy the five inequalities** if the friction is at least `thr m M`. -/
-theorem coef (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ) : Coef m M γ (ka m M γ) (kb m M γ) := by
+/-- **The printed coefficients satisfy the five inequalities** if the friction is at least `thrL m M`. -/
+theorem coef (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thrL m M ≤ γ) : Coef m M γ (ka m M γ) (kb m M γ) := by
   have M0 : 0 < M := by linarith
   obtain ⟨f2, f4, f6⟩ := thr_facts m0 mM hγ
   obtain ⟨t, ht⟩ : ∃ t, t = M / m - 1 := ⟨_, rfl⟩
@@ -91,10 +91,10 @@ theorem coef (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ) : 
       _ ≤ _ := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left k m0.le) m0.le) (sq_nonneg ε)
 
 /-- The conditions of the drift lemma hold for example for `m = M = 1` and `γ = 1`, where the friction may be any positive number. -/
-example : Coef 1 1 1 (ka 1 1 1) (kb 1 1 1) := coef one_pos le_rfl one_pos (by rw [thr]; norm_num)
+example : Coef 1 1 1 (ka 1 1 1) (kb 1 1 1) := coef one_pos le_rfl one_pos (by rw [thrL]; norm_num)
 
 /-- `β > 0` and `κ₁² ≤ β/2`. -/
-theorem be_facts (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ) : 0 < be m M γ ∧ ka m M γ ^ 2 ≤ be m M γ / 2 := by
+theorem be_facts (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thrL m M ≤ γ) : 0 < be m M γ ∧ ka m M γ ^ 2 ≤ be m M γ / 2 := by
   have C := coef m0 mM g0 hγ
   have M0 : 0 < M := by linarith
   have ε0 := C.ε0
@@ -102,7 +102,7 @@ theorem be_facts (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ
   rw [be]; nlinarith [mul_le_mul_of_nonneg_left C.ε1 ε0.le]
 
 /-- **The first claim of the drift lemma**: `φ ≥ (1/8) min{β, 1} (|X|² + |Z|²)` for all vectors `X`, `Z` and all numbers `P`. -/
-theorem phi_lower (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ) {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+theorem phi_lower (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thrL m M ≤ γ) {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (X Z : E) (P : ℝ) : min (be m M γ) 1 / 8 * (‖X‖ ^ 2 + ‖Z‖ ^ 2) ≤ phi (be m M γ) (ka m M γ) (kb m M γ) X Z P := by
   have η0 := (coef m0 mM g0 hγ).η0
   obtain ⟨b0, e2⟩ := be_facts m0 mM g0 hγ
@@ -120,10 +120,10 @@ def Drift.{u} (β ε η δ c₀ C₀ m M γ : ℝ) : Prop :=
       ‖un z.1 - un w.1‖ ≤ 1 ∧
       drift β ε η γ (un z.1 - un w.1) ((z.2 : E) - un w.2) (z.2 : E) (un (s (mid h z))) (un (s w.1)) ≤ -(c₀ * lyap β ε η z w) + C₀ * err s M h w
 
-/-- **The drift lemma and the inequality for one step with the printed coefficients.** Let `0 < m ≤ M` and `γ ≥ thr m M`. There are `δ ∈ (0, 1]`, `c₀ > 0`,
+/-- **The drift lemma and the inequality for one step with the printed coefficients.** Let `0 < m ≤ M` and `γ ≥ thrL m M`. There are `δ ∈ (0, 1]`, `c₀ > 0`,
 `C₀` and the numbers `k` of `LngDefs.Num.Step`, which depend only on `m`, `M` and `γ`. The Lyapunov function has the coefficients `be`, `ka`, `kb` in both
 parts, the level is `δ` in both parts, and the exponent of the size of the comparison chain is `40 q` for the power `q`. -/
-theorem drift_and_step.{u} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ) :
+theorem drift_and_step.{u} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thrL m M ≤ γ) :
     ∃ (c₀ C₀ : ℝ) (k : LngDefs.Num), (k.β = be m M γ ∧ k.ε = ka m M γ ∧ k.η = kb m M γ ∧ k.r = fun q => 40 * q) ∧ k.Ok m M γ ∧ k.δ ≤ 1 ∧ 0 < c₀ ∧
       0 ≤ C₀ ∧ Drift.{u} (be m M γ) (ka m M γ) (kb m M γ) k.δ c₀ C₀ m M γ ∧ LngDefs.Num.Step.{u} k m M γ := by
   have M0 : 0 < M := by linarith
@@ -164,8 +164,8 @@ theorem drift_and_step.{u} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr 
     rw [← lyap_un D0] at dn
     rw [← he]
     exact ⟨n1, dn⟩
-  refine ⟨c₀, C₀, ⟨β, ε, η, min (c₀ / 2) 1, δ, fun q => A (q - 1) * (10 ^ 8 * (1 + 1 / l) * lam M γ ^ 10) ^ (8 * q) * cN (40 * q), fun q => 40 * q⟩,
-    ⟨rfl, rfl, rfl, rfl⟩, ⟨hβ, ε0, by dsimp only; linarith [C.ε1], η0, ?_, lt_min (by positivity) one_pos, min_le_right _ _, δ0, fun q => ?_⟩,
+  refine ⟨c₀, C₀, ⟨β, β, ε, η, min (c₀ / 2) 1, δ, fun q => A (q - 1) * (10 ^ 8 * (1 + 1 / l) * lam M γ ^ 10) ^ (8 * q) * cN (40 * q), fun q => 40 * q⟩,
+    ⟨rfl, rfl, rfl, rfl⟩, ⟨β0, e2, hβ, ε0, by dsimp only; linarith [C.ε1], η0, ?_, lt_min (by positivity) one_pos, min_le_right _ _, δ0, fun q => ?_⟩,
     δ1, c0, C00, ?_, ?_⟩
   · dsimp only
     have t := C.t1
@@ -215,11 +215,11 @@ theorem drift_and_step.{u} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr 
 
 /-! ### Two copies of the comparison chain -/
 
-/-- **Two copies of the comparison chain with the printed coefficients.** Let `0 < m ≤ M` and `γ ≥ thr m M`, and let two copies make a step of the length
+/-- **Two copies of the comparison chain with the printed coefficients.** Let `0 < m ≤ M` and `γ ≥ thrL m M`, and let two copies make a step of the length
 `h ≤ 1` with the same normal vector. The difference of their states changes by at most `h pc |w - w'|`, where the number `pc` depends only on `M` and `γ`.
 There are `h⋆ > 0` and `c⋆ > 0`, which depend only on `m`, `M` and `γ`, such that for `h ≤ h⋆` the form `ψ(a, b) = β/2 |a|² + 1/2 |b|² + κ₁ a·b` of the
 difference decreases by the factor `1 - c⋆ h`. -/
-theorem two_copies (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ) :
+theorem two_copies (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thrL m M ≤ γ) :
     ∃ hs cs : ℝ, 0 < hs ∧ hs ≤ 1 ∧ 0 < cs ∧ cs ≤ 1 ∧ ∀ (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (U : E → ℝ) (s : E → E), CTar U s m M → ∀ h : ℝ, 0 < h → ∀ (w w' : E × E) (ζ : E),
         (h ≤ 1 → ‖ref s γ h w ζ - ref s γ h w' ζ - (w - w')‖ ≤ h * pc M γ * ‖w - w'‖) ∧

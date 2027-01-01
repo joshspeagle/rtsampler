@@ -6,20 +6,18 @@ import RTS.Langevin.GeneralTargets.PartialRefreshExamples
 
 The paper:
 
-> The Langevin equation is `dX_t = V_t dt`, `dV_t = s(X_t) dt - γ V_t dt + √(2 γ) dW_t` (15) with a Brownian motion `W_t`.
+> **Theorem 4 (Strong-noise Langevin limit).** Let the score `s` be continuously differentiable with Lipschitz constant `M > 0`, and let the gradient errors
+> `ζ` in (7) be standard Gaussian. Run Algorithm 1 without full refreshment from `x₀ ~ π` and a uniform velocity direction, with `h ≤ 1` and fixed frictions
+> `γ_n ≥ 0` and `γ_r ≥ 0`, setting `γ = γ_n + γ_r`.
 >
-> **Theorem 4 (Strong-noise Langevin limit).** Let the score `s` be continuously differentiable with Lipschitz constant `M > 0`, and let
-> the gradient errors `ζ` in (7) be standard Gaussian. Run Algorithm 1 without full refreshment from `x₀ ~ π` and a uniform velocity
-> direction, with `h ≤ 1` and fixed frictions `γ_n > 0` and `γ_r ≥ 0`, setting `γ = γ_n + γ_r`.
+> (i) There exists a stationary solution `(X_t, V_t)` of (15), with `X_t ~ π` independent of `V_t ~ N(0, I)` at every `t ≥ 0`, such that for every horizon
+> `t_max > 0`, `(1/D) E[|x_n - X_{nh}|² + |v_n - V_{nh}|²] ≤ c₁ (1/D + h²)` for all `n h ≤ t_max`, (16) where the constant `c₁` depends only on `M`, `γ`, and
+> `t_max`.
 >
-> (i) There exists a stationary solution `(X_t, V_t)` of (15), with `X_t ~ π` independent of `V_t ~ N(0, I)` at every `t ≥ 0`, such that
-> for every horizon `t_max > 0`, `(1/D) E[|x_n - X_{nh}|² + |v_n - V_{nh}|²] ≤ c₁ (1/D + h²)` for all `n h ≤ t_max`, (16) where the
-> constant `c₁` depends only on `M`, `γ`, and `t_max`.
->
-> (ii) Suppose in addition that the eigenvalues of `∇²L(x)` lie in `[m, M]` everywhere with `m > 0`, and let `κ = M/m`. If
-> `γ ≥ 3 √M max{(κ - 1)^{1/3}, κ - 1}`, then for every `r ≥ 1` there exists a constant `c₂` depending only on `m`, `M`, `γ`, and `r` such
-> that `(1/D) ∑_{i=1}^D E((1/n) ∑_{k=1}^n g_i(x_{k,i}) - E_π g_i(x_i))² ≤ c₂ (ε + 1/(n h))`, `ε = 1/D + h²`, (17) for all `n` satisfying
-> `n h ≤ ε^{-r}` and all 1-Lipschitz functions `g_1, …, g_D : ℝ → [-1, 1]`, where `x_{k,i}` denotes coordinate `i` of `x_k`.
+> (ii) Suppose in addition that the eigenvalues of `∇²L(x)` lie in `[m, M]` everywhere with `m > 0`, and let `κ = M/m`. If `γ > 0` and `γ ≥ √M min{3 max{(κ -
+> 1)^{1/3}, κ - 1}, 2 √κ}`, then for every `r ≥ 1` there exists a constant `c₂` depending only on `m`, `M`, `γ`, and `r` such that `(1/D) ∑_{i=1}^D E((1/n)
+> ∑_{k=1}^n g_i(x_{k,i}) - E_π g_i(x_i))² ≤ c₂ (ε + 1/(n h))`, `ε = 1/D + h²`, (17) for all `n` satisfying `n h ≤ ε^{-r}` and all 1-Lipschitz functions `g_1,
+> …, g_D : ℝ → [-1, 1]`, where `x_{k,i}` denotes coordinate `i` of `x_k`.
 
 **Where to look.** `LipschitzTarget` is the first assumption, `LangevinSolution` says what a solution of (15) is, and `strong_noise` is the
 theorem. The proof of the part (ii) for functions with values in a Euclidean space is in `LongRuns.lean`.
@@ -36,6 +34,8 @@ numbers: `x₀ ~ π`, a uniform direction, and independent standard normal vecto
   Brownian motions of the solution, and they are written as `ω h`.
 * In (i) the start `(X_0, V_0)` is independent of `W`, as is usual for an equation of this form.
 * The score of a target has a continuous derivative exactly if `L` has two continuous derivatives. The condition on `L` is used here.
+* Either friction can be zero. In (i) both can be zero, and (15) is then the Hamiltonian motion. Without noise and refreshes the chain of (i) is the
+  one with exact scores.
 * In (ii) the upper bound of the eigenvalues follows from the Lipschitz constant. Both bounds are written down, as in the paper.
 * In (ii) `r` can be any real number with `r ≥ 1`.
 * The part (ii) holds for the coordinates in every orthonormal basis. The paper takes the standard basis of `ℝ^D`.
@@ -126,7 +126,7 @@ open Sampler (Phase)
 
 /-- The part (i) with the constant of the archive. -/
 theorem follows_langevin {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] {L : E → ℝ} {M γn γr : ℝ} (hD : 2 ≤ Module.finrank ℝ E) (T : LipschitzTarget L M) (gn : 0 < γn) (gr : 0 ≤ γr) :
+    [BorelSpace E] {L : E → ℝ} {M γn γr : ℝ} (hD : 2 ≤ Module.finrank ℝ E) (T : LipschitzTarget L M) (gn : 0 ≤ γn) (gr : 0 ≤ γr) :
     ∃ (Ω : Type u) (_ : MeasurableSpace Ω) (P : Measure Ω) (W X V : Ω → ℝ → E) (z₀ : Ω → State E) (ω : ℝ → Ω → ℕ → E × E),
       IsProbabilityMeasure P ∧ LangevinSolution (score L) (γn + γr) W X V P ∧
       (∀ t, 0 ≤ t → P.map (fun a => (X a t, V a t)) = (target L).prod (stdGaussian E)) ∧
@@ -137,7 +137,7 @@ theorem follows_langevin {E : Type u} [NormedAddCommGroup E] [InnerProductSpace 
             ENNReal.ofReal (1 / dim E * (‖z.1 - X a (n * h)‖ ^ 2 + ‖z.2 - V a (n * h)‖ ^ 2))) ∂P ≤
             ENNReal.ofReal (GelPrLang.cP M (γn + γr) T₀ * (1 / dim E + h ^ 2)) := by
   have T' := T.tar
-  obtain ⟨c₁, c₂, c10, c20, cs, e1, e2⟩ := GelPrLang.split gn.le gr
+  obtain ⟨c₁, c₂, c10, c20, cs, e1, e2⟩ := GelPrLang.split gn gr
   obtain ⟨Ω, mΩ, P, W₁, W₂, y, pP, H, hy, my⟩ := GelPrLang.exists_langevin T' (γn + γr) c₁ c₂
   have nt : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have pT : IsProbabilityMeasure (target L) := isProbabilityMeasure_tilted T.integrable
@@ -280,11 +280,11 @@ end Coordinates
 
 /-- The part (ii) without the upper bound of the eigenvalues. -/
 theorem coordinate_averages {m M γ r : ℝ} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ)
-    (hγ : 3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1) ≤ γ) (hr : 1 ≤ r) :
+    (hγ : min (3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1)) (2 * M / √m) ≤ γ) (hr : 1 ≤ r) :
     ∃ C : ℝ, ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
       (L : E → ℝ) (γn γr h σ : ℝ) (n : ℕ) (b : OrthonormalBasis (Fin (Module.finrank ℝ E)) ℝ E) (g : Fin (Module.finrank ℝ E) → ℝ → ℝ),
         2 ≤ Module.finrank ℝ E → LipschitzTarget L M → (∀ x v, m * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (gradient L) x v, v⟫) →
-          0 < γn → 0 ≤ γr → γn + γr = γ → 0 < h → h ≤ 1 → 0 ≤ σ → noiseFriction σ h = γn → 1 ≤ n → n * h ≤ (1 / dim E + h ^ 2) ^ (-r) →
+          0 ≤ γn → 0 ≤ γr → γn + γr = γ → 0 < h → h ≤ 1 → 0 ≤ σ → noiseFriction σ h = γn → 1 ≤ n → n * h ≤ (1 / dim E + h ^ 2) ^ (-r) →
             (∀ i t, |g i t| ≤ 1) → (∀ i s t, |g i s - g i t| ≤ |s - t|) →
               ENNReal.ofReal (1 / dim E) * ∑ i, ∫⁻ q, ENNReal.ofReal (((∑ k ∈ Finset.range n,
                   g i ⟪b i, (path (pass h γr (noisy (score L) σ)) q.1 q.2 (k + 1)).1⟫) / n - ∫ x, g i ⟪b i, x⟫ ∂target L) ^ 2)
@@ -299,7 +299,7 @@ theorem coordinate_averages {m M γ r : ℝ} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0
     refine LipschitzWith.continuous (K := 1) (LipschitzWith.of_dist_le_mul fun s t => ?_)
     rw [Real.dist_eq, Real.dist_eq, NNReal.coe_one, one_mul]
     exact g2 i s t
-  have a := (H E (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) L γn γr h σ (allCoordinates b g) p n hD T.smooth T.integrable T.lipschitz lo gn.le gr gs h0 h1
+  have a := (H E (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) L γn γr h σ (allCoordinates b g) p n hD T.smooth T.integrable T.lipschitz lo gn gr gs h0 h1
     hσ e (allCoordinates_lipschitz hD b g1 g2) (by omega) n1).2
   -- The left side is four times the mean squared error of `allCoordinates b g`.
   have mi : ∀ i, Measurable fun q : State E × (ℕ → E × E) => ENNReal.ofReal (((∑ k ∈ Finset.range n,
@@ -340,7 +340,7 @@ section Theorem
 theorem strong_noise :
     -- (i) There is one function `C` of `M`, `γ` and `T` for all targets.
     (∃ C : ℝ → ℝ → ℝ → ℝ, ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-      [BorelSpace E] (L : E → ℝ) (M γn γr : ℝ), 2 ≤ Module.finrank ℝ E → LipschitzTarget L M → 0 < γn → 0 ≤ γr →
+      [BorelSpace E] (L : E → ℝ) (M γn γr : ℝ), 2 ≤ Module.finrank ℝ E → LipschitzTarget L M → 0 ≤ γn → 0 ≤ γr →
       -- There are a stationary solution `(X, V)`, a start `z₀` of the chain, and random numbers `ω h` for every step `h`,
       ∃ (Ω : Type u) (_ : MeasurableSpace Ω) (P : Measure Ω) (W X V : Ω → ℝ → E) (z₀ : Ω → State E) (ω : ℝ → Ω → ℕ → E × E),
         IsProbabilityMeasure P ∧ LangevinSolution (score L) (γn + γr) W X V P ∧
@@ -354,13 +354,13 @@ theorem strong_noise :
               ENNReal.ofReal (1 / dim E * (‖z.1 - X a (n * h)‖ ^ 2 + ‖z.2 - V a (n * h)‖ ^ 2))) ∂P ≤
               ENNReal.ofReal (C M (γn + γr) T * (1 / dim E + h ^ 2))) ∧
     -- (ii) There is one constant `C` for all targets with the same `m` and `M`.
-    (∀ m M γ r : ℝ, 0 < m → m ≤ M → 0 < γ → 3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1) ≤ γ → 1 ≤ r →
+    (∀ m M γ r : ℝ, 0 < m → m ≤ M → 0 < γ → min (3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1)) (2 * M / √m) ≤ γ → 1 ≤ r →
       ∃ C : ℝ, ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
         (L : E → ℝ) (γn γr h σ : ℝ) (n : ℕ) (b : OrthonormalBasis (Fin (Module.finrank ℝ E)) ℝ E) (g : Fin (Module.finrank ℝ E) → ℝ → ℝ),
           2 ≤ Module.finrank ℝ E → LipschitzTarget L M →
           -- The eigenvalues of the Hessian of `L` lie between `m` and `M`.
           (∀ x v, m * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (gradient L) x v, v⟫ ∧ ⟪fderiv ℝ (gradient L) x v, v⟫ ≤ M * ‖v‖ ^ 2) →
-          0 < γn → 0 ≤ γr → γn + γr = γ → 0 < h → h ≤ 1 → 0 ≤ σ → noiseFriction σ h = γn → 1 ≤ n → n * h ≤ (1 / dim E + h ^ 2) ^ (-r) →
+          0 ≤ γn → 0 ≤ γr → γn + γr = γ → 0 < h → h ≤ 1 → 0 ≤ σ → noiseFriction σ h = γn → 1 ≤ n → n * h ≤ (1 / dim E + h ^ 2) ^ (-r) →
           -- The functions `g i` have values in `[-1, 1]` and the Lipschitz constant one.
           (∀ i t, |g i t| ≤ 1) → (∀ i s t, |g i s - g i t| ≤ |s - t|) →
             ENNReal.ofReal (1 / dim E) * ∑ i, ∫⁻ q, ENNReal.ofReal (((∑ k ∈ Finset.range n,
@@ -383,7 +383,7 @@ for the part (ii). The sine is an example of a function `g_i`. For `D = 2`, `h =
 theorem strong_noise_normal : LipschitzTarget (fun x : E => ‖x‖ ^ 2 / 2) 1 ∧
     (∀ x v : E, 1 * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (gradient fun x : E => ‖x‖ ^ 2 / 2) x v, v⟫ ∧
       ⟪fderiv ℝ (gradient fun x : E => ‖x‖ ^ 2 / 2) x v, v⟫ ≤ 1 * ‖v‖ ^ 2) ∧
-    3 * √1 * max (((1 : ℝ) / 1 - 1) ^ (1 / 3 : ℝ)) (1 / 1 - 1) = 0 ∧
+    min (3 * √1 * max (((1 : ℝ) / 1 - 1) ^ (1 / 3 : ℝ)) (1 / 1 - 1)) (2 * 1 / √1) = 0 ∧
     ((∀ t : ℝ, |sin t| ≤ 1) ∧ ∀ s t : ℝ, |sin s - sin t| ≤ |s - t|) ∧ (2 : ℝ) * (1 / 2) ≤ (1 / 2 + (1 / 2) ^ 2) ^ (-1 : ℝ) := by
   have g : gradient (fun x : E => ‖x‖ ^ 2 / 2) = fun x => x := by
     funext x

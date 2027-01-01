@@ -44,7 +44,7 @@ theorem gvG_sq (P : Prd V Γ s pr) (t : Test V Γ fun z : E × E => u z.1) :
 theorem field_cs (Q : Quad V Cv) (P : Prd V Γ s pr) {X Y : E × E → E} (hX : SC V X) (hY : SC V Y) :
     (∫ z, ⟪X z, Y z⟫ ∂pr.prod (stdGaussian E)) ^ 2 ≤
       (∫ z, ‖X z‖ ^ 2 ∂pr.prod (stdGaussian E)) * ∫ z, ‖Y z‖ ^ 2 ∂pr.prod (stdGaussian E) := by
-  have k := pow_le_pow_left₀ (abs_nonneg _) (cs_bound Q P hX hY) 2
+  have k := pow_le_pow_left₀ (abs_nonneg _) (cs_bound (.of_quad Q) P hX hY) 2
   rwa [sq_abs, mul_pow, sq_sqrt (integral_nonneg fun _ => by positivity), sq_sqrt (integral_nonneg fun _ => by positivity)] at k
 
 /-- **The lower bound for every test function.** `(E_π [(f - c) u])² ≤ E |∇_v φ|² E_π |∇u|²`. -/

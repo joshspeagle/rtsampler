@@ -1,4 +1,5 @@
 import RTS.Accuracy.BiasSize.PoissonVelocityGradient
+import RTS.Models.ModelAlgorithm.ModelStepAlgebra
 import RTS.Bias.ShortTrajectories.ShortLengthsFromOne
 
 /-!
@@ -13,8 +14,12 @@ open scoped RealInnerProductSpace ContDiff ENNReal
 
 namespace RTS.ExplNoise
 
-open DerivNorm ChainPoisson ChainGenerator StepExpansion CurveTaylor RandomStep GaussIBP StepBias KineticRefresh
-  RefreshExpansion StepSplitting SplitStep BiasTerm BiasFormula ExplGrad
+open DerivNorm ChainPoisson ChainGenerator StepExpansion RandomStep GaussIBP StepBias StepSplitting SplitStep ExplGrad MdlRunVel MdlRunAlg
+open KineticRefresh (SC_dir mv)
+open CurveTaylor (dir)
+open BiasTerm (nf)
+open BiasFormula (Prd noiseTerm)
+open GrowTerm (Alg fld_nf)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {V : E × E → ℝ} {Γ : Set E}
   {Cv γ : ℝ}
@@ -49,7 +54,7 @@ section fiber
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- Integration by parts for a derivative along a linear field in the velocity. -/
-theorem lin_ibp (Q : Quad V Cv) {ψ : E × E → ℝ} (h : SC V ψ) (x : E) (A : E →L[ℝ] E) :
+theorem lin_ibp (Q : Vel V Cv) {ψ : E × E → ℝ} (h : SC V ψ) (x : E) (A : E →L[ℝ] E) :
     Integrable (fun v => (⟪v, A v⟫ - trc A) * ψ (x, v)) (stdGaussian E) ∧
     Integrable (fun v => fderiv ℝ ψ (x, v) (0, A v)) (stdGaussian E) ∧
     ∫ v, fderiv ℝ ψ (x, v) (0, A v) ∂stdGaussian E = ∫ v, (⟪v, A v⟫ - trc A) * ψ (x, v) ∂stdGaussian E := by
@@ -97,7 +102,7 @@ theorem lin_ibp (Q : Quad V Cv) {ψ : E × E → ℝ} (h : SC V ψ) (x : E) (A :
   rw [integral_sub (k i).2.1 (i0.const_mul _), integral_sub (k i).1 (i0.const_mul _), (k i).2.2]
 
 /-- Two derivatives in one velocity direction. -/
-theorem two_ibp (Q : Quad V Cv) {ψ : E × E → ℝ} (h : SC V ψ) (x e : E) :
+theorem two_ibp (Q : Vel V Cv) {ψ : E × E → ℝ} (h : SC V ψ) (x e : E) :
     Integrable (fun v => (⟪e, v⟫ ^ 2 - ‖e‖ ^ 2) * ψ (x, v)) (stdGaussian E) ∧
     Integrable (fun v => dir (0, e) (dir (0, e) ψ) (x, v)) (stdGaussian E) ∧
     ∫ v, dir (0, e) (dir (0, e) ψ) (x, v) ∂stdGaussian E = ∫ v, (⟪e, v⟫ ^ 2 - ‖e‖ ^ 2) * ψ (x, v) ∂stdGaussian E := by
@@ -119,7 +124,10 @@ end fiber
 
 section noise
 variable {β : Type*} [Fintype β] [MeasurableSpace β] {s : E → E} {n : β → E → E} {S : β → E → E →L[ℝ] E} {ν : Measure β}
-  {Kh : ℝ → β → E → E →L[ℝ] E} {h₀ R : ℝ}
+
+/-- The conditions of `StepSplitting.Noise` contain those of `GrowTerm.Alg`. -/
+theorem _root_.RTS.StepSplitting.Noise.alg {Kh : ℝ → β → E → E →L[ℝ] E} {h₀ R : ℝ} (H : Noise V Γ s n S ν Kh h₀ R) : Alg V Γ s n S ν :=
+  ⟨H.scs, H.scn, H.scS, H.ps, H.pn, H.pS, H.mean, H.cov⟩
 
 /-- The part of the field that belongs to one batch. -/
 noncomputable def Xb (s : E → E) (n : β → E → E) (S : β → E → E →L[ℝ] E) (b : β) (z : E × E) : E :=
@@ -130,7 +138,7 @@ noncomputable def Xb (s : E → E) (n : β → E → E) (S : β → E → E →L
 noncomputable def X (s : E → E) (n : β → E → E) (S : β → E → E →L[ℝ] E) (ν : Measure β) (z : E × E) : E :=
   ∑ b, ν.real {b} • Xb s n S b z
 
-theorem SC_Xb (Q : Quad V Cv) (H : Noise V Γ s n S ν Kh h₀ R) (b : β) : SC V (Xb s n S b) := by
+theorem SC_Xb (Q : Vel V Cv) (H : Alg V Γ s n S ν) (b : β) : SC V (Xb s n S b) := by
   have V0 := Q.nonneg
   have a := (StepSplitting.SC.app (H.scS b) H.scs).smul (1 / 4 : ℝ)
   have i1 : SC V fun z : E × E => ⟪n b z.1, z.2⟫ := SC_inner V0 (H.scn b) (SC_snd Q)
@@ -145,10 +153,10 @@ theorem SC_Xb (Q : Quad V Cv) (H : Noise V Γ s n S ν Kh h₀ R) (b : β) : SC 
   simp only [Xb, smul_eq_mul]
   congr 2; ring
 
-theorem SC_X (Q : Quad V Cv) (H : Noise V Γ s n S ν Kh h₀ R) : SC V (X s n S ν) :=
+theorem SC_X (Q : Vel V Cv) (H : Alg V Γ s n S ν) : SC V (X s n S ν) :=
   SC.sum _ Q.nonneg fun b _ => (SC_Xb Q H b).smul _
 
-theorem SC_noiseTerm (Q : Quad V Cv) (H : Noise V Γ s n S ν Kh h₀ R) {φ : E × E → ℝ} (h : SC V φ) :
+theorem SC_noiseTerm (Q : Vel V Cv) (H : Alg V Γ s n S ν) {φ : E × E → ℝ} (h : SC V φ) :
     SC V (noiseTerm s n S ν φ) := by
   refine SC.sum _ Q.nonneg fun b _ => ?_
   have f := (fld_nf Q.nonneg H b).sc
@@ -164,7 +172,7 @@ theorem SC_noiseTerm (Q : Quad V Cv) (H : Noise V Γ s n S ν Kh h₀ R) {φ : E
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- Integration by parts at a fixed position. -/
-theorem noise_fiber (Q : Quad V Cv) (H : Noise V Γ s n S ν Kh h₀ R) {φ : E × E → ℝ} (h : SC V φ) (x : E) :
+theorem noise_fiber (Q : Vel V Cv) (H : Alg V Γ s n S ν) {φ : E × E → ℝ} (h : SC V φ) (x : E) :
     ∫ v, noiseTerm s n S ν φ (x, v) ∂stdGaussian E = ∫ v, ⟪gv φ (x, v), X s n S ν (x, v)⟫ ∂stdGaussian E := by
   have V0 := Q.nonneg
   have m : ∀ v, mv (x, 0) 0 1 v = (x, v) := fun v => by simp [mv]
@@ -215,7 +223,7 @@ theorem noise_fiber (Q : Quad V Cv) (H : Noise V Γ s n S ν Kh h₀ R) {φ : E 
 variable {pr : Measure E}
 
 /-- **The noise term in the mean** is the mean of `⟨∇_v φ, X⟩`. -/
-theorem noise_ibp (Q : Quad V Cv) (P : Prd V Γ s pr) (H : Noise V Γ s n S ν Kh h₀ R) {φ : E × E → ℝ} (h : SC V φ) :
+theorem noise_ibp (Q : Vel V Cv) (P : Prd V Γ s pr) (H : Alg V Γ s n S ν) {φ : E × E → ℝ} (h : SC V φ) :
     ∫ z, noiseTerm s n S ν φ z ∂pr.prod (stdGaussian E) = ∫ z, ⟪gv φ z, X s n S ν z⟫ ∂pr.prod (stdGaussian E) := by
   have := P.prob
   rw [integral_prod _ (P.int _ (SC_noiseTerm Q H h)),
@@ -223,7 +231,7 @@ theorem noise_ibp (Q : Quad V Cv) (P : Prd V Γ s pr) (H : Noise V Γ s n S ν K
   exact integral_congr_ae (.of_forall fun x => noise_fiber Q H h x)
 
 /-- Cauchy-Schwarz for the mean of an inner product. -/
-theorem cs_bound (Q : Quad V Cv) (P : Prd V Γ s pr) {A W : E × E → E} (hA : SC V A) (hW : SC V W) :
+theorem cs_bound (Q : Vel V Cv) (P : Prd V Γ s pr) {A W : E × E → E} (hA : SC V A) (hW : SC V W) :
     |∫ z, ⟪A z, W z⟫ ∂pr.prod (stdGaussian E)| ≤
       √(∫ z, ‖A z‖ ^ 2 ∂pr.prod (stdGaussian E)) * √(∫ z, ‖W z‖ ^ 2 ∂pr.prod (stdGaussian E)) := by
   have := P.prob

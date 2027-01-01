@@ -113,7 +113,7 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 variable {s : E → E} {U : E → ℝ} {m M γ h c₁ c₂ : ℝ} {k : LngDefs.Num}
 
 theorem good (ok : k.Ok m M γ) (m0 : 0 < m) (M0 : 0 < M) (g0 : 0 < γ) : Good k := by
-  obtain ⟨-, -, lo0, hi1⟩ := LngForm.ok_facts ok m0 M0 g0
+  obtain ⟨-, -, lo0, hi1⟩ := LngForm.ok_facts ok
   exact ⟨lo0, by linarith, ok.c0, ok.c1, ok.δ0, ok.C0⟩
 
 /-- **The ray tracer follows the reference chain for a long time.** This is the statement for numbers `k` with the inequality for one step. -/
@@ -126,7 +126,7 @@ theorem long_of (T : CTar U s m M) (hD : 2 ≤ Module.finrank ℝ E) (g0 : 0 < �
   have M0 := T.M0
   have D0 : (0 : ℝ) < dd := by exact_mod_cast (by omega : 0 < Module.finrank ℝ E)
   exact close T.toTar hD h0 h1 (rayP_meas T.cont) (refP_meas T.toTar.fld) (refP_pres T.toTar g0.le h0.le hs) (good ok T.m0 M0 g0)
-    (LngForm.lyap_ge ok T.m0 M0 g0 D0) (LngForm.lyap_le ok T.m0 M0 g0 D0)
+    (LngForm.lyap_ge ok D0) (LngForm.lyap_le ok D0)
     (fun z w hz q hq => st E U s T hD h c₁ c₂ h0 h1 hc hs z w hz q hq) hμ p1 n
 
 /-- The means of a test function under two chains with coupled starts. -/

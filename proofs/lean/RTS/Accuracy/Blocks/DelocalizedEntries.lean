@@ -47,7 +47,7 @@ theorem score_mom (p : Pot U s) {u : E} (hi : ∀ x, -⟪fderiv ℝ s x u, u⟫ 
     have a := ((hs.smooth.differentiable (by simp)).differentiableAt (x := z.1)).hasFDerivAt
     have b : HasFDerivAt (fun z : E × E => ⟪s z.1, u⟫) _ z := (a.comp z hasFDerivAt_fst).inner ℝ (hasFDerivAt_const u z)
     rw [dir, b.fderiv]; simp
-  have k := pos_ibp quadN Q scs hs.smooth t u
+  have k := pos_ibp (.of_quad quadN) Q scs hs.smooth t u
   have i1 : Integrable (fun x => ⟪s x, u⟫ ^ 2) (volume.tilted fun x => -U x) := by
     simp only [pow_two]; exact HypoBoch.int1 Q (SC_mul V0 t.1 t.1)
   have i2 : Integrable (fun x => ⟪fderiv ℝ s x u, u⟫) (volume.tilted fun x => -U x) := by

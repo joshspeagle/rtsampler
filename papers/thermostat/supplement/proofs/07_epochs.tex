@@ -6,9 +6,9 @@
 
 \MirrorHead \emph{Within-paper duality mirror.} Shuffled epochs and independent batches are exact opposites with respect to directional friction: adding directional friction upgrades independent batches from first-order to second-order accuracy, whereas omitting directional friction upgrades shuffled epochs from first-order to second-order accuracy. \Cref{sec:f-epochs} traces this mirror into condition-number scaling, showing why shuffled epochs pay $\kappa^{2/3}$ (or $\kappa^{3/5}$ for symmetric epochs) once narrow axes decorrelate inside one pass.
 
-\ArchitectureHead The proof has three steps: (1)~expand the $m$-step epoch transfer operator to second order and solve the Langevin Poisson equation to extract the general first-order bias coefficient $c_f$ (\cref{thm:s-epochs}), establishing parts~(i) and~(ii) of \cref{M-prop:epochs} and the next-order coefficient \eqref{eq:s-epoch-second}; (2)~evaluate the exact finite-step variance recursion for a linear Gaussian chain (\cref{prop:s-epoch-heat} in \cref{sec:s-epoch-heat}); and (3)~pass to the fixed-duration limit $h \to 0$, $hm \to \tau$ (the key asymptotic step proving \cref{M-prop:epochs}(iii)).
+\ArchitectureHead The proof has three steps: (1)~expand the $m$-step epoch transfer operator to second order and solve the Langevin Poisson equation to extract the general first-order bias coefficient $c_f$ (\cref{thm:s-epochs}), establishing part~(ii) of \cref{M-prop:epochs}, and one order further to extract the coefficient \eqref{eq:s-epoch-second} of part~(i); (2)~evaluate the exact finite-step variance recursion for a linear Gaussian chain and bound the retained heat at every step size (\cref{prop:s-epoch-heat} in \cref{sec:s-epoch-heat}); and (3)~pass to the fixed-duration limit $h \to 0$, $hm \to \tau$ (the key asymptotic step proving \cref{M-prop:epochs}(iii)).
 
-\leancorr{\leanfile{RTS/Paper/Thermostat/Epochs.lean}}{\lean{ThermoEpochs.plain\_kick}, \lean{ThermoEpochs.friction\_shuffled}, \lean{ThermoEpochs.shuffled\_heat\_limit}, \lean{EpoShuffle.shuffled\_coef}, \lean{HeatLeft.shuffled\_window}}{Parts~(i) and~(ii) in \leanfile{Epochs.lean} govern epoch endpoints; \lean{EpoRec.records} extends them to intermediate steps}
+\leancorr{\leanfile{RTS/Paper/Thermostat/Epochs.lean}}{\lean{ThermoEpochs.plain\_kick}, \lean{ThermoEpochs.plain\_shuffled}, \lean{ThermoEpochs.friction\_shuffled}, \lean{ThermoEpochs.shuffled\_heat\_bound}, \lean{ThermoEpochs.shuffled\_heat\_limit}, \lean{EpoShuffle.shuffled\_coef}, \lean{HeatLeft.shuffled\_window}}{\lean{EpoRec.records} covers the intermediate steps for orders that are not uniformly random}
 
 Let $L$ and the errors be as in \cref{M-app:bias}. An epoch consists of $m$ steps with batches from a finite set. The batches of one epoch may depend on each other, and the sequences of batches in different epochs are independent and have the same distribution. Let $\zbar_j(x)$ be the error of the batch mean in step $j$ of an epoch, let $\sigma_j = \zbar_1 + \dots + \zbar_j$, and assume that $\E\sigma_m(x) = 0$ for every $x$. We treat the undamped kick $v^+ = v + h\bar g$, for which we put $\hat\Sigma_j = 0$, and the kick of \cref{M-alg:thermostat}, for which $\hat\Sigma_j(x) = \frac1{2h^2}(X_1 + X_2)$ is computed from the batch in step $j$.
 
@@ -19,7 +19,7 @@ For all small $h$ the chain of the states at the ends of the epochs has exactly 
 \end{equation}
 where $\phi\in\Smooth$ is any solution of $\Lang\phi = f - \E_\pi f$, and the expectation is over $(x, v)\sim\rho$ and the batches of one epoch. For every $j\le m$ the expansion also holds for the position after the first $j$ steps of an epoch that starts from $\mu_h$.
 \begin{enumerate}[label=(\roman*)]
-\item Let $N = mB$, let the observations be put in a new uniformly random order in every epoch, and let the batches be the $m$ consecutive blocks of $B$ observations. For the undamped kick $c_f = 0$. For the kick of \cref{M-alg:thermostat} with an even $B\ge4$
+\item Let $N = mB$, let the observations be put in a new uniformly random order in every epoch, and let the batches be the $m$ consecutive blocks of $B$ observations. For the undamped kick $c_f = 0$, also for every other distribution of the order, such as the same order in all epochs. For the kick of \cref{M-alg:thermostat} with an even $B\ge4$
 \[
 c_f = \tfrac12\,\E[(\bar\Sigma v)\cdot\nabla_v\phi],\qquad\bar\Sigma = \frac N{N - 1}\,\frac1B\,\Sigma_1 .
 \]
@@ -28,7 +28,7 @@ c_f = \tfrac12\,\E[(\bar\Sigma v)\cdot\nabla_v\phi],\qquad\bar\Sigma = \frac N{N
 \end{enumerate}
 \end{theorem}
 
-The first two parts of \cref{M-prop:epochs} and its last two sentences follow. Averages along a run contain the positions after all steps of an epoch, and the expansion holds for each of them. By~(i) the bias of the undamped kick is $O(h^2)$, and the bias of the kick with friction is of first order. For the variance in \cref{M-prop:epochs}(ii) we also need the mean of $u\cdot x$. The function $\phi = -\gamma\,u\cdot x - u\cdot v$ solves $\Lang\phi = u\cdot x$ for $\pi = \Normal(0, I_D)$, and $\nabla_v\phi = -u$ is constant, so $c_f = 0$ for this function. The variance is therefore $1 + hc_f + O(h^2)$ with $c_f$ from~(iii). The last two sentences of the proposition are part~(ii) together with \cref{M-thm:coefficient}.
+The first two parts of \cref{M-prop:epochs} and its last sentence follow, together with \eqref{eq:s-epoch-second} for the coefficient in part~(i). Averages along a run contain the positions after all steps of an epoch, and the expansion holds for each of them. For the variance in \cref{M-prop:epochs}(ii) we also need the mean of $u\cdot x$. The function $\phi = -\gamma\,u\cdot x - u\cdot v$ solves $\Lang\phi = u\cdot x$ for $\pi = \Normal(0, I_D)$, and $\nabla_v\phi = -u$ is constant, so $c_f = 0$ for this function. The variance is therefore $1 + hc_f + O(h^2)$ with $c_f$ from~(iii). The last sentence of the proposition is part~(ii), because $\frac1B\Sigma_1 = \frac{N - 1}N\bar\Sigma$, together with \cref{M-thm:coefficient}.
 
 \subsection{Expansion of an Epoch}
 
@@ -77,7 +77,7 @@ For the positions inside an epoch let $Q^{(j)} = \E[Q_1\cdots Q_j]$. Since $\mat
 
 \subsection{Shuffled and Independent Batches}
 
-\emph{Step~2 (Evaluating $c_f$ for shuffled and independent batches).} We prove the three parts of \cref{thm:s-epochs}. In part~(i) every epoch contains each observation once, and the errors of all observations add up to zero. So $\sigma_m = \frac1B\sum_i\zeta_i = 0$ in every epoch. For the undamped kick both terms of $c_f$ vanish. For the kick with friction we need the mean of the estimates. Let $a$ be one of the two halves of a batch and $\zbar_a$ the mean of its errors. Then
+\emph{Step~2 (Evaluating $c_f$ for shuffled and independent batches).} We prove the three parts of \cref{thm:s-epochs}. In part~(i) every epoch contains each observation once, and the errors of all observations add up to zero. So $\sigma_m = \frac1B\sum_i\zeta_i = 0$ in every epoch and for every order of the observations. For the undamped kick both terms of $c_f$ vanish. For the kick with friction we need the mean of the estimates. Let $a$ be one of the two halves of a batch and $\zbar_a$ the mean of its errors. Then
 \[
 \frac1{h^2}X_a = \frac2{B(B - 2)}\sum_{i\in a}(\zeta_i - \zbar_a)(\zeta_i - \zbar_a)^\top = \frac2{B^2(B - 2)}\sum_{i, k\in a}(\zeta_i - \zeta_k)(\zeta_i - \zeta_k)^\top .
 \]
@@ -90,11 +90,11 @@ Independent batches are the case $m = 1$. Here $\sigma_1 = \zbar$ has the covari
 solves $\Lang\phi = (u\cdot x)^2 - 1$ for $\pi = \Normal(0, I_D)$, and $\nabla_v\phi = -\bigl(u\cdot x + \frac1\gamma\,u\cdot v\bigr)u$. For a matrix $S$ that does not depend on $x$ we therefore have $\E[(Sv)\cdot\nabla_v\phi] = -\frac1\gamma\,u\cdot Su$, and part~(iii) follows with $S = \bar\Sigma$ and with $S = -\frac1B\Sigma_1$.
 \end{proof}
 
-For shuffled epochs and the undamped kick the next coefficient is known as well. Then $\E_{\mu_h}f = \E_\pi f + h^2b_f + O(h^3)$ with
+For shuffled epochs and the undamped kick the next coefficient is known as well. After the first $j\le m$ steps of an epoch that starts from $\mu_h$, the mean of $f$ is $\E_\pi f + h^2b_f^{\rm sh} + O(h^3)$ for every $j$, with
 \begin{equation}\label{eq:s-epoch-second}
-b_f = b_f^0 + \frac{m^2 - 1}{6(N - 1)}\,\E\Bigl[\frac1N\sum_{i=1}^N\bigl((\zeta_i\cdot\nabla_x)\zeta_i\bigr)\cdot\nabla_v\phi\Bigr],
+b_f^{\rm sh} = b_f^0 + \frac{m^2 - 1}{6(N - 1)}\,\E\Bigl[\frac1N\sum_{i=1}^N\bigl((\zeta_i\cdot\nabla_x)\zeta_i\bigr)\cdot\nabla_v\phi\Bigr],
 \end{equation}
-where $b_f^0$ belongs to the chain with full scores. The second term comes from the partial sums $\sigma_j$ inside an epoch and vanishes if the errors do not depend on the position. For a fixed number of observations it grows like the square of the number $m$ of steps, in agreement with the advice in \cref{M-sec:epochs} that epochs have to be short.
+where $b_f^0$ belongs to the chain with full scores (\lean{ThermoEpochs.plain\_shuffled}). The second term comes from the partial sums $\sigma_j$ and vanishes if the errors do not depend on the position. For a fixed number of observations it grows like the square of the number $m$ of steps, in agreement with the advice in \cref{M-sec:epochs} that epochs have to be short.
 
 To derive \eqref{eq:s-epoch-second}, expand $\E[Q_1\cdots Q_m]$ one order further to $O(h^3)$ under the zero-sum condition $\sigma_m = 0$ and zero per-step mean $\E[\zbar_j] = 0$. The second-order operator in \eqref{eq:s-epoch-step} collapses to $\frac{m^2}{2}\Lang^2$, so the first corrector is simply $\phi_1 = -\frac12\Lang\phi$. In the $O(h^3)$ operator, terms with $\Lang$ on the left integrate to zero under $\rho$, and terms with $\mathcal{N}_j\Lang\phi$ vanish because $\Lang\phi = f - \E_\pi f$ is independent of $v$. Collecting the surviving commutators of $\mathcal{N}_j$ with $\Lang$ yields, after integration by parts in $v$, the extra drift $\frac{1}{m}\sum_{j=0}^{m-1}\E\bigl[((\sigma_j\cdot\nabla_x)\sigma_j)\cdot\nabla_v\phi\bigr]$ beyond $b_f^0$ (\lean{EpoRand.random\_order}). To evaluate the expectation over a uniformly random permutation $\pi_{\rm perm}$ of $\{1, \dots, N\}$, set $G_{c,d}(x) = (\zeta_d(x)\cdot\nabla_x)\zeta_c(x)$ and $\bar g(x) = \frac1N\sum_{d=1}^N G_{d,d}(x)$. Because $\sum_{c=1}^N\zeta_c(x) = 0$ identically in $x$, differentiating gives $\sum_{c=1}^N G_{c,d}(x) = 0$ for every $d$. By symmetry of the uniform permutation, $\E[G_{\pi_{\rm perm}(a),\pi_{\rm perm}(a)}] = \bar g$ for every position $a$, while for distinct positions $a \neq b$,
 \[
@@ -105,5 +105,7 @@ For the first $j$ batches ($r = jB$ positions in $P_j$), summing over all $r$ di
 \E\bigl[(\sigma_j\cdot\nabla_x)\sigma_j\bigr] = \frac{1}{B^2}\Bigl(r - \frac{r(r - 1)}{N - 1}\Bigr)\bar g = \frac{r(N - r)}{B^2(N - 1)}\bar g = \frac{j(m - j)}{N - 1}\bar g,
 \]
 since $N = mB$ (\lean{EpoShuffle.part\_slf}, \lean{EpoShuffle.take\_slf}). Averaging over $j = 0, \dots, m - 1$ via $\frac{1}{m}\sum_{j=0}^{m-1} j(m - j) = \frac{m^2 - 1}{6}$ yields \eqref{eq:s-epoch-second} (\lean{EpoShuffle.shuffled\_coef}). For forward-backward (symmetric) epochs of $2m$ steps, the partial sum after $m + i$ steps equals $-\sigma_{m-i}$, so $(\sigma_{m+i}\cdot\nabla_x)\sigma_{m+i} = (\sigma_{m-i}\cdot\nabla_x)\sigma_{m-i}$, leaving the average and coefficient unchanged (\lean{EpoShuffle.forward\_backward\_coef}).
+
+It remains to show that the position after $j<m$ steps has the same coefficient. Since $\E\zbar_i = 0$ and $\mathcal N_if = 0$, the operators $Q^{(j)} = \E[Q_1\cdots Q_j]$ of the last proof satisfy $Q^{(j)}f = f + hj\,\Lang f + \frac12h^2j^2\,\Lang^2f + O(h^3)$. Let $a$ and $b$ be the means of $\Lang f$ and $\Lang^2f$ under $\mu_h'$. The mean of a function does not change under $Q^{(m)}$. For $f$ this gives $a + \frac12hm\,b = O(h^2)$, and for $\Lang f$ it gives $b = O(h)$. The means of $Q^{(j)}f$ and $f$ therefore differ by $\frac12h^2j(j - m)\,b + O(h^3) = O(h^3)$ (\lean{EpoSame.records\_third}).
 
 \input{proofs/07b_epoch_heat}

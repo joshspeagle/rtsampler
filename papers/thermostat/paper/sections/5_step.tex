@@ -15,7 +15,7 @@ then \cref{alg:thermostat} has exactly one stationary distribution. Its mean is 
 \begin{equation}\label{eq:rule-band}
 0.841\,H^{-1} \preceq S \preceq 1.146\,H^{-1}, \qquad 0.841\,I \preceq S_v \preceq 1.363\,I.
 \end{equation}
-From every initial state with finite second moments, the means and covariance matrices of the positions and velocities converge to these stationary values. The same conclusions hold under the weaker conditions
+From every initial state with finite second moments, the means and covariance matrices of the positions and velocities converge geometrically to these stationary values. The same conclusions hold under the weaker conditions
 \begin{equation}\label{eq:rule-joint}
 \tfrac{19}{16}\,\E[\bar\lambda] + h^2 \lambda_{\max}(H) \le 0.636, \qquad \E\Bigl[\max\bigl\{\lambda_1 - \tfrac{3}{2},\, 0\bigr\}\Bigr] \le 0.413 \tanh\Bigl(\frac{\gamma_r h}{2}\Bigr).
 \end{equation}
@@ -59,7 +59,7 @@ In the setting of \cref{thm:rule} with nonzero noise, let $h_+$ be the largest s
 \begin{equation}\label{eq:automatic-band}
 0.716\,H^{-1} \preceq S \preceq 1.267\,H^{-1}, \qquad 0.716\,I \preceq S_v \preceq 1.767\,I,
 \end{equation}
-and the means and covariance matrices converge to these stationary values from every start with finite second moments.
+and the means and covariance matrices converge geometrically to these stationary values from every start with finite second moments.
 \item Let $p_+$ be the probability that empirical averages over $R$ independent batches satisfy the last two inequalities of \cref{alg:step} at step size $h_+$. Then the step size returned by \cref{alg:step} from $R$ batches satisfies part~(i) with probability at least $1 - p_+ - 4 \cdot 10^{-6}\sqrt{D}$.
 \end{enumerate}
 \end{theorem}
@@ -88,11 +88,11 @@ N\lambda I \preceq H \preceq N M I, \qquad \sum_{i=1}^N \nabla L_i(x_\star)\nabl
 Here $r$ gives the neighborhood radius around $x_\star$, $M$ bounds per-observation gradients, Lipschitz constants, and third-order Hessian variation, and the bottom line enforces strong curvature ($\lambda > 0$) and non-degenerate gradient scatter ($\varsigma > 0$) in every direction.
 
 \begin{theorem}[Large-sample variance guarantee]\label{thm:many}
-Assume \eqref{eq:regular}, and fix $D$, even $B \ge 4$, $\gamma_r > 0$, and $p \ge 1$. Let \cref{alg:step} choose $h$ from $R$ batches at $q_0$ with $\abs{q_0 - x_\star} \le C_0 N^{-1/2}$, and start \cref{alg:thermostat} at $q_0$ with standard Gaussian velocity. There exist $c, C > 0$, and for every $\epsilon \in (0, \frac{1}{2}]$ a threshold $N_0$, depending on the data only through $(M, \lambda, \varsigma, r, C_0)$, such that for $N \ge N_0$ the following holds outside a warm-up event of probability at most $e^{-cR}$. For every $k$ with $C\log(\frac{1}{\epsilon})N \le k \le N^p$, the position $x_k$ lies, with probability at least $1 - \epsilon$, within $\epsilon N^{-1/2}$ of a random vector with mean $x_\star$ and covariance $S$ satisfying
+Assume \eqref{eq:regular}, and fix $D$, even $B \ge 4$, $\gamma_r > 0$, and $p \ge 1$. Let \cref{alg:step} choose $h$ from $R$ batches at $q_0$ with $\abs{q_0 - x_\star} \le C_0 N^{-1/2}$, and start \cref{alg:thermostat} at $q_0$ with standard Gaussian velocity. There exist $\beta_0, \beta_1, c, C > 0$, and for every $\epsilon \in (0, \frac{1}{2}]$ a threshold $N_0$, depending on the data only through $(M, \lambda, \varsigma, r, C_0)$, such that for $N \ge N_0$ the following holds outside a warm-up event of probability at most $e^{-cR}$. The step size satisfies $\beta_0/N \le h \le \beta_1/N$, and there is one distribution $\nu$ with mean $x_\star$ and covariance $S$ satisfying
 \[
-0.841\,H^{-1} \preceq S \preceq 1.146\,H^{-1}.
+0.841\,H^{-1} \preceq S \preceq 1.146\,H^{-1}
 \]
-If $L$ is convex, the exact posterior covariance replaces $H^{-1}$ after widening the factors by $\epsilon$.
+such that for every $k$ with $C\log(\frac{1}{\epsilon})N \le k \le N^p$ the position $x_k$ lies, with probability at least $1 - \epsilon$, within $\epsilon N^{-1/2}$ of a random vector with distribution $\nu$. The same holds for every smaller step size down to $\beta_0/N$, with a distribution $\nu$ that depends on the step size. If $L$ is convex, the exact posterior covariance replaces $H^{-1}$ after widening the factors by $\epsilon$, and the posterior mean lies within $\epsilon N^{-1/2}$ of $x_\star$.
 \end{theorem}
 
 The chain mixes in $O(N)$ steps ($O(1)$ data passes) and holds certified accuracy over polynomial horizons $N^p$ (Online Supplement, \cref{S-sec:s-data}, with infinite-horizon stationarity via domain return in \cref{S-sec:f-long}). The tighter $[0.841, 1.146]$ band returns automatically because $h^2\lambda_{\max}(H) \ll 0.16$ at large $N$, and bounded-covariate logistic regression satisfies \eqref{eq:regular} uniformly in $N$ (Online Supplement, \cref{S-sec:s-data}).

@@ -48,6 +48,7 @@ import RTS.Models.ModelAlgorithm.LinearGrowthModels
 import RTS.Models.ModelAlgorithm.ExponentialGrowthPosteriors
 import RTS.Models.ModelAlgorithm.AlgorithmModelExamples
 import RTS.Models.ModelAlgorithm.AlgorithmUnknownNoise
+import RTS.Models.ModelAlgorithm.ModelBiasField
 import RTS.Models.Posteriors.ModelTools
 import RTS.Models.Posteriors.TriangularDescentField
 import RTS.Models.Posteriors.TriangularBlockModels
@@ -83,6 +84,6 @@ import RTS.Models.Posteriors.ModelsWithDescentField
 # Models: regression, networks and hierarchical models
 
 * `PoissonModels`: models with a descent field and their Poisson equation (24 files)
-* `ModelAlgorithm`: the algorithm on general models, with and without a check (26 files)
+* `ModelAlgorithm`: the algorithm on general models, with and without a check (27 files)
 * `Posteriors`: regression, networks and hierarchical models as instances (30 files)
 -/

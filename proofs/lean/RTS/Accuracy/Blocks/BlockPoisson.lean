@@ -48,11 +48,11 @@ theorem coef_in (G : Good N Γ r μ U s γ) (B : BatchP Γ n Sh ν Kh M' h₀ R)
   obtain ⟨R', l, H, Li, hl⟩ := noiseP T B
   have t := test_swap hc q2 h
   have sym := hess_sym hU gr hs
-  have sX := SC_X Q H
-  have sW := SC_W0 Q (scs T) hs
+  have sX := SC_X (.of_quad Q) H.alg
+  have sW := SC_W0 (.of_quad Q) (scs T) hs
   have sWX := sW.add sX
-  refine ⟨⟨sX.1, fun k => slow_swap hc q1 (sX.2 k)⟩, ⟨sWX.1, fun k => slow_swap hc q1 (sWX.2 k)⟩, noise_ibp Q P H t.1, ?_⟩
-  rw [full_ibp Q P H hs sym t γ, noise_ibp Q P H t.1,
+  refine ⟨⟨sX.1, fun k => slow_swap hc q1 (sX.2 k)⟩, ⟨sWX.1, fun k => slow_swap hc q1 (sWX.2 k)⟩, noise_ibp (.of_quad Q) P H.alg t.1, ?_⟩
+  rw [full_ibp (.of_quad Q) P H.alg hs sym t γ, noise_ibp (.of_quad Q) P H.alg t.1,
     ← integral_add (P.int _ (SC_inner Q.nonneg (SC_gv Q.nonneg t.1) sW)) (P.int _ (SC_inner Q.nonneg (SC_gv Q.nonneg t.1) sX))]
   simp only [← inner_add_right]
 
@@ -214,7 +214,7 @@ theorem op_Tk (hξ : ∀ i, BD (ξ i)) (u : E) : OpSC fun x => Tk w (fun i => ξ
 
 theorem op_second (scs : SC (fun z : E × E => ‖z‖ ^ 2) fun z => s z.1) (hs : ContDiff ℝ ∞ s) (u : E) :
     OpSC fun x => fderiv ℝ (fderiv ℝ s) x u := fun Y hY =>
-  StepSplitting.SC.app (StepSplitting.SC.app (sDD quadN scs hs) (SC.const quadN.nonneg _)) hY
+  StepSplitting.SC.app (StepSplitting.SC.app (sDD (.of_quad quadN) scs hs) (SC.const quadN.nonneg _)) hY
 
 theorem SC_Cv (scs : SC (fun z : E × E => ‖z‖ ^ 2) fun z => s z.1) (hξ : ∀ i, BD (ξ i)) :
     SC (fun z : E × E => ‖z‖ ^ 2) fun z => Cv w (fun i => ξ i z.1) (s z.1) := by
@@ -224,7 +224,7 @@ theorem SC_Cv (scs : SC (fun z : E × E => ‖z‖ ^ 2) fun z => s z.1) (hξ : �
 
 theorem SC_dd [MeasurableSpace E] [BorelSpace E] (scs : SC (fun z : E × E => ‖z‖ ^ 2) fun z => s z.1) (hs : ContDiff ℝ ∞ s) (hξ : ∀ i, BD (ξ i)) (B : ℝ) :
     SC (fun z : E × E => ‖z‖ ^ 2) fun z => dd s w ξ B z.1 := by
-  have t := (((StepSplitting.SC.app (sD quadN scs hs) scs).smul (-(1 / 4) : ℝ)).add ((SC_lapS quadN scs hs).smul (-(1 / 8) : ℝ))).add
+  have t := (((StepSplitting.SC.app (sD (.of_quad quadN) scs hs) scs).smul (-(1 / 4) : ℝ)).add ((SC_lapS (.of_quad quadN) scs hs).smul (-(1 / 8) : ℝ))).add
     ((SC_Cv (w := w) scs hξ).smul (4 * B)⁻¹)
   refine cast (congrArg (SC _) (funext fun z => ?_)) t
   rw [dd]; module

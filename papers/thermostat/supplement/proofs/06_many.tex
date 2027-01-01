@@ -2,13 +2,13 @@
 
 \RoleHead This section proves the global and dimension-free bounds on the second-order bias coefficient $b_f$ summarized in \cref{M-sec:cancellation} (\cref{thm:s-size,prop:many,thm:s-weak}), showing that the coefficient of $h^2$ in the bias of \cref{M-alg:thermostat} does not grow with parameter dimension $D$ on weakly coupled models. The remainder $O(h^3)$ and the range of step sizes in the expansion may still depend on $D$.
 
-\IntuitionHead A formal second-order bias rate matters in high dimensions only when its leading coefficient stays bounded as the parameter count grows. Integrating by parts in velocity isolates the sampler's third-order error field against the velocity gradient of the Poisson solution, because velocity refreshes act directly on the kinetic coordinates. On strongly log-concave targets, energy duality bounds that gradient globally by the posterior standard deviation of the test function, and coupling two copies of an auxiliary chain bounds each single coordinate independently of dimension whenever parameters interact weakly.
+\IntuitionHead A formal second-order bias rate matters in high dimensions only when its leading coefficient stays bounded as the parameter count grows. Integrating by parts in velocity isolates the sampler's third-order error field against the velocity gradient of the Poisson solution, because velocity refreshes act directly on the kinetic coordinates. On targets with a Poincar\'e inequality, energy duality bounds that gradient globally by the posterior standard deviation of the test function, and coupling two copies of an auxiliary chain bounds each single coordinate independently of dimension whenever parameters interact weakly.
 
-\MirrorHead \emph{Within-paper mirror.} \Cref{thm:s-size} and \cref{thm:s-weak} give complementary global and local views of the same bias coefficient: the global $L^2$ energy bound applies to any strongly log-concave target at arbitrary refresh friction but sums over all $D$ coordinates, whereas the coordinatewise $\ell_1$ contraction removes dimension completely for single-parameter observables at the cost of weak off-diagonal coupling and a larger refresh friction.
+\MirrorHead \emph{Within-paper mirror.} \Cref{thm:s-size} and \cref{thm:s-weak} give complementary global and local views of the same bias coefficient: the global $L^2$ energy bound applies to any target with a Poincar\'e inequality at arbitrary refresh friction but sums over all $D$ coordinates, whereas the coordinatewise $\ell_1$ contraction removes dimension completely for single-parameter observables at the cost of weak off-diagonal coupling and a larger refresh friction.
 
 \ArchitectureHead Following \citet{yeWangZhang_2026} (with related estimates in \citealp{dolbeault_2015,bernard_2022}), the proof proceeds in three steps: (1)~rewrite both the exact-gradient and batch-noise parts of $b_f$ as inner products against explicit vector fields $W_0$ and $X$ (\cref{thm:s-size}(i)); (2)~bound the velocity gradient in $L^2(\rho)$ via duality against the overdamped Langevin generator (the main analytic step for \cref{thm:s-size}(ii)); and (3)~synchronously couple two auxiliary chains in a weighted $\ell_1$ seminorm to prove coordinatewise delocalization (\cref{thm:s-weak}, implying \cref{prop:many}) and verify the bounds on sparse logistic regression.
 
-\leancorr{\leanfile{RTS/Paper/Thermostat/OneParameter.lean}}{\lean{ThermoOneParameter.bias\_size}, \lean{ThermoOneParameter.one\_parameter}, \lean{ExplFull.full\_ibp}, \lean{ExplNoise.noise\_ibp}, \lean{DuoSize.algo\_size\_low}, \lean{BlkDeloc.weak\_loc}, \lean{BlkEntry.entry\_weak}}{}
+\leancorr{\leanfile{RTS/Paper/Thermostat/OneParameter.lean}}{\lean{ThermoOneParameter.bias\_size\_poincare}, \lean{ThermoOneParameter.bias\_size}, \lean{ThermoOneParameter.one\_parameter}, \lean{ExplFull.full\_ibp}, \lean{ExplNoise.noise\_ibp}, \lean{DuoSize.algo\_size\_low}, \lean{BlkDeloc.weak\_loc}, \lean{BlkEntry.entry\_weak}}{}
 
 We make the assumptions of \cref{M-app:bias}. So the derivatives of $L$ of order two and higher are bounded, the score points inward far from the origin, and the errors are bounded together with all their derivatives, as in a logistic regression with a Gaussian prior. Let $f\in\Smooth$ depend on $x$ alone, and let $\phi\in\Smooth$ solve $\Lang\phi = f - \E_\pi f$. Expectations without an index are over $(x, v)\sim\rho$, $\E_v$ is the mean over $v\sim\Normal(0, I_D)$ at a fixed $x$, and $\norm\cdot_2$ is the root of the mean square under $\rho$. Let $\zeta$ be the error of a single estimate at $x$, and let $T_3(x)$ be the array with the entries $\E[\zeta_a\zeta_b\zeta_k]$, where the indices denote coordinates of $\zeta$. For $e\in\R^D$ we write $T_3(e, e, \cdot) = \E[(\zeta\cdot e)^2\zeta]$, and $e_1, \dots, e_D$ are the unit vectors along the axes.
 
@@ -19,8 +19,12 @@ W_0(x, v)&= \tfrac14Hs + \tfrac1{12}\nabla\Delta L + \tfrac1{24}\nabla_x(v\cdot 
 X(x, v)&= \tfrac1{4B}\Sigma_1s - \tfrac1{3B^2}\Bigl(T_3(v, v, \cdot) - \sum_iT_3(e_i, e_i, \cdot)\Bigr) .
 \end{align*}
 \begin{enumerate}[label=(\roman*)]
-\item We have $b_f^0 = -\E[\nabla_v\phi\cdot W_0]$ and $b_f - b_f^0 = -\E[\nabla_v\phi\cdot X]$.
-\item Let $H(x)\succeq\lambda I$ for every $x$ with $\lambda>0$, and let $C_\gamma = \max\{1/\gamma, 1/\sqrt\lambda\}$. Then $\E\abs{\nabla_v\phi}^2\le C_\gamma^2\Var_\pi(f)$,
+\item We have $b_f^0 = -\E[\nabla_v\phi\cdot W_0]$ and $b_f - b_f^0 = -\E[\nabla_v\phi\cdot X]$, and $W_0 + X$ is the field $W$ in \eqref{M-eq:coefficient}.
+\item Let $H(x)\succeq\eta I$ for every $x$ with a number $\eta\in\R$, which may be negative, and let $\lambda>0$ satisfy the Poincar\'e inequality $\Var_\pi(u)\le\frac1\lambda\,\E_\pi\abs{\nabla u}^2$ for all $u\in\Smooth$ that depend on $x$ alone. Let
+\[
+C_\gamma = \frac1\gamma\Bigl(1 + \frac{\max\{\gamma^2 - \eta,\,0\}}\lambda\Bigr)^{1/2} .
+\]
+For $\eta>0$ we can take $\lambda = \eta$, and then $C_\gamma = \max\{1/\gamma, 1/\sqrt\eta\}$. We have $\E\abs{\nabla_v\phi}^2\le C_\gamma^2\Var_\pi(f)$,
 \begin{equation}\label{eq:size}
 \abs{b_f - b_f^0}\le C_\gamma\Var_\pi(f)^{1/2}\,\Bigl(\E_\pi\Bigl[\frac{\abs{\Sigma_1s}^2}{16B^2} + \frac{2\abs{T_3}^2}{9B^4}\Bigr]\Bigr)^{1/2},
 \end{equation}
@@ -73,7 +77,7 @@ We prove \cref{thm:s-size} in two steps: Step~1 extracts the explicit vector fie
 \[
 \E_v\bigl[(e\cdot\nabla_v)^2\psi\bigr] = \E_v\bigl[\bigl((e\cdot v)^2 - \abs e^2\bigr)\psi\bigr],\qquad\E_v[Sv\cdot\nabla_v\psi] = \E_v\bigl[(v\cdot Sv - \tr S)\psi\bigr] .
 \]
-We apply this in \eqref{M-eq:coefficient} to $\psi = \zbar\cdot\nabla_v\phi$ with $e = \zbar$ and $S = \hat\Sigma$ for each batch. Hence $b_f - b_f^0 = -\E[\nabla_v\phi\cdot X]$ with
+By \cref{M-app:bias} $b_f - b_f^0 = -\int T_1\phi\,\dd\rho$ with the operator $T_1$ in \eqref{M-eq:b-third}. We apply the two formulas to $\psi = \zbar\cdot\nabla_v\phi$ with $e = \zbar$ and $S = \hat\Sigma$ for each batch. Hence $b_f - b_f^0 = -\E[\nabla_v\phi\cdot X]$ with
 \begin{equation}\label{eq:s-noise-field}
 X = \tfrac14\Sigma s + \E\Bigl[\Bigl(\frac{(\zbar\cdot v)^2 - \abs\zbar^2}6 - \frac{v\cdot\hat\Sigma v - \tr\hat\Sigma}2\Bigr)\zbar\Bigm|x, v\Bigr] .
 \end{equation}
@@ -120,7 +124,7 @@ By the Cauchy-Schwarz inequality the two bounds for the coefficient in \cref{thm
 \end{equation}
 Since $\partial_{x_i}\mathcal D\psi = \mathcal D\partial_{x_i}\psi - (H\nabla\psi)_i$, it follows that
 \begin{equation}\label{eq:s-bochner}
-\norm{\mathcal D\psi}_2^2 = -\E_\pi[\nabla\psi\cdot\nabla\mathcal D\psi] = \norm{\nabla^2\psi}_2^2 + \E_\pi[\nabla\psi\cdot H\nabla\psi]\ge\norm{\nabla^2\psi}_2^2 + \lambda\norm{\nabla\psi}_2^2 .
+\norm{\mathcal D\psi}_2^2 = -\E_\pi[\nabla\psi\cdot\nabla\mathcal D\psi] = \norm{\nabla^2\psi}_2^2 + \E_\pi[\nabla\psi\cdot H\nabla\psi]\ge\norm{\nabla^2\psi}_2^2 + \eta\norm{\nabla\psi}_2^2 .
 \end{equation}
 
 We also need solutions of the Poisson equation for $\mathcal D$. For every smooth $g$ with compact support there is a function $\psi\in\Smooth$ of $x$ with $\mathcal D\psi = g - \E_\pi g$. The proof in \cref{sec:s-family} applies to the chain $x^+ = x + hs(x) + (2h)^{1/2}\xi$ with $h = \frac1n$ and the energy $\abs x^2$. Since $\abs{x + hs(x)}^2\le(1 - \alpha h)\abs x^2 + Ch$ for small $h$, the second bound in \eqref{eq:s-fam} holds for small $\theta$, and the other conditions hold because $s$ has bounded derivatives. In \eqref{eq:s-shift} the start moves by $r_jw$ with numbers $r_j$ and $r_0 = 1$, and the change of the noise is
@@ -143,9 +147,13 @@ The second term vanishes because $\Lang\phi = f - \E_\pi f$ does not depend on $
 \begin{equation}\label{eq:s-dual-field}
 \E_\pi[r\,\mathcal D\psi] = -\E[\nabla_v\phi\cdot W_\psi],\qquad W_\psi = \gamma\nabla\psi + \nabla^2\psi\,v .
 \end{equation}
-The velocity has mean zero and covariance matrix $I_D$. With $R = \gamma C_\gamma = \max\{1, \gamma/\sqrt\lambda\}$ and \eqref{eq:s-bochner}, also in the form $\lambda\norm{\nabla\psi}_2^2\le\norm{\mathcal D\psi}_2^2$,
+We compare $\nabla\psi$ with $\mathcal D\psi$. By \eqref{eq:s-parts-x}, the Cauchy-Schwarz inequality and the Poincar\'e inequality
 \[
-\norm{W_\psi}_2^2 = \gamma^2\norm{\nabla\psi}_2^2 + \norm{\nabla^2\psi}_2^2\le\norm{\mathcal D\psi}_2^2 + (\gamma^2 - \lambda)\norm{\nabla\psi}_2^2\le R^2\norm{\mathcal D\psi}_2^2 .
+\norm{\nabla\psi}_2^2 = -\E_\pi[(\psi - \E_\pi\psi)\,\mathcal D\psi]\le\lambda^{-1/2}\norm{\nabla\psi}_2\norm{\mathcal D\psi}_2,\qquad\text{so}\quad\lambda\norm{\nabla\psi}_2^2\le\norm{\mathcal D\psi}_2^2 .
+\]
+For $\lambda = \eta>0$ the last bound follows from \eqref{eq:s-bochner} directly. The velocity has mean zero and covariance matrix $I_D$. With $R = \gamma C_\gamma$ and \eqref{eq:s-bochner}
+\[
+\norm{W_\psi}_2^2 = \gamma^2\norm{\nabla\psi}_2^2 + \norm{\nabla^2\psi}_2^2\le\norm{\mathcal D\psi}_2^2 + (\gamma^2 - \eta)\norm{\nabla\psi}_2^2\le R^2\norm{\mathcal D\psi}_2^2 .
 \]
 Hence $\abs{\E_\pi[r\,\mathcal D\psi]}\le R\norm{\nabla_v\phi}_2\norm{\mathcal D\psi}_2$, and the duality yields $\Var_\pi(r)^{1/2}\le R\norm{\nabla_v\phi}_2$. Since $\Lang\phi^2$ has mean zero,
 \[

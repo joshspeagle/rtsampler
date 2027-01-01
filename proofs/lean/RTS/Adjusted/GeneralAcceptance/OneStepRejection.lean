@@ -54,7 +54,7 @@ theorem measurable_size (T : Tar U s M) (N r : ℝ) : Measurable (size M N s r) 
 
 /-- **The rejection rate of one step** in the stationary law. -/
 theorem one_step (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (h0 : 0 ≤ h) (small : 80 * (M * h ^ 2) ≤ √(Module.finrank ℝ E)) :
-    1 - pacc U s h 1 ≤ (5 * √M ^ 3 + N) / 2 * h ^ 3 / Module.finrank ℝ E := by
+    1 - pacc U s h 1 ≤ (5 * √M ^ 3 + N) / 4 * h ^ 3 / (Module.finrank ℝ E - 1) := by
   obtain ⟨d1, hd⟩ := dims hD
   have d0 : (0 : ℝ) < cod E := by linarith
   have M0 := T.M0
@@ -106,12 +106,12 @@ theorem one_step (T : Smo U s M N) (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (
           rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity),
             ← ENNReal.ofReal_mul (by norm_num)]
   refine ((ENNReal.ofReal_le_ofReal_iff (by positivity)).mp main).trans ?_
-  have e : 1 / (cod E : ℝ) ≤ 2 / Module.finrank ℝ E := by
-    rw [div_le_div_iff₀ d0 (by linarith)]; linarith
+  have e : (Module.finrank ℝ E : ℝ) - 1 = cod E := by linarith
   have m3 : 0 ≤ √M ^ 3 := by positivity
-  calc _ = h ^ 3 * ((19.84 * √M ^ 3 + 153 / 40 * N) / 16) * (1 / cod E) := by ring
-    _ ≤ h ^ 3 * ((19.84 * √M ^ 3 + 153 / 40 * N) / 16) * (2 / Module.finrank ℝ E) := by gcongr
-    _ = (2.48 * √M ^ 3 + 153 / 320 * N) * h ^ 3 / Module.finrank ℝ E := by ring
-    _ ≤ (5 * √M ^ 3 + N) / 2 * h ^ 3 / Module.finrank ℝ E := by gcongr; linarith
+  have k : (19.84 * √M ^ 3 + 153 / 40 * N) / 16 ≤ (5 * √M ^ 3 + N) / 4 := by linarith
+  rw [e]
+  calc _ = (19.84 * √M ^ 3 + 153 / 40 * N) / 16 * (h ^ 3 / cod E) := by ring
+    _ ≤ (5 * √M ^ 3 + N) / 4 * (h ^ 3 / cod E) := mul_le_mul_of_nonneg_right k (by positivity)
+    _ = _ := by ring
 
 end RTS.AccMainOne

@@ -51,13 +51,18 @@ noncomputable def J (s : E → E) (M h : ℝ) (q r : ℕ) (w : E × E) : ℝ := 
 
 end defs
 
-/-- **The friction that is enough**, `3 √M max{(M/m - 1)^{1/3}, M/m - 1}`. For `m = M` every positive friction is enough. -/
-noncomputable def thr (m M : ℝ) : ℝ := 3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1)
+/-- A friction that is enough, `3 √M max{(M/m - 1)^{1/3}, M/m - 1}`. It is zero for `m = M` and the smaller one of the two numbers in `thr` for `M/m`
+close to one. -/
+noncomputable def thrL (m M : ℝ) : ℝ := 3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1)
 
-/-- The numbers in the inequality for one step: the coefficients of the Lyapunov function, the rate `c`, the size `δ` of the region, the constants
-`C q` and the exponents `r q` for the powers `q`. -/
+/-- **The friction that is enough**, `min{3 √M max{(M/m - 1)^{1/3}, M/m - 1}, 2 M/√m}`. For `m = M` every positive friction is enough. -/
+noncomputable def thr (m M : ℝ) : ℝ := min (thrL m M) (2 * M / √m)
+
+/-- The numbers in the inequality for one step: the coefficients of the Lyapunov function, the coefficient `b` of the quadratic form for two copies of
+the reference chain, the rate `c`, the size `δ` of the region, the constants `C q` and the exponents `r q` for the powers `q`. -/
 structure Num where
   β : ℝ
+  b : ℝ
   ε : ℝ
   η : ℝ
   c : ℝ
@@ -65,9 +70,11 @@ structure Num where
   C : ℕ → ℝ
   r : ℕ → ℕ
 
-/-- The properties of the numbers. `ref` is the condition under which two copies of the reference chain approach each other. -/
+/-- The properties of the numbers. `hb` and `ref` are the conditions under which two copies of the reference chain approach each other. -/
 structure Num.Ok (k : Num) (m M γ : ℝ) : Prop where
-  hβ : k.β = (M + m) / 2 + k.ε * γ
+  β0 : 0 < k.β
+  e2 : k.ε ^ 2 ≤ k.β / 2
+  hb : k.b = (M + m) / 2 + k.ε * γ
   ε0 : 0 < k.ε
   ε1 : k.ε ≤ γ / 2
   η0 : 0 < k.η

@@ -187,7 +187,7 @@ theorem vel_hess (Q : Quad V Cv) (P : Prd V Γ s pr) {φ : E × E → ℝ} (h : 
   rw [integral_prod _ j3, integral_prod _ j4]
   refine integral_congr_ae (.of_forall fun x => ?_)
   obtain ⟨A, a1, -, a3⟩ := hess_op cu x
-  obtain ⟨-, -, k⟩ := lin_ibp Q h.1 x A
+  obtain ⟨-, -, k⟩ := lin_ibp (.of_quad Q) h.1 x A
   refine Eq.trans (integral_congr_ae (.of_forall fun v => ?_)) (k.symm.trans (integral_congr_ae (.of_forall fun v => ?_)))
   · have a4 : ⟪v, A v⟫ = fderiv ℝ (fderiv ℝ u) x v v := by rw [real_inner_comm, a1]
     simp only [a3, a4]; ring

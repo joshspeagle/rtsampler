@@ -1,6 +1,6 @@
 import RTS.Paper.Thermostat.StepRule
 import RTS.Paper.Thermostat.SafeForms
-import RTS.LargeData.WarmUp.SafeStepExample
+import RTS.LargeData.WarmUp.WarmUpFailure
 
 /-!
 # Finite-sample automatic step guarantee (`thm:automatic`, Theorem 7, with Algorithm 2, `alg:step`)
@@ -12,15 +12,16 @@ The paper (writing `γ_r` for refresh friction, called `γ` in the Lean definiti
 >
 > `E[λ̄] ≤ (4/3) · 0.4`, `E[X₁ - X̂₁] ≼ 0.03 E[X̂₁] + (4/3) · 0.41 tanh (γ_r h/2) I`.
 >
-> (i) For every `h ≤ h₊` with `h² λ_max(H) ≤ 1/2`, Algorithm 1 has exactly one stationary distribution. Its mean is `(x_⋆, 0)`, its covariance
-> matrices satisfy
+> (i) For every `h ≤ h₊` with `h² λ_max(H) ≤ 1/2`, Algorithm 1 has exactly one stationary distribution. Its mean is `(x_⋆, 0)`, its
+> covariance matrices satisfy
 >
 > `0.716 H⁻¹ ≼ S ≼ 1.267 H⁻¹`, `0.716 I ≼ S_v ≼ 1.767 I`,
 >
-> and the means and covariance matrices converge to these stationary values from every start with finite second moments.
+> and the means and covariance matrices converge geometrically to these stationary values from every start with finite second moments.
 >
 > (ii) Let `p₊` be the probability that empirical averages over `R` independent batches satisfy the last two inequalities of Algorithm 2 at
-> step size `h₊`. Then the step size returned by Algorithm 2 from `R` batches satisfies part (i) with probability at least `1 - p₊ - 4 · 10⁻⁶ √D`.
+> step size `h₊`. Then the step size returned by Algorithm 2 from `R` batches satisfies part (i) with probability at least
+> `1 - p₊ - 4 · 10⁻⁶ √D`.
 
 The measurement in Algorithm 2: *Estimate the largest curvature by `Λ̂ = |H¹¹u| / |H¹⁰u|` with the Hessian `H` of `L` at the current
 position and a random direction `u`. For each of the last `R` batches compute the largest eigenvalues `λ₁`, `λ₂` and `λ̄` of `X₁`, `X₂` and
@@ -30,7 +31,8 @@ position and a random direction `u`. For each of the last `R` batches compute th
 **Where to look.** `Measured` are the three measured conditions, and `automaticStep` is the step of Algorithm 2. `Safe` is the condition
 (27), `eq:safe`, `warmUpFailure` is the number `p₊`, and `Calibrated` in the file `Calibration.lean` is the conclusion of part (i) for one
 step size.
-`automatic_step` is the theorem. `exists_largest_step` says that the step `h₊` exists, and `two_directions_step` computes it in an example.
+`automatic_step` is the theorem. `exists_largest_step` says that the step `h₊` exists, and `two_directions_step` in the file
+`AutomaticStepExample.lean` computes it in an example, with a bound for `p₊`.
 
 **Notation.** The random numbers of the warm-up are a pair `ω`: the `R` batches `ω.1` and the direction `u = ω.2`, which is a standard
 normal vector. The length of `u` does not matter for `Λ̂`, so only its direction enters, and this direction is uniform. `D` is
@@ -42,7 +44,6 @@ matrix `X̂₁` is `cut (halfCov h …)`.
   the eigenvalues are the same at every position, so the moves of the chain between the batches do not change them.
 * Part (ii) says that the opposite event has at most the probability `p₊ + 4 · 10⁻⁶ √D`.
 * The step size is positive, which the paper takes for granted. `Measurable ζ` says that the error is a random vector.
-* In part (i) the means and the covariance matrices converge geometrically, as the Online Supplement says for `S` (`thm:s-automatic`).
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real Filter Topology
@@ -272,52 +273,6 @@ theorem automaticStep_eq (hB : 2 ≤ Fintype.card J) {R : ℕ} (ω : (Fin R → 
     automaticStep H ζ γ ω = WarmUp.step ζ H γ ω := by
   rw [automaticStep_pick, funext (meanEigenvalue_one hB), funext (halfEigenvalue_eq hB)]; rfl
 
-omit [MeasurableSpace E] [BorelSpace E] [IsProbabilityMeasure p] in
-theorem warmUpFailure_eq (hB : 2 ≤ Fintype.card J) (R : ℕ) :
-    warmUpFailure J p ζ γ R h = SafeStep.failure (WarmUp.batch J p) (HalvesRule.both ζ) (HalvesRule.top ζ) γ R h := by
-  rw [warmUpFailure, funext (meanEigenvalue_one hB), funext (halfEigenvalue_eq hB)]; rfl
-
-/-- The condition (27) in the archive, where both sides are written as quadratic forms. -/
-theorem safe_iff [DecidableEq J] [MeasurableSingletonClass ι] (setting : Setting J p H Hinv ζ γ) : Safe J p ζ γ h ↔
-    SafeStep.Safe (BatchVar.pr fun i => p.real {i}) (fun β : J → ι => CutSharp.Rb ζ 1 β) γ h := by
-  have sum : ∀ f : (J → ι) → ℝ, ∫ β, f β ∂(Measure.pi fun _ : J => p) = ∑ β, BatchVar.pr (fun i => p.real {i}) β * f β := fun f => by
-    have := integral_first (J := J) p f
-    rwa [batchLaw, integral_fun_fst, probReal_univ, one_smul] at this
-  have e1 : ∀ x, h ^ 2 * heatForm J p ζ x = SafeStep.lost (BatchVar.pr fun i => p.real {i}) (fun β : J → ι => CutSharp.Rb ζ 1 β) h x +
-      SafeStep.kept (BatchVar.pr fun i => p.real {i}) (fun β : J → ι => CutSharp.Rb ζ 1 β) h x := fun x => by
-    rw [← heatForm_scale, sum, ← SafeStep.lost_add_kept]
-    exact sum_congr rfl fun β _ => by rw [halfCov_scale h, halfCov_errors 1 ζ setting.batch]
-  have e2 : ∀ x, cutForm J p ζ h x = SafeStep.kept (BatchVar.pr fun i => p.real {i}) (fun β : J → ι => CutSharp.Rb ζ 1 β) h x := fun x => by
-    rw [cutForm, sum, SafeStep.kept]
-    exact sum_congr rfl fun β _ => by rw [halfCov_scale h, halfCov_errors 1 ζ setting.batch, cut_eq]
-  have e3 : h ^ 2 * ∫ b, meanEigenvalue 1 ζ b ∂batchLaw J p = h ^ 2 * ∑ c, CutSharp.pp (BatchVar.pr fun i => p.real {i}) c *
-      CutSharp.lmax (CutSharp.pool (fun β : J → ι => CutSharp.Rb ζ 1 β) c) :=
-          by rw [← meanEigenvalue_mean]; exact integral_meanEigenvalue setting.batch setting
-  rw [safe_forms (measurable_of_finite ζ) .of_discrete, SafeForms, e3]
-  constructor
-  · exact fun ⟨a, b⟩ => ⟨a, fun x => by have := b x; rw [e1, e2] at this; linarith⟩
-  · exact fun ⟨a, b⟩ => ⟨a, fun x => by rw [e1, e2]; linarith [b x]⟩
-
 end Bridge
-
-/-- **An example with explicit numbers.** In the setting of `two_directions_setting`, where the batches push along the first of two
-coordinates by `1` or `-1`, the step `h₊` is `√(32/15)`, and `p₊` is at most `exp (-R / 19)`. -/
-theorem two_directions_step :
-    IsGreatest {h | 0 < h ∧ Safe (Fin 2) (uniformOn (Set.univ : Set Bool))
-      (fun b => (if b then 1 else -1 : ℝ) • (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2))) 0.7 h} √(32 / 15) ∧
-    ∀ R : ℕ, warmUpFailure (Fin 2) (uniformOn (Set.univ : Set Bool))
-      (fun b => (if b then 1 else -1 : ℝ) • (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2))) 0.7 R √(32 / 15) ≤ exp (-(R / 19)) := by
-  have : IsProbabilityMeasure (uniformOn (Set.univ : Set Bool)) := isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
-  have e1 : ‖(EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2))‖ = 1 := by simp
-  have w : (fun i => (uniformOn (Set.univ : Set Bool)).real {i}) = SafeStep.fair := funext SafeStep.coin_law
-  have s0 : 0 < √(32 / 15 : ℝ) := by positivity
-  have k : ∀ h, 0 < h → (Safe (Fin 2) (uniformOn (Set.univ : Set Bool))
-      (fun b => (if b then 1 else -1 : ℝ) • (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2))) 0.7 h ↔ h ≤ √(32 / 15)) :=
-          fun h h0 => by
-    rw [safe_iff two_directions_setting, w]
-    exact SafeStep.pm_safe e1 (by norm_num) h0
-  refine ⟨⟨⟨s0, (k _ s0).mpr le_rfl⟩, fun h hh => (k h hh.1).mp hh.2⟩, fun R => ?_⟩
-  rw [warmUpFailure_eq (by simp)]
-  exact SafeStep.pm_failure e1 (by norm_num) R
 
 end RTS.Paper.Thermostat

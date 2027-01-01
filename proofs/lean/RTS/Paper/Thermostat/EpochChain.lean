@@ -49,6 +49,12 @@ noncomputable def epochLaw (m : ℕ) (J ι : Type*) [Fintype J] (E : Type*) [Nor
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] : Measure (Order m J ι × (Fin m → E)) :=
   (uniformOn (Set.univ : Set (Order m J ι))).prod (Measure.pi fun _ => stdGaussian E)
 
+/-- **The distribution of the state after the first `j` steps of an epoch** in a random order. The state before the epoch has the
+distribution `μ`. -/
+noncomputable def afterSteps [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (S : State E → Draws J ι E → State E) (j : ℕ) (μ : Measure (State E)) : Measure (State E) :=
+  (μ.prod (epochLaw m J ι E)).map fun q => epochUpTo S j q.1 q.2
+
 end Definitions
 
 /-! ### These chains are those of the archive -/
@@ -134,34 +140,56 @@ theorem epoch_measurable [Finite ι] {β : Type*} {T : β → State E → E → 
 
 variable [DecidableEq J] [Fintype ι] [DecidableEq ι]
 
-/-- **The first `j` steps of an epoch in the archive are those of the paper.** The weights `pe` give the same probability to every order. -/
-theorem upTo_kernel [Nonempty (Order m J ι)] {P : β → Kernel (State E) (State E)} {T : β → State E → E → State E}
+/-- **The first `j` steps of an epoch in the archive are those of the paper**, for any distribution `q` of the order. -/
+theorem upTo_kernel_any (q : Measure (Order m J ι)) [IsProbabilityMeasure q] {P : β → Kernel (State E) (State E)} {T : β → State E → E → State E}
     (mT : ∀ b, Measurable fun q : State E × E => T b q.1 q.2) (hP : ∀ b z, P b z = (stdGaussian E).map (T b z))
     (B : Order m J ι → Fin m → β) {S : State E → Draws J ι E → State E} (hS : ∀ σ e z ξ, S z (batchOf σ e, ξ) = T (B σ e) z ξ)
-    (j : ℕ) (z : State E) :
-    mx (EpoData.pe m (J ⊕ J) ι) (fun σ => wk P ((List.ofFn (B σ)).take j)) z = (epochLaw m J ι E).map (epochUpTo S j z) := by
+    (j : ℕ) (z : State E) : mx (fun σ => q.real {σ}) (fun σ => wk P ((List.ofFn (B σ)).take j)) z =
+      (q.prod (Measure.pi fun _ : Fin m => stdGaussian E)).map (epochUpTo S j z) := by
   have ee : ∀ u : Order m J ι × (Fin m → E), epochUpTo S j z u =
       ((List.finRange m).take j).foldl (fun z e => T (B u.1 e) z (u.2 e)) z := fun u => by simp only [epochUpTo, hS]
   have me : Measurable (epochUpTo (m := m) S j z) := (upTo_measurable mT B hS j).comp measurable_prodMk_left
   refine Measure.ext_of_lintegral _ fun f mf => ?_
   have mm : Measurable fun u : Order m J ι × (Fin m → E) => f (epochUpTo S j z u) := mf.comp me
-  rw [lint_mx, lintegral_map mf me, epochLaw, lintegral_prod _ mm.aemeasurable, lintegral_fintype]
+  rw [lint_mx, lintegral_map mf me, lintegral_prod _ mm.aemeasurable, lintegral_fintype]
   refine sum_congr rfl fun σ _ => ?_
-  have c : uniformOn (Set.univ : Set (Order m J ι)) {σ} = ENNReal.ofReal (EpoData.pe m (J ⊕ J) ι σ) := by
-    rw [uniformOn_univ, count_singleton, EpoData.pe, ENNReal.ofReal_inv_of_pos (by exact_mod_cast Fintype.card_pos),
-      ENNReal.ofReal_natCast, one_div]
-  rw [c, mul_comm, word_kernel mT hP mf m (B σ) j z]
+  rw [ofReal_measureReal, mul_comm, word_kernel mT hP mf m (B σ) j z]
   simp only [ee]
 
-/-- **An epoch in the archive is an epoch in the paper.** -/
+/-- The weights `pe` give the same probability to every order. -/
+theorem uniform_order [Nonempty (Order m J ι)] : (fun σ => (uniformOn (Set.univ : Set (Order m J ι))).real {σ}) = EpoData.pe m (J ⊕ J) ι :=
+  funext fun σ => by
+    rw [measureReal_def, uniformOn_univ, count_singleton, EpoData.pe, ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_natCast, one_div]
+
+/-- The first `j` steps of an epoch, if all orders are equally likely. -/
+theorem upTo_kernel [Nonempty (Order m J ι)] {P : β → Kernel (State E) (State E)} {T : β → State E → E → State E}
+    (mT : ∀ b, Measurable fun q : State E × E => T b q.1 q.2) (hP : ∀ b z, P b z = (stdGaussian E).map (T b z))
+    (B : Order m J ι → Fin m → β) {S : State E → Draws J ι E → State E} (hS : ∀ σ e z ξ, S z (batchOf σ e, ξ) = T (B σ e) z ξ)
+    (j : ℕ) (z : State E) :
+    mx (EpoData.pe m (J ⊕ J) ι) (fun σ => wk P ((List.ofFn (B σ)).take j)) z = (epochLaw m J ι E).map (epochUpTo S j z) := by
+  have : IsProbabilityMeasure (uniformOn (Set.univ : Set (Order m J ι))) :=
+    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
+  rw [← uniform_order]; exact upTo_kernel_any _ mT hP B hS j z
+
+/-- **An epoch in the archive is an epoch in the paper**, for any distribution `q` of the order. -/
+theorem epoch_kernel_any (q : Measure (Order m J ι)) [IsProbabilityMeasure q] {P : β → Kernel (State E) (State E)}
+    {T : β → State E → E → State E} (mT : ∀ b, Measurable fun q : State E × E => T b q.1 q.2)
+    (hP : ∀ b z, P b z = (stdGaussian E).map (T b z)) (B : Order m J ι → Fin m → β) {S : State E → Draws J ι E → State E}
+    (hS : ∀ σ e z ξ, S z (batchOf σ e, ξ) = T (B σ e) z ξ) (z : State E) :
+    mx (fun σ => q.real {σ}) (fun σ => wk P (List.ofFn (B σ))) z = (q.prod (Measure.pi fun _ : Fin m => stdGaussian E)).map (epoch S z) := by
+  have e := upTo_kernel_any q mT hP B hS m z
+  have t : ∀ σ, (List.ofFn (B σ)).take m = List.ofFn (B σ) := fun σ => List.take_of_length_le (by simp)
+  simp only [t, upTo_all] at e
+  exact e
+
+/-- An epoch, if all orders are equally likely. -/
 theorem epoch_kernel [Nonempty (Order m J ι)] {P : β → Kernel (State E) (State E)} {T : β → State E → E → State E}
     (mT : ∀ b, Measurable fun q : State E × E => T b q.1 q.2) (hP : ∀ b z, P b z = (stdGaussian E).map (T b z))
     (B : Order m J ι → Fin m → β) {S : State E → Draws J ι E → State E} (hS : ∀ σ e z ξ, S z (batchOf σ e, ξ) = T (B σ e) z ξ)
     (z : State E) : mx (EpoData.pe m (J ⊕ J) ι) (fun σ => wk P (List.ofFn (B σ))) z = (epochLaw m J ι E).map (epoch S z) := by
-  have e := upTo_kernel mT hP B hS m z
-  have t : ∀ σ, (List.ofFn (B σ)).take m = List.ofFn (B σ) := fun σ => List.take_of_length_le (by simp)
-  simp only [t, upTo_all] at e
-  exact e
+  have : IsProbabilityMeasure (uniformOn (Set.univ : Set (Order m J ι))) :=
+    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
+  rw [← uniform_order]; exact epoch_kernel_any _ mT hP B hS z
 
 omit [DecidableEq J] [DecidableEq ι] in
 instance [Nonempty (Order m J ι)] : IsProbabilityMeasure (epochLaw m J ι E) := by

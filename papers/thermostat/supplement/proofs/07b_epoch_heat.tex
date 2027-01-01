@@ -11,6 +11,7 @@ From every start with finite second moments the variance of $u\cdot x$ converges
 \begin{equation}\label{eq:s-epoch-fraction}
 1 - \frac{h^2}4 + \frac{N - B}{N - 1}\Bigl[1 - \frac2{m(m - 1)}\sum_{d=1}^{m - 1}(m - d)\,r_d\Bigr]\mathsf H .
 \end{equation}
+The factor of $\mathsf H$ is at most $\frac N{N - 1}\cdot\frac1{12}(\tau^2 - h^2)$ with $\tau = mh$.
 \end{proposition}
 
 The number $\mathsf H$ is the excess variance that independent batches cause, and the factor of $\mathsf H$ in \eqref{eq:s-epoch-fraction} is the fraction that shuffled epochs retain. The number $r_d$ is the autocorrelation of $u\cdot x$ at the lag of $d$ steps if independent errors alone drive the chain. Two errors of an epoch therefore cancel only to the extent that the positions at their steps are correlated.
@@ -46,6 +47,15 @@ For shuffled epochs let $\mathsf v = u\cdot\Sigma_1u$. We have seen that the mea
 \alpha = \frac1{B^2}\Bigl(B\mathsf v - B(B - 1)\frac{\mathsf v}{N - 1}\Bigr) = \frac{N - B}{N - 1}\,\frac{\mathsf v}B = (m - 1)\,\beta,
 \]
 because $N - B = (m - 1)B$. We insert $\frac{2\beta}m = \frac{2\alpha}{m(m - 1)}$ into \eqref{eq:s-epoch-window} and obtain \eqref{eq:s-epoch-fraction}.
+
+It remains to bound the factor of $\mathsf H$. Positions that are $d$ steps apart differ by a sum of $d$ increments, so $1 - r_d$ is at most $d^2(1 - r_1)$. To see this let $g_i = 0$ for $i<0$. By the Cauchy-Schwarz inequality
+\[
+2(1 - r_d)\sum_ig_i^2 = \sum_{i\in\mathbb Z}(g_{i+d} - g_i)^2\le d^2\sum_{i\in\mathbb Z}(g_{i+1} - g_i)^2 = 2d^2(1 - r_1)\sum_ig_i^2 .
+\]
+We have $g_{i+2} = (\tr M)\,g_{i+1} - c\,g_i$ for $i\ge0$ by the Cayley-Hamilton theorem, and $g_1 = (\tr M + c)\,g_0$ with $g_0 = \frac12h^2$. We multiply the recursion by $g_{i+1}$ and sum over $i$. This gives $(1 + c)\sum_ig_ig_{i+1} = (\tr M)\sum_ig_i^2 + c\,g_0^2$, and hence $r_1\ge\frac{\tr M}{1 + c} = 1 - \frac12h^2$. Since $\sum_{d<m}(m - d) = \frac12m(m - 1)$ and $\sum_{d<m}(m - d)\,d^2 = \frac1{12}m^2(m^2 - 1)$, the factor is at most
+\[
+\frac{N - B}{N - 1}\cdot\frac2{m(m - 1)}\cdot\frac{m^2(m^2 - 1)}{12}\cdot\frac{h^2}2 = \frac N{N - 1}\cdot\frac{(m^2 - 1)\,h^2}{12} .
+\]
 \end{proof}
 
 At every step size $h<2$ the chain of the states at the ends of the epochs has exactly one stationary distribution, and its second moments are finite (\lean{HeatStationary.stationary\_law}). For a run that starts from it, the mean of the variance over the steps of an epoch is the same in every epoch, so it is equal to \eqref{eq:s-epoch-fraction}.
@@ -69,13 +79,13 @@ differs from $r(dh)$ with $r(t) = (e^{tJ})_{11}$ by a number that tends to zero 
 \end{equation}
 The stationary solution of \eqref{M-eq:langevin} with $s(x) = -x$ has the covariance matrix $I$ at every time, and given its state $z$ at the time zero the mean of $(u\cdot x, u\cdot v)$ at the time $s$ is $e^{sJ}z$. So $r(s) = (e^{sJ})_{11}$ is the position autocorrelation function of a coordinate, satisfying $r'' + \gamma r' + r = 0$ with $r(0) = 1$ and flat tangent $r'(0) = 0$; explicitly, $r(s) = e^{-\gamma s/2}\bigl(\cos\omega s + \frac{\gamma}{2\omega}\sin\omega s\bigr)$ with $\omega = (1 - \gamma^2/4)^{1/2}$ for $\gamma < 2$, and $r(s) = e^{-s}(1 + s)$ at critical damping $\gamma = 2$. Thus \eqref{eq:s-epoch-limit} is the limit in \cref{M-prop:epochs}(iii).
 
-The fraction is small only for short epochs. The first row $(r, \mathsf q)$ of $e^{tJ}$ satisfies $r' = -\mathsf q$ and $\mathsf q' = r - \gamma\mathsf q$ with $r(0) = 1$ and $\mathsf q(0) = 0$. The derivative of $r^2 + \mathsf q^2$ is $-2\gamma\mathsf q^2$, so $r\le1$. Then $e^{\gamma t}(t - \mathsf q)$ has the derivative $e^{\gamma t}(\gamma t + 1 - r)\ge0$, which gives $\mathsf q\le t$ and $r\ge1 - \frac12t^2$. We insert this bound in the integral and find that the fraction is at most $\frac1{12}\tau^2$ for every $\tau>0$ and every friction $\gamma$, as the proposition states (\lean{HeatShortLong.left\_short}). For short epochs $r(t) = 1 - \frac12t^2 + O(t^3)$, and the fraction is $\frac1{12}\tau^2 + O(\tau^3)$. For long epochs we integrate the equation $r'' + \gamma r' + r = 0$ and get $\int_0^\infty r\,\dd t = \gamma$. The fraction is then $1 - \frac{2\gamma}\tau + O(\tau^{-2})$, so nearly all of the excess variance remains.
+The bound in \cref{prop:s-epoch-heat} tends to $\frac1{12}\tau^2$, because $N\ge m\to\infty$, so the limit is at most $\frac1{12}\tau^2$ for every $\tau>0$ and every friction $\gamma$. For short epochs $r(t) = 1 - \frac12t^2 + O(t^3)$, and the fraction is $\frac1{12}\tau^2 + O(\tau^3)$. For long epochs we integrate the equation $r'' + \gamma r' + r = 0$ and get $\int_0^\infty r\,\dd t = \gamma$. The fraction is then $1 - \frac{2\gamma}\tau + O(\tau^{-2})$, so nearly all of the excess variance remains.
 
 On other Gaussian posteriors the standard deviation is the unit of time. Let $\pi$ be Gaussian with mean zero, and let the unit vector $u$ be an eigenvector of its covariance matrix with the eigenvalue $\sigma^2$. The map $(x, v)\mapsto(\sigma^{-1}u\cdot x, u\cdot v)$ turns a step of the chain into a step for the target $\Normal(0, 1)$ with the step size $h/\sigma$, the refresh friction $\gamma\sigma$ and the error $\sigma u\cdot\zbar$, because
 \[
 u\cdot v + h\,u\cdot(s(y) + \zbar) = u\cdot v + \frac h\sigma\bigl(-\sigma^{-1}u\cdot y + \sigma\,u\cdot\zbar\bigr)
 \]
-and $e^{-\gamma h}$ does not change. Along $u$ the formula therefore holds with $\tau/\sigma$ and $\gamma\sigma$ in place of $\tau$ and $\gamma$, and the fraction is at most $\tau^2/(12\sigma^2)$. This proves \cref{M-prop:epochs}(iii).
+and $e^{-\gamma h}$ does not change. Along $u$ the formulas therefore hold with $\tau/\sigma$, $h/\sigma$ and $\gamma\sigma$ in place of $\tau$, $h$ and $\gamma$, and the limit is at most $\tau^2/(12\sigma^2)$. This proves \cref{M-prop:epochs}(iii).
 \end{proof}
 
 The bound is weakest in the narrowest direction. \Cref{M-sec:epochs} applies it to this direction of a linear regression. The errors of a regression depend on the position, so that the number there is an approximation. \Cref{fig:s-epoch-kernel} absorbs the epoch-duration heating curve accompanying \cref{M-fig:order} and displays its exact triangular kernel overlap with the position autocorrelation $r(s) = (e^{sJ})_{11}$.
