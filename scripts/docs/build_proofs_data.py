@@ -52,6 +52,7 @@ PAPER1_APPENDIX_FILES = [
     "FullRefreshes",
     "StartAtMode",
     "StepBias",
+    "UnboundedNoise",
 ]
 
 PAPER2_MAIN_FILES = [
@@ -880,7 +881,7 @@ def _parse_topics_and_modules(
                 topic_desc[name] = cols[1]
 
     # Parse proofs/lean/INDEX.md descriptions/keys, then enumerate all
-    # 1,670 non-index filesystem modules so none are silently omitted.
+    # 1,673 non-index filesystem modules so none are silently omitted.
     index_txt = (repo_root / "proofs" / "lean" / "INDEX.md").read_text(
         encoding="utf-8"
     )
@@ -1414,7 +1415,7 @@ def _parse_wrappers(
 def _parse_appendix_wrappers(
     repo_root: pathlib.Path,
 ) -> list[dict[str, str]]:
-    """Collect metadata for the 10 appendix/shared Lean wrapper files."""
+    """Collect metadata for the appendix/shared Lean wrapper files."""
     out: list[dict[str, str]] = []
     for pnum, subdir, names in (
         (1, "RayTracer", PAPER1_APPENDIX_FILES),
@@ -1963,8 +1964,8 @@ def render_all(
         "lean_files": total_files,
         "non_index_modules": len(modules),
         "lean_lines": total_lines,
-        "audited_declarations": 21853,
-        "explicit_theorems": 18366,
+        "audited_declarations": 21900,
+        "explicit_theorems": 18409,
         "sorry_count": 0,
         "external_checkers": ["nanoda", "con-ron", "con-leche"],
         "ledger_total": len(all_rows),
@@ -2072,9 +2073,9 @@ def _check_outputs(
         "paper1_wrappers": 13,
         "paper2_wrappers": 12,
         "core_definitions": 12,
-        "lean_files": 1688,
-        "non_index_modules": 1670,
-        "lean_lines": 407952,
+        "lean_files": 1691,
+        "non_index_modules": 1673,
+        "lean_lines": 409044,
         "sympy_suites": 18,
     }
     for key, exp in expected.items():

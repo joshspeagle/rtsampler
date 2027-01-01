@@ -77,6 +77,7 @@ The numbered statements of the two papers, each in a file with its text, its def
 | [CollapseTime](RTS/Paper/RayTracer/CollapseTime.lean) | How long the noiseless directions keep a velocity (`thm:collapse`(iii)) | `RayCollapseTime`, namespace `RTS.Paper.RayTracer` |
 | [PositionLimit](RTS/Paper/RayTracer/PositionLimit.lean) | The limit of small steps for errors that depend on the position | `RayPositionLimit`, namespace `RTS.Paper.RayTracer` |
 | [TemperatureLaw](RTS/Paper/RayTracer/TemperatureLaw.lean) | The normal law of a coordinate at a fixed step | `RayTemperatureLaw`, namespace `RTS.Paper.RayTracer` |
+| [UnboundedNoise](RTS/Paper/RayTracer/UnboundedNoise.lean) | Unbounded noise levels (`prop:f-unbounded`(ii), a statement of the Online Supplement) | `RayUnboundedNoise`, namespace `RTS.Paper.RayTracer` |
 
 ## Basics
 
@@ -889,8 +890,10 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [FastGrowingNoise](RTS/Bias/ReferenceSamplers/FastGrowingNoise.lean) | The ray tracer has no stationary law when the noise level grows fast (used for `app:state` and `res:state-noise`) | `TextDirEscape` |
 | [StrongNoiseDirection](RTS/Bias/ReferenceSamplers/StrongNoiseDirection.lean) | The direction after a kick with strong noise (used for `app:state`) | `TextDirFar` |
 | [ExponentialNoiseOneDirection](RTS/Bias/ReferenceSamplers/ExponentialNoiseOneDirection.lean) | The ray tracer has no stationary law when the noise level grows exponentially in one direction (used for `app:state`) | `TextDirHalf` |
+| [ExponentialNoiseWithRefreshes](RTS/Bias/ReferenceSamplers/ExponentialNoiseWithRefreshes.lean) | The ray tracer with refreshes has no stationary law when the noise grows exponentially in one direction (`prop:f-unbounded`) | `TextDirRefresh` |
 | [GaussianGrowthNoise](RTS/Bias/ReferenceSamplers/GaussianGrowthNoise.lean) | Noise that grows like `exp(b \|x\|²)` leaves no second moment (paper: Section 9.3 and `app:state`) | `TextDirRadial` |
 | [SghmcNoStationaryLaw](RTS/Bias/ReferenceSamplers/SghmcNoStationaryLaw.lean) | SGHMC has no stationary law for large steps | namespace `RTS.SghmcNoStationaryLaw` |
+| [SghmcUnboundedNoise](RTS/Bias/ReferenceSamplers/SghmcUnboundedNoise.lean) | SGHMC has no stationary distribution when the noise grows exponentially in one direction (paper: `prop:f-unbounded`) | `SghmcUnbounded` |
 
 ### BiasRemarks: claims of the running text on the step, the flow, the bias and the noise
 

@@ -1349,6 +1349,7 @@ RayTest	RTS.Paper.RayTracer.Test	RTS.Paper.RayTracer
 RayTimes	RTS.Paper.RayTracer.Times	RTS.Paper.RayTracer
 RayTimesLimit	RTS.Paper.RayTracer.TimesLimit	RTS.Paper.RayTracer.PaperRefresh
 RayTracer	RTS.Paper.RayTracer	
+RayUnboundedNoise	RTS.Paper.RayTracer.UnboundedNoise	RTS.Paper.RayTracer
 RayWeakNoise	RTS.Paper.RayTracer.WeakNoise	RTS.Paper.RayTracer
 RealExponent	RTS.Concentration.FixedStep.RealMoments	RTS.RealExponent
 RecordsLaw	RTS.Adjusted.Jitter.RandomLengthEndpoints	RTS.RecordsLaw
@@ -1424,6 +1425,7 @@ SghmcLongRun	RTS.Cost.Sghmc.SghmcLongRun	RTS.SghmcCost
 SghmcMoments	RTS.Cost.Sghmc.SghmcMoments	RTS.SghmcCost
 SghmcNoStationaryLaw	RTS.Bias.ReferenceSamplers.SghmcNoStationaryLaw	RTS.SghmcNoStationaryLaw
 SghmcOneLaw	RTS.Cost.Sghmc.SghmcOneLaw	RTS.SghmcCost
+SghmcUnbounded	RTS.Bias.ReferenceSamplers.SghmcUnboundedNoise	RTS.SghmcUnbounded
 ShadowDensity	RTS.Bias.Shadow.RayTracerFlows	RTS.ShadowDensity
 ShadowEnergy	RTS.Bias.Shadow.GaussianEnergyVariance	RTS.ShadowEnergy
 ShadowGauss	RTS.Bias.Shadow.ShadowGaussianFourthOrder	RTS.ShadowGauss
@@ -1576,6 +1578,7 @@ TextDirFar	RTS.Bias.ReferenceSamplers.StrongNoiseDirection	RTS.TextDirFar
 TextDirHalf	RTS.Bias.ReferenceSamplers.ExponentialNoiseOneDirection	RTS.TextDirHalf
 TextDirPlane	RTS.Cost.CostLaw.ProjectionRemarks	RTS.TextDirPlane
 TextDirRadial	RTS.Bias.ReferenceSamplers.GaussianGrowthNoise	RTS.TextDirRadial
+TextDirRefresh	RTS.Bias.ReferenceSamplers.ExponentialNoiseWithRefreshes	RTS.TextDirRefresh
 TextDirScalar	RTS.Cost.CostLaw.ScalarFrictionRemark	RTS.TextDirScalar
 TextDirSpike	RTS.Directional.Thermometer.ThermometerHotDirection	RTS.TextDirSpike
 TextDirTemp	RTS.Directional.Thermometer.KineticTemperatures	RTS.TextDirTemp

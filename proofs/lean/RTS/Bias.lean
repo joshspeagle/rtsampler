@@ -227,6 +227,8 @@ import RTS.Bias.AveragedStep.NoisyTurnMeans
 import RTS.Bias.EveryLength.CommonPartOfChain
 import RTS.Bias.NoisySchemes.RandomVersionsOfTheStep
 import RTS.Bias.ReferenceSamplers.SghmcNoStationaryLaw
+import RTS.Bias.ReferenceSamplers.ExponentialNoiseWithRefreshes
+import RTS.Bias.ReferenceSamplers.SghmcUnboundedNoise
 
 /-!
 # Bias: the stationary law of the ray tracer with exact gradients and with weak noise
@@ -242,6 +244,6 @@ import RTS.Bias.ReferenceSamplers.SghmcNoStationaryLaw
 * `NoisyChain`: the stationary law with weak gradient noise (tempering) (18 files)
 * `GaussianRemainder`: explicit remainders of the bias on the Gaussian, with exact and noisy gradients (11 files)
 * `NoisySchemes`: the noise shift of KDK, RDKD and random splittings (22 files)
-* `ReferenceSamplers`: noisy ULA, HMC and SGHMC on the Gaussian, and noise that grows too fast (14 files)
+* `ReferenceSamplers`: noisy ULA, HMC and SGHMC on the Gaussian, and noise that grows too fast (16 files)
 * `BiasRemarks`: claims of the running text on the step, the flow, the bias and the noise (14 files)
 -/

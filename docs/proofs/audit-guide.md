@@ -1,6 +1,6 @@
 # 30-Minute Audit Guide
 
-You can check every main-paper result in both companion manuscripts in roughly 30 minutes without reading the 1,670 internal Lean modules.
+You can check every main-paper result in both companion manuscripts in roughly 30 minutes without reading the 1,673 internal Lean modules.
 
 ## Step 1: Run Automated Checks (5 Minutes)
 
@@ -19,7 +19,7 @@ To re-verify every compiled `.olean` proof term independently of Lean's kernel u
 bash proofs/recheck.sh
 ```
 
-Expected success output from `Audit.lean` reports `audited 21853 theorems in 1688 modules: standard axioms only` (`propext`, `Classical.choice`, and `Quot.sound`).
+Expected success output from `Audit.lean` reports `audited 21900 theorems in 1691 modules: standard axioms only` (`propext`, `Classical.choice`, and `Quot.sound`).
 
 ## Step 2: Read the 25 Main-Paper Wrappers (15 Minutes)
 
@@ -28,7 +28,7 @@ Each wrapper quotes the printed paper statement in its docstring, defines its ma
 - **Paper 1 (13 wrappers):** Open the [Paper 1 wrapper index](paper1/index.md) covering Algorithm 1 and Propositions/Theorems 1 through 12.
 - **Paper 2 (12 wrappers):** Open the [Paper 2 wrapper index](paper2/index.md) covering Algorithms 1 and 2 and Propositions/Theorems 1 through 11.
 
-Together these 25 unique files cover 26 rows in the manuscript summary tables because `AutomaticStep.lean` proves both Algorithm 2 and Theorem 7. Counting appendix and shared-table files, 35 files are imported in total under `proofs/lean/RTS/Paper/`. Documented prose-to-Lean scope differences live directly on each wrapper page and in the [Interactive Proof Explorer](explorer.md).
+Together these 25 unique files cover 26 rows in the manuscript summary tables because `AutomaticStep.lean` proves both Algorithm 2 and Theorem 7. Counting appendix and shared-table files, 36 files are imported in total under `proofs/lean/RTS/Paper/`. Documented prose-to-Lean scope differences live directly on each wrapper page and in the [Interactive Proof Explorer](explorer.md).
 
 ## Step 3: Inspect Core Definitions and Conventions (10 Minutes)
 

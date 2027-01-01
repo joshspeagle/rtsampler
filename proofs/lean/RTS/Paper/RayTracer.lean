@@ -16,6 +16,7 @@ import RTS.Paper.RayTracer.RefreshCorrelations
 import RTS.Paper.RayTracer.FullRefreshes
 import RTS.Paper.RayTracer.StartAtMode
 import RTS.Paper.RayTracer.StepBias
+import RTS.Paper.RayTracer.UnboundedNoise
 
 /-!
 # The statements of "Why Constant-Speed Samplers Tolerate Gradient Noise, and When They Do Not"
@@ -50,6 +51,7 @@ These files contain statements of the Online Supplement. The table gives their l
 | A start at the mode | `prop:s-start` | `StartAtMode.lean` | `start_at_mode` |
 | Noise levels with a slope | `prop:s-profile` | `NoiseByPosition.lean` | `noise_by_position_general` |
 | Bias of the steps for unequal curvatures | `prop:f-unequal-steps` | `StepBias.lean` | `unequal_steps` |
+| Unbounded noise levels, for the ray tracer | `prop:f-unbounded`(ii) | `UnboundedNoise.lean` | `no_stationary_law` |
 
 `RefreshUnique.lean` proves a step of `thm:s-refreshes`(ii): the positions at the full refreshes have at most one stationary distribution, and it is invariant
 under rotations. `Process.lean` says what the convergence to a process means in Theorem 9 and Proposition 10. The files `Lemmas`, `Endpoints`, `TimesLimit`,
