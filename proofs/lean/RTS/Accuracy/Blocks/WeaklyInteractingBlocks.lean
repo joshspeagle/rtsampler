@@ -8,7 +8,6 @@ import RTS.Accuracy.Blocks.SeminormCoupling
 * `weights`: for `ω < m` and numbers `l j ≥ 0` there are weights `a j ≥ 0` with `m a j = l j + ∑_{i ≠ j} a i Ω i j`, and their sum is at
   most `∑ l j / (m - ω)`.
 * `dom_of_weak`: for `γ² ≥ 2 (m + M)` the seminorm `∑ a j ‖P j e‖` satisfies the condition `Dom` of `BlkCouple` with `∑ l j ‖P j d‖`.
-* `Weak.low`: the whole Hessian is at least `m - ω`.
 -/
 
 open Real Finset Filter Topology
@@ -38,12 +37,6 @@ theorem Split.norm_le (B : Split P) (j : ι) (x : E) : ‖P j x‖ ≤ ‖x‖ :
   rcases (norm_nonneg (P j x)).eq_or_lt with h0 | h0
   · rw [← h0]; exact norm_nonneg _
   · exact le_of_mul_le_mul_right h h0
-
-/-- The square of the norm is the sum over the blocks. -/
-theorem Split.norm_sq (B : Split P) (x : E) : ‖x‖ ^ 2 = ∑ j, ‖P j x‖ ^ 2 := by
-  have : ∀ j, ‖P j x‖ ^ 2 = ⟪x, P j x⟫ := fun j => by rw [← real_inner_self_eq_norm_sq, B.sym, B.idem]
-  simp only [this]
-  rw [← inner_sum, B.tot, real_inner_self_eq_norm_sq]
 
 /-- The weighted sum of the norms of the blocks. -/
 noncomputable def bn (a : ι → ℝ) (P : ι → E →L[ℝ] E) : Seminorm ℝ E :=
@@ -217,53 +210,6 @@ theorem dom_of_weak (B : Split P) (W : Weak P s m M ω Ω) (sym : ∀ x a c, ⟪
     refine sum_le_sum fun j _ => ?_
     have := mul_le_mul_of_nonneg_right (ha j) (norm_nonneg (P j d))
     linarith
-  linarith
-
-/-- **The whole Hessian** is at least `m - ω`. -/
-theorem Weak.low (B : Split P) (W : Weak P s m M ω Ω) (sym : ∀ x a c, ⟪fderiv ℝ s x a, c⟫ = ⟪a, fderiv ℝ s x c⟫) (x w : E) :
-    (m - ω) * ‖w‖ ^ 2 ≤ -⟪fderiv ℝ s x w, w⟫ := by
-  -- one entry of the quadratic form outside the diagonal
-  have en : ∀ i j, i ≠ j → ⟪fderiv ℝ s x (P j w), P i w⟫ ≤ (Ω i j * ‖P i w‖ ^ 2 + Ω j i * ‖P j w‖ ^ 2) / 2 := fun i j h => by
-    have p : ∀ i j, i ≠ j → |⟪fderiv ℝ s x (P j w), P i w⟫| ≤ Ω i j * ‖P j w‖ * ‖P i w‖ := fun i j h => by
-      have : ⟪fderiv ℝ s x (P j w), P i w⟫ = ⟪P i (fderiv ℝ s x (P j w)), P i w⟫ := by rw [B.sym, B.idem]
-      rw [this]
-      exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (W.off x i j h w) (norm_nonneg _))
-    have a1 := p i j h
-    have a2 := p j i h.symm
-    have s1 : ⟪fderiv ℝ s x (P i w), P j w⟫ = ⟪fderiv ℝ s x (P j w), P i w⟫ := by rw [sym, real_inner_comm]
-    rw [s1] at a2
-    have o1 := W.nonneg i j
-    have o2 := W.nonneg j i
-    obtain ⟨y, hy⟩ : ∃ y, y = |⟪fderiv ℝ s x (P j w), P i w⟫| := ⟨_, rfl⟩
-    obtain ⟨u, hu⟩ : ∃ u, u = ‖P i w‖ := ⟨_, rfl⟩
-    obtain ⟨v, hv⟩ : ∃ v, v = ‖P j w‖ := ⟨_, rfl⟩
-    have u0 : 0 ≤ u := hu ▸ norm_nonneg _
-    have v0 : 0 ≤ v := hv ▸ norm_nonneg _
-    rw [← hy, ← hu, ← hv] at a1 a2
-    refine (le_abs_self _).trans ?_
-    rw [← hy, ← hu, ← hv]
-    rcases le_total (Ω i j) (Ω j i) with c | c
-    · have : Ω i j * v ^ 2 ≤ Ω j i * v ^ 2 := mul_le_mul_of_nonneg_right c (sq_nonneg v)
-      nlinarith [mul_nonneg o1 (sq_nonneg (u - v))]
-    · have : Ω j i * u ^ 2 ≤ Ω i j * u ^ 2 := mul_le_mul_of_nonneg_right c (sq_nonneg u)
-      nlinarith [mul_nonneg o2 (sq_nonneg (u - v))]
-  have e : ⟪fderiv ℝ s x w, w⟫ = ∑ i, (⟪fderiv ℝ s x (P i w), P i w⟫ + ∑ j ∈ univ.erase i, ⟪fderiv ℝ s x (P j w), P i w⟫) := by
-    have h : ⟪fderiv ℝ s x w, w⟫ = ∑ i, ∑ j, ⟪fderiv ℝ s x (P j w), P i w⟫ := by
-      simp only [← sum_inner, ← inner_sum, ← _root_.map_sum, B.tot]
-    rw [h]; exact sum_congr rfl fun i _ => (add_sum_erase _ _ (mem_univ i)).symm
-  have r : ∑ i, ∑ j ∈ univ.erase i, ⟪fderiv ℝ s x (P j w), P i w⟫ ≤ ω * ∑ i, ‖P i w‖ ^ 2 := by
-    refine (sum_le_sum fun i _ => sum_le_sum fun j hj => en i j (ne_of_mem_erase hj).symm).trans ?_
-    simp only [add_div, sum_add_distrib]
-    have sw : ∑ i, ∑ j ∈ univ.erase i, Ω j i * ‖P j w‖ ^ 2 / 2 = ∑ i, ∑ j ∈ univ.erase i, Ω i j * ‖P i w‖ ^ 2 / 2 :=
-      swap_erase fun i j => Ω i j * ‖P i w‖ ^ 2 / 2
-    rw [sw, ← two_mul, mul_sum, mul_sum]
-    refine sum_le_sum fun i _ => ?_
-    have := mul_le_mul_of_nonneg_right (W.row i) (sq_nonneg ‖P i w‖)
-    rw [sum_mul] at this
-    rw [← sum_div]; linarith
-  have d : ∑ i, ⟪fderiv ℝ s x (P i w), P i w⟫ ≤ -m * ∑ i, ‖P i w‖ ^ 2 := by
-    rw [mul_sum]; exact sum_le_sum fun i _ => by linarith [W.lo x i w]
-  rw [e, sum_add_distrib, B.norm_sq w]
   linarith
 
 end RTS.BlkWeight

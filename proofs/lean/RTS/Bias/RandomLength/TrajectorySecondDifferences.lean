@@ -10,7 +10,6 @@ plus `|z₂ - z₀|² + λ |z₁ - z₀|²`.
 * `kick_dd`: the second difference of a kick, by Grönwall's inequality along the rotation of the velocity.
 * `run_dd`: a trajectory increases `Ph` at most by the factor `exp(12 X)`, where `X` is the exponent of its Lipschitz constant. The bound contains the number of steps only through `X`, and it
   passes to limits of trajectories.
-* `tw_dd`: the perturbed reversal `u ↦ nrm(-u + δ v)` increases `Ph` at most by a fixed factor.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -28,10 +27,6 @@ def dd (lm : ℝ) (a b c : V) : V := (c - a) - lm • (b - a)
 theorem dd_smul (lm s : ℝ) (a b c : V) : dd lm (s • a) (s • b) (s • c) = s • dd lm a b c := by simp only [dd]; module
 
 theorem dd_add (lm : ℝ) (a b c a' b' c' : V) : dd lm (a + a') (b + b') (c + c') = dd lm a b c + dd lm a' b' c' := by simp only [dd]; module
-
-theorem dd_le {lm : ℝ} (l0 : 0 ≤ lm) (a b c : V) : ‖dd lm a b c‖ ≤ ‖c - a‖ + lm * ‖b - a‖ := by
-  refine (norm_sub_le _ _).trans ?_
-  rw [norm_smul, Real.norm_of_nonneg l0]
 
 /-- Second differences of a function with a bounded Lipschitz derivative on a convex set. -/
 theorem fun_dd {F : V → W} {F' : V → V →L[ℝ] W} {s : Set V} (cs : Convex ℝ s) {C : ℝ} (hF : ∀ y ∈ s, HasFDerivAt F (F' y) y) (b1 : ∀ y ∈ s, ‖F' y‖ ≤ C)
@@ -319,167 +314,5 @@ theorem run_dd [FiniteDimensional ℝ E] {B : Type*} {g : B → E → E} {G : B 
       have d' := d.trans (mul_le_mul_of_nonneg_right (exp_le_exp.mpr (by linarith : 12 * (|a| * G b) ≤ 12 * (|a| * (2 * G b + G b)))) P0)
       calc _ ≤ exp (12 * ex G G T) * (exp (12 * (|a| * (2 * G b + G b))) * Ph lm z₀ z₁ z₂) := mul_le_mul_of_nonneg_left d' (exp_pos _).le
         _ = _ := by rw [← mul_assoc, ← exp_add]; congr 2; ring
-
-/-! ### The perturbed reversal -/
-
-/-- The inverse of a number of size at least `1/2`, up to second order in terms of its square. -/
-theorem inv_two {a b : ℝ} (ha : 1 / 2 ≤ a) (hb : 1 / 2 ≤ b) : |b⁻¹ - a⁻¹ + (b ^ 2 - a ^ 2) / (2 * a ^ 3)| ≤ 12 * (b - a) ^ 2 := by
-  have a0 : 0 < a := by linarith
-  have b0 : 0 < b := by linarith
-  have e : b⁻¹ - a⁻¹ + (b ^ 2 - a ^ 2) / (2 * a ^ 3) = (b - a) ^ 2 * (1 / (2 * a ^ 3) + 1 / (a ^ 2 * b)) := by field_simp; ring
-  rw [e, abs_of_nonneg (by positivity), mul_comm]
-  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-  have p2 : (1 / 2 : ℝ) ^ 2 ≤ a ^ 2 := pow_le_pow_left₀ (by norm_num) ha 2
-  have p3 : (1 / 2 : ℝ) ^ 3 ≤ a ^ 3 := pow_le_pow_left₀ (by norm_num) ha 3
-  have h1 : 1 / (2 * a ^ 3) ≤ 4 := by rw [div_le_iff₀ (by positivity)]; linarith
-  have h2 : 1 / (a ^ 2 * b) ≤ 8 := by
-    rw [div_le_iff₀ (by positivity)]
-    have := mul_le_mul p2 hb (by norm_num) (by positivity)
-    linarith
-  linarith
-
-section pert
-
-variable {δ : ℝ} {v : E}
-
-/-- The vector before the normalization. -/
-theorem pert_norm (δ0 : 0 ≤ δ) (δ1 : δ ≤ 1 / 2) (hv : ‖v‖ ≤ 1) (u : Dir E) : 1 - δ ≤ ‖((-u : Dir E) : E) + δ • v‖ ∧ ‖((-u : Dir E) : E) + δ • v‖ ≤ 1 + δ := by
-  have nv : ‖δ • v‖ ≤ δ := by rw [norm_smul, Real.norm_of_nonneg δ0]; exact mul_le_of_le_one_right δ0 hv
-  have h1 := norm_add_le ((-u : Dir E) : E) (δ • v)
-  have h2 := norm_sub_norm_le ((-u : Dir E) : E) (-(δ • v))
-  rw [sub_neg_eq_add, norm_neg] at h2
-  rw [norm_dir] at h1 h2
-  exact ⟨by linarith, by linarith⟩
-
-theorem tw_coe (δ0 : 0 ≤ δ) (δ1 : δ ≤ 1 / 2) (hv : ‖v‖ ≤ 1) (u : Dir E) :
-    (tw δ v u : E) = ‖((-u : Dir E) : E) + δ • v‖⁻¹ • (((-u : Dir E) : E) + δ • v) :=
-  nrm_coe (norm_pos_iff.mp (by have := (pert_norm δ0 δ1 hv u).1; linarith))
-
-/-- The perturbed reversal is close to the reversal. -/
-theorem tw_near (δ0 : 0 ≤ δ) (δ1 : δ ≤ 1 / 2) (hv : ‖v‖ ≤ 1) (u : Dir E) : ‖(tw δ v u : E) - ((-u : Dir E) : E)‖ ≤ 2 * δ := by
-  obtain ⟨p1, p2⟩ := pert_norm δ0 δ1 hv u
-  rw [tw_coe δ0 δ1 hv]
-  obtain ⟨p, hp⟩ : ∃ p, p = ((-u : Dir E) : E) + δ • v := ⟨_, rfl⟩
-  rw [← hp] at p1 p2 ⊢
-  have p0 : 0 < ‖p‖ := by linarith
-  have hu : ((-u : Dir E) : E) = p - δ • v := by rw [hp]; abel
-  have e : ‖p‖⁻¹ • p - ((-u : Dir E) : E) = (‖p‖⁻¹ - 1) • p + δ • v := by rw [hu]; module
-  rw [e]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, Real.norm_of_nonneg δ0, Real.norm_eq_abs]
-  have h1 : |‖p‖⁻¹ - 1| * ‖p‖ = |1 - ‖p‖| := by
-    rw [← abs_of_pos p0, ← abs_mul, abs_of_pos p0]; congr 1; field_simp
-  rw [h1]
-  have h2 : |1 - ‖p‖| ≤ δ := abs_le.mpr ⟨by linarith, by linarith⟩
-  have h3 := mul_le_of_le_one_right δ0 hv
-  linarith
-
-/-- **Second differences of the perturbed reversal.** -/
-theorem tw_Ph (δ0 : 0 ≤ δ) (δ1 : δ ≤ 1 / 2) (hv : ‖v‖ ≤ 1) {lm : ℝ} (l0 : 0 ≤ lm) (z₀ z₁ z₂ : Phase E) :
-    Ph lm (z₀.1, tw δ v z₀.2) (z₁.1, tw δ v z₁.2) (z₂.1, tw δ v z₂.2) ≤ 86 * Ph lm z₀ z₁ z₂ := by
-  obtain ⟨p, hp⟩ : ∃ p : Dir E → E, p = fun u => ((-u : Dir E) : E) + δ • v := ⟨_, rfl⟩
-  have hp' : ∀ u, p u = ((-u : Dir E) : E) + δ • v := fun u => by rw [hp]
-  have tc : ∀ u, (tw δ v u : E) = ‖p u‖⁻¹ • p u := fun u => by rw [hp', tw_coe δ0 δ1 hv]
-  have lo : ∀ u, 1 / 2 ≤ ‖p u‖ := fun u => by rw [hp']; linarith [(pert_norm δ0 δ1 hv u).1]
-  have hi : ∀ u, ‖p u‖ ≤ 3 / 2 := fun u => by rw [hp']; linarith [(pert_norm δ0 δ1 hv u).2]
-  have dp : ∀ u u' : Dir E, p u - p u' = -((u : E) - u') := fun u u' => by
-    rw [hp', hp']; change (-(u : E) + δ • v) - (-(u' : E) + δ • v) = _; abel
-  have ndp : ∀ u u' : Dir E, ‖p u - p u'‖ = ‖(u : E) - u'‖ := fun u u' => by rw [dp, norm_neg]
-  have inv2 : ∀ u, ‖p u‖⁻¹ ≤ 2 := fun u => by rw [inv_le_comm₀ (by linarith [lo u]) two_pos]; linarith [lo u]
-  have inv0 : ∀ u, 0 ≤ ‖p u‖⁻¹ := fun u => by positivity
-  have dn : ∀ u u' : Dir E, |‖p u‖ - ‖p u'‖| ≤ ‖(u : E) - u'‖ := fun u u' => (abs_norm_sub_norm_le _ _).trans (ndp u u').le
-  have di : ∀ u u' : Dir E, |‖p u‖⁻¹ - ‖p u'‖⁻¹| ≤ 4 * ‖(u : E) - u'‖ := fun u u' => by
-    have a0 : ‖p u‖ ≠ 0 := by linarith [lo u]
-    have b0 : ‖p u'‖ ≠ 0 := by linarith [lo u']
-    have e : ‖p u‖⁻¹ - ‖p u'‖⁻¹ = -(‖p u‖ - ‖p u'‖) * (‖p u‖⁻¹ * ‖p u'‖⁻¹) := by field_simp; ring
-    rw [e, abs_mul, abs_neg, abs_of_nonneg (mul_nonneg (inv0 u) (inv0 u'))]
-    have := mul_le_mul (dn u u') (mul_le_mul (inv2 u) (inv2 u') (inv0 _) (by norm_num)) (mul_nonneg (inv0 _) (inv0 _)) (norm_nonneg _)
-    linarith
-  -- first differences
-  have fd : ∀ u u' : Dir E, ‖(tw δ v u : E) - tw δ v u'‖ ≤ 8 * ‖(u : E) - u'‖ := fun u u' => by
-    rw [tc, tc]
-    have e : ‖p u‖⁻¹ • p u - ‖p u'‖⁻¹ • p u' = ‖p u'‖⁻¹ • (p u - p u') + (‖p u‖⁻¹ - ‖p u'‖⁻¹) • p u := by module
-    rw [e]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, ndp, Real.norm_of_nonneg (inv0 _), Real.norm_eq_abs]
-    have h1 := mul_le_mul_of_nonneg_right (inv2 u') (norm_nonneg ((u : E) - u'))
-    have h2 := mul_le_mul (di u u') (hi u) (norm_nonneg _) (by positivity)
-    linarith
-  obtain ⟨x₀, u₀⟩ := z₀
-  obtain ⟨x₁, u₁⟩ := z₁
-  obtain ⟨x₂, u₂⟩ := z₂
-  simp only [Ph]
-  obtain ⟨D, hD⟩ : ∃ D, D = ‖dd lm (u₀ : E) u₁ u₂‖ := ⟨_, rfl⟩
-  obtain ⟨q, hq⟩ : ∃ q, q = ‖(u₂ : E) - u₀‖ ^ 2 + lm * ‖(u₁ : E) - u₀‖ ^ 2 := ⟨_, rfl⟩
-  have D0 : 0 ≤ D := by rw [hD]; positivity
-  have q0 : 0 ≤ q := by rw [hq]; positivity
-  -- the squares of the norms are affine functions of the direction
-  have sq : ∀ u : Dir E, ‖p u‖ ^ 2 = 1 + δ ^ 2 * ‖v‖ ^ 2 - 2 * δ * ⟪(u : E), v⟫ := fun u => by
-    rw [hp']; change ‖-(u : E) + δ • v‖ ^ 2 = _
-    rw [norm_add_sq_real, norm_neg, norm_dir, inner_neg_left, inner_smul_right, norm_smul, Real.norm_of_nonneg δ0]; ring
-  have rem : ∀ u : Dir E, |‖p u‖⁻¹ - ‖p u₀‖⁻¹ + (‖p u‖ ^ 2 - ‖p u₀‖ ^ 2) / (2 * ‖p u₀‖ ^ 3)| ≤ 12 * ‖(u : E) - u₀‖ ^ 2 := fun u => by
-    refine (inv_two (lo u₀) (lo u)).trans ?_
-    have := pow_le_pow_left₀ (abs_nonneg _) (dn u u₀) 2
-    rw [sq_abs] at this; linarith
-  have ddr : |(‖p u₂‖⁻¹ - ‖p u₀‖⁻¹) - lm * (‖p u₁‖⁻¹ - ‖p u₀‖⁻¹)| ≤ 4 * D + 12 * q := by
-    have e : (‖p u₂‖⁻¹ - ‖p u₀‖⁻¹) - lm * (‖p u₁‖⁻¹ - ‖p u₀‖⁻¹) =
-        (‖p u₂‖⁻¹ - ‖p u₀‖⁻¹ + (‖p u₂‖ ^ 2 - ‖p u₀‖ ^ 2) / (2 * ‖p u₀‖ ^ 3)) - lm * (‖p u₁‖⁻¹ - ‖p u₀‖⁻¹ + (‖p u₁‖ ^ 2 - ‖p u₀‖ ^ 2) / (2 * ‖p u₀‖ ^ 3)) +
-          2 * δ * ⟪dd lm (u₀ : E) u₁ u₂, v⟫ / (2 * ‖p u₀‖ ^ 3) := by
-      have : 2 * δ * ⟪dd lm (u₀ : E) u₁ u₂, v⟫ = -((‖p u₂‖ ^ 2 - ‖p u₀‖ ^ 2) - lm * (‖p u₁‖ ^ 2 - ‖p u₀‖ ^ 2)) := by
-        rw [sq, sq, sq, dd, inner_sub_left, inner_smul_left, inner_sub_left, inner_sub_left]
-        simp only [RCLike.conj_to_real]; ring
-      rw [this]; ring
-    rw [e]
-    refine (abs_add_le _ _).trans ((add_le_add (abs_sub _ _) le_rfl).trans ?_)
-    rw [abs_mul, abs_of_nonneg l0]
-    have r1 := mul_le_mul_of_nonneg_left (rem u₁) l0
-    have r2 := rem u₂
-    have p3 : (1 / 2 : ℝ) ^ 3 ≤ ‖p u₀‖ ^ 3 := pow_le_pow_left₀ (by norm_num) (lo u₀) 3
-    have r3 : |2 * δ * ⟪dd lm (u₀ : E) u₁ u₂, v⟫ / (2 * ‖p u₀‖ ^ 3)| ≤ 4 * D := by
-      have c := abs_real_inner_le_norm (dd lm (u₀ : E) u₁ u₂) v
-      rw [← hD] at c
-      have c' : |⟪dd lm (u₀ : E) u₁ u₂, v⟫| ≤ D := c.trans (mul_le_of_le_one_right D0 hv)
-      rw [abs_div, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * δ), abs_of_nonneg (by positivity : 0 ≤ 2 * ‖p u₀‖ ^ 3), div_le_iff₀ (by positivity)]
-      have h1 : 2 * δ * |⟪dd lm (u₀ : E) u₁ u₂, v⟫| ≤ 1 * D := mul_le_mul (by linarith) c' (abs_nonneg _) (by norm_num)
-      have h2 : D * 1 ≤ D * (8 * ‖p u₀‖ ^ 3) := mul_le_mul_of_nonneg_left (by linarith) D0
-      linarith
-    rw [hq]; linarith
-  have ddn : ‖dd lm (tw δ v u₀ : E) (tw δ v u₁) (tw δ v u₂)‖ ≤ 8 * D + 22 * q := by
-    have e : dd lm (tw δ v u₀ : E) (tw δ v u₁) (tw δ v u₂) = ‖p u₀‖⁻¹ • dd lm (p u₀) (p u₁) (p u₂) + ((‖p u₂‖⁻¹ - ‖p u₀‖⁻¹) - lm * (‖p u₁‖⁻¹ - ‖p u₀‖⁻¹)) • p u₀ +
-        ((‖p u₂‖⁻¹ - ‖p u₀‖⁻¹) • (p u₂ - p u₀) - lm • ((‖p u₁‖⁻¹ - ‖p u₀‖⁻¹) • (p u₁ - p u₀))) := by
-      rw [tc, tc, tc]; simp only [dd]; module
-    have n1 : ‖dd lm (p u₀) (p u₁) (p u₂)‖ = D := by
-      rw [dd, dp, dp, hD, dd, ← norm_neg]; congr 1; module
-    rw [e]
-    refine norm_add₃_le.trans ?_
-    rw [norm_smul, norm_smul, n1, Real.norm_of_nonneg (inv0 _), Real.norm_eq_abs]
-    have h1 := mul_le_mul_of_nonneg_right (inv2 u₀) D0
-    have h2 := mul_le_mul ddr (hi u₀) (norm_nonneg _) (by positivity)
-    have one : ∀ u : Dir E, ‖(‖p u‖⁻¹ - ‖p u₀‖⁻¹) • (p u - p u₀)‖ ≤ 4 * ‖(u : E) - u₀‖ ^ 2 := fun u => by
-      rw [norm_smul, ndp, Real.norm_eq_abs]
-      have := mul_le_mul_of_nonneg_right (di u u₀) (norm_nonneg ((u : E) - u₀))
-      calc _ ≤ _ := this
-        _ = _ := by ring
-    have h3 : ‖(‖p u₂‖⁻¹ - ‖p u₀‖⁻¹) • (p u₂ - p u₀) - lm • ((‖p u₁‖⁻¹ - ‖p u₀‖⁻¹) • (p u₁ - p u₀))‖ ≤ 4 * q := by
-      refine (norm_sub_le _ _).trans ?_
-      rw [norm_smul lm, Real.norm_of_nonneg l0, hq]
-      have := mul_le_mul_of_nonneg_left (one u₁) l0
-      linarith [one u₂]
-    linarith
-  -- the squares
-  have sqd : ∀ (x : E) (u : Dir E), (‖x - x₀‖ + ‖(tw δ v u : E) - tw δ v u₀‖) ^ 2 ≤ 64 * (‖x - x₀‖ + ‖(u : E) - u₀‖) ^ 2 := fun x u => by
-    have h : ‖x - x₀‖ + ‖(tw δ v u : E) - tw δ v u₀‖ ≤ 8 * (‖x - x₀‖ + ‖(u : E) - u₀‖) := by linarith [fd u u₀, norm_nonneg (x - x₀)]
-    refine (pow_le_pow_left₀ (by positivity) h 2).trans (le_of_eq (by ring))
-  have s2 := sqd x₂ u₂
-  have s1 := mul_le_mul_of_nonneg_left (sqd x₁ u₁) l0
-  have qb : q ≤ (‖x₂ - x₀‖ + ‖(u₂ : E) - u₀‖) ^ 2 + lm * (‖x₁ - x₀‖ + ‖(u₁ : E) - u₀‖) ^ 2 := by
-    rw [hq]
-    refine add_le_add (pow_le_pow_left₀ (norm_nonneg _) (by linarith [norm_nonneg (x₂ - x₀)]) 2)
-      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (by linarith [norm_nonneg (x₁ - x₀)]) 2) l0)
-  rw [← hD]
-  have x0 := norm_nonneg (dd lm x₀ x₁ x₂)
-  linarith
-
-end pert
 
 end RTS.ZigSec

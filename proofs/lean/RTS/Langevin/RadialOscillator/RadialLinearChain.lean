@@ -6,8 +6,7 @@ import RTS.HighDim.ExactGradients.CorrelationLimits
 /-!
 # The limit chain of the radial fluctuations as a linear chain (paper: `res:radial`)
 
-* `atS`: the law of the stationary chain `z' = A z + N g`, `g ~ N(0, I₂)`, at chosen steps, and `atS_eq`: the same law in terms
-  of `LinChain.run`.
+* `atS`: the law of the stationary chain `z' = A z + N g`, `g ~ N(0, I₂)`, at chosen steps.
 * `corr_lin`: the autocorrelation of the first component at lag `n` is `(A^n S)₀₀ / S₀₀` for the stationary covariance `S`.
 -/
 
@@ -60,20 +59,6 @@ noncomputable def atS (A N : Matrix (Fin 2) (Fin 2) ℝ) (b : Matrix (Fin 2) (Fi
   ⟨((gk b).prod (seqL (gk N))).map fun p q => run (G (opL A)) p.1 p.2 (k q),
     (Measure.isProbabilityMeasure_map_iff
       (measurable_pi_iff.mpr fun q => measurable_run (G_meas (opL A)) (k q)).aemeasurable).mpr inferInstance⟩
-
-theorem atS_eq (A N : Matrix (Fin 2) (Fin 2) ℝ) (b : Matrix (Fin 2) (Fin r) ℝ) (k : Fin m → ℕ) :
-    (atS A N b k : Measure (Fin m → F2)) = ((LinearLaw.block ℝ b).prod (seqL γ2)).map fun p q =>
-      WithLp.toLp 2 (LinChain.run A N wseq p.1 p.2 (k q)) := by
-  have m1 : Measurable fun (p : F2 × (ℕ → F2)) (q : Fin m) => run (G (opL A)) p.1 p.2 (k q) :=
-    measurable_pi_iff.mpr fun q => measurable_run (G_meas (opL A)) (k q)
-  have m2 : Measurable (Prod.map (WithLp.toLp 2 : (Fin 2 → ℝ) → F2) fun (t : ℕ → Fin 2 → ℝ) j =>
-      (WithLp.toLp 2 (N *ᵥ t j) : F2)) :=
-    toLp_meas.prodMap (measurable_pi_iff.mpr fun j => (noise_meas N).comp (measurable_pi_apply j))
-  change ((gk b).prod (seqL (gk N))).map _ = _
-  rw [← start_noise, Measure.map_map m1 m2]
-  congr 1
-  funext p q
-  exact run_G A N p.1 p.2 (k q)
 
 /-- The autocorrelation of the first component of the stationary chain with matrix `A` and covariance `S` at lag `n`. -/
 noncomputable def rho (A S : Matrix (Fin 2) (Fin 2) ℝ) (n : ℕ) : ℝ := (A ^ n * S) 0 0 / S 0 0

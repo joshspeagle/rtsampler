@@ -7,7 +7,6 @@ import RTS.Accuracy.GrowingNoise.ClippedGlmBias
 independent uniform draws each. The score computed from the data point `i` is `-P (x - m₀) + (N / σ²) (t i - ⟪a i, x⟫) a i`,
 so the covariance of the score noise grows quadratically with `x`. Every condition of the bias theorems is verified:
 
-* `regression_clip`: every `B ≥ 2`, with the data part of every score clipped at the length `R h ^ (-3/4)`, for any `R > 0`;
 * `regression_large`: no clip, for `B` above a threshold that depends on the data, the prior and the cut.
 -/
 
@@ -73,10 +72,6 @@ noncomputable def score (P : E →L[ℝ] E) (m₀ : E) (a : Fin N → E) (t : Fi
 noncomputable def one (P : E →L[ℝ] E) (m₀ : E) (a : Fin N → E) (t : Fin N → ℝ) (σ : ℝ) (i : Fin N) (x : E) : E :=
   -P (x - m₀) + (N * (t i - ⟪a i, x⟫) / σ ^ 2) • a i
 
-/-- The score computed from the data point `i`, with the data part shortened to the length `ℓ` where it is longer. -/
-noncomputable def clp (P : E →L[ℝ] E) (m₀ : E) (a : Fin N → E) (t : Fin N → ℝ) (σ ℓ : ℝ) (i : Fin N) (x : E) : E :=
-  -P (x - m₀) + clv ℓ ((N * (t i - ⟪a i, x⟫) / σ ^ 2) • a i)
-
 /-- The score noise of the data point `i`. -/
 noncomputable def noise (P : E →L[ℝ] E) (m₀ : E) (a : Fin N → E) (t : Fin N → ℝ) (σ : ℝ) (i : Fin N) (x : E) : E :=
   one P m₀ a t σ i x - score P m₀ a t σ x
@@ -91,8 +86,6 @@ theorem draws_eq [NeZero N] (B : ℕ) (b : (Fin B → Fin N) × (Fin B → Fin N
     pp (pr fun _ => 1 / (N : ℝ)) b := by
   rw [draws, Measure.real, uniformOn_univ, Measure.count_singleton]
   simp [pp, BatchVar.pr, ENNReal.toReal_div]
-
-theorem clv_neg (ℓ : ℝ) (u : E) : clv ℓ (-u) = -clv ℓ u := by rw [clv, clv, norm_neg, smul_neg]
 
 section model
 
@@ -111,11 +104,6 @@ theorem dat_eq [NeZero N] (i : Fin N) (y : E) : dat a (fun i r => (t i - r) ^ 2 
   rw [dat, deriv_sq, ← neg_smul]
   congr 1
   rw [one_div_one_div]; ring
-
-theorem cls_eq [NeZero N] (ℓ : ℝ) : cls a (fun i r => (t i - r) ^ 2 / (2 * σ ^ 2)) (fun _ => 1 / (N : ℝ))
-    (fun x => -P (x - m₀)) ℓ =
-    clp P m₀ a t σ ℓ := by
-  funext i y; rw [cls, dat_eq, clv_neg, sub_neg_eq_add, clp]
 
 theorem sco_eq [NeZero N] : sco a (fun i r => (t i - r) ^ 2 / (2 * σ ^ 2)) (fun _ => 1 / (N : ℝ)) (fun x => -P (x - m₀)) =
     one P m₀ a t σ := by
@@ -204,47 +192,7 @@ theorem glm [NeZero N] (sP : ∀ x y, ⟪P x, y⟫ = ⟪x, P y⟫) (pP : ∀ x, 
       linarith
     linarith [hl x]
 
-/-! ### The theorems -/
-
-/-- The length `R h ^ (-3/4)` satisfies the two conditions on the clip. -/
-theorem clip_length {R : ℝ} (R0 : 0 < R) : (∀ h : ℝ, 0 < h → 0 ≤ R * h ^ (-(3 / 4) : ℝ)) ∧
-    Tendsto (fun h : ℝ => h * (R * h ^ (-(3 / 4) : ℝ))) (𝓝[>] 0) (𝓝 0) ∧
-    ∀ h : ℝ, 0 < h → h ≤ 1 → R ^ 2 ≤ h * (R * h ^ (-(3 / 4) : ℝ)) ^ 2 := by
-  refine ⟨fun h h0 => by positivity, ?_, fun h h0 h1 => ?_⟩
-  · have c : Tendsto (fun h : ℝ => R * h ^ (1 / 4 : ℝ)) (𝓝[>] 0) (𝓝 0) := by
-      have := ((continuousAt_rpow_const (0 : ℝ) (1 / 4) (Or.inr (by norm_num))).tendsto.const_mul R)
-      rw [zero_rpow (by norm_num), mul_zero] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    refine c.congr' (eventually_mem_nhdsWithin.mono fun h h0 => ?_)
-    have h0 : 0 < h := h0
-    have e : h ^ (1 / 4 : ℝ) = h * h ^ (-(3 / 4) : ℝ) := by
-      nth_rewrite 2 [← rpow_one h]; rw [← rpow_add h0]; norm_num
-    rw [e]; ring
-  · have e : h * (h ^ (-(3 / 4) : ℝ)) ^ 2 = h ^ (-(1 / 2) : ℝ) := by
-      rw [← rpow_natCast, ← rpow_mul h0.le]
-      nth_rewrite 1 [← rpow_one h]; rw [← rpow_add h0]; norm_num
-    have k : 1 ≤ h ^ (-(1 / 2) : ℝ) := one_le_rpow_of_pos_of_le_one_of_nonpos h0 h1 (by norm_num)
-    calc R ^ 2 = R ^ 2 * 1 := (mul_one _).symm
-      _ ≤ R ^ 2 * h ^ (-(1 / 2) : ℝ) := by gcongr
-      _ = _ := by rw [← e]; ring
-
-/-- **Bayesian linear regression with clipped data scores.** The algorithm with two halves of `B ≥ 2` uniform draws, the cut
-`3/2`, and the data part of every score clipped at the length `R h ^ (-3/4)` has all properties of `GrowTheorem.Bias` for the
-posterior: one stationary law for every small step, polynomial moments that are bounded uniformly in the step, and the
-expansion of the error with the coefficient of `h²` of the scores without the clip. -/
-theorem regression_clip [NeZero N] {B : ℕ} (hB : 2 ≤ B) (sP : ∀ x y, ⟪P x, y⟫ = ⟪x, P y⟫) (pP : ∀ x, x ≠ 0 → 0 < ⟪P x, x⟫)
-    (σ0 : 0 < σ)
-    {γ R : ℝ} (hγ : 0 < γ) (R0 : 0 < R) :
-    GrowTheorem.Bias (fun h => trans h γ (3 / 2) (clp P m₀ a t σ (R * h ^ (-(3 / 4) : ℝ))) (draws B N))
-      (volume.tilted fun x => -nlp P m₀ a t σ x) (score P m₀ a t σ) (nB (noise P m₀ a t σ)) (SB (noise P m₀ a t σ)) (draws B N)
-          γ := by
-  obtain ⟨α, ζ, G⟩ := glm (a := a) (t := t) (m₀ := m₀) sP pP σ0
-  obtain ⟨l0, up, lo⟩ := clip_length R0
-  have h := glm_clip (J := Fin B) (ν := draws B N) (κ := 3 / 2) G (by norm_num) (by norm_num) hγ l0 up (sq_pos_of_pos R0)
-      one_pos lo
-    (by rwa [Fintype.card_fin]) (draws_eq B)
-  simp only [cls_eq, sco_eq, tar_eq, pot_eq] at h
-  exact h
+/-! ### The theorem -/
 
 /-- **Bayesian linear regression without a clip.** For batches above a threshold the algorithm has the same properties. -/
 theorem regression_large [NeZero N] (sP : ∀ x y, ⟪P x, y⟫ = ⟪x, P y⟫) (pP : ∀ x, x ≠ 0 → 0 < ⟪P x, x⟫) (σ0 : 0 < σ) {γ : ℝ}

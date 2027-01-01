@@ -4,7 +4,6 @@ import RTS.Directional.GaussianNoise.GaussianIntegrationByParts
 import RTS.Directional.Midpoint.MidpointFriction
 import RTS.Directional.Midpoint.NoiseAsRefresh
 import RTS.Directional.Midpoint.MidpointDampingMeasurable
-import RTS.Directional.Midpoint.StableStepCovariance
 import RTS.Directional.DirectionalLimit.KickShear
 import RTS.Directional.DirectionalLimit.NoisyGenerator
 import RTS.Directional.DirectionalLimit.InvarianceCriterion
@@ -18,9 +17,7 @@ import RTS.Directional.NoiseLimit.NoiseLimitMatrix
 import RTS.Directional.NoiseLimit.NoiseLimitCostPrinted
 import RTS.Directional.NoiseLimit.NoiseLimitExample
 import RTS.Directional.NoiseLimit.ScalarFriction
-import RTS.Directional.StepRule.StepRuleAverages
 import RTS.Directional.StepRule.DampingWithCut
-import RTS.Directional.StepRule.DampingWithCutCost
 import RTS.Directional.StepRule.TwoHalvesDamping
 import RTS.Directional.StepRule.BatchCovarianceSpread
 import RTS.Directional.StepRule.BatchesWithoutReplacement
@@ -31,13 +28,9 @@ import RTS.Directional.StepRule.StepRuleStatement
 import RTS.Directional.StepRule.FourthMomentConstant
 import RTS.Directional.StepRule.VelocityUnderStepRule
 import RTS.Directional.StepRule.CurvatureAnySign
-import RTS.Directional.StepRule.StepRulePowerIteration
 import RTS.Directional.StepRule.HeavyTailedScores
 import RTS.Directional.StepRule.DampingRuleExamples
 import RTS.Directional.Thermometer.SplitBatchThermometer
-import RTS.Directional.Thermometer.ThermometerHighDim
-import RTS.Directional.Thermometer.ThermometerOddBatches
-import RTS.Directional.Thermometer.ThermometerHotDirection
 import RTS.Directional.Thermometer.KineticTemperatures
 import RTS.Directional.Harris.HarrisOneLaw
 import RTS.Directional.Harris.HarrisExistence
@@ -97,12 +90,12 @@ import RTS.Directional.StepRule.FiniteWeights
 # Directional: the directional thermostat (Algorithm 2): damping, step rule, bias of second order
 
 * `GaussianNoise`: Gaussian noise with a given covariance (3 files)
-* `Midpoint`: gradient noise as a refresh (4 files)
+* `Midpoint`: gradient noise as a refresh (3 files)
 * `DirectionalLimit`: the generator under noise of any covariance, the directional thermostat (5 files)
 * `NoiseLimit`: second moments and cost of the damped mini-batch step (8 files)
-* `StepRule`: the damping from two halves of a batch and the automatic step (20 files)
+* `StepRule`: the damping from two halves of a batch and the automatic step (17 files)
 * `OtherKicks`: second moments and posterior means of the published kicks mCCAdL and NOGIN (17 files)
-* `Thermometer`: temperatures by direction and the split-batch thermometer (5 files)
+* `Thermometer`: temperatures by direction and the mean reading of the thermometer (2 files)
 * `Harris`: convergence from drift and minorization (Harris) (3 files)
 * `PoissonEquation`: the kinetic Langevin chain and the Poisson equation of its generator (10 files)
 * `MiniBatchStep`: one mini-batch step: expansion, energy, stationary law (10 files)

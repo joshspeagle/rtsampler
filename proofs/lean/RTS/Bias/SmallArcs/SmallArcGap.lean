@@ -252,11 +252,6 @@ theorem PP_ae' (m : MeasurePreserving φ (gp E) (gp E)) (f : Lp ℝ 2 (stdGaussi
   have := PP_ae m (Lp.memLp f)
   rwa [Lp.toLp_coeFn] at this
 
-theorem norm_PP (m : MeasurePreserving φ (gp E) (gp E)) (f : Lp ℝ 2 (stdGaussian E)) : ‖PP m f‖ ≤ ‖f‖ := by
-  rw [PP_apply]
-  refine (norm_Av _).trans ?_
-  rw [LinearIsometry.norm_map, LinearIsometry.norm_map]
-
 theorem inner_PP (m : MeasurePreserving φ (gp E) (gp E)) (f g : Lp ℝ 2 (stdGaussian E)) :
     ⟪f, PP m g⟫ = ∫ z : Phase E, f z.1 * g (φ z).1 ∂gp E := by
   rw [PP_apply, inner_Av, L2.inner_def]

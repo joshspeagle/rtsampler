@@ -4,7 +4,7 @@ import RTS.Directional.NoiseLimit.NoiseLimitRule
 # The spread of the batch covariance (paper: `thm:step-rule`)
 
 A batch is `N` independent draws, with replacement, from a finite set of scores with errors `ξ` and weights `w`. `spread` computes the
-mean square error of the batch covariance, and `rule` bounds it by the average of the largest eigenvalue over batches.
+mean square error of the batch covariance.
 -/
 
 open Finset
@@ -342,29 +342,6 @@ theorem dev_sum (hN : 1 ≤ Fintype.card J) (β : J → ι) : ∑ j, (ξ (β j) 
   rw [sum_sub_distrib, sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ, av, smul_smul, mul_inv_cancel₀ n0, one_smul, sub_self]
 
 include w1 hξ in
-/-- The expected total square of the centered draws. -/
-theorem dev_sq (hN : 1 ≤ Fintype.card J) : Ex w (fun β : J → ι => ∑ j, ‖ξ (β j) - av ξ β‖ ^ 2) = (Fintype.card J - 1) * tr w ξ := by
-  have n0 : (Fintype.card J : ℝ) ≠ 0 := by have : (1 : ℝ) ≤ Fintype.card J := by exact_mod_cast hN
-                                           linarith
-  have a : ∀ β : J → ι, ∑ j, ‖ξ (β j) - av ξ β‖ ^ 2 = ∑ j, ‖ξ (β j)‖ ^ 2 - (Fintype.card J : ℝ)⁻¹ * ∑ i, ∑ j, ⟪ξ (β i), ξ (β j)⟫ := fun β => by
-    obtain ⟨S, hS⟩ : ∃ S, S = ∑ j, ξ (β j) := ⟨_, rfl⟩
-    have s2 : ∑ i, ∑ j, ⟪ξ (β i), ξ (β j)⟫ = ‖S‖ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq, hS, sum_inner]; exact sum_congr rfl fun i _ => (inner_sum _ _ _).symm
-    have : ∀ j, ‖ξ (β j) - av ξ β‖ ^ 2 = ‖ξ (β j)‖ ^ 2 - 2 * ⟪ξ (β j), av ξ β⟫ + ‖av ξ β‖ ^ 2 := fun j => norm_sub_sq_real _ _
-    simp only [this, sum_add_distrib, sum_sub_distrib]
-    rw [s2, ← mul_sum, ← sum_inner, ← hS, av, ← hS, inner_smul_right, real_inner_self_eq_norm_sq, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
-      sum_const, card_univ, nsmul_eq_mul]
-    field_simp; ring
-  simp only [a]
-  rw [Ex_sub, Ex_mul, Ex_sum, Ex_sum]
-  have b : ∀ j : J, Ex w (fun β : J → ι => ‖ξ (β j)‖ ^ 2) = tr w ξ := fun j => Ex_single w1 j fun x => ‖ξ x‖ ^ 2
-  have c : ∀ i : J, Ex w (fun β : J → ι => ∑ j, ⟪ξ (β i), ξ (β j)⟫) = tr w ξ := fun i => by
-    rw [Ex_sum, sum_eq_single i (fun j _ ji => iso w1 hξ i (fun β => ξ (β j)) fun β x => by rw [Function.update_of_ne ji]) (by simp)]
-    simp only [real_inner_self_eq_norm_sq]; exact b i
-  simp only [b, c, sum_const, card_univ, nsmul_eq_mul]
-  field_simp
-
-include w1 hξ in
 theorem mean (hN : 2 ≤ Fintype.card J) (h : ℝ) (e : E) : ∑ β : J → ι, pr w β • Zh ξ h β e = (h ^ 2 / Fintype.card J) • Cv w ξ e := by
   rw [← sub_eq_zero]
   have a : ∑ β : J → ι, pr w β • Zh ξ h β e - (h ^ 2 / Fintype.card J : ℝ) • Cv w ξ e =
@@ -425,90 +402,5 @@ theorem cov (hN : 1 ≤ Fintype.card J) (h : ℝ) (e : E) :
     exact sum_congr rfl fun x _ => by rw [inner_smul_right]; ring
   simp only [c, sum_const, card_univ, nsmul_eq_mul]
   rw [inner_smul_left]; simp; field_simp
-
-include w0 w1 hξ in
-/-- **The step rule.** Let `l β` bound the eigenvalues of the batch covariance, with mean at most `z`, and let `κ` bound the
-fourth moments of the scores. Then the true covariance is at most `z` and the spread of the estimate is at most
-`(κ (1 - 1/N) + 1/(N-1)) z` times the true covariance. -/
-theorem rule (hN : 2 ≤ Fintype.card J) {h κ z : ℝ} (κ0 : 0 ≤ κ) (z0 : 0 < z) (l : (J → ι) → ℝ) (l0 : ∀ β, 0 ≤ l β)
-    (hl : ∀ β x, ⟪Zh ξ h β x, x⟫ ≤ l β * ‖x‖ ^ 2) (hz : ∑ β : J → ι, pr w β * l β ≤ z)
-    (hκ : ∀ e, ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ κ * tr w ξ * ⟪Cv w ξ e, e⟫) :
-    (∀ e, ⟪(h ^ 2 / Fintype.card J : ℝ) • Cv w ξ e, e⟫ ≤ z * ‖e‖ ^ 2) ∧
-    ∀ e, ∑ β : J → ι, pr w β * ‖Zh ξ h β e - (h ^ 2 / Fintype.card J : ℝ) • Cv w ξ e‖ ^ 2 ≤
-      (κ * (1 - 1 / Fintype.card J) + 1 / (Fintype.card J - 1)) * z * ⟪(h ^ 2 / Fintype.card J : ℝ) • Cv w ξ e, e⟫ := by
-  have sp := fun e => spread (J := J) w1 hξ hN h e
-  have dv := dev_sq (J := J) w1 hξ (by omega)
-  have mn := fun e => mean (J := J) w1 hξ hN h e
-  obtain ⟨N, hNN⟩ : ∃ N : ℝ, N = Fintype.card J := ⟨_, rfl⟩
-  have N2 : (2 : ℝ) ≤ N := by rw [hNN]; exact_mod_cast hN
-  have n0 : 0 < N := by linarith
-  have n1 : 0 < N - 1 := by linarith
-  let Z : E →L[ℝ] E := (h ^ 2 / N) • Cv w ξ
-  have Ze : ∀ e, Z e = (h ^ 2 / N) • Cv w ξ e := fun e => rfl
-  have Zf : ∀ e, ⟪Z e, e⟫ = h ^ 2 / N * ⟪Cv w ξ e, e⟫ := fun e => by rw [Ze, inner_smul_left]; simp
-  have C0 : ∀ e, 0 ≤ ⟪Cv w ξ e, e⟫ := fun e => by rw [Cv_form]; exact sum_nonneg fun x _ => mul_nonneg (w0 x) (sq_nonneg _)
-  have Z0 : ∀ e, 0 ≤ ⟪Z e, e⟫ := fun e => by rw [Zf]; exact mul_nonneg (by positivity) (C0 e)
-  have Zz : ∀ e, ⟪Z e, e⟫ ≤ z * ‖e‖ ^ 2 := fun e => by
-    have : ⟪Z e, e⟫ = ∑ β : J → ι, pr w β * ⟪Zh ξ h β e, e⟫ := by
-      rw [Ze, hNN, ← mn e, sum_inner]; exact sum_congr rfl fun β _ => by rw [inner_smul_left]; simp
-    rw [this]
-    calc _ ≤ ∑ β : J → ι, pr w β * (l β * ‖e‖ ^ 2) := sum_le_sum fun β _ => mul_le_mul_of_nonneg_left (hl β e) (pr_nonneg w0 β)
-      _ = (∑ β : J → ι, pr w β * l β) * ‖e‖ ^ 2 := by rw [sum_mul]; exact sum_congr rfl fun _ _ => by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hz (sq_nonneg _)
-  have Zs : ∀ x y, ⟪Z x, y⟫ = ⟪x, Z y⟫ := fun x y => by
-    rw [Ze, Ze, inner_smul_left, inner_smul_right, Cv_apply, Cv_apply, sum_inner, inner_sum]
-    congr 1
-    refine sum_congr rfl fun i _ => ?_
-    simp only [inner_smul_left, inner_smul_right, real_inner_comm x, RCLike.conj_to_real]; ring
-  have Zn : ∀ e, ‖Z e‖ ^ 2 ≤ z * ⟪Z e, e⟫ := fun e => DampCov.cs Zs Z0 Zz z0 e
-  -- the total noise
-  have T : h ^ 2 / N * tr w ξ ≤ (N - 1) * z := by
-    have a : ∀ β : J → ι, h ^ 2 / (N * (N - 1)) * ∑ j, ‖ξ (β j) - av ξ β‖ ^ 2 ≤ (N - 1) * l β := fun β => by
-      have t := trace_le (J := J) (fun j => (|h| / √(N * (N - 1))) • (ξ (β j) - av ξ β))
-        (by rw [← smul_sum, dev_sum (by omega), smul_zero]) (l0 β) (fun x => by
-          have := hl β x
-          rw [Zh_form, ← hNN] at this
-          refine le_trans (le_of_eq ?_) this
-          rw [mul_sum]
-          refine sum_congr rfl fun j _ => ?_
-          rw [inner_smul_left]; simp only [RCLike.conj_to_real]
-          rw [mul_pow, div_pow, sq_abs, Real.sq_sqrt (by positivity)]) (by omega)
-      rw [← hNN] at t
-      refine le_trans (le_of_eq ?_) t
-      rw [mul_sum]
-      refine sum_congr rfl fun j _ => ?_
-      rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, div_pow, sq_abs, Real.sq_sqrt (by positivity)]
-    have b := Ex_mono (w := w) w0 a
-    rw [Ex_mul, Ex_mul, dv, ← hNN] at b
-    have c : h ^ 2 / (N * (N - 1)) * ((N - 1) * tr w ξ) = h ^ 2 / N * tr w ξ := by field_simp
-    rw [c] at b
-    exact b.trans (mul_le_mul_of_nonneg_left hz n1.le)
-  rw [← hNN]
-  refine ⟨Zz, fun e => ?_⟩
-  have s := sp e
-  rw [← hNN] at s
-  change ∑ β : J → ι, pr w β * _ = _ at s
-  rw [s]
-  have k := hκ e
-  have ze : ‖Z e‖ ^ 2 = (h ^ 2 / N) ^ 2 * ‖Cv w ξ e‖ ^ 2 := by rw [Ze, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  have zn := Zn e
-  have q0 := Z0 e
-  rw [← Ze]
-  obtain ⟨Q, hQ⟩ : ∃ Q, Q = ⟪Z e, e⟫ := ⟨_, rfl⟩
-  have hQ' : h ^ 2 / N * ⟪Cv w ξ e, e⟫ = Q := by rw [hQ, Zf]
-  obtain ⟨t, ht⟩ : ∃ t, t = h ^ 2 / N * tr w ξ := ⟨_, rfl⟩
-  rw [← hQ] at zn q0 ⊢
-  rw [← ht] at T
-  calc _ ≤ h ^ 4 / N ^ 3 * (κ * tr w ξ * ⟪Cv w ξ e, e⟫ + (tr w ξ * ⟪Cv w ξ e, e⟫ + ‖Cv w ξ e‖ ^ 2) / (N - 1)) := by
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        linarith [sq_nonneg ‖Cv w ξ e‖]
-    _ = κ / N * (t * Q) + 1 / (N * (N - 1)) * (t * Q + ‖Z e‖ ^ 2) := by
-        rw [ze, ← hQ', ht]; field_simp
-    _ ≤ κ / N * ((N - 1) * z * Q) + 1 / (N * (N - 1)) * ((N - 1) * z * Q + z * Q) := by
-        have := mul_le_mul_of_nonneg_right T q0
-        have p1 : 0 ≤ κ / N := by positivity
-        have p2 : 0 ≤ 1 / (N * (N - 1)) := by positivity
-        exact add_le_add (mul_le_mul_of_nonneg_left this p1) (mul_le_mul_of_nonneg_left (add_le_add this zn) p2)
-    _ = _ := by field_simp; ring
 
 end RTS.BatchVar

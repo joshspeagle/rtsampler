@@ -6,7 +6,7 @@ import RTS.Accuracy.Blocks.WeaklyInteractingBlocks
 
 The target is `π ∝ exp (-U)` with the score `s = -∇U`, and the space is a sum of orthogonal blocks with the projections `P j`.
 * `Loc`: numbers `a j` with `|P_j ∇_v φ| ≤ a j` at every point, for every solution `φ` of the Poisson equation for `f`. `loc_weak` gives them
-  for weakly interacting blocks (`BlkWeight.Weak`), and `BlkLocal.loc_local` for local interactions.
+  for weakly interacting blocks (`BlkWeight.Weak`).
 * `W2`, `X2`: the mean squares over the velocity of the block `P_j` of the fields `W₀ + X` and `X` of the bias (`W2_eq`, `X2_eq`).
 * `delocal`: the bias coefficients of Algorithm 2 are at most `∑ a j` times the root mean squares of the fields in the blocks.
 * `delocal_uniform`: if these root mean squares are at most `β`, then `|b| ≤ (∑ a j) β`. The number of blocks enters only through `∑ a j`.
@@ -62,12 +62,6 @@ theorem loc_weak (p : Pot U s) (B : Split P) (W : Weak P s m M r Ω) (γ0 : 0 < 
   rcases (norm_nonneg (P j (gv φ z))).eq_or_lt with h | h
   · rw [← h]; exact a0 j
   · exact le_of_mul_le_mul_right k h
-
-/-- The sum of the squares over all blocks. -/
-theorem Loc.all (B : Split P) {f : E → ℝ} {a : α → ℝ} (h : Loc P s γ f a) {φ : E × E → ℝ} {c : ℝ}
-    (t : Test (fun z : E × E => ‖z‖ ^ 2) {0} φ) (e : ∀ z, ChainGenerator.gen s γ φ z = f z.1 - c) (z : E × E) :
-    ‖gv φ z‖ ^ 2 ≤ ∑ j, a j ^ 2 := by
-  rw [B.norm_sq]; exact sum_le_sum fun j _ => pow_le_pow_left₀ (norm_nonneg _) (h.2 φ c t e z j) 2
 
 /-! ### The field in one block -/
 

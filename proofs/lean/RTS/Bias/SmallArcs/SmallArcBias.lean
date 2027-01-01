@@ -7,7 +7,7 @@ import RTS.Bias.Shadow.ShadowGaussianFourthOrder
 `Sol S φ a` is the Poisson equation `eq:poisson` for the exact flow of arc `S` on `N(0, I_D)`. For `D ≥ 2` and small
 `S` it has a solution, and every solution gives the series of the bias through `S⁴` with an error of order `S⁶`
 (`clean_series`). No smoothness of the solution in `S` is assumed. The bias of a composition with the pair `(α₂, β₂)`
-is `12 β₂` times that of DKD at every `S` (`scheme`), hence `-1/2` for KDK (`kdk`).
+is `12 β₂` times that of DKD at every `S` (`scheme`).
 -/
 
 open Real Set MeasureTheory Measure Filter Topology ProbabilityTheory
@@ -22,7 +22,7 @@ open GaussianStart (L0 mm qq)
 open ShadowDensity (fld)
 open ShadowThm (scr Hess)
 open ShadowMain (phiW)
-open KdkGeneral (phiD phiK)
+open KdkGeneral (phiD)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -109,19 +109,6 @@ theorem scheme (hD : 2 ≤ Module.finrank ℝ E) (S α β : ℝ) :
   refine ⟨_, h1, ?_, ?_⟩
   · funext x; field_simp
   · rw [h2]; field_simp
-
-/-- **`res:clean-series`(i)**: the bias of KDK is `-1/2` times that of DKD at every `S` and `D ≥ 2`. -/
-theorem kdk (hD : 2 ≤ Module.finrank ℝ E) (S : ℝ) (a : E → ℝ)
-    (h : Sol S (fun z : Phase E => phiD (Hess L0) (scr L0) (cod E : ℝ)⁻¹ z.1 z.2) a) :
-    Sol S (fun z : Phase E => phiK (Hess L0) (scr L0) (cod E : ℝ)⁻¹ z.1 z.2) (fun x => -(1 / 2) * a x) ∧
-      bias (fun x => -(1 / 2) * a x) = -(1 / 2) * bias a := by
-  have h1 := (scheme hD S (1 / 12) (-(1 / 24))).1 a h
-  have e : phiW (1 / 12) (-(1 / 24)) (Hess (L0 : E → ℝ)) (scr L0) =
-      fun z : Phase E => phiK (Hess L0) (scr L0) (cod E : ℝ)⁻¹ z.1 z.2 :=
-    funext fun z => ShadowThm.phiK_eq z
-  rw [e] at h1
-  norm_num at h1 ⊢
-  exact h1
 
 /-! ### The approximate solution -/
 

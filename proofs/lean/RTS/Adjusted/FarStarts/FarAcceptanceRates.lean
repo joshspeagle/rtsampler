@@ -276,27 +276,6 @@ theorem far_kdk (l : List Bool) {c : ℝ} (hc : c < exp (-((l.length + 1) * τ))
   rw [← tsub_le_iff_right, ← ENNReal.ofReal_sub _ (sub_pos.mpr hc).le, sub_sub_cancel] at this
   exact this
 
-/-- If the quadrature errors vanish, the acceptance rate tends to one. -/
-theorem far_one (hτ : τ = 0) (l : List Bool) : Tendsto (rate L s h (false :: l)) (cocompact E) (𝓝 1) := by
-  refine tendsto_order.mpr ⟨fun a ha => ?_, fun a ha => .of_forall fun x => (rate_le hD _ x).trans_lt ha⟩
-  have a' : a ≠ ⊤ := ne_top_of_lt ha
-  have a1 : a.toReal < 1 := by
-    have := (ENNReal.toReal_lt_toReal a' ENNReal.one_ne_top).mpr ha
-    simpa using this
-  have := far_kdk hF hs hD l (c := (a.toReal + 1) / 2) (by rw [hτ, mul_zero, neg_zero, exp_zero]; linarith)
-  filter_upwards [this] with x hx
-  refine lt_of_lt_of_le ?_ hx
-  rw [ENNReal.lt_ofReal_iff_toReal_lt a']; linarith
-
-/-- **Random schemes**: if the trajectories have the steps `W i` with probability `p i`, the limit of the acceptance rate is the
-probability that the first step is KDK. -/
-theorem far_mix (hτ : τ = 0) {ι : Type*} [Fintype ι] (p : ι → ℝ≥0∞) (hp : ∀ i, p i ≠ ⊤) (b : ι → Bool) (W : ι → List Bool) :
-    Tendsto (fun x => ∑ i, p i * rate L s h (b i :: W i) x) (cocompact E) (𝓝 (∑ i, if b i then 0 else p i)) := by
-  refine tendsto_finsetSum _ fun i _ => ?_
-  rcases hb : b i with _ | _
-  · simpa using ENNReal.Tendsto.const_mul (far_one hF hs hD hτ (W i)) (.inr (hp i))
-  · simpa using ENNReal.Tendsto.const_mul (far_dkd hF hs hD (W i)) (.inr (hp i))
-
 end limits
 
 end RTS.FarRate

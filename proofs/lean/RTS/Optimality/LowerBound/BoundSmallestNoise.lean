@@ -1,5 +1,6 @@
 import RTS.Optimality.LowerBound.BoundValue
-import RTS.Accuracy.TwoSided.TwoSidedFrictionMatrix
+import RTS.Accuracy.TwoSided.FrictionMatrixDynamics
+import RTS.Accuracy.TwoSided.TwoSidedGaussian
 import RTS.Accuracy.Blocks.BlockPoisson
 
 /-!
@@ -179,11 +180,6 @@ theorem int_frm (T : Target U s) (C : Cov S P g₀ Λ) {u w : E → ℝ} (hu : C
   exact c.integrable_of_hasCompactSupport (HasCompactSupport.intro hu.2 fun x hx => by rw [gradient_off hx, inner_zero_left])
 
 theorem frm_nonneg (C : Cov S P g₀ Λ) (u : E → ℝ) : 0 ≤ frm U P u u := integral_nonneg fun x => C.form_nonneg x _
-
-theorem frm_symm (C : Cov S P g₀ Λ) (u w : E → ℝ) : frm U P u w = frm U P w u := by
-  refine integral_congr_ae (.of_forall fun x => ?_)
-  simp only
-  rw [C.symm, real_inner_comm]
 
 /-- The form of a combination. -/
 theorem frm_comb (T : Target U s) (C : Cov S P g₀ Λ) {ψ u : E → ℝ} (hψ : CS ψ) (hu : CS u) (t : ℝ) :

@@ -374,17 +374,6 @@ theorem reach (hD : 2 ≤ Module.finrank ℝ E) {κ σ : ℝ} (κ0 : 0 < κ) (σ
   change 1 / 2 < ⟪(KK (κ • (s + σ • σ⁻¹ • (κ⁻¹ • (T • f) - s))) u : E), e⟫
   rw [this]; exact val
 
-/-- The direction of the noise is centred, and its component along `b` has the variance `1/D`. -/
-theorem noise_mean [Nontrivial E] (e₀ : Dir E) (b : E) : ∫ ζ, ⟪b, (dir e₀ ζ : E)⟫ ∂stdGaussian E = 0 := by
-  have h1 : ∫ ζ, ⟪b, (dir e₀ ζ : E)⟫ ∂stdGaussian E = ∫ u : Dir E, ⟪b, (u : E)⟫ ∂unif E := by
-    rw [← dir_law e₀, integral_map (dir_meas e₀).aemeasurable (by fun_prop)]
-  have h2 : ∫ u : Dir E, ⟪b, (u : E)⟫ ∂unif E = ∫ u : Dir E, ⟪b, ((-u : Dir E) : E)⟫ ∂unif E := by
-    conv_lhs => rw [← (unif_neg (E := E)).map_eq]
-    rw [integral_map (unif_neg (E := E)).measurable.aemeasurable (by fun_prop)]
-  have h3 : ∫ u : Dir E, ⟪b, ((-u : Dir E) : E)⟫ ∂unif E = -∫ u : Dir E, ⟪b, (u : E)⟫ ∂unif E := by
-    rw [← integral_neg]; exact integral_congr_ae (.of_forall fun u => by simp)
-  rw [h1]; linarith
-
 end mean
 
 end RTS.TextDirFar

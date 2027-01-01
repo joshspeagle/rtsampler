@@ -4,7 +4,7 @@ import RTS.Bias.Shadow.CompositionSmoothness
 # The shadow density (paper: `thm:shadow`, `prop:palindromic`)
 
 The step is `FlowSteps.st F l`, the pass of `Sampler` over a list `l` of drifts and exact kicks with the field
-`F = c s`, and `jac F l` is its Jacobian with respect to `dx du` (`change_of_variables`). `defect ρ F l` is the
+`F = c s`, and `jac F l` is its Jacobian with respect to `dx du`. `defect ρ F l` is the
 one-step defect `-log (ρ(Ψ z) Jac(z) / ρ(z))` of a density `ρ`. `shadow_bound` bounds the defect of a pair of
 flows by `C |h|⁵` on compact sets, and `defect_eq` identifies it with the defect of the ray tracer. The
 statements of the paper are in `ShadowThm`, and `F₃` is in `ShadowThird`.
@@ -107,25 +107,6 @@ noncomputable def defect [FiniteDimensional ℝ E] (ρ : Phase E → ℝ) (F : E
 noncomputable def dens (L : E → ℝ) (φ : Phase E → ℝ) (h : ℝ) (z : Phase E) : ℝ := exp (-L z.1) * exp (-(h ^ 2 * φ z))
 
 variable [FiniteDimensional ℝ E]
-
-/-- `jac` is the Jacobian: `∫ f(Ψ z) Jac(z) dz = ∫ f dz` with `dz = dx du`. -/
-theorem change_of_variables [MeasurableSpace E] [BorelSpace E] {F : E → E} (hF : Measurable F) (l : List Sub)
-    {f : Phase E → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ z, f (st F l z) * ENNReal.ofReal (jac F l z) ∂(volume.prod (unif E)) = ∫⁻ z, f z ∂(volume.prod (unif E)) :=
-  lintegral_run (B := Unit) (g := fun _ => F) (hF.comp measurable_fst) _ hf
-
-/-- A step pushes the density `ρ` to `ρ e^{𝔡} ∘ Ψ⁻¹`, that is `∫ f(Ψ z) e^{-𝔡(z)} ρ(z) dz = ∫ f ρ dz`. -/
-theorem defect_push [MeasurableSpace E] [BorelSpace E] {F : E → E} (hF : Measurable F) (l : List Sub)
-    {ρ : Phase E → ℝ} (h0 : ∀ z, 0 < ρ z) (hρ : Measurable ρ) {f : Phase E → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ z, f (st F l z) * ENNReal.ofReal (exp (-defect ρ F l z) * ρ z) ∂(volume.prod (unif E)) =
-      ∫⁻ z, f z * ENNReal.ofReal (ρ z) ∂(volume.prod (unif E)) := by
-  have m1 : Measurable fun z => f z * ENNReal.ofReal (ρ z) := hf.mul hρ.ennreal_ofReal
-  refine Eq.trans ?_ (change_of_variables hF l m1)
-  refine lintegral_congr fun z => ?_
-  have hj : 0 < jac F l z := exp_pos _
-  have e : exp (-defect ρ F l z) * ρ z = ρ (st F l z) * jac F l z := by
-    rw [defect, neg_neg, exp_log (div_pos (mul_pos (h0 _) hj) (h0 z)), div_mul_cancel₀ _ (h0 z).ne']
-  rw [e, ENNReal.ofReal_mul (h0 _).le, mul_assoc]
 
 variable {L : E → ℝ} {s : E → E}
 

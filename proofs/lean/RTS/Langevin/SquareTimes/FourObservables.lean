@@ -205,11 +205,4 @@ theorem lump (hd : 0 < d) {e : E} {sec : Y4 → E × Dir E} (ms : Measurable sec
   change f (yy d R e (step h σ d κ ν s ω)) = f (yy d R e (step h σ d κ ν (rotS g s) (g ω.1, g ω.2)))
   rw [step_rot, yy_rot d R hg]
 
-/-- A function of the state that is invariant under the isometries that fix `e` depends on the observable only. -/
-theorem inv_sec (hd : 0 < d) {e : E} {sec : Y4 → E × Dir E} (hs : ∀ s, yy d R e (sec (yy d R e s)) = yy d R e s) {W : E × Dir E → ℝ}
-    (hW : ∀ g : E ≃ₗᵢ[ℝ] E, g e = e → ∀ s, W (rotS g s) = W s) (s : E × Dir E) : W (sec (yy d R e s)) = W s := by
-  obtain ⟨g, hg, h⟩ := exists_rot hd.ne' (hs s)
-  calc W (sec (yy d R e s)) = W (rotS g (sec (yy d R e s))) := (hW g hg _).symm
-    _ = W s := by rw [h]
-
 end RTS.ObsState

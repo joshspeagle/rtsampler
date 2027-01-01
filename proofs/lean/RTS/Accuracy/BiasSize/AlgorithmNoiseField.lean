@@ -51,41 +51,6 @@ theorem Tk_norm : ∑ k, ∑ i, ‖Tk w ξ (stdOrthonormalBasis ℝ E k) (stdOrt
   refine sum_congr rfl fun k _ => sum_congr rfl fun i _ => ?_
   rw [normsq_sum]; exact sum_congr rfl fun c _ => by rw [Tk_in]
 
-theorem T3_nonneg : 0 ≤ T3 w ξ := sum_nonneg fun _ _ => sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _
-
-/-- `|T₃|` is at most the third absolute moment of the errors. -/
-theorem T3_le (w0 : ∀ i, 0 ≤ w i) : T3 w ξ ≤ (∑ i, w i * ‖ξ i‖ ^ 3) ^ 2 := by
-  let b := stdOrthonormalBasis ℝ E
-  have p : ∀ i j, ∑ k, ⟪ξ i, b k⟫ * ⟪ξ j, b k⟫ = ⟪ξ i, ξ j⟫ := fun i j => by
-    rw [← b.sum_inner_mul_inner (ξ i) (ξ j)]; exact sum_congr rfl fun k _ => by rw [real_inner_comm (ξ j) (b k)]
-  have e : T3 w ξ = ∑ i, ∑ j, w i * w j * ⟪ξ i, ξ j⟫ ^ 3 := by
-    have s : ∀ a c d, (∑ i, w i * (⟪ξ i, b a⟫ * ⟪ξ i, b c⟫ * ⟪ξ i, b d⟫)) ^ 2 = ∑ i, ∑ j, w i * w j *
-        ((⟪ξ i, b a⟫ * ⟪ξ j, b a⟫) * ((⟪ξ i, b c⟫ * ⟪ξ j, b c⟫) * (⟪ξ i, b d⟫ * ⟪ξ j, b d⟫))) := fun a c d => by
-      rw [pow_two, sum_mul_sum]; exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => by ring
-    change ∑ a, ∑ c, ∑ d, (∑ i, w i * (⟪ξ i, b a⟫ * ⟪ξ i, b c⟫ * ⟪ξ i, b d⟫)) ^ 2 = _
-    simp only [s]
-    have c1 : ∀ a c, ∑ d, ∑ i, ∑ j, w i * w j *
-        ((⟪ξ i, b a⟫ * ⟪ξ j, b a⟫) * ((⟪ξ i, b c⟫ * ⟪ξ j, b c⟫) * (⟪ξ i, b d⟫ * ⟪ξ j, b d⟫))) =
-        ∑ i, ∑ j, w i * w j * ((⟪ξ i, b a⟫ * ⟪ξ j, b a⟫) * ((⟪ξ i, b c⟫ * ⟪ξ j, b c⟫) * ⟪ξ i, ξ j⟫)) := fun a c => by
-      rw [Finset.sum_comm]; refine sum_congr rfl fun i _ => ?_
-      rw [Finset.sum_comm]; refine sum_congr rfl fun j _ => ?_
-      rw [← mul_sum, ← mul_sum, ← mul_sum, p]
-    have c2 : ∀ a, ∑ c, ∑ i, ∑ j, w i * w j * ((⟪ξ i, b a⟫ * ⟪ξ j, b a⟫) * ((⟪ξ i, b c⟫ * ⟪ξ j, b c⟫) * ⟪ξ i, ξ j⟫)) =
-        ∑ i, ∑ j, w i * w j * ((⟪ξ i, b a⟫ * ⟪ξ j, b a⟫) * (⟪ξ i, ξ j⟫ * ⟪ξ i, ξ j⟫)) := fun a => by
-      rw [Finset.sum_comm]; refine sum_congr rfl fun i _ => ?_
-      rw [Finset.sum_comm]; refine sum_congr rfl fun j _ => ?_
-      rw [← mul_sum, ← mul_sum, ← sum_mul, p]
-    simp only [c1, c2]
-    rw [Finset.sum_comm]; refine sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]; refine sum_congr rfl fun j _ => ?_
-    rw [← mul_sum, ← sum_mul, p]; ring
-  rw [e, pow_two, sum_mul_sum]
-  refine sum_le_sum fun i _ => sum_le_sum fun j _ => ?_
-  have h1 : ⟪ξ i, ξ j⟫ ^ 3 ≤ (‖ξ i‖ * ‖ξ j‖) ^ 3 :=
-    (le_abs_self _).trans (by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm _ _) 3)
-  calc _ ≤ w i * w j * (‖ξ i‖ * ‖ξ j‖) ^ 3 := mul_le_mul_of_nonneg_left h1 (mul_nonneg (w0 i) (w0 j))
-    _ = _ := by ring
-
 theorem qf_smul (c : ℝ) (A : E →L[ℝ] E) (v : E) : qf (c • A) v = c * qf A v := by
   simp only [qf, trc, _root_.smul_apply, inner_smul_right, ← mul_sum]; ring
 

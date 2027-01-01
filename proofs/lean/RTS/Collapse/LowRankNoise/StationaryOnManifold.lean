@@ -264,21 +264,4 @@ theorem collapse {lam c τ r : ℝ} (hc : 0 < c) (hlam : 0 ≤ 2 + 2 * lam) {sd 
   filter_upwards [h1, carried_null hc.ne' hs (continuous_score (hn.of_le (by norm_num)) gn) h1 h] with z h2 h3
   exact ⟨h2, h3⟩
 
-/-- `res:collapse`: under the same condition every weak limit of stationary laws of the chain, as the step size
-tends to zero, is carried by `𝓜`. The kick map is any one of shear `λ`; the exact kick has `λ = 1/2`. -/
-theorem collapse_limit {lam c τ r : ℝ} (hc : 0 < c) (hlam : 0 ≤ 2 + 2 * lam) {sd : V → V} (hs : Continuous sd)
-    {Ln : Vᗮ → ℝ} (hn : ContDiff ℝ 3 Ln) {sn : Vᗮ → Vᗮ} (gn : ∀ x w, fderiv ℝ Ln x w = -⟪sn x, w⟫) {m b : ℝ}
-    (hm : ∀ x, m ≤ Ln x) (hb : ∀ x, c * ‖sd x‖ ≤ b)
-    (hk : b < rate c τ r * (Module.finrank ℝ V - (2 + 2 * lam)))
-    {κ : E → Dir E → Dir E} (mκ : Measurable fun p : E × Dir E => κ p.1 p.2) (hκ : IsShear lam κ)
-    {ι : Type*} {l : Filter ι} [NeBot l] {h : ι → ℝ} (h0 : ∀ᶠ i in l, 0 < h i) (hl : Tendsto h l (𝓝 0))
-    {μ : ι → ProbabilityMeasure (Phase E)} {ν : ProbabilityMeasure (Phase E)}
-    (st : ∀ᶠ i in l, Stat (step κ (score V sd sn) (fun _ => r • V.starProjection) c τ (h i))
-      (μ i : Measure (Phase E))) (lim : Tendsto μ l (𝓝 ν)) :
-    ∀ᵐ z ∂(ν : Measure (Phase E)), z ∈ man V sn := by
-  have cn : Continuous sn := continuous_score (hn.of_le (by norm_num)) gn
-  have cs : Continuous (score V sd sn) := by unfold score; fun_prop
-  exact collapse hc hlam hs hn gn hm hb hk fun f hf kf =>
-    weak_limit mκ hκ cs continuous_const c τ h0 hl st lim hf kf
-
 end RTS.AnisoCarried

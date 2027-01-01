@@ -3,9 +3,8 @@ import RTS.Dynamics.GaussianEnergy.HmcEnergyLimit
 /-!
 # Mean and variance of the HMC energy error at finite step size and dimension (paper: `thm:energy`(ii))
 
-Position-Verlet HMC with unit mass on `N(0, I_D)`, `K` steps of size `h` with `K h = ϑ`. The mean and the variance of the energy
-error are exact at every `0 < h < 2`, and the variance per `D h⁴` differs from `sin²ϑ/16` by at most `(1 + ϑ) h²/16` for
-`h ≤ 1`, at every `D ≥ 1`.
+Position-Verlet HMC with unit mass on `N(0, I_D)`, `K` steps of size `h` with `K h = ϑ`. `moments_W` gives the mean and the
+variance of the energy error exactly, at every `0 < h < 2`.
 -/
 
 open MeasureTheory ProbabilityTheory Real
@@ -62,80 +61,5 @@ theorem moments_W (hZ : ∀ i, HasLaw (Z i) (Measure.prod N N) P) (hi : iIndepFu
   · rw [e, IndepFun.variance_sum (fun i _ => L i) fun i _ j _ hij => ?_, Finset.sum_congr rfl fun i _ => var i]
     · simp
     · exact (hi.indepFun hij).comp ((measurable_quad c).add_const m) ((measurable_quad c).add_const m)
-
-/-- `arcsin x ≤ x + x³` on `[0, 1/2]`. -/
-theorem arcsin_near {x : ℝ} (x0 : 0 ≤ x) (x1 : x ≤ 1 / 2) : x ≤ arcsin x ∧ arcsin x ≤ x + x ^ 3 := by
-  have pi := pi_gt_three
-  constructor
-  · rw [le_arcsin_iff_sin_le' ⟨by linarith, by linarith⟩]; exact sin_le x0
-  · have y0 : 0 ≤ x + x ^ 3 := by positivity
-    have y1 : x + x ^ 3 ≤ 1 := by nlinarith [pow_le_pow_left₀ x0 x1 3]
-    rcases y0.eq_or_lt with h | h
-    · have : x = 0 := by nlinarith [pow_nonneg x0 3]
-      rw [this]; simp
-    rw [arcsin_le_iff_le_sin' ⟨by linarith, by linarith⟩]
-    refine le_trans ?_ (sin_gt_sub_cube h).le
-    have a : x ^ 2 ≤ 1 / 4 := by nlinarith
-    have b : (x + x ^ 3) ^ 3 = x ^ 3 * (1 + x ^ 2) ^ 3 := by ring
-    have c : (1 + x ^ 2) ^ 3 ≤ 4 := by nlinarith [sq_nonneg x, pow_le_pow_left₀ (by positivity : 0 ≤ 1 + x ^ 2) (by linarith : 1 + x ^ 2 ≤ 5 / 4) 3]
-    rw [b]
-    nlinarith [pow_nonneg x0 3, mul_le_mul_of_nonneg_left c (pow_nonneg x0 3)]
-
-/-- The angle of the trajectory differs from `ϑ = K h` by at most `ϑ h²/4`. -/
-theorem angle_near {h : ℝ} (h0 : 0 < h) (h1 : h ≤ 1) (K : ℕ) : |K * om h - K * h| ≤ K * h * h ^ 2 / 4 := by
-  obtain ⟨a, b⟩ := arcsin_near (x := h / 2) (by linarith) (by linarith)
-  have e : (K : ℝ) * om h - K * h = K * (2 * (arcsin (h / 2) - h / 2)) := by rw [om]; ring
-  have K0 : (0 : ℝ) ≤ K := K.cast_nonneg
-  rw [e, abs_of_nonneg (mul_nonneg K0 (by linarith))]
-  calc (K : ℝ) * (2 * (arcsin (h / 2) - h / 2)) ≤ K * (2 * (h / 2) ^ 3) := by gcongr; linarith
-    _ = _ := by ring
-
-/-- `thm:energy`(ii): the variance per `D h⁴` is `sin²ϑ/16` up to `(1 + ϑ) h²/16`, at every `D ≥ 1`. -/
-theorem profile (hZ : ∀ i, HasLaw (Z i) (Measure.prod N N) P) (hi : iIndepFun Z P) {h : ℝ} (h0 : 0 < h) (h1 : h ≤ 1) (K : ℕ)
-    {D : ℕ} (hD : 1 ≤ D) : |Var[W h K D Z; P] / (D * h ^ 4) - 1 / 16 * sin (K * h) ^ 2| ≤ (1 + K * h) / 16 * h ^ 2 := by
-  have c0 := chi_pos h0 (by linarith)
-  have c2 := chi_sq h0 (by linarith)
-  have D0 : (0 : ℝ) < D := by exact_mod_cast hD
-  have K0 : (0 : ℝ) ≤ K := K.cast_nonneg
-  have q : 3 / 4 ≤ chi h ^ 2 := by nlinarith
-  have hs : h ^ 2 ≤ 1 := by nlinarith
-  obtain ⟨-, -, V⟩ := moments_W hZ hi h0 (by linarith) K D
-  have A := angle_near h0 h1 K
-  set s := sin (K * om h) with hs'
-  set r := cos (K * om h) with hr'
-  have t : r ^ 2 = 1 - s ^ 2 := by have := sin_sq_add_cos_sq (K * om h); linarith
-  have s1 : s ^ 2 ≤ 1 := by nlinarith [sq_nonneg r]
-  set y := (chi h ^ 2)⁻¹ with hy
-  have y1 : 1 ≤ y := by rw [hy, one_le_inv₀ (by positivity)]; nlinarith
-  have y2 : y ≤ 1 + h ^ 2 / 3 := by
-    rw [hy, inv_le_iff_one_le_mul₀ (by positivity), c2]; nlinarith [sq_nonneg h, mul_nonneg (sq_nonneg h) (sub_nonneg.mpr hs)]
-  have eV : Var[W h K D Z; P] / (D * h ^ 4) = (2 * (y ^ 2 + 1) * s ^ 4 + 4 * y * (s ^ 2 * (1 - s ^ 2))) / 64 := by
-    rw [V, sin_two_mul, ← hs', ← hr', hy, ← t]; field_simp; ring
-  have d1 : |s ^ 2 - sin (K * h) ^ 2| ≤ K * h * h ^ 2 / 2 := by
-    have l := abs_sin_sub_sin_le (K * om h) (K * h)
-    have a1 := abs_sin_le_one (K * om h)
-    have a2 := abs_sin_le_one (K * h)
-    have e : s ^ 2 - sin (K * h) ^ 2 = (s - sin (K * h)) * (s + sin (K * h)) := by ring
-    rw [e, abs_mul]
-    have b : |s + sin (K * h)| ≤ 2 := (abs_add_le _ _).trans (by linarith)
-    nlinarith [abs_nonneg (s - sin (K * h)), abs_nonneg (s + sin (K * h))]
-  have d2 : |(2 * (y ^ 2 + 1) * s ^ 4 + 4 * y * (s ^ 2 * (1 - s ^ 2))) / 64 - 1 / 16 * s ^ 2| ≤ h ^ 2 / 16 := by
-    have e : (2 * (y ^ 2 + 1) * s ^ 4 + 4 * y * (s ^ 2 * (1 - s ^ 2))) / 64 - 1 / 16 * s ^ 2 =
-        (y - 1) * (2 * (y + 1) * s ^ 4 + 4 * (s ^ 2 * (1 - s ^ 2))) / 64 := by ring
-    have s4 : s ^ 4 ≤ s ^ 2 := by nlinarith [sq_nonneg s]
-    have u0 : 0 ≤ s ^ 2 * (1 - s ^ 2) := mul_nonneg (sq_nonneg _) (by linarith)
-    have u1 : 2 * (y + 1) * s ^ 4 + 4 * (s ^ 2 * (1 - s ^ 2)) ≤ 9 := by
-      nlinarith [sq_nonneg s, mul_nonneg (by linarith : 0 ≤ y - 1) (pow_nonneg (sq_nonneg s) 2), sq_nonneg (s ^ 2)]
-    have u2 : 0 ≤ 2 * (y + 1) * s ^ 4 + 4 * (s ^ 2 * (1 - s ^ 2)) := by positivity
-    rw [e, abs_of_nonneg (by have : 0 ≤ y - 1 := by linarith
-                             positivity)]
-    nlinarith [mul_le_mul (by linarith : y - 1 ≤ h ^ 2 / 3) u1 u2 (by positivity)]
-  rw [eV]
-  calc _ = |((2 * (y ^ 2 + 1) * s ^ 4 + 4 * y * (s ^ 2 * (1 - s ^ 2))) / 64 - 1 / 16 * s ^ 2) +
-        1 / 16 * (s ^ 2 - sin (K * h) ^ 2)| := by congr 1; ring
-    _ ≤ h ^ 2 / 16 + 1 / 16 * (K * h * h ^ 2 / 2) := by
-        refine (abs_add_le _ _).trans (add_le_add d2 ?_)
-        rw [abs_mul, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 1 / 16)]; gcongr
-    _ ≤ _ := by nlinarith [mul_nonneg (mul_nonneg K0 h0.le) (sq_nonneg h)]
 
 end RTS.HmcVariance

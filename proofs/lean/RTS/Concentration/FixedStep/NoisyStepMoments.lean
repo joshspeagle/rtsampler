@@ -18,10 +18,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 omit [FiniteDimensional ℝ E] in
 theorem measurable_Yn (d : ℝ) : Measurable (Yn d : E → ℝ) := by unfold Yn; fun_prop
 
-theorem measurable_WW1 (d : ℝ) (u n : E) : Measurable (WW1 d u n) := by
-  have := measurable_Yn (E := E) d
-  unfold WW1; fun_prop
-
 /-- `e^{|A|} + e^{|B|} + e^{|Y|}`. -/
 noncomputable def J3 (d : ℝ) (u n ζ : E) : ℝ := exp |⟪u, ζ⟫| + exp |⟪n, ζ⟫| + exp |Yn d ζ|
 

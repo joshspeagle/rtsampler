@@ -122,10 +122,6 @@ theorem measurable_stepK : Measurable (stepK h σ d κ ν K) := by
       f (p.1, (K p.2.1, p.2.2)) := fun f hf => hf.comp m
   exact c (fun p => step h σ d κ ν p.1 p.2) measurable_step
 
-/-- For `K = 1` this is the chain of `thm:concentration`. -/
-theorem stat_one (μ : Measure (E × Dir E)) :
-    Stat (stepK h σ d κ ν (1 : E →L[ℝ] E)) (NL E) μ ↔ Stationary h σ d κ ν μ := Iff.rfl
-
 theorem Op_stepK {f : E × Dir E → ℝ≥0∞} (hf : Measurable f) (s : E × Dir E) :
     Op (stepK h σ d κ ν K) (NL E) f s = ∫⁻ ζ, ∫⁻ ζ', f (step h σ d κ ν s (K ζ, ζ')) ∂stdGaussian E ∂stdGaussian E :=
   lintegral_prod (fun ω : E × E => f (stepK h σ d κ ν K (s, ω)))

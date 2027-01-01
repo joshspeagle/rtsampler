@@ -1,6 +1,5 @@
 import RTS.Langevin.SquareTimes.SquareAutocorrelationLimits
 import RTS.Langevin.SquareTimes.TwoStepCommonPartRefresh
-import RTS.Langevin.CoordinateTimes.AutocorrelationTime
 
 /-!
 # The autocorrelation times of `x₁²` and `|x|²` (paper: `thm:observable-times`)
@@ -11,7 +10,7 @@ For the chain of `thm:concentration` on `N(0, I_D)` at a small fixed step, with 
 * `Times`: the autocorrelations of `(x·e)²` and of `|x|²/D` decay at a geometric rate free of `D`, and their integrated autocorrelation
   times tend to those of the limit linear chains as `D → ∞`, uniformly over all stationary laws and directions `e`;
 * `observable_costs`: `B · iat` tends to `(1+γ²)/(2γγₙ) σ₁²` for `(x·e)²` and to `γ/(2γₙ) σ₁²` for `|x|²`, `γ = γₙ + γᵣ`, for `D → ∞` and
-  then `h → 0`; `largest_cost` is the maximum with the cost of a coordinate, for the chain without refresh.
+  then `h → 0`. It is proved in `SquareObservableCost`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Matrix

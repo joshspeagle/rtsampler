@@ -57,8 +57,6 @@ theorem rep_O (Q : Quad V Cv) (γ : ℝ) : Rep3 Q.nonneg Γ (tO γ) (ex (OO Q Γ
   · change (1 / 6 : ℝ) • gO (γ / 2) (gO (γ / 2) (gO (γ / 2) φ.1)) z = _
     rw [r, r, r]; rfl
 
-theorem along_zero {φ : E × E → ℝ} (z : E × E) : along (fun _ => (0 : E × E)) φ z = 0 := map_zero _
-
 section unit
 variable (ν : Measure Unit) [IsProbabilityMeasure ν]
 

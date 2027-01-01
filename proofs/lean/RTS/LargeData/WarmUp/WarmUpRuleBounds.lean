@@ -11,7 +11,7 @@ limit of the second moment of `b · v` between `lo z g` and `up z g r / uu z g` 
 to `z = 0.4`, `g = 0.16` and `r = 0.41`.
 
 * `band`: **the bounds under one condition on noise and curvature together**, `(19/16) E X̂ + h² H ≼ q I`, and with a cap that may remove a
-  share of the capped noise. `keeps` and `SafeStep.Safe.keeps` are cases of it.
+  share of the capped noise. `keeps` is a case of it.
 * `half_step`, `means_sq`: the means of the linear functions of `(x - m, v)` decay geometrically.
 -/
 
@@ -151,15 +151,6 @@ theorem keeps (T : Half μ R v h) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (p
   · calc r = 4 * uu z g ^ 2 * (r / (4 * uu z g ^ 2)) := by field_simp
       _ ≤ 4 * uu z g ^ 2 * (up z g r - 1) := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
-theorem keeps_mono (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) {F : Measure (E × E) → ℕ → Measure (E × E)} {a a' b b' c c' : ℝ}
-    (h1 : a' ≤ a) (h2 : b ≤ b') (h3 : c ≤ c') (k : Keeps m H F a b c) : Keeps m H F a' b' c' := by
-  obtain ⟨⟨I, S, hI, sS, k1, k2⟩, Θ, k3, k4⟩ := k
-  refine ⟨⟨I, S, hI, sS, fun u => ?_, k2⟩, Θ, fun u => ?_, k4⟩
-  · have p := inv_form posH hI u
-    exact ⟨(mul_le_mul_of_nonneg_right h1 p).trans (k1 u).1, (k1 u).2.trans (mul_le_mul_of_nonneg_right h2 p)⟩
-  · have p := sq_nonneg ‖u‖
-    exact ⟨(mul_le_mul_of_nonneg_right h1 p).trans (k3 u).1, (k3 u).2.trans (mul_le_mul_of_nonneg_right h3 p)⟩
-
 /-! ### The means -/
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -202,24 +193,10 @@ theorem means_sq {B : Type*} [Fintype B] {p : B → ℝ} {K : B → E →L[ℝ] 
 
 /-! ### Numbers -/
 
-/-- The factors of `thm:step-rule`. -/
-theorem num_old : 0.841 ≤ lo 0.4 0.16 ∧ up 0.4 0.16 0.41 ≤ 1.146 := by
-  constructor
-  · unfold lo uu; refine le_min ?_ ?_ <;> norm_num
-  · unfold up uu; refine max_le ?_ ?_ <;> norm_num
-
 /-- The factors for thresholds that are missed by the factor `4/3` and `h² H ≤ 1/2`. -/
 theorem num_half : 0.716 ≤ lo (0.4 / (1 - 1 / 4)) (1 / 2) ∧ up (0.4 / (1 - 1 / 4)) (1 / 2) (0.41 / (1 - 1 / 4)) ≤ 1.267 := by
   constructor
   · unfold lo uu; refine le_min ?_ ?_ <;> norm_num
   · unfold up uu; refine max_le ?_ ?_ <;> norm_num
-
-/-- The factor for the velocity with thresholds that are missed by the factor `4/3` and `h² H ≤ 1/2`. -/
-theorem num_speed : up (0.4 / (1 - 1 / 4)) (1 / 2) (0.41 / (1 - 1 / 4)) / uu (0.4 / (1 - 1 / 4)) (1 / 2) ≤ 1.767 := by
-  have a : uu (0.4 / (1 - 1 / 4)) (1 / 2) = 43 / 60 := by unfold uu; norm_num
-  have b : up (0.4 / (1 - 1 / 4)) (1 / 2) (0.41 / (1 - 1 / 4)) ≤ 1.2661 := by
-    unfold up; rw [a]; refine max_le ?_ ?_ <;> norm_num
-  rw [a, div_le_iff₀ (by norm_num)]
-  exact b.trans (by norm_num)
 
 end RTS.WarmBounds

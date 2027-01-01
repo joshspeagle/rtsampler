@@ -6,8 +6,7 @@ import RTS.Directional.NoiseLimit.NoiseLimitRule
 
 `θ ~ N(0, λ⁻¹)`, `y_j = ⟪a_j, θ⟫ + s ε_j` for `j : ι`. `prec S = λ + ∑_{j ∈ S} a_j a_j' / s²` is the precision given the data in
 `S`. `floor` bounds the error of any estimate by the posterior variance given the data that were read, `share` bounds the
-information that the data read must carry, `location` is the case of one mean, and `one_pass` shows that nothing remains to be
-learned after one pass. `simulate` turns a sampler that evaluates gradients at points of its choice into one that reads data. -/
+information that the data read must carry, and `one_pass` shows that nothing remains to be learned after one pass. -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset RTS.CostFinite
 open scoped RealInnerProductSpace ENNReal

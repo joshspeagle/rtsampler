@@ -8,7 +8,6 @@ shift `η = γₙ h/6` and the leading clean bias `-h²/6`.
 
 `step_rule`: `e:tuner` is the largest step that satisfies the four conditions.
 `friction_regime`, `noise_regime`, `cap_regime`: the active entry, the friction, the shift and the cost in each regime.
-`ordered`: `B_* < B₀` exactly for `6 ε² < ε₀`, and the entry `2` is never active for `ε₀ < 2/3`.
 -/
 
 open Real Set
@@ -42,17 +41,6 @@ theorem step_rule (hB : 0 < B) (hs : 0 < s) (h0 : 0 < h) :
     rw [le_sqrt' h0, abs_neg, abs_of_nonneg (by positivity)]
     constructor <;> intro H <;> linarith
   rw [tuner, le_min_iff, le_min_iff, le_min_iff, a, b, c, and_assoc]
-
-/-- The two crossing points of the entries, and the entry `2`. -/
-theorem ordered (hs : 0 < s) (hε : 0 < ε) (h₀ : 0 < ε₀) :
-    (3 * ε * s < ε₀ * s / (2 * ε) ↔ 6 * ε ^ 2 < ε₀) ∧ (√(6 * ε₀) < 2 ↔ ε₀ < 2 / 3) := by
-  constructor
-  · rw [lt_div_iff₀ (by positivity)]
-    constructor
-    · intro h; by_contra H; nlinarith
-    · intro h; nlinarith
-  · rw [sqrt_lt' (by norm_num)]
-    constructor <;> intro h <;> linarith
 
 section regimes
 
@@ -134,18 +122,5 @@ theorem cap_regime (h : ε₀ * s / (2 * ε) ≤ B) :
     rw [fric]; field_simp
 
 end regimes
-
-/-- With full refreshes the cost lies between `π/4` and one times that of the partial refresh. In the regime `B ≥ B₀` it is
-`B/(6 ε₀)^{1/2}` times a factor between `π/2` and `2`. -/
-theorem full_cost {c γn : ℝ} (hc : c < 2) (hz : theta0 c = 2) (h0 : 0 ≤ γn) (h1 : γn ≤ c) {a : ℝ} (ha : 0 ≤ a) :
-    π / 4 * a ≤ 1 / 2 * theta0 γn * a ∧ 1 / 2 * theta0 γn * a ≤ a := by
-  obtain ⟨l, u⟩ := factor_range hc hz h0 h1
-  exact ⟨mul_le_mul_of_nonneg_right l ha, by simpa using mul_le_mul_of_nonneg_right u ha⟩
-
-/-- At the default budgets `ε = ε₀ = 0.01` the conditions hold and the friction at `B₀` is below the crossover. -/
-theorem defaults : 6 * (0.01 : ℝ) ^ 2 < 0.01 ∧ (0.01 : ℝ) < 2 / 3 ∧ √(3 * 0.01 * 1 / (0.01 * 1 / (2 * 0.01))) < (0.2450 : ℝ) :=
-    by
-  refine ⟨by norm_num, by norm_num, ?_⟩
-  rw [sqrt_lt' (by norm_num)]; norm_num
 
 end RTS.TextDirTuner

@@ -4,10 +4,9 @@ import RTS.Bias.RadialTargets.CleanBiasGaussian
 # Trajectories whose steps use different schemes (paper: `prop:random-scheme`)
 
 `mw l h w` is the list of the sub-moves of the steps of size `h` with the schemes `l j`, `j ∈ w`. A trajectory of `K` steps,
-in which step `k` uses the scheme `ω k`, is one pass through `mw l (S/K) (List.ofFn ω)`. Its end is `mF` and its energy error
-is `mW`. For every word the trajectory follows the flow up to `O(h)` (`conv_mix`), its energy error is `O(h²)` with at most
-exponential growth in the start (`en_dom`), and it is reversible up to the reversal of the word. The law of independent
-choices does not change under this reversal, which gives `rev_mix`.
+in which step `k` uses the scheme `ω k`, is one pass through `mw l (S/K) (List.ofFn ω)`. For every
+word the trajectory follows the flow up to `O(h)` (`conv_mix`), its energy error `en` grows at most linearly in the start
+(`en_crude`), and it is reversible up to the reversal of the word (`mw_rev`, `st_flip`).
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -181,55 +180,6 @@ theorem en_nil (z : Phase E) : en L [] z = 0 := by simp [en, st, lt, run, tot]
 
 variable [MeasurableSpace E] [BorelSpace E] {m b M Γ γ : ℝ}
 
-/-- The energy error of a trajectory is `O(h²)` with at most exponential growth in the start, uniformly in the word. -/
-theorem en_dom {J : Type*} [Fintype J] {l : J → List Sub} (hb : ∀ j, StepBound L (l j)) (ha : ∀ j, darc (l j) = 1) {S : ℝ}
-    (S0 : 0 ≤ S) :
-    ∃ A B : ℝ, 0 ≤ A ∧ 0 ≤ B ∧ ∀ h, 0 ≤ h → h ≤ 1 → ∀ w : List J, w.length * h ≤ S → ∀ z : Phase E,
-      |en L (mw l h w) z| ≤ h ^ 2 * (A * exp (B * ‖z.1‖)) := by
-  choose A B A0 B0 hA using hb
-  have AA : 0 ≤ ∑ j, A j := Finset.sum_nonneg fun j _ => A0 j
-  have BB : 0 ≤ ∑ j, B j := Finset.sum_nonneg fun j _ => B0 j
-  refine ⟨S * ((∑ j, A j) * exp ((∑ j, B j) * S)), ∑ j, B j, by positivity, BB, fun h h0 h1 w hw z => ?_⟩
-  have key : ∀ (w : List J) (z : Phase E),
-      |en L (mw l h w) z| ≤ w.length * (h ^ 3 * ((∑ j, A j) * exp ((∑ j, B j) * (‖z.1‖ + w.length * h)))) := by
-    intro w
-    induction w with
-    | nil => intro z; simp [mw_nil, en_nil]
-    | cons j w ih =>
-      intro z
-      rw [mw_cons, en_append, List.length_cons]
-      push_cast
-      have n0 : 0 ≤ (w.length : ℝ) * h := by positivity
-      have h1' : |en L ((l j).map (scale h)) z| ≤ h ^ 3 * ((∑ j, A j) * exp ((∑ j, B j) * (‖z.1‖ + (w.length + 1) * h))) := by
-        refine (hA j h h0 h1 z).trans ?_
-        have a1 : A j ≤ ∑ j, A j := Finset.single_le_sum (fun j _ => A0 j) (Finset.mem_univ j)
-        have b1 : B j ≤ ∑ j, B j := Finset.single_le_sum (fun j _ => B0 j) (Finset.mem_univ j)
-        have b2 : B j * ‖z.1‖ ≤ (∑ j, B j) * (‖z.1‖ + (w.length + 1) * h) :=
-          mul_le_mul b1 (by nlinarith) (norm_nonneg _) BB
-        gcongr
-      have h2' := ih (st (fld (scr L)) ((l j).map (scale h)) z)
-      have h3' : ‖(st (fld (scr L)) ((l j).map (scale h)) z).1‖ + w.length * h ≤ ‖z.1‖ + (w.length + 1) * h := by
-        have d := st_disp (F := fld (scr L)) (l j) h0 z
-        rw [ha, mul_one] at d
-        have := norm_sub_norm_le (st (fld (scr L)) ((l j).map (scale h)) z).1 z.1
-        linarith
-      have h4' :
-          (w.length : ℝ) *
-              (h ^ 3 * ((∑ j, A j) * exp ((∑ j, B j) * (‖(st (fld (scr L)) ((l j).map (scale h)) z).1‖ + w.length * h)))) ≤
-          w.length * (h ^ 3 * ((∑ j, A j) * exp ((∑ j, B j) * (‖z.1‖ + (w.length + 1) * h)))) := by gcongr
-      refine (abs_add_le _ _).trans ?_
-      linarith
-  refine (key w z).trans ?_
-  have e1 : exp ((∑ j, B j) * (‖z.1‖ + w.length * h)) ≤ exp ((∑ j, B j) * S) * exp ((∑ j, B j) * ‖z.1‖) := by
-    rw [← exp_add]
-    refine exp_le_exp.mpr ?_
-    have := mul_le_mul_of_nonneg_left hw BB
-    linarith
-  calc (w.length : ℝ) * (h ^ 3 * ((∑ j, A j) * exp ((∑ j, B j) * (‖z.1‖ + w.length * h))))
-      = (w.length * h) * (h ^ 2 * ((∑ j, A j) * exp ((∑ j, B j) * (‖z.1‖ + w.length * h)))) := by ring
-    _ ≤ S * (h ^ 2 * ((∑ j, A j) * (exp ((∑ j, B j) * S) * exp ((∑ j, B j) * ‖z.1‖)))) := by gcongr
-    _ = _ := by ring
-
 /-- The energy error of a pass grows at most linearly in the start. -/
 theorem en_crude (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {S : ℝ} (S0 : 0 ≤ S) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ T : List Sub, darc T ≤ S → karc T ≤ S → ∀ z : Phase E, |en L T z| ≤ C * (1 + ‖z.1‖) := by
@@ -273,25 +223,6 @@ theorem en_crude (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {S :
   rw [e4] at e3
   refine (add_le_add e1 e3).trans (le_of_eq (by ring))
 
-/-- The passes depend on the start in a Lipschitz way, with a constant that depends only on the path length. -/
-theorem st_lip (h : Tame L m b M Γ γ) {B S : ℝ} (B0 : 0 ≤ B) (S0 : 0 ≤ S) : ∃ Λ : ℝ, 1 ≤ Λ ∧ ∀ T : List Sub,
-    darc T ≤ S → karc T ≤ S →
-    ∀ z z' : Phase E, ‖z.1‖ ≤ B → ‖z'.1‖ ≤ B →
-      ‖(st (fld (scr L)) T z).1 - (st (fld (scr L)) T z').1‖ ≤ Λ * (‖z.1 - z'.1‖ + ‖(z.2 : E) - z'.2‖) := by
-  obtain ⟨N, N0, hN, hN'⟩ := ball_bounds (fld_lip h) (B + S)
-  refine ⟨exp (S + S * (2 * N + N)), one_le_exp (by positivity), fun T hd hk z z' hz hz' => ?_⟩
-  obtain ⟨j1, j2, -⟩ := word_ex (B := Unit) (fun _ => N) (fun _ => N) T zero_le_one ()
-  rw [scale_one, one_mul] at j1 j2
-  obtain ⟨r1, -, -⟩ := run_dev (g := fun _ : Unit => fld (scr L)) (G := fun _ => N) (Λ := fun _ => N) (fun _ => N0)
-      (fun _ => N0) (x₀ := 0) (ρ := B + S)
-    (fun _ y hy => hN y (by simpa using hy)) (fun _ y y' hy hy' => hN' y y' (by simpa using hy) (by simpa using hy'))
-    (T.map fun m => (m, ())) z z' (by rw [j2, sub_zero]; linarith) (by rw [j2, sub_zero]; linarith)
-  refine (le_trans (le_add_of_nonneg_right (norm_nonneg _)) r1).trans
-      (mul_le_mul_of_nonneg_right (exp_le_exp.mpr ?_) (by positivity))
-  rw [j1]
-  have := mul_le_mul_of_nonneg_right hk (by positivity : 0 ≤ 2 * N + N)
-  linarith
-
 theorem meas_word (h : Tame L m b M Γ γ) (T : List Sub) : Measurable (st (fld (scr L)) T) ∧ Measurable (en L T) := by
   have mg : Measurable fun p : E × Unit => (fun _ : Unit => fld (scr L)) p.2 p.1 :=
       (fld_lip h).continuous.measurable.comp measurable_fst
@@ -299,119 +230,6 @@ theorem meas_word (h : Tame L m b M Γ γ) (T : List Sub) : Measurable (st (fld 
   have mL : Measurable L := h.smooth.continuous.measurable
   exact ⟨a, ((mL.comp (measurable_fst.comp a)).sub (mL.comp measurable_fst)).add (b.const_mul _)⟩
 
-/-- Reversal of a pass. -/
-theorem key_word (h : Tame L m b M Γ γ) (T : List Sub) {G : E × E → ℝ≥0∞} (mG : Measurable G) :
-    ∫⁻ z : Phase E, G (z.1, (st (fld (scr L)) T z).1) * ENNReal.ofReal (exp (-en L T z)) ∂rho L =
-      ∫⁻ z : Phase E, G ((st (fld (scr L)) T.reverse z).1, z.1) ∂rho L := by
-  have mL : Measurable L := h.smooth.continuous.measurable
-  have mg : Measurable fun p : E × Unit => (fun _ : Unit => fld (scr L)) p.2 p.1 :=
-      (fld_lip h).continuous.measurable.comp measurable_fst
-  have mr := (meas_word h T.reverse).1
-  let f₂ : Phase E → ℝ≥0∞ := fun z => G ((st (fld (scr L)) T.reverse z).1, z.1)
-  have mf₂ : Measurable f₂ := mG.comp ((measurable_fst.comp mr).prodMk measurable_fst)
-  have e := lintegral_energy (g := fun _ : Unit => fld (scr L)) mg mL (T.map fun m => (m, ()))
-      (f := fun z => f₂ (Sampler.flip z)) (mf₂.comp measurable_flip)
-  rw [(flip_rho (L := L)).lintegral_comp mf₂] at e
-  rw [← e]
-  refine lintegral_congr fun z => ?_
-  have r : f₂ (Sampler.flip (run (fun _ : Unit => fld (scr L)) (T.map fun m => (m, ())) z)) = G
-      (z.1, (st (fld (scr L)) T z).1) := by
-    simp only [f₂]
-    have := st_flip (fld (scr L)) T z
-    unfold st at this ⊢
-    rw [this]; rfl
-  rw [r]; rfl
-
 end energy
-
-/-! ### Random words -/
-
-section random
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {J : Type*}
-
-/-- The end of a trajectory of length `S` with `K` steps, in which step `k` uses the scheme `ω k`, from `x` with the velocity
-`u`. Here `p = (x, (u, ω))`. -/
-noncomputable def mF (L : E → ℝ) (l : J → List Sub) (S : ℝ) (K : ℕ) (p : E × (Dir E × (Fin K → J))) : E :=
-  (st (fld (scr L)) (mw l (S / K) (List.ofFn p.2.2)) (p.1, p.2.1)).1
-
-/-- The energy error of this trajectory. -/
-noncomputable def mW (L : E → ℝ) (l : J → List Sub) (S : ℝ) (K : ℕ) (p : E × (Dir E × (Fin K → J))) : ℝ :=
-  en L (mw l (S / K) (List.ofFn p.2.2)) (p.1, p.2.1)
-
-variable {L : E → ℝ} {l : J → List Sub} {m b M Γ γ : ℝ}
-
-theorem len_mul {S : ℝ} (S0 : 0 ≤ S) {K : ℕ} (ω : Fin K → J) : ((List.ofFn ω).length : ℝ) * (S / K) ≤ S := by
-  rw [List.length_ofFn]
-  rcases Nat.eq_zero_or_pos K with rfl | hK
-  · simpa using S0
-  · have : (K : ℝ) ≠ 0 := by exact_mod_cast hK.ne'
-    exact le_of_eq (by field_simp)
-
-theorem path_mix (ha : ∀ j, darc (l j) = 1) {S : ℝ} (S0 : 0 ≤ S) (K : ℕ) (p : E × (Dir E × (Fin K → J))) :
-    ‖mF L l S K p - p.1‖ ≤ S ∧ ‖mF L l S K p‖ ≤ ‖p.1‖ + S := by
-  have h1 := st_move (fld (scr L)) (mw l (S / K) (List.ofFn p.2.2)) (p.1, p.2.1)
-  rw [darc_mw (by positivity) ha] at h1
-  have h2 : ‖mF L l S K p - p.1‖ ≤ S := h1.trans (len_mul S0 _)
-  exact ⟨h2, by have := norm_le_norm_add_norm_sub' (mF L l S K p) p.1; linarith⟩
-
-variable [MeasurableSpace E] [BorelSpace E]
-
-theorem meas_fam {K : ℕ} [Finite J] [MeasurableSpace J] [MeasurableSingletonClass J] {Y : Type*} [MeasurableSpace Y]
-    {f : (Fin K → J) → Phase E → Y}
-    (hf : ∀ ω, Measurable (f ω)) : Measurable fun p : E × (Dir E × (Fin K → J)) => f p.2.2 (p.1, p.2.1) := by
-  have h1 : Measurable fun q : Phase E × (Fin K → J) => f q.2 q.1 := measurable_from_prod_countable_left hf
-  exact h1.comp (f := fun p : E × (Dir E × (Fin K → J)) => ((p.1, p.2.1), p.2.2)) (by fun_prop)
-
-variable [Finite J] [MeasurableSpace J] [MeasurableSingletonClass J]
-
-theorem meas_mix (h : Tame L m b M Γ γ) (l : J → List Sub) (S : ℝ) (K : ℕ) : Measurable (mF L l S K) ∧
-    Measurable (mW L l S K) :=
-  ⟨meas_fam (f := fun ω z => (st (fld (scr L)) (mw l (S / K) (List.ofFn ω)) z).1) fun ω =>
-      measurable_fst.comp (meas_word h _).1,
-    meas_fam (f := fun ω z => en L (mw l (S / K) (List.ofFn ω)) z) fun ω => (meas_word h _).2⟩
-
-variable [Nontrivial E] (P : Measure J) [IsProbabilityMeasure P]
-
-/-- The trajectories with independent choices of the scheme are reversible with respect to the target, with the energy error
-as the density. -/
-theorem rev_mix (h : Tame L m b M Γ γ) (hl : ∀ j, (l j).reverse = l j) (S : ℝ) (K : ℕ) :
-    Rev (pos L) ((unif E).prod (Measure.pi fun _ : Fin K => P)) (mF L l S K) (mW L l S K) := by
-  haveI := h.prob
-  obtain ⟨m1, m2⟩ := meas_mix h l S K
-  refine ⟨m1, m2, fun G mG => ?_⟩
-  have h1 : Measurable fun p : E × (Dir E × (Fin K → J)) => G (p.1, mF L l S K p) * ENNReal.ofReal (exp (-mW L l S K p)) :=
-    (mG.comp (measurable_fst.prodMk m1)).mul m2.neg.exp.ennreal_ofReal
-  have h2 : Measurable fun p : E × (Dir E × (Fin K → J)) => G (mF L l S K p, p.1) := mG.comp (m1.prodMk measurable_fst)
-  rw [lint_assoc _ _ _ h1, lint_assoc _ _ _ h2, ← rho_eq]
-  have hm : Measurable fun ω : Fin K → J => ∫⁻ z : Phase E, G ((st (fld (scr L)) (mw l (S / K) (List.ofFn ω)) z).1, z.1) ∂rho
-      L := measurable_of_countable _
-  have e := (iid_rev K P).lintegral_comp hm
-  refine Eq.trans ?_ e
-  refine lintegral_congr fun ω => ?_
-  have := key_word h (mw l (S / K) (List.ofFn ω)) mG
-  rw [mw_rev hl, ← ofFn_rev] at this
-  exact this
-
-/-- The kernel commutes with rotations. -/
-theorem equi_mix (h : Tame L m b M Γ γ) (hs : Rot (scr L)) (l : J → List Sub) (S : ℝ) (K : ℕ) :
-    Equi (ker ((unif E).prod (Measure.pi fun _ : Fin K => P)) (mF L l S K)) := fun g x => by
-  have mm := (meas_mix h l S K).1
-  have mr : Measurable (rotD g : Dir E → Dir E) := (g.continuous.comp continuous_subtype_val).measurable.subtype_mk
-  have mp : MeasurePreserving (Prod.map (rotD g : Dir E → Dir E) (id : (Fin K → J) → Fin K → J))
-      ((unif E).prod (Measure.pi fun _ : Fin K => P))
-    ((unif E).prod (Measure.pi fun _ : Fin K => P)) :=
-      (⟨mr, LargeSquare.unif_rot g⟩ : MeasurePreserving (rotD g) (unif E) (unif E)).prod (MeasurePreserving.id _)
-  have mx : ∀ x : E, Measurable fun θ : Dir E × (Fin K → J) => mF L l S K (x, θ) := fun x => mm.comp measurable_prodMk_left
-  rw [ker_apply mm, ker_apply mm, Measure.map_map g.continuous.measurable (mx x)]
-  conv_rhs => rw [← mp.map_eq]
-  rw [Measure.map_map (mx (g x)) mp.measurable]
-  congr 1
-  funext θ
-  change g (st (fld (scr L)) (mw l (S / K) (List.ofFn θ.2)) (x, θ.1)).1 =
-      (st (fld (scr L)) (mw l (S / K) (List.ofFn θ.2)) (rotS g (x, θ.1))).1
-  rw [st_rot g (G := fld (scr L)) (fun y => by unfold fld; rw [hs, map_smul])]; rfl
-
-end random
 
 end RTS.MixtWord

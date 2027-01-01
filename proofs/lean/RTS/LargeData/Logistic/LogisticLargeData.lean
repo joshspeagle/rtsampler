@@ -8,11 +8,9 @@ The labels are `y i = ±1`, the features `a i`, and the prior is `N(0, τ⁻¹)`
 `∑ i, log (1 + exp (-(y i * (a i · θ)))) + τ |θ|² / 2`.
 
 * `nll`, `grad`, `hess`: the potential, the gradient for one datum, which carries the share `1 / N` of the prior, and the mean Hessian at `m`.
-* `one_eq`: the scores `-N grad i` in the algorithm are those of `LogisticBias.one`.
 * `Design`: the assumptions on the data set. The features, the mode and the prior precision are at most `A`, and the mean of `(a i · x)²` is at least `lam |x|²`.
 * `data`: a data set of this kind satisfies `BigDefs.Data` with constants that depend on `A` and `lam` only.
 * `Overlap`: for every direction `u` the wrongly classified data have the mean margin `δ |u|`. This condition on the data alone implies `Design`, see `design_of_overlap`.
-* `separated`: if a hyperplane separates the two classes, there is no overlap, and without a prior there is no mode.
 * `balanced`: a family of data sets of arbitrary size in every dimension that satisfies it.
 -/
 
@@ -36,13 +34,6 @@ noncomputable def hess (a : ι → E) (τ : ℝ) (m : E) : E →L[ℝ] E := BigL
 
 theorem hess_apply (a : ι → E) (τ : ℝ) (m x : E) :
     hess a τ m x = (Fintype.card ι : ℝ)⁻¹ • (∑ i, (sigmoid ⟪a i, m⟫ * (1 - sigmoid ⟪a i, m⟫) * ⟪a i, x⟫) • a i + τ • x) := BigLogitGlm.hess_apply _ _ _ _ _
-
-/-- The scores in the algorithm: `N` times the score of one datum plus the score of the prior. -/
-theorem one_eq [Nonempty ι] (a : ι → E) (y : ι → ℝ) (τ : ℝ) (i : ι) (θ : E) :
-    -(Fintype.card ι : ℝ) • grad a y τ i θ = LogisticBias.one (fun i => LogisticBias.score (a i) (y i)) τ i θ := by
-  have N0 : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  have e : (Fintype.card ι : ℝ) * (τ / Fintype.card ι) = τ := mul_div_cancel₀ _ N0
-  rw [grad, LogisticBias.one, smul_add, smul_smul, neg_mul, e, smul_neg, neg_smul, neg_neg, neg_smul, sub_eq_add_neg]
 
 /-- **The assumptions on the data set.** `m` is the mode of the posterior. The lengths of the features, the length of the mode and the prior precision are at most `A`, and the
 mean of the squares `(a i · x)²` is at least `lam |x|²`. -/
@@ -208,23 +199,6 @@ theorem design_of_overlap [FiniteDimensional ℝ E] [Nonempty ι] {δ : ℝ} (δ
   have h2 : (Fintype.card ι * (δ * ‖x‖)) ^ 2 ≤ (∑ i, max 0 (-(y i * ⟪a i, x⟫))) ^ 2 := pow_le_pow_left₀ (by positivity) (ov x) 2
   refine le_of_mul_le_mul_left (le_trans (le_of_eq ?_) (h2.trans h1)) N0
   ring
-
-/-- **Separated data**: if a hyperplane through the origin separates the two classes, the loss without a prior has no minimum, and `Overlap` does not hold for any `δ > 0`. -/
-theorem separated [Nonempty ι] {u : E} (h : ∀ i, 0 < y i * ⟪a i, u⟫) : (¬∃ m, ∀ θ, nll a y 0 m ≤ nll a y 0 θ) ∧ ∀ δ, 0 < δ → ¬Overlap a y δ := by
-  constructor
-  · rintro ⟨m, hm⟩
-    refine absurd (hm (m + u)) (not_le.2 ?_)
-    simp only [nll, zero_div, zero_mul, add_zero]
-    refine sum_lt_sum_of_nonempty univ_nonempty fun i _ => log_lt_log (by positivity) ?_
-    have := exp_lt_exp.2 (show -(y i * ⟪a i, m + u⟫) < -(y i * ⟪a i, m⟫) by rw [inner_add_right, mul_add]; linarith [h i])
-    linarith
-  · intro δ δ0 ov
-    have h1 := ov u
-    rw [sum_eq_zero fun i _ => max_eq_left (by linarith [h i])] at h1
-    have N0 : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast Fintype.card_pos
-    have u0 : 0 < ‖u‖ := norm_pos_iff.2 (by rintro rfl; simpa using h (Classical.arbitrary ι))
-    have : 0 < (Fintype.card ι : ℝ) * (δ * ‖u‖) := by positivity
-    linarith
 
 /-! ### Data sets that satisfy the assumptions -/
 

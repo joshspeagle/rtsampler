@@ -10,9 +10,6 @@ bounded. `val U f Σ⁻¹` is the constant of `OptField`.
 * `upper`: without a refresh, the number of gradients of single data points times the mean squared error is at most `σ₁² (val U f Σ⁻¹ + ε)`,
   for every friction `γn ≥ Γ(ε)`, a small step `h`, a long time `T = k h` and a small `T h ^ j`.
 * `V_eq`: the value of the information bound for normal errors with the covariance `σ₁² Σ(x)` is `σ₁² val U f Σ⁻¹`.
-* `lower`: the resulting bound for every sequence of methods whose points follow the target. `exists_root` gives the matrices `A(x)` with
-  `A(x) A(x)ᵀ = σ₁² Σ(x)`.
-* `every_friction`: the constant of the algorithm is at least `val U f Σ⁻¹` at every friction `γr + γn Σ(x)`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
@@ -54,29 +51,6 @@ theorem cov_data {ι : Type*} [Fintype ι] {w' : ι → ℝ} {ξ : ι → E → 
   refine ⟨Λ, ?_⟩
   rw [show (fun x => Ring.inverse (cov w' ξ x)) = P from funext (inverse_eq C)]
   exact C
-
-/-- **A root of the covariance** that is continuous and invertible. -/
-theorem exists_root (C : Cov S P g₀ Λ) (σ0 : 0 < σ₁) :
-    ∃ A : E → E →L[ℝ] E, Continuous A ∧ (∀ x, IsUnit (A x)) ∧ ∀ x a, A x (ContinuousLinearMap.adjoint (A x) a) = σ₁ ^ 2 • S x a := by
-  obtain ⟨Q, R, bQ, -, hR, e⟩ := factor C.bS C.sym C.g0 C.lo
-  obtain ⟨i, hi⟩ : ∃ i : E ≃ₗᵢ[ℝ] Csp E, i = (stdOrthonormalBasis ℝ E).repr := ⟨_, rfl⟩
-  refine ⟨fun x => σ₁ • (Q x ∘L (i.toContinuousLinearEquiv : E →L[ℝ] Csp E)), ?_, fun x => ?_, fun x a => ?_⟩
-  · exact (bQ.1.continuous.clm_comp continuous_const).const_smul σ₁
-  · have sur : Function.Surjective (σ₁ • (Q x ∘L (i.toContinuousLinearEquiv : E →L[ℝ] Csp E))) := fun a =>
-      ⟨i.symm (R x (σ₁⁻¹ • a)), by simp [hR, smul_smul, σ0.ne']⟩
-    rw [ContinuousLinearMap.isUnit_iff_bijective]
-    exact ⟨(LinearMap.injective_iff_surjective (f := (σ₁ • (Q x ∘L (i.toContinuousLinearEquiv : E →L[ℝ] Csp E)) : E →L[ℝ] E).toLinearMap)).mpr sur, sur⟩
-  · have q : S x a = Q x (ContinuousLinearMap.adjoint (Q x) a) := by rw [← e]; rfl
-    have k : i (ContinuousLinearMap.adjoint (Q x ∘L (i.toContinuousLinearEquiv : E →L[ℝ] Csp E)) a) = ContinuousLinearMap.adjoint (Q x) a := by
-      refine ext_inner_left ℝ fun c => ?_
-      obtain ⟨b, rfl⟩ := i.surjective c
-      rw [i.inner_map_map, ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_inner_right]; rfl
-    have ad : ContinuousLinearMap.adjoint (σ₁ • (Q x ∘L (i.toContinuousLinearEquiv : E →L[ℝ] Csp E))) =
-        σ₁ • ContinuousLinearMap.adjoint (Q x ∘L (i.toContinuousLinearEquiv : E →L[ℝ] Csp E)) := by
-      rw [map_smulₛₗ]; rfl
-    rw [ad, q, ← k]
-    simp only [smul_apply, map_smul, ContinuousLinearMap.comp_apply, smul_smul, sq]
-    rfl
 
 /-- The information of one datum is the form of the inverse covariance. -/
 theorem info_eq (C : Cov S P g₀ Λ) {A : E → E →L[ℝ] E} (iA : ∀ x, IsUnit (A x)) (σ0 : 0 < σ₁)
@@ -132,18 +106,6 @@ theorem V_eq (T : Target U s) (C : Cov S P g₀ Λ) (hf : Cx f) {A : E → E →
     rw [e, d]
     rwa [inv_mul_lt_iff₀ q0] at hv
 
-/-- **The lower bound.** The scores of single data have normal errors with the covariance `A(x) A(x)ᵀ = σ₁² Σ(x)`. For every sequence of methods
-whose points follow the target, `n` times the largest mean squared error over the targets at a distance of order `n^(-1/2)` has a lower limit of at
-least `σ₁² val U f Σ⁻¹`, in the supremum over the directions `ψ`. -/
-theorem lower (T : Target U s) (C : Cov S P g₀ Λ) (hf : Cx f) {A : E → E →L[ℝ] E} (cA : Continuous A) (iA : ∀ x, IsUnit (A x)) (σ0 : 0 < σ₁)
-    (hA : ∀ x a, A x (ContinuousLinearMap.adjoint (A x) a) = σ₁ ^ 2 • S x a) {M : ℕ → Method.{u, v} E}
-    (hM : Follow (T.smooth.of_le (by simp)) cA iA M) :
-    ENNReal.ofReal (σ₁ ^ 2 * val U f P) ≤ ⨆ (ψ : E → ℝ) (h : ContDiff ℝ (⊤ : ℕ∞) ψ ∧ HasCompactSupport ψ) (c : ℝ) (_ : 0 < c),
-      liminf (fun n : ℕ => worst (T.smooth.of_le (by simp)) (h.1.of_le (by simp)) cA iA f c n (M n)) atTop := by
-  have := T.prob
-  rw [← V_eq T C hf iA σ0 hA]
-  exact samplers _ T.integrable ((T.mem (test_cx hf)).integrable one_le_two) _ _ hM
-
 variable {J : Type*} [Fintype J] [DecidableEq J] {ι : Type*} [Fintype ι] [MeasurableSpace (J → ι)]
 variable [MeasurableSingletonClass ((J → ι) × (J → ι))] {ν : Measure ((J → ι) × (J → ι))} [IsProbabilityMeasure ν]
 variable {κ : ℝ} {ξ : ι → E → E} {j : ℕ}
@@ -173,29 +135,5 @@ theorem upper {w' : ι → ℝ} (T : Target U s) (κ0 : 0 < κ)
   refine ⟨δ, δ0, fun h h0 hh k hk c1 c2 {Ω m0} Q _ ℱ u z hR => (c h h0 hh k hk c1 c2 Q ℱ u z hR).trans ?_⟩
   have G0 : 0 < γn := Γ0.trans_le hγ
   exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-
-omit [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] [DecidableEq J] [Fintype J] in
-/-- **No friction gives a smaller constant.** `φ` solves the kinetic Poisson equation with the friction matrix `γr + γn Σ(x)`. The cost of the
-algorithm in units of `σ₁²` is `E [∇_v φ · (γr / γn + Σ) ∇_v φ]`, and it is at least `val U f Σ⁻¹`. -/
-theorem every_friction {w' : ι → ℝ} (T : Target U s) (hξ : ∀ i, BD (ξ i)) (g0 : 0 < g₀)
-    (lo : ∀ x a, g₀ * ‖a‖ ^ 2 ≤ ⟪a, cov w' ξ x a⟫) (hf : Cx f) {γr γn : ℝ} (g1 : 0 ≤ γr) (g2 : 0 < γn) {φ : E × E → ℝ}
-    (t : Test (Nz : E × E → ℝ) {0} φ) (e : ∀ z, genM s (fric w' ξ γr γn) φ z = f z.1 - ∫ y, f y ∂volume.tilted fun x => -U x) :
-    γn * val U f (fun x => Ring.inverse (cov w' ξ x)) ≤
-      ∫ z, ⟪gv φ z, fric w' ξ γr γn z.1 (gv φ z)⟫ ∂(volume.tilted fun x => -U x).prod (stdGaussian E) := by
-  obtain ⟨Λ, C⟩ := cov_data hξ g0 lo
-  have V0 : ∀ z : E × E, 0 ≤ Nz z := (ExplSize.quadN (E := E)).nonneg
-  have bG : BD (fric w' ξ γr γn) := (BD.const _).add ((bd_cov hξ).smul γn)
-  have k := le_energy T C hf (BlkAlgo.SC_bd bG) t e
-  have sv := SC_gv V0 t.1
-  have i1 : Integrable (fun z : E × E => ⟪gv φ z, cov w' ξ z.1 (gv φ z)⟫) ((volume.tilted fun x => -U x).prod (stdGaussian E)) :=
-    T.prd.int _ (ExplGrad.SC_inner V0 sv (SC.app (BlkAlgo.SC_bd (bd_cov hξ)) sv))
-  have i2 : Integrable (fun z : E × E => ⟪gv φ z, fric w' ξ γr γn z.1 (gv φ z)⟫) ((volume.tilted fun x => -U x).prod (stdGaussian E)) :=
-    T.prd.int _ (ExplGrad.SC_inner V0 sv (SC.app (BlkAlgo.SC_bd bG) sv))
-  refine (mul_le_mul_of_nonneg_left k g2.le).trans ?_
-  rw [← integral_const_mul]
-  refine integral_mono (i1.const_mul γn) i2 fun z => ?_
-  simp only [fric, _root_.add_apply, smul_apply, ContinuousLinearMap.id_apply, inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq]
-  have : 0 ≤ γr * ‖gv φ z‖ ^ 2 := by positivity
-  linarith
 
 end RTS.OptAll

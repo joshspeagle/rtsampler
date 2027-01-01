@@ -10,7 +10,7 @@ The target is a normal posterior with the precision matrix `Λ`. The errors `ξ 
 * `variance_limits`: along an eigenvector of `Λ` with the eigenvalue `lam`, the variance of the position settles at `(1/lam) (1 - lam h²/4)`
   without errors. Independent batches add `(1/lam) m ∑ R(l)²`, and shuffled epochs add `(1/lam) stepExcess`.
 * `excess_limit`: for small steps and epochs of the duration `m h → T` the number `stepExcess` converges to `excess γ T lam`, which is at most
-  `T³ lam² / (24 γ)`. The number of independent batches converges to `T lam / (2 γ)` (`drawn_excess_limit`).
+  `T³ lam² / (24 γ)`.
 * `data_exist`: for every precision matrix there are data with such errors, and their number can be arbitrarily large.
 -/
 
@@ -56,18 +56,6 @@ theorem step_unit_limit (hγ : 0 < γ) (hpos : ∀ j, 0 < h j) (h0 : Tendsto h a
     Tendsto (fun j => stepExcess γ (h j) (m j) (B j)) atTop (𝓝 (unitExcess γ T)) := by
   have l := (share_limit hγ hpos h0 T0 hm hB).mul (drawn_unit_limit hγ hpos h0 hm)
   rwa [mul_comm (left γ T)] at l
-
-/-- **Independent batches for small steps**: in a direction with the precision `lam` the relative excess converges to `T lam / (2 γ)`. -/
-theorem drawn_excess_limit (hγ : 0 < γ) (l0 : 0 < lam) (hpos : ∀ j, 0 < h j) (h0 : Tendsto h atTop (𝓝 0))
-    (hm : Tendsto (fun j => (m j : ℝ) * h j) atTop (𝓝 T)) :
-    Tendsto (fun j => drawnExcess (γ / √lam) (h j * √lam) (m j)) atTop (𝓝 (T * lam / (2 * γ))) := by
-  have s0 : 0 < √lam := Real.sqrt_pos.mpr l0
-  have l := drawn_unit_limit (T := T * √lam) (div_pos hγ s0) (fun j => mul_pos (hpos j) s0) (by simpa using h0.mul_const √lam)
-    ((hm.mul_const √lam).congr fun j => by ring)
-  have e : T * √lam / (2 * (γ / √lam)) = T * lam / (2 * γ) := by
-    calc T * √lam / (2 * (γ / √lam)) = T * (√lam * √lam) / (2 * γ) := by field_simp
-      _ = _ := by rw [Real.mul_self_sqrt l0.le]
-  rwa [e] at l
 
 /-- **Shuffled epochs for small steps**: when `h → 0` and `m h → T`, the relative excess of the variance in a direction with the precision `lam`
 converges to `excess γ T lam`, for batches of any sizes. The limit is at most `T³ lam² / (24 γ)`. -/

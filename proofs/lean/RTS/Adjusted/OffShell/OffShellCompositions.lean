@@ -1,5 +1,4 @@
 import RTS.Adjusted.OffShell.OffShellRandomSteps
-import RTS.Adjusted.OffShell.OffShellSmallSteps
 
 /-!
 # Small steps in high dimension for every list of compositions (paper: `prop:off-shell`(iii))
@@ -18,7 +17,7 @@ open scoped RealInnerProductSpace ENNReal
 
 namespace RTS.ShelList
 
-open Sampler FlowSteps ShadowThm ShadowDensity ShadowGauss MixtWord MixtLimit ShelPlane ShelLim ShelFlow ShelSign ShelScale ShelRand
+open Sampler FlowSteps ShadowThm ShadowDensity ShadowGauss MixtWord MixtLimit ShelPlane ShelLim ShelFlow ShelSign ShelRand
 open BiasSource (fl fld_lip)
 open BiasGauss (tame_L0)
 open GaussianStart (L0 mm)

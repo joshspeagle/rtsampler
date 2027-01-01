@@ -9,8 +9,8 @@ paper, and the number of steps is any sequence with `K h → ϑ`. For a position
 
 * `one_trajectory`: the limits of the energy error and of the end along convergent starts and normal vectors.
 * `joint_limit`: the pair of the start, the energy error and the pair of the proposal converge together in distribution.
-* `error_law`, `acceptance_rate`: the normal limit of the energy error, and the limit of the mean of `min{1, e^{-W}}`.
-* `step_limit`, `chain_limit`: the position with the test is a Markov chain, and its pairs converge to the limit chain.
+* `error_law`, `rate_tendsto`: the normal limit of the energy error, and the limit of the mean of `min{1, e^{-W}}`.
+* `step_limit`: the position with the test is a Markov chain, and one step of it converges to one step of the limit chain.
 * `rejection_expansion`: the rejection rate of the limit for small `ℓ`, with an explicit error.
 -/
 
@@ -264,14 +264,6 @@ variable {Ω : ℕ → Type*} {m0 : ∀ n, MeasurableSpace (Ω n)} {Q : ∀ n, M
   {ℱ : ∀ n, Filtration ℕ (m0 n)} {ν : ∀ n, Measure (LargeNoise.Sp n)} [∀ n, IsProbabilityMeasure (ν n)]
   {x : ∀ n, ℕ → Ω n → LargeNoise.Sp n} {Ω' : Type*} {m' : MeasurableSpace Ω'} {Q' : Measure Ω'} [IsProbabilityMeasure Q']
   {ℱ' : Filtration ℕ m'} {μ : Measure R2} [IsProbabilityMeasure μ] {ζ : ℕ → Ω' → R2}
-
-/-- **The limit of the chain** for every sequence of numbers of steps with `K h → ϑ`. -/
-theorem chain_limit (hℓ : 0 < ℓ) (hϑ : 0 < ϑ) (hK : Tendsto (fun n => (K n : ℝ) * (ℓ * EnergyLaw.tt n ^ 2)) atTop (𝓝 ϑ))
-    (C : ∀ n, Chain (Q n) (ℱ n) (testK ℓ (K n) n) (ν n) (x n)) (C' : Chain Q' ℱ' (limK (kap ℓ) (cos (√2 * ϑ)) (cos ϑ) (sin ϑ)) μ ζ)
-    (h0 : TendstoInDistribution (fun n => pr n) atTop (id : R2 → R2) ν μ) (m : ℕ) :
-    TendstoInDistribution (fun n ω => WithLp.toLp 2 fun k : Fin (m + 1) => pr n (x n k ω)) atTop
-      (fun ω => WithLp.toLp 2 fun k : Fin (m + 1) => ζ k ω) Q Q' :=
-  fdd C C' measurable_pr (step_limit hℓ hϑ hK) (limK_feller _ _ _ _) h0 m
 
 /-! ### The rejection rate for small steps -/
 

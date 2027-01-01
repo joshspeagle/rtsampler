@@ -22,17 +22,6 @@ noncomputable def two (t w : ℝ) : Measure ℝ := (2⁻¹ : ℝ≥0∞) • Mea
 instance (t w : ℝ) : IsProbabilityMeasure (two t w) := ⟨by
   simp only [two, Measure.add_apply, Measure.smul_apply, measure_univ, smul_eq_mul, mul_one, ENNReal.inv_two_add_inv_two]⟩
 
-theorem integral_two (t w : ℝ) (f : ℝ → ℝ) : ∫ y, f y ∂two t w = (f (w + t) + f (w - t)) / 2 := by
-  rw [two, integral_add_measure ((integrable_dirac (by simp)).smul_measure (by simp))
-    ((integrable_dirac (by simp)).smul_measure (by simp)), integral_smul_measure, integral_smul_measure, integral_dirac,
-    integral_dirac]
-  simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]; ring
-
-/-- The mean of a term is `w` and its mean squared deviation from `w` is `t²`. -/
-theorem moments (t w : ℝ) : ∫ y, y ∂two t w = w ∧ ∫ y, (y - w) ^ 2 ∂two t w = t ^ 2 := by
-  rw [integral_two t w (fun y => y), integral_two t w fun y => (y - w) ^ 2]
-  constructor <;> ring
-
 theorem two_plus {t : ℝ} (ht : t ≠ 0) (w : ℝ) : two t w {w + t} = 2⁻¹ := by
   have h : w - t ≠ w + t := fun h => ht (by linarith)
   simp [two, h]

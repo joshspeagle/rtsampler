@@ -65,24 +65,6 @@ theorem lead_of (N0 : ∀ z, 0 ≤ N z) {g : E → E} {W : E → ℝ} {γ a κ K
   simp only [e] at this
   rwa [integral_sub i (integrable_const _), integral_const, probReal_univ, one_smul] at this
 
-/-- The same for errors with the covariance `q I`, where the friction is the number `γr + c² q / 2`. -/
-theorem lead_iso {q : ℝ} (N0 : ∀ z, 0 ≤ N z) (G : Good N Γ r m U s (γr + c ^ 2 * q / 2)) (B : BatchP Γ n Sh ν Kh M h₀ R)
-    (iso : ∀ x w, ∑ b, ν.real {b} • ⟪n b x, w⟫ • n b x = q • w) (g1 : 0 ≤ γr) (c0 : 0 < c) {f : E → ℝ} {p : ℕ} {D : ℝ}
-    (hp : ∀ z : E × E, |f z.1| ≤ D * (1 + N z) ^ p) {φ : E × E → ℝ} (t : Test N Γ φ)
-    (e : ∀ z, gen s (γr + c ^ 2 * q / 2) φ z = f z.1 - ∫ x, f x ∂m.tilted fun x => -U x) :
-    ∃ e₂, 0 < e₂ ∧ ∃ C, 0 ≤ C ∧ ∀ e, 0 < e → e ≤ e₂ → ∀ μ : Measure (E × E), IsProbabilityMeasure μ →
-      Stat Γ (Sk s n ν Kh c γr e) μ → Integrable (fun z => f z.1) μ →
-      |∫ z, f z.1 ∂μ - ∫ x, f x ∂(m.tilted fun x => -U x) +
-        e * ∫ z, T3 s n Sh ν c φ z ∂(m.tilted fun x => -U x).prod (stdGaussian E)| ≤ C * e ^ 2 := by
-  have fe : frc γr c (fun _ => q • ContinuousLinearMap.id ℝ E) = fun _ : E => (γr + c ^ 2 * q / 2) • ContinuousLinearMap.id ℝ E := by
-    funext x; rw [frc]; module
-  have sol := G.solvable
-  obtain ⟨g, W, S, a, κ, K, L, C, d, T, hd, q1, q2⟩ := G
-  refine lead_of N0 T hd q1 q2 B (fun x w => iso x w) (fun _ => le_rfl) T.conf.κ0 T.conf.K0 (fun y z => by rw [fe]; exact T.conf.diss z)
-    (fun f hf => ?_) g1 c0 hp t fun z => by rw [fe, genM_one N0 t.1, e]
-  obtain ⟨ψ, t, e⟩ := sol f hf
-  exact ⟨ψ, t, fun z => by rw [fe, genM_one N0 t.1, e]⟩
-
 end space
 
 /-- **The leading term of the bias of the chain** with the step `e ^ 2` and the batch noise `(c / e) n_b`. The covariance `A x` of `n_b` may

@@ -91,11 +91,6 @@ theorem tr_lin (a b : ℝ) (M N : E →L[ℝ] E →L[ℝ] ℝ) : tr (a • M + b
   simp only [tr, Finset.mul_sum, ← Finset.sum_add_distrib]
   rfl
 
-theorem cd_bH {k : ℕ} (hL : ContDiff ℝ (k + 2 : ℕ) L) : ContDiff ℝ k (bH L) := by
-  have h : ContDiff ℝ k fun x => (ContinuousLinearMap.compL ℝ E E (E →L[ℝ] ℝ) (innerSL ℝ)) (Hess L x) :=
-    (ContinuousLinearMap.contDiff _).comp (cd_Hess hL)
-  exact h
-
 theorem cd_hu {k : ℕ} (hL : ContDiff ℝ (k + 2 : ℕ) L) : ContDiff ℝ k fun p : E × E => hu L p.1 p.2 :=
   ((cd_Hess hL).comp contDiff_fst |>.clm_apply contDiff_snd).inner ℝ contDiff_snd
 

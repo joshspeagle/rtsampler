@@ -4,13 +4,10 @@ import RTS.Bias.AveragedStep.TemperedOneStep
 /-!
 # The spherical Laplacian of linear and quadratic functions (paper: `thm:onestep`, `prop:friction`)
 
-`lapS f (x, u)` is the sum of the second derivatives of `f` along the kicks in the directions of an orthonormal basis, and
-`AvgFriction.lapS_eq` identifies it with `∑ᵢ Vᵢ (Vᵢ f)`.
+`lapS f (x, u)` is the sum of the second derivatives of `f` along the kicks in the directions of an orthonormal basis.
 
 * `lapS_lin`: `Δ_S (a·u) = -(D-1) a·u`.
 * `lapS_quad`: `Δ_S (uᵀMu) = 2 tr M - 2 D uᵀMu` for symmetric `M`.
-* `lapS_Ph`: `dPh` is the spherical Laplacian of the modifier `φ` of the DKD step.
-* `g4_sub`, `e4_lap`: `g₄ - ½ c² Δ_S φ = e₄ = -(c²/24) Δ_S (uᵀHu)`.
 -/
 
 open Real MeasureTheory
@@ -23,12 +20,6 @@ open Sampler AvgKick AvgExpand AvgRay AvgMean AvgLap AvgFriction AvgFourth AvgG4
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {L : E → ℝ}
 
 local notation "nn" => (cod E : ℝ)
-
-/-- `lapS` depends only on the values on the unit sphere over the same position. -/
-theorem lapS_congr {f g : E × E → ℝ} {z : Phase E} (h : ∀ v : Dir E, f (z.1, (v : E)) = g (z.1, (v : E))) :
-    lapS f z = lapS g z := by
-  have : (fun w => f (z.1, (KK w z.2 : E))) = fun w => g (z.1, (KK w z.2 : E)) := funext fun w => h _
-  rw [lapS, lapS, this]
 
 theorem sum_sq (u : Dir E) : ∑ i, ⟪(u : E), stdOrthonormalBasis ℝ E i⟫ ^ 2 = 1 := by
   have h := (stdOrthonormalBasis ℝ E).sum_sq_norm_inner_right (u : E)
@@ -83,43 +74,6 @@ theorem lapS_quad [Nontrivial E] (M : E →L[ℝ] E →L[ℝ] ℝ) (hM : ∀ a b
       ring
   rw [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
     ← Finset.mul_sum, ← Finset.mul_sum, sum_lin, ← Finset.sum_mul, ← Finset.sum_mul, sum_pp, sum_sq, ← tr]
-  ring
-
-/-- `Δ_S (uᵀH(x)u) = 2 tr H - 2 D uᵀHu`. -/
-theorem lapS_hu [Nontrivial E] (hL : ContDiff ℝ 2 L) (z : Phase E) :
-    lapS (fun p => hu L p.1 p.2) z = 2 * th L z.1 - 2 * (nn + 1) * hu L z.1 z.2 := by
-  have k := lapS_quad (bH L z.1) (fun a b => by rw [bH_apply, bH_apply, hess_symm hL]) z
-  rw [tr_bH, bH_apply] at k
-  rw [hu, ← k]
-  exact lapS_congr fun v => by rw [bH_apply, hu]
-
-/-- `Δ_S` does not see a function of the position. -/
-theorem lapS_add_const (f : E × E → ℝ) (k : ℝ) (z : Phase E) : lapS (fun p => f p + k) z = lapS f z := by
-  rw [lapS, lapS, lap, lap]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  congr 1
-  funext t
-  exact deriv_add_const _
-
-/-- **`dPh` is the spherical Laplacian of the modifier `φ`** of the DKD step (`eq:phi`). -/
-theorem lapS_Ph [Nontrivial E] (hL : ContDiff ℝ 2 L) (z : Phase E) : lapS (Ph L) z = dPh L z.1 z.2 := by
-  have e : lapS (Ph L) z = lapS (fun p => bP L z.1 p.2 p.2 + nn⁻¹ / 12 * ‖scr L z.1‖ ^ 2) z :=
-    lapS_congr fun v => by rw [Ph_dir, bP_apply, hu]; ring
-  have k := lapS_quad (bP L z.1) (fun a b => by rw [bP_apply, bP_apply, hess_symm hL z.1 a b]; ring) z
-  have i4 : tr (bP L z.1) = -(1 / 24) * th L z.1 + -(nn⁻¹ / 12) * ‖scr L z.1‖ ^ 2 := by rw [bP, tr_lin, tr_bS, tr_bH]
-  rw [e, lapS_add_const (fun p => bP L z.1 p.2 p.2), k, i4, bP_apply, dPh, hu]
-  ring
-
-/-- `g₄ - ½ c² Δ_S φ = e₄`: the coefficient of `lem:g4` corrected for the modified density. -/
-theorem g4_sub [Nontrivial E] (hL : ContDiff ℝ 2 L) (z : Phase E) :
-    g4 L z.1 z.2 - 1 / 2 * nn⁻¹ ^ 2 * lapS (Ph L) z = e4 L z.1 z.2 := by
-  rw [lapS_Ph hL, g4, e4, dPh, AvgKickMean.dim_eq]
-  ring
-
-/-- `e₄ = -(c²/24) Δ_S (uᵀHu)` (`thm:onestep`). -/
-theorem e4_lap [Nontrivial E] (hL : ContDiff ℝ 2 L) (z : Phase E) :
-    e4 L z.1 z.2 = -(nn⁻¹ ^ 2 / 24) * lapS (fun p => hu L p.1 p.2) z := by
-  rw [lapS_hu hL, e4, AvgKickMean.dim_eq]
   ring
 
 end RTS.AvgLapQ

@@ -5,11 +5,9 @@ import RTS.Models.ModelAlgorithm.LinearGrowthModels
 # Examples for the two-sided error of averages (paper: `cor:models-examples`)
 
 `MdlRunTwo.models` gives the stationary law, its bias and the error of averages from both sides for Algorithm 2 with the check. Here it
-is applied to the examples of the paper that are not covered by `MdlRunTwo.posterior` directly.
+is applied to scores of at most exponential growth and to an example of the paper.
 
 * `models_ge`: the theorem for scores of at most exponential growth.
-* `linear`: targets whose scores have bounded derivatives and point inward far out.
-* `regression`: Bayesian linear regression.
 * `logistic`: a hierarchical logistic regression in standardized coordinates.
 -/
 
@@ -48,35 +46,7 @@ theorem models_ge (P : Split L F w g) (eg : ∀ i, Ge (g i)) {ρ C : ℝ} (ρ0 :
   · refine le_trans (le_of_eq ?_) ((le_dn le_rfl (g s) x).trans (B s x))
     rw [norm_iteratedFDeriv_one]
 
-variable {U : E → ℝ} {s : E → E} {S₀ : ℕ → ℝ} {Sg : ι → ℕ → ℝ} {α ζ : ℝ}
-
-/-- **Scores with bounded derivatives** that point inward far out. -/
-theorem linear (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S₀) (α0 : 0 < α)
-    (inw : ∀ x, ⟪x, s x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hg : ∀ i, Force (g i) (Sg i))
-    (mean : ∀ y, ∑ i, w i • g i y = s y) (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.real {b} = pp (pr w) b) (γ0 : 0 < γ) (κ0 : 0 < κ)
-    (K0 : 0 < K) : ∃ c₀ : ℝ, ∀ c, c₀ ≤ c → ∀ z₀ : E × E,
-      WorksTwo.{v} (fun x => U x + c) (fun x => ‖x‖ ^ 2) w g ν γ κ (radius K) z₀ := by
-  obtain ⟨c₀, H⟩ := model hU gr hs α0 inw
-  refine ⟨c₀, fun c hc z₀ => ?_⟩
-  obtain ⟨hM, low⟩ := H c hc
-  exact models_ge (split hM gr w0 w1 hg mean) (fun i => force_ge (hg i)) (ρ := 3 / 8 * α) (C := 0) (by positivity)
-    (fun x => by linarith [low x]) hN hν γ0 κ0 K0 z₀
-
 end general
-
-/-- **Bayesian linear regression** with the explicit check, for every even batch size `B ≥ 4`. The algorithm uses two halves of
-`B / 2 ≥ 2` uniform draws and the cut `3 / 2`. -/
-theorem regression {N : ℕ} [NeZero N] {P : E →L[ℝ] E} {m₀ : E} {a : Fin N → E} {t : Fin N → ℝ} {σ γ K : ℝ} {B : ℕ} (hB : 2 ≤ B)
-    (sP : ∀ x y, ⟪P x, y⟫ = ⟪x, P y⟫) (pP : ∀ x, x ≠ 0 → 0 < ⟪P x, x⟫) (σ0 : 0 < σ) (γ0 : 0 < γ) (K0 : 0 < K) :
-    ∃ c₀ : ℝ, ∀ c, c₀ ≤ c → ∀ z₀ : E × E, WorksTwo.{v} (fun x => nlp P m₀ a t σ x + c) (fun x => ‖x‖ ^ 2) (fun _ => 1 / (N : ℝ))
-      (one P m₀ a t σ) (GrowRegression.draws B N) γ (3 / 2) (radius K) z₀ := by
-  obtain ⟨α, ζ, G⟩ := glm (a := a) (t := t) (m₀ := m₀) sP pP σ0
-  obtain ⟨S₀, F₀⟩ := tar_force G
-  choose S₁ F₁ using sco_force G
-  have h := linear.{v} (J := Fin B) (κ := 3 / 2) (ν := GrowRegression.draws B N) (K := K) (pot_smooth G) (pot_grad G) F₀ (half_pos G.α0)
-    (tar_inw G) (fun i => (G.w0 i).le) G.w1 F₁ (sco_mean G) (by rwa [Fintype.card_fin]) (draws_eq B) γ0 (by norm_num) K0
-  simp only [sco_eq, pot_eq] at h
-  exact h
 
 section example_logistic
 

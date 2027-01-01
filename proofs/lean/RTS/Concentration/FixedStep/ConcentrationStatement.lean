@@ -69,18 +69,4 @@ theorem concentration {γn γr : ℝ} (hγ : 0 < γn) (hr : 0 ≤ γr) :
     have := norm_fst_le (∫ s, obs s ∂μ - (Rs, (0 : ℝ)))
     rwa [Prod.fst_sub, e, norm_eq_abs] at this
 
-/-- `thm:concentration`(ii): along any sequence of dimensions with `ν²D → T`, every choice of
-stationary laws concentrates at `(R_σ, 0)` in `L^p`, and therefore in probability. -/
-theorem tendsto_moment {f : ℕ → ℝ≥0∞} {d ε : ℕ → ℝ} {C : ℝ} {p : ℕ} (hp : p ≠ 0)
-    (hd : Tendsto d atTop atTop) (hε : Tendsto ε atTop (𝓝 0))
-    (h : ∀ᶠ n in atTop, f n ≤ ENNReal.ofReal (C * (1 / d n + |ε n|) ^ p)) :
-    Tendsto f atTop (𝓝 0) := by
-  have l : Tendsto (fun n => C * (1 / d n + |ε n|) ^ p) atTop (𝓝 0) := by
-    have a : Tendsto (fun n => 1 / d n + |ε n|) atTop (𝓝 (0 + |0|)) :=
-      (tendsto_const_nhds.div_atTop hd).add hε.abs
-    simpa [hp] using (a.pow p).const_mul C
-  have l2 := ENNReal.tendsto_ofReal l
-  rw [ENNReal.ofReal_zero] at l2
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds l2 (.of_forall fun _ => zero_le) h
-
 end RTS.ConcentrationTheorem

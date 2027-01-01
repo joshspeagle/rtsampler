@@ -5,8 +5,7 @@ import RTS.Dynamics.Step.LyapunovOneStep
 /-!
 # Moments of a standard Gaussian vector with constants that do not depend on the dimension
 
-Used in the proof of `thm:concentration`(iv): `‖ζ‖²/D - 1` and `⟪ζ, w⟫/√D` are `O(D^{-1/2})` in every
-`L^p`.
+Used in the proof of `thm:concentration`(iv): exponential moments of `(‖ζ‖² - D)/√D` and `⟪ζ, w⟫`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory
@@ -128,24 +127,5 @@ theorem exp_abs_inner {w : E} (hw : ‖w‖ = 1) :
         refine ENNReal.ofReal_le_ofReal ?_
         have : exp (1 / 2) ≤ exp 4 := exp_le_exp.mpr (by norm_num)
         linarith
-
-/-- An exponential moment bounds every `L^n` norm. -/
-theorem eLpNorm_of_exp {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Y : Ω → ℝ} {B : ℝ}
-    (hY : AEStronglyMeasurable Y μ)
-    (h : ∫⁻ ω, ENNReal.ofReal (exp |Y ω|) ∂μ ≤ ENNReal.ofReal B) {n : ℕ} (hn : n ≠ 0) :
-    eLpNorm Y n μ ≤ ENNReal.ofReal (n ! * B) ^ (1 / (n : ℝ)) := by
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by exact_mod_cast hn) (by simp) hY]
-  simp only [ENNReal.toReal_natCast]
-  gcongr
-  calc _ ≤ ∫⁻ ω, ENNReal.ofReal (n ! : ℝ) * ENNReal.ofReal (exp |Y ω|) ∂μ := by
-        refine lintegral_mono fun ω => ?_
-        rw [← ENNReal.ofReal_mul (by positivity), ENNReal.rpow_natCast, Real.eNorm_eq_ofReal_abs,
-          ← ENNReal.ofReal_pow (abs_nonneg _)]
-        refine ENNReal.ofReal_le_ofReal ?_
-        have := pow_div_factorial_le_exp _ (abs_nonneg (Y ω)) n
-        rwa [div_le_iff₀' (by positivity)] at this
-    _ = ENNReal.ofReal (n ! : ℝ) * ∫⁻ ω, ENNReal.ofReal (exp |Y ω|) ∂μ :=
-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-    _ ≤ _ := by rw [ENNReal.ofReal_mul (by positivity)]; gcongr
 
 end RTS.NoiseMoments

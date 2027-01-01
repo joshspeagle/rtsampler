@@ -11,7 +11,6 @@ with the precision `lam`. `CostDoubleEpoch.lean` and `CostSymmetricLimit.lean` d
 
 * `symExcess_bounds`: for all frictions and durations the excess differs from `T⁵ lam² (lam + γ²) / (45 γ)` by at most the fraction
   `4 T √(lam + γ²)`.
-* `symExcess_short`: so the ratio of the two converges to one for short epochs.
 
 The proof: on the interval of the double epoch `k` the spread is `4 T⁶ / 45` times a value of `S''²`, up to the change of `S''²` on this interval.
 The values times `2 T` add up to the integral of `S''²` by the mean value theorem, and this integral is `(1 + γ²) / (2 γ)`. The changes are at most
@@ -245,18 +244,5 @@ theorem symExcess_bounds (hγ : 0 < γ) (T0 : 0 < T) {lam : ℝ} (l0 : 0 < lam) 
       rw [div_pow, q]; field_simp
     rw [this, Real.sqrt_mul l0.le]; ring
   rwa [e1, e2] at h
-
-/-- **Short epochs**: the ratio of the excess to `T⁵ lam² (lam + γ²) / (45 γ)` converges to one. -/
-theorem symExcess_short (hγ : 0 < γ) {lam : ℝ} (l0 : 0 < lam) :
-    Tendsto (fun T => symExcess γ T lam / (T ^ 5 * lam ^ 2 * (lam + γ ^ 2) / (45 * γ))) (𝓝[>] 0) (𝓝 1) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have lim : Tendsto (fun T : ℝ => 4 * T * √(lam + γ ^ 2)) (𝓝[>] 0) (𝓝 0) := by
-    have : Continuous fun T : ℝ => 4 * T * √(lam + γ ^ 2) := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-  refine squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_ lim
-  filter_upwards [self_mem_nhdsWithin] with T (T0 : 0 < T)
-  have p : 0 < T ^ 5 * lam ^ 2 * (lam + γ ^ 2) / (45 * γ) := by positivity
-  rw [Real.norm_eq_abs, div_sub_one p.ne', abs_div, abs_of_pos p, div_le_iff₀ p]
-  exact symExcess_bounds hγ T0 l0
 
 end RTS.EpochCost

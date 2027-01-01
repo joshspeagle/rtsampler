@@ -19,7 +19,6 @@ noncomputable def m (x : ℝ) : ℝ≥0∞ := ENNReal.ofReal (min 1 (exp (-x)))
 noncomputable def e (x : ℝ) : ℝ≥0∞ := ENNReal.ofReal (exp (-x))
 
 @[fun_prop] theorem measurable_m : Measurable m := by unfold m; fun_prop
-@[fun_prop] theorem measurable_e : Measurable e := by unfold e; fun_prop
 
 theorem e_mul_e_neg (x : ℝ) : e x * e (-x) = 1 := by
   rw [e, e, ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add]; simp

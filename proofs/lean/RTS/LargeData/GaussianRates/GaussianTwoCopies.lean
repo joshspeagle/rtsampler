@@ -144,22 +144,4 @@ theorem pair_pow [IsProbabilityMeasure ν] (D : Dat p K A H J V h c s q α l) (h
     calc _ ≤ N * (1 - rg h c α l) ^ k * ((1 - rg h c α l) * Gt A J V h c z) := mul_le_mul_of_nonneg_left (D.contract z) N1
       _ = _ := by ring
 
-/-- The mean energy of the difference is a bound at the start. -/
-theorem pair_start (D : Dat p K A H J V h c s q α l) {P : Measure ((E × E) × (E × E))} {N : ℝ} (N0 : 0 ≤ N)
-    (hN : ∫⁻ o, ENNReal.ofReal (⟪H (o.1.1 - o.2.1), o.1.1 - o.2.1⟫ + 5 / 3 * ‖o.1.2 - o.2.2‖ ^ 2) ∂P ≤ ENNReal.ofReal N) (z : E × E) :
-    dd P z ≤ ENNReal.ofReal (N * Gt A J V h c z) := by
-  have m1 : Measurable fun o : (E × E) × (E × E) => ENNReal.ofReal (⟪H (o.1.1 - o.2.1), o.1.1 - o.2.1⟫ + 5 / 3 * ‖o.1.2 - o.2.2‖ ^ 2) :=
-    (by fun_prop : Continuous fun o : (E × E) × (E × E) => ⟪H (o.1.1 - o.2.1), o.1.1 - o.2.1⟫ + 5 / 3 * ‖o.1.2 - o.2.2‖ ^ 2).measurable.ennreal_ofReal
-  have g0 := D.Gt_nonneg z
-  calc dd P z ≤ ∫⁻ o, ENNReal.ofReal (⟪H (o.1.1 - o.2.1), o.1.1 - o.2.1⟫ + 5 / 3 * ‖o.1.2 - o.2.2‖ ^ 2) *
-        ENNReal.ofReal (Gt A J V h c z) ∂P := lintegral_mono fun o => by
-        rw [← ENNReal.ofReal_mul' g0]
-        refine ENNReal.ofReal_le_ofReal ?_
-        have := D.probe z (o.1.1 - o.2.1) (o.1.2 - o.2.2)
-        simpa only [lin, Prod.fst_sub, Prod.snd_sub, sub_zero] using this
-    _ = (∫⁻ o, ENNReal.ofReal (⟪H (o.1.1 - o.2.1), o.1.1 - o.2.1⟫ + 5 / 3 * ‖o.1.2 - o.2.2‖ ^ 2) ∂P) * ENNReal.ofReal (Gt A J V h c z) :=
-        lintegral_mul_const _ m1
-    _ ≤ ENNReal.ofReal N * ENNReal.ofReal (Gt A J V h c z) := by gcongr
-    _ = _ := (ENNReal.ofReal_mul N0).symm
-
 end RTS.GsrPair

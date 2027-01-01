@@ -5,8 +5,7 @@ import RTS.Accuracy.GrowingNoise.CutClipRare
 
 `tail` is the bias theorem without a clip under one condition on the noise: its mean square in a batch is at most
 `ρ₀ |y|² + C`. The number `ρ₀` depends neither on the batch nor on `C`. By `cond_large` every large batch satisfies the
-condition. By `cond_slow` every batch satisfies it if the errors of the single scores grow more slowly than `|y|`. This gives
-`slow`, and `bounded` is the case of bounded errors.
+condition. By `cond_slow` every batch satisfies it if the errors of the single scores grow more slowly than `|y|`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -145,29 +144,5 @@ theorem cond_slow (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (m0 : ∀ y, ∑
     _ ≤ _ := by linarith [sq_nonneg C]
 
 end condition
-
-/-- **Every batch size without a clip**, if the errors of the single scores grow more slowly than `|y|`. -/
-theorem slow (κ0 : 0 < κ) (κ1 : κ + κ ^ 2 / 16 < 2) (hγ : 0 < γ) (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1)
-    (hU : ContDiff ℝ ∞ U₀) (gr : ∀ x w, fderiv ℝ U₀ x w = -⟪s₀ x, w⟫) (hs : Force s₀ S₀) (α0 : 0 < α)
-    (inw : ∀ x, ⟪x, s₀ x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (hg : ∀ i, Force (g i) (Sg i)) (mean : ∀ y, ∑ i, w i • g i y = s₀ y)
-    (sl : ∀ ε : ℝ, 0 < ε → ∃ C, ∀ i y, ‖g i y - s₀ y‖ ≤ ε * ‖y‖ + C) (hN : 2 ≤ Fintype.card J)
-    (hν : ∀ b, ν.real {b} = pp (pr w) b) :
-    GrowTheorem.Bias (fun h => trans h γ κ g ν) (volume.tilted fun x => -U₀ x) s₀ (nB fun i y => g i y - s₀ y)
-      (SB fun i y => g i y - s₀ y) ν γ := by
-  obtain ⟨ρ₀, ρ0, B⟩ := tail.{u, v} κ0 κ1 hγ w0 w1 hU gr hs α0 inw hg mean
-  obtain ⟨C, hC⟩ := sl (√ρ₀) (sqrt_pos.mpr ρ0)
-  refine B ν hN hν ⟨C ^ 2, cond_slow w0 w1 (fun y => ?_) hN hν ρ0.le hC⟩
-  simp only [smul_sub, sum_sub_distrib, mean]; rw [← sum_smul, w1, one_smul, sub_self]
-
-/-- **Bounded errors**, as in logistic regression with a Gaussian prior: every batch size, without a clip. -/
-theorem bounded (κ0 : 0 < κ) (κ1 : κ + κ ^ 2 / 16 < 2) (hγ : 0 < γ) (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1)
-    (hU : ContDiff ℝ ∞ U₀) (gr : ∀ x w, fderiv ℝ U₀ x w = -⟪s₀ x, w⟫) (hs : Force s₀ S₀) (α0 : 0 < α)
-    (inw : ∀ x, ⟪x, s₀ x⟫ ≤ -α * ‖x‖ ^ 2 + ζ) (hg : ∀ i, Force (g i) (Sg i)) (mean : ∀ y, ∑ i, w i • g i y = s₀ y) {C : ℝ}
-    (hC : ∀ i y, ‖g i y - s₀ y‖ ≤ C) (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.real {b} = pp (pr w) b) :
-    GrowTheorem.Bias (fun h => trans h γ κ g ν) (volume.tilted fun x => -U₀ x) s₀ (nB fun i y => g i y - s₀ y)
-      (SB fun i y => g i y - s₀ y) ν γ :=
-  slow κ0 κ1 hγ w0 w1 hU gr hs α0 inw hg mean (fun ε ε0 => ⟨C, fun i y => (hC i y).trans (by
-    have : 0 ≤ ε * ‖y‖ := by positivity
-    linarith)⟩) hN hν
 
 end RTS.GrowSlow

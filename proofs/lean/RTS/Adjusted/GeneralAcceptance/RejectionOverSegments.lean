@@ -113,16 +113,6 @@ theorem rej_single (κ : Kernel (Z × ℝ) (Z × ℝ)) : rej ρ [κ] = ∫⁻ z,
   unfold rej runK runK
   rw [Kernel.id_comp]
 
-/-- A step with fresh randomness is rejected with the mean probability `1 - E min {1, e^{-W}}`. -/
-theorem rej_batch {B : Type*} [MeasurableSpace B] {Ξ : Measure B} [IsProbabilityMeasure Ξ] {Ψ : B → Z → Z} {V : B → Z → ℝ}
-    (hΨ : Measurable fun p : Z × B => Ψ p.2 p.1) (hV : Measurable fun p : Z × B => V p.2 p.1) :
-    rej ρ [batchK Ξ Ψ V] = ∫⁻ p, (1 - acc (fun p : Z × B => V p.2 p.1) p) ∂(ρ.prod Ξ) := by
-  have m : Measurable fun p : Z × B => 1 - acc (fun p : Z × B => V p.2 p.1) p := measurable_const.sub (measurable_acc hV)
-  rw [rej_single, lintegral_prod _ m.aemeasurable]
-  refine lintegral_congr fun z => ?_
-  rw [lintegral_batchK hΨ hV measurable_test]
-  simp only [zero_add, acc]
-
 omit [IsProbabilityMeasure ρ] in
 /-- A refresh changes no energy, so it adds nothing to the rejection rate. -/
 theorem rej_refresh (O : Kernel Z Z) [IsMarkovKernel O] : rej ρ [refreshK O] = 0 := by

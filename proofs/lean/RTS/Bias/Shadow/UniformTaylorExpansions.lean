@@ -79,9 +79,6 @@ theorem Exp.comp {Y : Type*} [TopologicalSpace Y] {K : Set X} {n : ℕ} {f : X �
   exact ⟨fun k y => a k (i y), fun k hk => (ha k hk).comp hi.continuousOn hK, C, hC,
     fun y hy h hh => hb (i y) (hK y hy) h hh⟩
 
-theorem Exp.mono {K K' : Set X} {n : ℕ} {f : X → ℝ → ℝ} (hf : Exp K n f) (h : K' ⊆ K) : Exp K' n f :=
-  hf.comp continuous_id fun _ hy => h hy
-
 section smooth
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 

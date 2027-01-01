@@ -1,20 +1,15 @@
 import RTS.Langevin.RadialOscillator.RadialFluctuationsHighDim
-import RTS.Langevin.RadialOscillator.OscillatorAutocorrelation
 import RTS.Concentration.FixedStep.ConcentrationSequences
 
 /-!
-# The radial fluctuations in the Langevin limit (paper: `res:radial`)
+# Parameters and chains for the radial fluctuations in the Langevin limit (paper: `res:radial`)
 
 The order of limits is `D → ∞` at fixed step, then `h → 0` at fixed friction. The noise is `σ² h = 2 γₙ` and the partial
 refresh has a factor `1/√(1 + T)` that is `1 - γᵣ h` up to `(3/2) (γᵣ h)²` (`Adm`).
 
-* `radial`: for `h ≤ h₀` and `D → ∞`, the pair `((|x|² - E|x|²)/√D, x·u)` of the stationary chain converges, at any finite set of
-  steps, to a stationary linear chain with normal noise, and the autocorrelations of `|x|²` converge to those of its first
-  component. For `h → 0` the covariance of the limit chain tends to `diag (2, 1)`, `h` times its autocorrelation time tends to
-  `γ = γₙ + γᵣ`, the cost in datum-gradients tends to `σ₁² γ / (2 γₙ)`, and the chain at the steps `⌊τ/h⌋` converges to the
-  stationary damped oscillator `ϱ' = 2 w`, `w' = -ϱ - γ w + √(2 γ) B'`.
-* The autocorrelation time of the oscillator itself is `RadiusOscTimes.osc_time`.
-* `exists_chains`: such sequences of stationary chains exist.
+* `fixed_ok`: for small steps the limit chain is stable and has a stationary law with a nondegenerate first component.
+* `core`: the concentration theorem gives the hypotheses of the limit at fixed step.
+* `exists_chains`: sequences of stationary chains with `D → ∞` exist.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Matrix
@@ -22,8 +17,7 @@ open scoped RealInnerProductSpace ENNReal NNReal
 
 namespace RTS.RadiusRadial
 
-open Sampler NoisyStep StepMoments StepDrift LimitLinear RadiusOscLaw RadiusLinPath RadiusOscDim RadiusOscSmall RadiusOscEq
-  RadiusOscFdd
+open Sampler NoisyStep StepMoments StepDrift LimitLinear RadiusOscLaw RadiusLinPath RadiusOscDim RadiusOscSmall
 open NfxConc (Seq)
 
 /-- Parameters of the friction scaling at the step `h`. The refresh factor is `1 - γᵣ h` up to `(3/2) (γᵣ h)²`. -/
@@ -33,17 +27,6 @@ structure Adm (γn γr h σ T : ℝ) : Prop where
   noise : σ ^ 2 * h = 2 * γn
   T0 : 0 ≤ T
   refresh : RefreshFactor.Near γr h T
-
-/-- Admissible parameters exist for every small step, with the factor `1 - γᵣ h`. -/
-theorem exists_adm {γn γr h : ℝ} (hn : 0 < γn) (hr : 0 ≤ γr) (h0 : 0 < h) (h1 : γr * h < 1) : ∃ σ T, Adm γn γr h σ T ∧ rf T = 1 - γr * h := by
-  have p : 0 < 1 - γr * h := by linarith
-  have q : 1 - γr * h ≤ 1 := by linarith [mul_nonneg hr h0.le]
-  have e : rf (1 / (1 - γr * h) ^ 2 - 1) = 1 - γr * h := by
-    rw [rf, add_sub_cancel, sqrt_div zero_le_one, sqrt_one, sqrt_sq p.le, one_div_one_div]
-  refine ⟨√(2 * γn / h), 1 / (1 - γr * h) ^ 2 - 1, ⟨h0, by positivity, ?_, ?_, .of_eq e⟩, e⟩
-  · rw [sq_sqrt (by positivity)]; field_simp
-  · rw [sub_nonneg, le_div_iff₀ (by positivity), one_mul]
-    exact pow_le_one₀ p.le q
 
 /-- `b bᵀ` is the covariance of a stationary law of the limit chain. -/
 def St (h σ T R : ℝ) {r : ℕ} (b : Matrix (Fin 2) (Fin r) ℝ) : Prop :=
@@ -178,53 +161,6 @@ theorem core (hn : 0 < γn) (hr : 0 ≤ γr) : ∃ (h₁ C₀ : ℝ) (Rs : ℝ �
       int := .of_forall fun i => (HM (E (i + N)) h σ _ _ _ (Rg i) hh0 (dD i) (μ (i + N)) inferInstance (g i).2.2.2.2).1
       mean := ⟨C, C1, .of_forall fun i => (HM (E (i + N)) h σ _ _ _ (Rg i) hh0 (dD i) (μ (i + N)) inferInstance
           (g i).2.2.2.2).2.1⟩ }⟩
-
-/-- **The radial fluctuations in the Langevin limit** (`res:radial`). -/
-theorem radial (hn : 0 < γn) (hr : 0 ≤ γr) : ∃ (h₀ C₀ : ℝ) (Rs : ℝ → ℝ), 0 < h₀ ∧ (∀ h, 0 < h → h ≤ h₀ → |Rs h - 1| ≤ C₀ * h) ∧
-    -- `D → ∞` at fixed step
-    (∀ h σ T, Adm γn γr h σ T → h ≤ h₀ → ∃ (r : ℕ) (b : Matrix (Fin 2) (Fin r) ℝ), St h σ T (Rs h) b ∧ 0 < (b * bᵀ) 0 0 ∧
-      ∀ (E : ℕ → Type) [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℝ (E i)] [∀ i, FiniteDimensional ℝ (E i)]
-        [∀ i, MeasurableSpace (E i)] [∀ i, BorelSpace (E i)] (ν : ℕ → ℝ) (μ : ∀ i, Measure (E i × Dir (E i)))
-        [∀ i, IsProbabilityMeasure (μ i)], Seq h σ T E ν μ →
-        (∀ {m : ℕ} (k : Fin m → ℕ), Tendsto (fun i => radAt h σ (dm (E i)) (kp (E i)) (ν i) (∫ s, ‖s.1‖ ^ 2 ∂μ i) (μ i) k) atTop
-          (𝓝 (atS (JJ h σ T (Rs h)) (NN h σ T (Rs h)) b k))) ∧
-        ∀ n, Tendsto (fun i => radCorr h σ (dm (E i)) (kp (E i)) (ν i) (μ i) n) atTop (𝓝 (rho (JJ h σ T (Rs h)) (b * bᵀ) n))) ∧
-    -- `h → 0` at fixed friction
-    ∀ (h σ T : ℕ → ℝ) (r : ℕ → ℕ) (b : ∀ j, Matrix (Fin 2) (Fin (r j)) ℝ), (∀ j, Adm γn γr (h j) (σ j) (T j)) → (∀ j, h j ≤ h₀) →
-      Tendsto h atTop (𝓝 0) → (∀ j, St (h j) (σ j) (T j) (Rs (h j)) (b j)) →
-      Tendsto (fun j => b j * (b j)ᵀ) atTop (𝓝 !![2, 0; 0, 1]) ∧
-      Tendsto (fun j => h j * (2 * ∑' n, rho (JJ (h j) (σ j) (T j) (Rs (h j))) (b j * (b j)ᵀ) n - 1)) atTop (𝓝 (γn + γr)) ∧
-      (∀ s : ℝ, Tendsto (fun j => s / σ j ^ 2 * (2 * ∑' n, rho (JJ (h j) (σ j) (T j) (Rs (h j))) (b j * (b j)ᵀ) n - 1)) atTop
-        (𝓝 (s * (γn + γr) / (2 * γn)))) ∧
-      ∀ {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P] (B : ℝ≥0 → Ω → ℝ), IsBrownianReal B P →
-        ∀ Y : (Fin 2 → ℝ) → Ω → ℝ → Fin 2 → ℝ, IsOsc (γn + γr) B P Y → ∀ {m : ℕ} (τ : Fin m → ℝ), (∀ q, 0 ≤ τ q) →
-          Tendsto (fun j => atS (JJ (h j) (σ j) (T j) (Rs (h j))) (NN (h j) (σ j) (T j) (Rs (h j))) (b j) fun q =>
-              ⌊τ q / h j⌋₊) atTop
-            (𝓝 (oscAt Y P τ)) := by
-  have hγ : 0 < γn + γr := by linarith
-  obtain ⟨h₁, C₀, Rs, h10, HR, HC⟩ := core hn hr
-  obtain ⟨h₀, h00, h01, HF⟩ := fixed_ok hγ h10 HR
-  refine ⟨h₀, C₀, Rs, h00, fun h a b => (HR h a (b.trans h01)).2, fun h σ T a hh => ?_, fun h σ T r b a hh l st => ?_⟩
-  · obtain ⟨hA, r, b, st, pos⟩ := HF h σ T a hh
-    refine ⟨r, b, st, pos, fun E _ _ _ _ _ ν μ _ S => ?_⟩
-    obtain ⟨N, c⟩ := HC h σ T a (hh.trans h01) E ν μ S
-    refine ⟨fun k => ?_, fun n => ?_⟩
-    · exact (tendsto_add_atTop_iff_nat (f := fun i => radAt h σ (dm (E i)) (kp (E i)) (ν i) (∫ s, ‖s.1‖ ^ 2 ∂μ i) (μ i) k) N).mp
-        (fixed_step c hA st k)
-    · exact (tendsto_add_atTop_iff_nat (f := fun i => radCorr h σ (dm (E i)) (kp (E i)) (ν i) (μ i) n) N).mp
-        (fixed_corr c hA st pos n)
-  · have H := regime HR a (fun j => (hh j).trans h01) l
-    have sy : ∀ j, (b j * (b j)ᵀ)ᵀ = b j * (b j)ᵀ := fun j => by rw [transpose_mul, transpose_transpose]
-    have t := time_lim H hγ sy st
-    refine ⟨S_lim H hγ sy st, t, fun s => ?_, fun P _ B hB Y hY m τ hτ => lin_limit H hγ hB hY st hτ⟩
-    have k := t.const_mul (s / (2 * γn))
-    rw [show s / (2 * γn) * (γn + γr) = s * (γn + γr) / (2 * γn) by ring] at k
-    refine k.congr fun j => ?_
-    have h1 := (a j).noise
-    have h2 := (a j).h0.ne'
-    have h3 := (a j).s0.ne'
-    rw [← h1]
-    field_simp
 
 /-- **Such sequences of stationary chains exist**, for every step, noise level and refresh level. -/
 theorem exists_chains {h σ T : ℝ} (h0 : 0 < h) (hσ : 0 < σ) (hT : 0 ≤ T) : ∃ (N : ℕ) (ν : ℕ → ℝ)

@@ -5,7 +5,7 @@ import RTS.Bias.ShortTrajectories.ShortNoisyChains
 
 `Trj E` contains the pairs of a number `k` of steps and `k` noise vectors. Under the law `tl p K` the number of steps is `k ≤ K` with the probability `p k`, and given `k`
 the noise vectors are independent standard Gaussian vectors. A mean under `tl p K` is the weighted sum over `k` of the means over the noise of `k` steps (`lint_prod`,
-`int_prod`), so the kernel of the trajectory ends is the mixture of the kernels of `k` steps (`Vk_apply`), its density and its adjoint are the weighted means
+`int_prod`), so the kernel of the trajectory ends is the mixture of the kernels of `k` steps (`lint_Vk`), its density and its adjoint are the weighted means
 (`dn_mix`, `adj_mix`), and the exchange of the two ends of a trajectory holds for the mixture (`rev_mix`).
 -/
 
@@ -206,12 +206,6 @@ theorem lint_Vk {L : E → ℝ} {sg : E → ℝ} (ms : Measurable (scr L)) (mg :
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Sk, lintegral_ker (meas_endp ms mg a t k) hf]
   rfl
-
-theorem Vk_apply {L : E → ℝ} {sg : E → ℝ} (ms : Measurable (scr L)) (mg : Measurable sg) (a t : ℝ) {p : ℕ → ℝ} {K : ℕ} (hp : Wts p K) (x : E) :
-    Vk L sg a t p K x = ∑ k ∈ Finset.range (K + 1), ENNReal.ofReal (p k) • Sk L sg a t k x := by
-  refine Measure.ext_of_lintegral _ fun f hf => ?_
-  rw [lint_Vk ms mg a t hp hf, lintegral_finsetSum_measure]
-  exact Finset.sum_congr rfl fun k _ => by rw [lintegral_smul_measure, smul_eq_mul]
 
 theorem markov_Vk {L : E → ℝ} {sg : E → ℝ} (ms : Measurable (scr L)) (mg : Measurable sg) (a t : ℝ) {p : ℕ → ℝ} {K : ℕ} (hp : Wts p K) :
     IsMarkovKernel (Vk L sg a t p K) := by

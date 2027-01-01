@@ -6,10 +6,9 @@ import RTS.Directional.StepRule.BatchCovarianceSpread
 # Linear regression with reference points, from end to end (paper: `prop:reference-points`)
 
 A batch has `card J₀` independent draws of data with the probabilities `p j`. The score estimate at `x` is the stored score at
-the reference points plus the weighted differences of the drawn scores between `x` and the reference points (`table`). The
+the reference points plus the weighted differences of the drawn scores between `x` and the reference points. The
 thermostat of `thm:control` compensates the noise of this estimate. `reference` bounds the cost of one effective sample along
-`w` by `c` times the share of the data in the information along `w`, plus the part `ε` of the refresh, from every start. With
-`p j` proportional to the leverage the number `c` is a multiple of the effective dimension (`leverage`). -/
+`w` by `c` times the share of the data in the information along `w`, plus the part `ε` of the refresh, from every start. -/
 
 open MeasureTheory ProbabilityTheory Real Finset
 open scoped RealInnerProductSpace
@@ -32,44 +31,6 @@ noncomputable def nb (a : ι → E) (p t : ι → ℝ) (β : J₀ → ι) : E :=
 theorem Eb_apply (β : J₀ → ι) (e : E) : Eb a p β e = av (fun j => Er a p j e) β := by
   change (Fintype.card J₀ : ℝ)⁻¹ • (∑ j, Er a p (β j)) e = _
   rw [_root_.sum_apply]; rfl
-
-/-- **The score estimate of the algorithm.** `y` are the responses, `r i` is the reference point of the datum `i`, `μ₀` is the
-prior mean and `m` the posterior mean. A batch evaluates `card J₀` datum-gradients at `x`. The error at `x` is the error of the
-curvature times `x - m`, plus `nb`. -/
-theorem table (hH : ∀ x, H x = Λ x + Hd a x) (y : ι → ℝ) (r : ι → E) {μ₀ m : E}
-    (hm : Λ (m - μ₀) + ∑ i, (⟪a i, m⟫ - y i) • a i = 0)
-    (hB : 0 < Fintype.card J₀) (β : J₀ → ι) (x : E) :
-    -Λ (x - μ₀) - ∑ i, (⟪a i, r i⟫ - y i) • a i -
-        (Fintype.card J₀ : ℝ)⁻¹ • ∑ j, (p (β j))⁻¹ • ((⟪a (β j), x⟫ - y (β j)) • a (β j) -
-            (⟪a (β j), r (β j)⟫ - y (β j)) • a (β j)) =
-      -(H + Eb a p β) (x - m) + nb a p (fun i => ⟪a i, m - r i⟫) β := by
-  have B0 : (Fintype.card J₀ : ℝ) ≠ 0 := by exact_mod_cast hB.ne'
-  obtain ⟨G, hG⟩ : ∃ G, G = ∑ i, (⟪a i, x⟫ - y i) • a i := ⟨_, rfl⟩
-  obtain ⟨R, hR⟩ : ∃ R, R = ∑ i, (⟪a i, r i⟫ - y i) • a i := ⟨_, rfl⟩
-  have one : ∀ j, (p j)⁻¹ • ((⟪a j, x⟫ - y j) • a j - (⟪a j, r j⟫ - y j) • a j) = Er a p j (x - m) +
-      off a p (fun i => ⟪a i, m - r i⟫) j + (G - R) := fun j => by
-    have := cv_error (a := a) (p := p) y r m x j
-    rw [← hG, ← hR] at this
-    have k : (p j)⁻¹ • ((⟪a j, x⟫ - y j) • a j - (⟪a j, r j⟫ - y j) • a j) =
-        -(-R - (p j)⁻¹ • ((⟪a j, x⟫ - y j) • a j - (⟪a j, r j⟫ - y j) • a j) - -G) + (G - R) := by abel
-    rw [k, this]; abel
-  have sum : (Fintype.card J₀ : ℝ)⁻¹ • ∑ j, (p (β j))⁻¹ • ((⟪a (β j), x⟫ - y (β j)) • a (β j) -
-      (⟪a (β j), r (β j)⟫ - y (β j)) • a (β j)) =
-      Eb a p β (x - m) - nb a p (fun i => ⟪a i, m - r i⟫) β + (G - R) := by
-    simp only [one, sum_add_distrib, smul_add, sum_const, card_univ, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ B0,
-        one_smul]
-    rw [Eb_apply, nb, sub_neg_eq_add]; rfl
-  have full : -Λ (x - μ₀) - G = -H (x - m) := by
-    have k : G = Hd a (x - m) + ∑ i, (⟪a i, m⟫ - y i) • a i := by
-      rw [hG, Hd_apply, ← sum_add_distrib]
-      exact sum_congr rfl fun i _ => by rw [← add_smul, inner_sub_right]; congr 1; ring
-    have k2 : ∑ i, (⟪a i, m⟫ - y i) • a i = -Λ (m - μ₀) := eq_neg_of_add_eq_zero_right hm
-    have k3 : Λ (x - μ₀) = Λ (x - m) + Λ (m - μ₀) := by rw [← map_add]; congr 1; abel
-    rw [k, k2, k3, hH]; abel
-  rw [sum, ← hR]
-  change _ = -(H (x - m) + Eb a p β (x - m)) + _
-  calc _ = (-Λ (x - μ₀) - G) - Eb a p β (x - m) + nb a p (fun i => ⟪a i, m - r i⟫) β := by abel
-    _ = _ := by rw [full]; abel
 
 /-! ### Second moments of a batch -/
 
@@ -239,48 +200,6 @@ theorem reference (hH : ∀ x, H x = Λ x + Hd a x) (sΛ : ∀ x y, ⟪Λ x, y�
       rw [e1]
       refine (CostLinear.to_average V B0.le c0 hk h2).trans ?_
       gcongr; linarith
-
-/-- **`prop:reference-points`(ii).** With the probabilities `ℓ_j / d_eff` and reference points with `t_j² ≤ τ ℓ_j`, the cost is
-at most `((1 - g/4)⁻¹ + τ) d_eff` times the share of the data in the information along `w`, plus `ε`. -/
-theorem leverage [Nonempty ι] (hH : ∀ x, H x = Λ x + Hd a x) (sΛ : ∀ x y, ⟪Λ x, y⟫ = ⟪x, Λ y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫)
-    (h0 : 0 < h) (g0 : 0 < g) (g4 : g < 4) (hg : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ g * ‖x‖ ^ 2) (HJ : ∀ x, H (J x) = x)
-        (l0 : ∀ j, 0 < lev J a j)
-    (hB : 0 < Fintype.card J₀) (ε0 : 0 < ε) {τ : ℝ} (ht : ∀ j, t j ^ 2 ≤ τ * lev J a j) :
-    ∃ W Z P C C', Chain (pr fun j => lev J a j / deff J a) (Eb (J₀ := J₀) a fun j => lev J a j / deff J a)
-        (nb a (fun j => lev J a j / deff J a) t)
-        H J W Z P C C' h ∧ ∃ κ : E → ℝ,
-      (∀ w, w ≠ 0 → κ w ≤ ((1 - g / 4)⁻¹ + τ) * deff J a * (⟪Hd a (J w), J w⟫ / ⟪w, J w⟫) + ε) ∧
-        Reaches J₀ a (fun j => lev J a j / deff J a) t H J P C h κ := by
-  obtain ⟨p0, p1, p2⟩ := choose_sum l0
-  obtain ⟨J', W, Z, P, C, C', S, -, main⟩ := reference (J₀ := J₀) hH sΛ posH h0 g0 g4 hg p0 p1 hB ε0 t
-  have e : J' = J := by
-    ext x
-    by_contra k
-    have := posH _ (sub_ne_zero.mpr k)
-    rw [map_sub, S.HJ, HJ, sub_self, inner_zero_left] at this
-    exact lt_irrefl _ this
-  rw [e] at S main
-  refine ⟨W, Z, P, C, C', S, main _ fun j => ?_⟩
-  have q0 : 0 < 1 - g / 4 := by linarith
-  have d0 : 0 < deff J a := sum_pos (fun j _ => l0 j) univ_nonempty
-  have : ((1 - g / 4)⁻¹ + τ) * deff J a * (lev J a j / deff J a) = (1 - g / 4)⁻¹ * lev J a j + τ * lev J a j := by field_simp
-  change _ ≤ ((1 - g / 4)⁻¹ + τ) * deff J a * (lev J a j / deff J a)
-  rw [this]; linarith [ht j]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **`prop:reference-points`(iii).** Over `D` uncorrelated coordinates with unit variances the shares of the data add up to
-`d_eff`, so the costs add up to at most `c d_eff + ε D`. -/
-theorem coordinates {κ : E → ℝ} (hκ : ∀ w, w ≠ 0 → κ w ≤ c * (⟪Hd a (J w), J w⟫ / ⟪w, J w⟫) + ε)
-    (sJ : ∀ x y, ⟪J x, y⟫ = ⟪x, J y⟫)
-    {u : Fin (Module.finrank ℝ E) → E} (hu : ∀ i j, ⟪u i, J (u j)⟫ = if i = j then 1 else 0) :
-    ∑ i, κ (u i) ≤ c * deff J a + ε * Module.finrank ℝ E := by
-  have u0 : ∀ i, u i ≠ 0 := fun i h => by have := hu i i; rw [h, inner_zero_left, if_pos rfl] at this; exact zero_ne_one this
-  have k := CostLaw.total (C := Hd a) sJ hu (Fintype.card_fin _)
-  rw [trace_data] at k
-  refine (sum_le_sum fun i _ => hκ _ (u0 i)).trans (le_of_eq ?_)
-  rw [sum_add_distrib, ← mul_sum, ← k]
-  simp only [CostLaw.unit, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-  ring
 
 end main
 

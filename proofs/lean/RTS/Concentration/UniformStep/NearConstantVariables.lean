@@ -36,16 +36,11 @@ theorem Near.integrable_pow [IsFiniteMeasure P] {ε a : ℝ} {K : ℕ → ℝ} {
     Integrable (fun ω => (f ω - a) ^ j) P :=
   integrable_bdd ((h.meas.sub_const a).pow_const j) (bdd_pow h.bdd j)
 
-theorem Near.mean_le {ε a : ℝ} {K : ℕ → ℝ} {f : Ω → ℝ} (h : Near P ε K f a) : ∫ ω, f ω ∂P ≤ a + K 0 * ε := by
-  linarith [(abs_le.mp h.mean).2]
-
 theorem Near.sq_le {ε a : ℝ} {K : ℕ → ℝ} {f : Ω → ℝ} (h : Near P ε K f a) : ∫ ω, (f ω - a) ^ 2 ∂P ≤ K 1 * ε := by
   simpa using h.mom 1 one_ne_zero
 
 /-- A larger scale. -/
 def Ks (C : ℝ) (K : ℕ → ℝ) (j : ℕ) : ℝ := if j = 0 then C * |K 0| else C ^ j * |K j|
-
-theorem Ks_nonneg {C : ℝ} (C0 : 0 ≤ C) (K : ℕ → ℝ) (j : ℕ) : 0 ≤ Ks C K j := by unfold Ks; split_ifs <;> positivity
 
 theorem Near.scale {ε ε' a C : ℝ} {K : ℕ → ℝ} {f : Ω → ℝ} (h : Near P ε K f a) (e0 : 0 ≤ ε) (he : ε ≤ C * ε') :
     Near P ε' (Ks C K) f a := by

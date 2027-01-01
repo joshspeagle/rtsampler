@@ -364,19 +364,6 @@ theorem prob_terms (a0 : 0 < a) : (ruin a).prob ν (coin 0) = ENNReal.ofReal (1 
       ENNReal.ofReal_tsum_of_nonneg (fun n => measureReal_nonneg) sT]
     exact tsum_congr fun n => (ofReal_measureReal (measure_ne_top _ _)).symm
 
-/-- **The pair bound with the constant 4 is sharp.** For terms with the information of normal terms of variance `v = 4a²` the
-two sides `v f(0) = 4a²/(a + 1)` and `4 n(0) = 4a` of `SeqPair.pair` have the ratio `1 + 1/a`. -/
-theorem sharp (a0 : 0 < a) :
-    (∀ w w' : ℝ, klDiv (coin (w / (2 * a))) (coin (w' / (2 * a))) ≤ ENNReal.ofReal ((w - w') ^ 2 / (2 * (4 * (a : ℝ) ^ 2)))) ∧
-    (∀ w : ℝ, SeqPair.Balanced (ruin a) ν (fun w => coin (w / (2 * a))) w) ∧
-    (ruin a).prob ν (coin (0 / (2 * a))) = ENNReal.ofReal (1 / (a + 1)) ∧
-      (ruin a).terms ν (coin (0 / (2 * a))) = ENNReal.ofReal a := by
-  have a1 : (0 : ℝ) < a := by exact_mod_cast a0
-  have z : (0 : ℝ) / (2 * a) = 0 := zero_div _
-  refine ⟨fun w w' => (klDiv_coin _ _).trans (ENNReal.ofReal_le_ofReal (le_of_eq (by field_simp; ring))), balanced a0, ?_, ?_⟩
-  · rw [← (prob_terms (ν := ν) a0).1]; exact SeqChain.prob_congr _ (by rw [z])
-  · rw [← (prob_terms (ν := ν) a0).2]; exact SeqChain.terms_congr _ (by rw [z])
-
 /-! ### The chain -/
 
 section Chain

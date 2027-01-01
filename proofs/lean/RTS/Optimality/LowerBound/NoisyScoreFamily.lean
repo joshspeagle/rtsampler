@@ -13,10 +13,9 @@ batches of size zero, and its estimate is a function of the start and of all ans
 
 The other modules in their order: `InfoScore` (second moments of the score of a run), `InfoTrees` (a van Trees inequality for the first
 `n` answers), `InfoRun` (the inequality for whole runs), `InfoMinimax` (a prior on a short interval, many data), `InfoTilt` (means under
-`π_ε`), `InfoDirection` (the bound for one `ψ`), `InfoMain` (the bound with a condition on means at every parameter near zero), `InfoStop` (a method
-with an information budget), `InfoTypical` (the bound with a condition at the target itself), `InfoCutoff`, `InfoValue` and `InfoClass` (the
-value of the bound), `InfoTheorem` (the bounds for targets of class (b)), `InfoGauss` (Gaussian targets), `InfoDesign` and `InfoSharp` (methods
-that attain the bound), `InfoFree` (the bound for every method, and the line), `InfoLimit` (the statements of the main text, for sequences of
+`π_ε`), `InfoDirection` (the scores for one `ψ`), `InfoMain` (the constant of the bound), `InfoStop` (a method
+with an information budget), `InfoTypical` (the bound with a condition at the target itself), `InfoCutoff` and `InfoValue` (the
+value of the bound), `InfoGauss` (Gaussian targets), `InfoDesign` and `InfoSharp` (methods that attain the bound), `InfoLimit` (sequences of
 methods).
 -/
 

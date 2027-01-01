@@ -7,8 +7,7 @@ import RTS.Adjusted.RadialLimit.AdjustedLimitChain
 
 The trajectory uses the sub-moves `T i`, where `i` is drawn from `P` independently of the position and the velocity. If the list
 `T i` read backwards is `T (r i)` for an involution `r` that preserves `P`, then the maps satisfy the conditions of
-`thm:exactness` (`paired`), the adjusted chain of the positions is the position part of the chain of that theorem after a full
-refresh (`link`), and it preserves the target (`stat`).
+`thm:exactness` (`paired`), and the adjusted chain of the positions preserves the target (`stat`).
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -110,20 +109,5 @@ theorem stat (h : Tame L m b M Γ γ) {r : ι → ι} (hr : Sym P T r) : Ka h P 
   · rfl
   · rw [rho_eq, lintegral_prod (fun z : Phase E => g z.1) (hg.comp measurable_fst).aemeasurable]
     simp
-
-/-- **The link to the chain of `thm:exactness`**: after a full refresh its position moves by the kernel `Ka`. -/
-theorem link (h : Tame L m b M Γ γ) {r : ι → ι} (hr : Sym P T r) [IsProbabilityMeasure (rho L)] (z : Phase E) :
-    ((ExactChain.adjusted (paired h hr) ∘ₖ LargeRadialChain.refr (unif E)) z).map Prod.fst = Ka h P T z.1 := by
-  refine Measure.ext_of_lintegral _ fun g hg => ?_
-  have hg1 : Measurable fun p : Phase E => g p.1 := hg.comp measurable_fst
-  have mA := measurable_acc (meas_w h T).2
-  have mA' : Measurable fun q : Phase E => ∫⁻ z', g z'.1 ∂ExactChain.adjusted (paired h hr) q := hg1.lintegral_kernel
-  have m1 : Measurable fun q : Dir E × ι => acc (wW L T) (z.1, q) * g (wF L T (z.1, q)) + (1 - acc (wW L T) (z.1, q)) * g z.1 :=
-    ((mA.mul (hg.comp (meas_w h T).1)).add ((measurable_const.sub mA).mul (hg.comp measurable_fst))).comp measurable_prodMk_left
-  rw [lintegral_map hg measurable_fst, Kernel.lintegral_comp _ _ _ hg1, LargeRadialChain.lintegral_refr mA', lint_Ka h hg,
-    lintegral_prod _ m1.aemeasurable]
-  refine lintegral_congr fun u => ?_
-  rw [ExactChain.adjusted, ExactChain.lintegral_draw _ _ _ hg1]
-  rfl
 
 end RTS.KergRev

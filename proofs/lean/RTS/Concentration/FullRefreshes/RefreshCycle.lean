@@ -53,15 +53,6 @@ theorem ae_run (hΦ : Measurable Φ) {G : Set (S × Ω)} (mG : MeasurableSet G) 
   rw [← state_law hΦ s m, ae_map_iff (p := fun q => q ∈ G) (state_meas hΦ s m).aemeasurable mG] at h1
   exact h1
 
-theorem cont_run [TopologicalSpace S] (hΦ : Measurable Φ) {G : Set (S × Ω)} (mG : MeasurableSet G)
-    (h : ∀ s, ∀ᵐ w ∂N, (s, w) ∈ G) (hG : ∀ p ∈ G, ContinuousAt (fun s => Φ (s, p.2)) p.1) (s : S) (m : ℕ) :
-    ∀ᵐ ω ∂seqL N, ContinuousAt (fun s => run Φ s ω m) s := by
-  induction m with
-  | zero => exact .of_forall fun ω => continuousAt_id
-  | succ m ih =>
-    filter_upwards [ih, ae_run hΦ mG h s m] with ω a b
-    exact ContinuousAt.comp (g := fun s' => Φ (s', ω m)) (hG _ b) a
-
 end general
 
 theorem add_pow_two {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (p : ℕ) : (a + b) ^ p ≤ 2 ^ p * (a ^ p + b ^ p) := by

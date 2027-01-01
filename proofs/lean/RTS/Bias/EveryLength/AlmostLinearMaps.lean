@@ -72,8 +72,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
 /-- The size of the second difference of three points, plus the squares of the first differences. -/
 noncomputable def Qd (lm : ℝ) (a₀ a₁ a₂ : V) : ℝ := ‖dd lm a₀ a₁ a₂‖ + (‖a₂ - a₀‖ ^ 2 + lm * ‖a₁ - a₀‖ ^ 2)
 
-theorem Qd_nonneg {lm : ℝ} (l0 : 0 ≤ lm) (a₀ a₁ a₂ : V) : 0 ≤ Qd lm a₀ a₁ a₂ := by unfold Qd; positivity
-
 /-- **Small functions with bounded second differences** on a ball have small first differences. -/
 theorem flat {A : V → W} {C ε r : ℝ} (C0 : 0 ≤ C) (ε0 : 0 < ε) (εr : ε ≤ r) (h0 : ∀ a, ‖a‖ ≤ 2 * r → ‖A a‖ ≤ ε ^ 2)
     (h2 : ∀ lm : ℝ, 0 ≤ lm → ∀ a₀ a₁ a₂ : V, ‖a₀‖ ≤ 2 * r → ‖a₁‖ ≤ 2 * r → ‖a₂‖ ≤ 2 * r → ‖dd lm (A a₀) (A a₁) (A a₂)‖ ≤ C * Qd lm a₀ a₁ a₂)

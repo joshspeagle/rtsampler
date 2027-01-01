@@ -9,7 +9,7 @@ invertible matrix `A`, and `f(x) = w · x`. With `b = H⁻¹ w` the value of the
 
 * `target`: the Gaussian target belongs to class (b).
 * `gauss_value`: this number is the supremum of `Cov_π (f, ψ)² / E_π |A⁻¹∇ψ|²` over the smooth functions `ψ` with compact support.
-* `V_gauss`: it is the value of the information bound `InfoMain.information_bound`.
+* `V_gauss`: it is the value `InfoMain.V` of the information bound.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset

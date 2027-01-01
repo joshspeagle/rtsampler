@@ -5,12 +5,13 @@ import RTS.Concentration.LimitMap.CleanFixedOrbit
 /-!
 # Autocorrelations of the refreshed chain in high dimension (paper: `thm:limit-chain`, `thm:unadjusted`)
 
-`μ_i` are rotation-invariant stationary laws of the refreshed DKD chain with exact gradients on `N(0, I)` in dimension `D_i → ∞`.
+`μ_i` are stationary laws of the refreshed DKD chain with exact gradients on `N(0, I)` in dimension `D_i → ∞`.
 
-* `coord_corr`: the autocorrelations of `⟪f, x⟫` and of its square at lag `n` tend to `(cos Θ)^n` and `(cos Θ)^{2n}`.
-* `range`: the hypotheses hold for `h ≤ h₀` and `ϑ₀ ≤ K h ≤ ϑ₁ < π/√2`.
-* `autocorrelations` collects the three observables of `thm:unadjusted` on this range, and `small_step` takes `h → 0`.
-* `var_small`: the limit variance of `√D (|x|²/D - R_c)` tends to `2`.
+* `coord_corr`: if the laws `μ_i` are invariant under rotations, the autocorrelations of `⟪f, x⟫` and of its square at lag `n` tend to
+  `(cos Θ)^n` and `(cos Θ)^{2n}`, with `Θ = K α`.
+* `range`: the hypotheses hold for `h ≤ h₀` and `ϑ₀ ≤ K h ≤ ϑ₁ < π/√2`: `|cos (K α)| < 1`, and the fluctuations of the squared
+  radius have bounded moments (`Rate`).
+* `autocorrelations` collects the three observables of `thm:unadjusted` on this range.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -233,30 +234,5 @@ theorem autocorrelations {ϑ₀ ϑ₁ : ℝ} (hϑ : 0 < ϑ₀) (h01 : ϑ₀ ≤ 
   obtain ⟨a, b⟩ := coord_corr c rot h0 d0 hd inv e hf n
   refine ⟨a, ?_, corr_lim c h0 (hh.trans_lt h2) d0 hd e inv hK n⟩
   rwa [← pow_mul, mul_comm n 2, pow_mul] at b
-
-/-- **Small steps**: the three correlations tend to `cos ϑ`, `cos² ϑ` and `cos (√2 ϑ)`. -/
-theorem small_step {ι : Type*} {l : Filter ι} {h δ : ι → ℝ} {K : ι → ℕ} {ϑ : ℝ} (h0 : ∀ i, 0 < h i) (d0 : ∀ i, 0 < δ i)
-    (hd : ∀ i, 2 * δ i * tanh (δ i / 2) = h i ^ 2) (hh : Tendsto h l (𝓝 0)) (hK : Tendsto (fun i => K i * h i) l (𝓝 ϑ)) :
-    Tendsto (fun i => cos (K i * LimitOrbit.angle (δ i))) l (𝓝 (cos ϑ)) ∧
-      Tendsto (fun i => cos (K i * LimitOrbit.angle (δ i)) ^ 2) l (𝓝 (cos ϑ ^ 2)) ∧
-      Tendsto (fun i => cos (K i * ra (δ i))) l (𝓝 (cos (√2 * ϑ))) := by
-  have a := (continuous_cos.tendsto _).comp (LimitOrbit.angle_limit h0 d0 hd hh hK)
-  exact ⟨a, a.pow 2, (continuous_cos.tendsto _).comp (ra_limit h0 d0 hd hh hK)⟩
-
-/-- **Small steps**: the variance of the fluctuation `√D (|x|²/D - R_c)` in the limit `D → ∞` tends to `2`. -/
-theorem var_small {ι : Type*} {l : Filter ι} {h δ : ι → ℝ} (h0 : ∀ i, 0 < h i) (d0 : ∀ i, 0 < δ i)
-    (hd : ∀ i, 2 * δ i * tanh (δ i / 2) = h i ^ 2) (hh : Tendsto h l (𝓝 0)) :
-    Tendsto (fun i => RadiusFluct.Vr (h i) (δ i)) l (𝓝 2) := by
-  have dl := delta_lim d0 hd hh
-  have sl : Tendsto (fun i => sinh (δ i) / δ i) l (𝓝 1) := by
-    have hw : Tendsto δ l (𝓝[≠] 0) := tendsto_nhdsWithin_iff.mpr ⟨dl, .of_forall fun i => (d0 i).ne'⟩
-    have := (hasDerivAt_iff_tendsto_slope.mp (hasDerivAt_sinh 0)).comp hw
-    rw [cosh_zero] at this
-    exact this.congr fun i => by simp [slope_def_field]
-  have rl := sl.inv₀ one_ne_zero
-  have := (sb_limit h0 d0 hd hh dl).mul rl
-  rw [inv_one, mul_one] at this
-  refine this.congr fun i => ?_
-  rw [RadiusFluct.Vr, mul_pow, sq_sqrt (div_pos (d0 i) (sinh_pos_iff.mpr (d0 i))).le, inv_div]
 
 end RTS.RadiusLag

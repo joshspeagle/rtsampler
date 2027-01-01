@@ -628,12 +628,6 @@ theorem D_mono {j k : ℕ} (hjk : j ≤ k) : (D k) =O[⊤] (D j : Cfg Γ θ B M 
   of_le (fun c => (D_pos k c).le) fun c => by
     have := pow_le_pow_of_le_one c.β0.le c.β1 hjk
     unfold D; linarith
-theorem D_one (k : ℕ) : (D k) =O[⊤] (fun _ : Cfg Γ θ B M A n => (1 : ℝ)) := by
-  rw [isBigO_top]
-  refine ⟨2, fun c => ?_⟩
-  rw [Real.norm_of_nonneg (D_pos k c).le]
-  have := pow_le_one₀ (n := k) c.β0.le c.β1
-  simp; unfold D; linarith [c.h1]
 
 /-- A factor `β^m` raises the order. -/
 theorem b_mul {f : Cfg Γ θ B M A n → ℝ} {k : ℕ} (m : ℕ) (hf : f =O[⊤] D k) : (fun c => c.β ^ m * f c) =O[⊤] D (m + k) := by
@@ -661,10 +655,6 @@ theorem b_h {f : Cfg Γ θ B M A n → ℝ} (m : ℕ) (hf : f =O[⊤] hh) : (fun
   refine ((isBigO_refl (fun c : Cfg Γ θ B M A n => c.β ^ m) ⊤).mul hf).trans (of_le (fun c => ?_) fun c => ?_)
   · exact mul_nonneg (pow_pos c.β0 m).le c.h0.le
   · exact mul_le_of_le_one_left c.h0.le (pow_le_one₀ (n := m) c.β0.le c.β1)
-theorem k_h {f : Cfg Γ θ B M A n → ℝ} (hf : f =O[⊤] hh) : (fun c => c.κ * f c) =O[⊤] hh := by
-  refine ((isBigO_refl (fun c : Cfg Γ θ B M A n => c.κ) ⊤).mul hf).trans (of_le (fun c => ?_) fun c => ?_)
-  · exact mul_nonneg c.κ0 c.h0.le
-  · exact mul_le_of_le_one_left c.h0.le c.κ1
 
 variable (hΓ : 0 < Γ) (hM : 1 ≤ M) (hθ : 0 < θ)
 

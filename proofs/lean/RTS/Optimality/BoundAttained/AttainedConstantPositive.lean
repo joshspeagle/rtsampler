@@ -6,8 +6,7 @@ import RTS.Optimality.PositionCovariance.PositionCovStatements
 
 `OptField.val U f P` is the supremum of `Cov_π (f, ψ)² / E_π [∇ψ · Σ⁻¹ ∇ψ]` over the smooth functions `ψ` with compact support.
 * `val_pos`: it is positive for every function `f` that is not constant.
-* `frm_pos`: every such `ψ ≠ 0` has `E_π [∇ψ · Σ⁻¹ ∇ψ] > 0`. So the supremum is over all `ψ ≠ 0`.
-* `exists_direction`: there is a `ψ` with this property. The final theorem needs one also if `f` is constant.
+* `exists_direction`: there is a `ψ` with `E_π [∇ψ · Σ⁻¹ ∇ψ] > 0`. The final theorem needs one also if `f` is constant.
 * `root_unit`: a root `A(x)` of the covariance `Σ(x)` is invertible.
 -/
 
@@ -56,27 +55,6 @@ theorem val_pos (T : Target U s) (C : Cov S P g₀ Λ) (hf : Cx f) (nc : ∃ x y
   have e := (pf.smooth.continuous.ae_eq_iff_eq volume continuous_const).mp (ac.ae_eq ae)
   obtain ⟨x, y, hxy⟩ := nc
   exact hxy ((congrFun e x).trans (congrFun e y).symm)
-
-/-- **Every direction except zero carries information**: `E_π [∇ψ · Σ⁻¹ ∇ψ] > 0` for every smooth function `ψ ≠ 0` with compact support. -/
-theorem frm_pos [Nontrivial E] (T : Target U s) (C : Cov S P g₀ Λ) {ψ : E → ℝ} (hψ : CS ψ) (ne : ψ ≠ 0) : 0 < frm U P ψ ψ := by
-  refine lt_of_le_of_ne (frm_nonneg C ψ) fun z => ne ?_
-  have cg := (contDiff_gradient hψ.1).continuous
-  have c : Continuous fun x => ⟪gradient ψ x, P x (gradient ψ x)⟫ := cg.inner (C.smooth.continuous.clm_apply cg)
-  have ae := (integral_eq_zero_iff_of_nonneg (fun x => C.form_nonneg x _) (int_frm T C hψ hψ)).mp z.symm
-  have e := (c.ae_eq_iff_eq volume continuous_const).mp ((absolutelyContinuous_tilted T.integrable).ae_eq ae)
-  have d : ∀ x, fderiv ℝ ψ x = 0 := fun x => by
-    have h := C.lo x (P x (gradient ψ x))
-    rw [C.inv, real_inner_comm, show ⟪gradient ψ x, P x (gradient ψ x)⟫ = 0 from congrFun e x] at h
-    have k : ‖P x (gradient ψ x)‖ ^ 2 = 0 := le_antisymm (nonpos_of_mul_nonpos_right h C.g0) (sq_nonneg _)
-    have g : gradient ψ x = 0 := by
-      rw [← C.inv x (gradient ψ x), norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp k), map_zero]
-    simpa [gradient] using g
-  obtain ⟨x, hx⟩ : ∃ x, x ∉ tsupport ψ := by
-    by_contra h
-    push Not at h
-    exact noncompact_univ E (Set.eq_univ_of_forall h ▸ hψ.2)
-  funext y
-  rw [is_const_of_fderiv_eq_zero (hψ.1.differentiable (by simp)) d y x, image_eq_zero_of_notMem_tsupport hx]; rfl
 
 /-- **There is a direction with positive information.** -/
 theorem exists_direction [Nontrivial E] (T : Target U s) (C : Cov S P g₀ Λ) : ∃ ψ, CS ψ ∧ 0 < frm U P ψ ψ := by

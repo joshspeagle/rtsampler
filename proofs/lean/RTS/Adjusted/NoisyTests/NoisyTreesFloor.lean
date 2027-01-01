@@ -12,13 +12,11 @@ exact weight.
 
 * `flip_law`, `noisy_orbit`: the reflection `ξ_r ↦ -ξ_r - s_r` of the edges before state `i` changes the root to `i`, and
   the path with its noise satisfies the relation on which the exactness of windows and trees rests.
-* `outward`: seen from the root, every edge has the factor `exp(-(s_r ξ_r + s_r²/2))`, on both sides of the root.
 * `clock_le`, `tail_step`, `pot_mean`: the variance between two states is bounded by potentials with mean at most 16.
 * `floor`: `σ₁²` times the expected squared jump is at most 16 times the mean number of datum-gradients.
 * `sel_rev`, `pos_rev`, `cost`, `chain_floor`: the chain of the positions is reversible, and the bound for the cost of an
   effective sample.
-* `window_floor`, `tree_floor`: the bound for multinomial windows and for doubling trees, `treeA_doubling` for the
-  algorithm.
+* `window_floor`, `tree_floor`: the bound for multinomial windows and for doubling trees.
 * `gauss_tree`: the ray tracer with mini-batch kicks on `N(0, I_D)`.
 -/
 
@@ -98,10 +96,6 @@ noncomputable def lam (s ξ : ℕ → ℝ) (i : ℕ) : ℝ := ∑ r ∈ range i,
 
 theorem fl_fl (s : ℕ → ℝ) (i : ℕ) (ξ : ℕ → ℝ) : fl s i (fl s i ξ) = ξ := by
   funext r; simp only [fl]; split_ifs <;> ring
-
-theorem measurable_fl (s : ℕ → ℝ) (i : ℕ) : Measurable (fl s i) := by
-  refine Measurable.of_eval fun r => ?_
-  simp only [fl]; split_ifs <;> fun_prop
 
 theorem measurable_lam (s : ℕ → ℝ) (i : ℕ) : Measurable fun ξ => lam s ξ i := by unfold lam; fun_prop
 
@@ -362,30 +356,6 @@ noncomputable def wN (ν : ι → Ω → ℝ) (s : ℕ → Ω → ℝ) (p : ι �
 theorem measurable_lam2 {s : ℕ → Ω → ℝ} (hs : ∀ r, Measurable (s r)) (i : ℕ) :
     Measurable fun b : Ω × (ℕ → ℝ) => lam (fun r => s r b.1) b.2 i := by
   unfold lam; fun_prop
-
-/-- Seen from the root `a` with fresh noise `η`, the noise in the log weight grows by `∑ (s_r η_r + s_r²/2)` over the edges
-between `a` and `c`, on both sides of the root. -/
-theorem lam_fl (s η : ℕ → ℝ) (a c : ℕ) :
-    lam s (fl s a η) c - lam s (fl s a η) a = ∑ r ∈ Ico (min a c) (max a c), (s r * η r + s r ^ 2 / 2) := by
-  rcases le_total a c with h | h
-  · rw [min_eq_left h, max_eq_right h, lam, lam, ← sum_range_add_sum_Ico _ h, add_sub_cancel_left]
-    refine sum_congr rfl fun r hr => ?_
-    rw [fl, if_neg (by have := (mem_Ico.1 hr).1; omega)]
-  · rw [min_eq_right h, max_eq_left h, lam, lam, ← sum_range_add_sum_Ico _ h, sub_add_cancel_left, ← sum_neg_distrib]
-    refine sum_congr rfl fun r hr => ?_
-    rw [fl, if_pos (mem_Ico.1 hr).2]; ring
-
-/-- **The rule at the root.** In a path with root `i` and fresh noise `z.2`, the noisy weight of state `j` relative to the
-root is the exact relative weight times `exp(-∑ (s_r ξ_r + s_r²/2))` over the edges between `i` and `j`. Every edge is
-tested from the side of the root, and half the variance is subtracted in both directions. -/
-theorem outward (ν : ι → Ω → ℝ) (T : ι → Ω ≃ᵐ Ω) {s : ℕ → Ω → ℝ} (hs : ∀ r, Measurable (s r)) (p : ι → ℕ) (i j : ι)
-    (z : Ω × (ℕ → ℝ)) :
-    wN ν s p j ((TN T hs p i).symm z) / wN ν s p i ((TN T hs p i).symm z) =
-      ν j ((T i).symm z.1) / ν i ((T i).symm z.1) *
-        exp (-∑ r ∈ Ico (min (p i) (p j)) (max (p i) (p j)), (s r ((T i).symm z.1) * z.2 r + s r ((T i).symm z.1) ^ 2 / 2)) := by
-  have e : (TN T hs p i).symm z = ((T i).symm z.1, fl (fun r => s r ((T i).symm z.1)) (p i) z.2) := rfl
-  rw [e, wN, wN, ← lam_fl, mul_div_mul_comm, ← exp_sub]
-  congr 2; ring
 
 /-- **The noisy weights are exact.** The path with its noise is an orbit, so that windows and doubling trees with the noisy
 weights preserve the law. -/
@@ -1035,15 +1005,6 @@ theorem treeA_meas (h : Paired (m.prod U) Ξ Ψ R ιB V) (n : ℕ) {s : ℕ → 
     Measurable fun b => treeA h n s f b i j :=
   measurable_treeK n (pw_orbit h hs (Leaf.pos n)).meas (measFlags_comp measurable_fst n (TreeAlgorithm.measFlags_openF n hf)) i j
 
-/-- `treeA` is the law of the final draw of the doubling algorithm with these weights and this rule. -/
-theorem treeA_doubling (h : Paired (m.prod U) Ξ Ψ R ιB V) (n : ℕ) {s : ℕ → (Ed D × W) × (ℤ → Bt) → ℝ}
-    (hs : ∀ r, Measurable (s r)) (f : (Ed D × W) × (ℤ → Bt) → Flags n)
-    (b : ((Ed D × W) × (ℤ → Bt)) × (ℕ → ℝ)) (i : Leaf n) (g : Leaf n → ℝ≥0∞) :
-    ∑ t, TreeAlgorithm.doubling n (fun k => pw h s (Leaf.pos n) k b) (fun k => (pw_orbit h hs (Leaf.pos n)).pos k b) (f b.1) i t
-        * g t.2 =
-      ∑ j, ENNReal.ofReal (treeA h n s f b i j) * g j :=
-  TreeAlgorithm.sum_doubling n _ _ _ i g
-
 /-- **Doubling trees with noisy weights.** The statement of `window_floor` for a tree of at most `2^n` states with any
 stopping rule that reads the path and not the noise of the tests. `EB` is the mean number of datum-gradients of the edges
 inside the final tree, a lower bound for the number that the algorithm uses. -/
@@ -1117,16 +1078,6 @@ theorem tree_cost_const (h : Paired (m.prod U) Ξ Ψ R ιB V) (n : ℕ) {s : ℕ
   calc _ ≤ (Fintype.card (Leaf n) : ℝ≥0∞)⁻¹ * ∑ _i : Leaf n, ENNReal.ofReal ((2 ^ n - 1 : ℕ) * b) := by gcongr with i; exact e i
     _ = _ := by
       rw [sum_const, card_univ, nsmul_eq_mul, ← mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), one_mul]
-
-/-- With the same batch size `b` on every edge a window of `K` edges costs `K b`. -/
-theorem window_cost_const (h : Paired (m.prod U) Ξ Ψ R ιB V) (K : ℕ) {s : ℕ → (Ed D × W) × (ℤ → Bt) → ℝ}
-    (hs : ∀ r, Measurable (s r)) (b : ℝ) :
-    (Fintype.card (Fin (K + 1)) : ℝ≥0∞)⁻¹ * ∑ i : Fin (K + 1), ∫⁻ z, ENNReal.ofReal (∑ r ∈ range K,
-      (fun _ _ => b : ℕ → (Ed D × W) × (ℤ → Bt) → ℝ) r
-        ((TN (fun i : Fin (K + 1) => iter (pathStep h) (i : ℕ)) hs (fun i => (i : ℕ)) i).symm z).1)
-        ∂(((m.prod U).prod (Measure.infinitePi fun _ : ℤ => Ξ)).prod NN) = ENNReal.ofReal (K * b) := by
-  simp only [sum_const, card_range, nsmul_eq_mul, lintegral_const, measure_univ, mul_one, card_univ]
-  rw [← mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), one_mul]
 
 end Sampler
 

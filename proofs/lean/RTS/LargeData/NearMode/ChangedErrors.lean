@@ -45,14 +45,6 @@ theorem near_angle (R0 : 0 < R) (y : E) {z : E} (hz : ‖z - m‖ ≤ R) : ⟪y 
     rw [e1, e2, real_inner_smul_left, inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq, k]
     exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 c1) (by linarith)
 
-/-- No point of the ball is closer to `y`. -/
-theorem near_dist (R0 : 0 < R) (y : E) {z : E} (hz : ‖z - m‖ ≤ R) : ‖y - near m R y‖ ≤ ‖y - z‖ := by
-  have a := near_angle R0 y hz
-  have e : ‖y - z‖ ^ 2 = ‖y - near m R y‖ ^ 2 - 2 * ⟪y - near m R y, z - near m R y⟫ + ‖z - near m R y‖ ^ 2 := by
-    rw [show y - z = (y - near m R y) - (z - near m R y) by abel, norm_sub_sq_real]
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-  linarith [sq_nonneg ‖z - near m R y‖]
-
 /-- The closest points are not farther apart than the points. -/
 theorem near_lip (R0 : 0 < R) (x y : E) : ‖near m R x - near m R y‖ ≤ ‖x - y‖ := by
   have a := near_angle R0 x (near_mem (m := m) R0 y)
@@ -80,10 +72,6 @@ structure ErrorsOn (B : Set E) (w : ι → ℝ) (ξ : ι → E → E) (m : E) (n
   lip : ∀ x ∈ B, ∀ y ∈ B, ∑ i, w i * ‖ξ i x - ξ i y‖ ^ 2 ≤ ℓ ^ 2 * ‖x - y‖ ^ 2
   mode : ∀ y ∈ B, ∑ i, w i * ‖ξ i y - ξ i m‖ ^ 2 ≤ ρ ^ 2
 
-omit [InnerProductSpace ℝ E] in
-theorem ErrorsOn.mono {B' : Set E} (h : B' ⊆ B) (X : ErrorsOn B w ξ m n₀ ℓ ρ) : ErrorsOn B' w ξ m n₀ ℓ ρ :=
-  ⟨fun i y hy => X.size i y (h hy), fun x hx y hy => X.lip x (h hx) y (h hy), fun y hy => X.mode y (h hy)⟩
-
 /-- **Changed errors.** They satisfy the conditions on the whole space with the same constants, and they are continuous. -/
 theorem ErrorsOn.changed (R0 : 0 < R) (X : ErrorsOn (closedBall m R) w ξ m n₀ ℓ ρ) :
     ErrorsOn Set.univ w (fun i y => ξ i (near m R y)) m n₀ ℓ ρ := by
@@ -92,8 +80,5 @@ theorem ErrorsOn.changed (R0 : 0 < R) (X : ErrorsOn (closedBall m R) w ξ m n₀
   refine ⟨fun i y _ => X.size i _ (mem y), fun x _ y _ => (X.lip _ (mem x) _ (mem y)).trans ?_, fun y _ => ?_⟩
   · exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (near_lip R0 x y) 2) (sq_nonneg _)
   · simpa only [mm] using X.mode _ (mem y)
-
-theorem continuous_changed (R0 : 0 < R) {f : E → E} (cf : ContinuousOn f (closedBall m R)) : Continuous fun y => f (near m R y) :=
-  cf.comp_continuous (continuous_near R0) fun y => mem_closedBall_iff_norm.2 (near_mem R0 y)
 
 end RTS.NearMode

@@ -3,14 +3,12 @@ import RTS.Bias.ShortTrajectories.FlowContractsL2
 import RTS.Bias.NoisyChain.NoiseStatements
 
 /-!
-# The results at every trajectory length in the words of the paper (paper: `thm:every-length`, `thm:gauss-clean`, `thm:gauss`, `res:state-noise`(ii), `prop:detemper`(ii))
+# The results at every trajectory length in the words of the paper (paper: `thm:every-length`, `prop:noisy-records`)
 
 * `fixed`: `thm:every-length`(i), a fixed number of steps of a composition with nonnegative arcs, and exact trajectories of the length `S`.
 * `random`: `thm:every-length`(ii), a random number of steps, for all factors of the scores between `1/2` and `2`, and exact trajectories of a random length.
-* `contract`: the refreshed flow contracts the mean-zero functions of `L²(π)` for every regular target and every length.
-* `clean`: `thm:gauss-clean`(i), (iii) for every regular target.
-* `ue_level`, `ue_const`: the hypothesis `BiasNoise.UE` of the theorems on the noise bias holds at every trajectory length.
-* `tempering`, `detemper`, `state`, `corr`, `records`: the theorems on the noise bias without this hypothesis.
+* `ue_level`: the hypothesis `BiasNoise.UE` of the theorems on the noise bias holds at every trajectory length.
+* `records`: `prop:noisy-records` without this hypothesis.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -19,7 +17,7 @@ open scoped ENNReal RealInnerProductSpace NNReal
 namespace RTS.ClasPaper
 
 open Sampler FlowMap FlowSteps ShadowThm ShadowWord ShadowDensity ShadowGauss GaussianStart BiasHarris BiasAbstract BiasKernel BiasLimit BiasMain BiasTame BiasOne BiasSource BiasPath BiasRun BiasDrift
-  BiasErgodic BiasGauss BiasPot BiasExp BiasClean BiasRadial BiasEqui GapErg GapExp GapFirst GapRecord GapBias GapNoise VaryMix VaryErg VaryAvg VaryBias VaryTemper ZigNoise ZigErg ZigBias ZigTemper ClasErg ClasUErg ClasMain
+  BiasErgodic BiasGauss BiasPot BiasExp BiasClean BiasRadial BiasEqui GapErg GapExp GapNoise VaryMix VaryErg VaryAvg VaryBias ZigNoise ZigErg ZigBias ZigTemper ClasErg ClasUErg ClasMain
 
 universe u
 
@@ -60,41 +58,6 @@ theorem random (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 
     exact ⟨q, K₁, C, ρ, M', a₀, K₀, a00, HK⟩
   exact ⟨C, ρ, M', K₀, fun K hK sg hsg a a1 a2 => (HK K hK sg hsg a a1 a2).2⟩
 
-/-! ### Exact gradients -/
-
-/-- **The refreshed flow contracts the mean-zero functions of `L²(π)`** for every regular target and every trajectory length. -/
-theorem contract (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) :
-    ∃ ρ : ℝ, 0 < ρ ∧ ρ < 1 ∧ ∀ f : E → ℝ, MemLp f 2 (pos L) → ∫ x, f x ∂pos L = 0 →
-      ∫ x, (∫ u, f (fl L S (x, u)).1 ∂unif E) ^ 2 ∂pos L ≤ ρ ^ 2 * ∫ x, f x ^ 2 ∂pos L := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨-, -, C, ρ, M', -, e⟩ := erg_flow_every h hD S0 one_pos
-  exact ⟨ρ, e.r0, e.r1, fun f hf f0 => GapL2.flow_contract h hD zero_le_one e hf f0⟩
-
-/-- **`thm:gauss-clean`(i), (iii) for every regular target** in dimension `D ≥ 2`, every palindromic composition with nonnegative arcs and every `S > 0`. The stationary laws of a radial target are
-invariant under rotations. -/
-theorem clean (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (hl : Scheme L l) (S0 : 0 < S) (l0 : 0 < lam) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → Measure E, ∃ a : E → ℝ,
-      (∀ K ≥ K₀, Erg (Tk L l S K) (wt lam) C ρ M' (μ K) ∧ ((∀ (j : E ≃ₗᵢ[ℝ] E) x, L (j x) = L x) → ∀ j : E ≃ₗᵢ[ℝ] E, (μ K).map j = μ K)) ∧ Erg (Pk L S) (wt lam) C ρ M' (pos L) ∧
-      Continuous a ∧ (∃ A, ∀ x, |a x| ≤ A * wt lam x) ∧ (∀ x, a x - ∫ y, a y ∂Pk L S x = src L l S x) ∧ ∫ x, a x ∂pos L = 0 ∧
-      (∀ x, HasSum (fun n => ∫ y, src L l S y ∂(Pk L S ^ n) x) (a x)) ∧
-      (∀ a' : E → ℝ, Measurable a' → (∃ A, ∀ x, |a' x| ≤ A * wt lam x) → (∀ x, a' x - ∫ y, a' y ∂Pk L S x = src L l S x) → ∫ x, a' x ∂pos L = 0 → a' = a) ∧
-      ∀ ε : ℝ, 0 < ε → ∀ᶠ K : ℕ in atTop, ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        |∫ y, f y ∂μ K - ∫ y, f y ∂pos L - (S / K) ^ 2 * ∫ x, a x * f x ∂pos L| ≤ ε * (S / K) ^ 2 := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨C, ρ, M', K₀, μ, a, Er, HK, ca, ⟨A, hA⟩, eqa, ma, sa, lim⟩ := clean_every h hD hl S0 l0
-  obtain ⟨q, K₁, C', ρ', M'', Dr, Er'⟩ := erg_flow_every h hD S0 l0
-  haveI := markov_Pk h S
-  refine ⟨C, ρ, M', K₀, μ, a, fun K hK => ⟨HK K hK, fun hrot j => ?_⟩, Er, ca, ⟨A, hA⟩, eqa, ma, sa, fun a' ma' ⟨A', hA'⟩ eqa' m0' => ?_, lim⟩
-  · have ms := h.contScr.continuous.measurable
-    have hs : Rot (scr L) := scr_rot (h.smooth.differentiable (by norm_num)) hrot
-    have eq : Equi (Tk L l S K) := by
-      rw [← ker_clean h l S K]; exact equi_nF ms hs measurable_const (fun _ _ => rfl) 1 l S K
-    haveI := markov_Tk h l S K
-    haveI := (HK K hK).prob
-    have mj := j.continuous.measurable
-    exact (HK K hK).uniq _ ((Measure.isProbabilityMeasure_map_iff mj.aemeasurable).mpr inferInstance) (stat_rot eq (HK K hK).stat j)
-  · exact solve_unique Er' Dr ma' ca.measurable hA' hA eqa' eqa m0' ma
-
 /-! ### Noisy gradients -/
 
 /-- **Uniform ergodicity in the words of the paper** at every trajectory length, for the noise levels `θ g` with `|θ| ≤ Θ`. -/
@@ -104,56 +67,6 @@ theorem ue_level (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 
   refine (BiasNoise.ue_of (uerg_every h hD S0 (sb := Θ * sb) (Ls := Θ * Ls) (Gs := Θ * Gs) (by positivity) (by positivity) (by positivity) l0)).mono ?_
   rintro sg ⟨θ, hθ, rfl⟩
   exact lev2_mul hg hθ
-
-/-- Uniform ergodicity for the constant noise levels. -/
-theorem ue_const (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) (Sg0 : 0 ≤ Sg) : BiasNoise.UE L S lam (BiasNoise.Cst (E := E) Sg) := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  refine (BiasNoise.ue_of (uerg_every h hD S0 Sg0 le_rfl le_rfl l0)).mono ?_
-  rintro sg ⟨σ, σ0, hσ, rfl⟩
-  exact lev2_const (by rwa [abs_of_nonneg σ0])
-
-/-- **`thm:gauss`**: weak noise tempers every regular target at every trajectory length, at every step of the trajectory. -/
-theorem tempering (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) (Sg0 : 0 ≤ Sg) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → ℝ → Measure E, ∃ a : E → ℝ,
-      (∀ K ≥ K₀, ∀ σ : ℝ, 0 ≤ σ → σ ≤ Sg → Erg (BiasNoise.Nr L S K σ 1 K) (wt lam) C ρ M' (μ K σ)) ∧ BiasNoise.Pot L S lam (src L (DKD 1) S) a ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ σ : ℝ, 0 ≤ σ → σ ≤ Sg → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        (∀ k ≤ K, |∫ x, ∫ y, f y ∂BiasNoise.Nr L S K σ 1 k x ∂μ K σ - ∫ y, f y ∂pos L - (S / K) ^ 2 * ∫ x, BiasNoise.rcd L a (k * (S / K)) x * f x ∂pos L -
-          σ ^ 2 * nn⁻¹ * (S / K) ^ 2 / 12 * BiasNoise.covL L f| ≤ ε * (S / K) ^ 2) ∧
-        |∫ y, f y ∂μ K σ - ∫ y, f y ∂pos L - (S / K) ^ 2 * ∫ x, a x * f x ∂pos L - σ ^ 2 * nn⁻¹ * (S / K) ^ 2 / 12 * BiasNoise.covL L f| ≤ ε * (S / K) ^ 2 := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  exact BiasNoise.tempering h hD S0 l0 Sg0 (ue_const h hD S0 l0 Sg0)
-
-/-- **`prop:detemper`(ii)** at every trajectory length. -/
-theorem detemper (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) (Sg0 : 0 ≤ Sg) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → ℝ → Measure E, ∃ a : E → ℝ,
-      (∀ K ≥ K₀, ∀ σ : ℝ, 0 ≤ σ → σ ≤ Sg → Erg (BiasNoise.Nr L S K σ (1 + σ ^ 2 * nn⁻¹ * (S / K) ^ 2 / 12) K) (wt lam) C ρ M' (μ K σ)) ∧
-      BiasNoise.Pot L S lam (src L (DKD 1) S) a ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ σ : ℝ, 0 ≤ σ → σ ≤ Sg → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        (∀ k ≤ K, |∫ x, ∫ y, f y ∂BiasNoise.Nr L S K σ (1 + σ ^ 2 * nn⁻¹ * (S / K) ^ 2 / 12) k x ∂μ K σ - ∫ y, f y ∂pos L -
-          (S / K) ^ 2 * ∫ x, BiasNoise.rcd L a (k * (S / K)) x * f x ∂pos L| ≤ ε * (S / K) ^ 2) ∧
-        |∫ y, f y ∂μ K σ - ∫ y, f y ∂pos L - (S / K) ^ 2 * ∫ x, a x * f x ∂pos L| ≤ ε * (S / K) ^ 2 := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  exact BiasNoise.detemper h hD S0 l0 Sg0 (ue_const h hD S0 l0 Sg0)
-
-/-- **`res:state-noise`(ii)** at every trajectory length: the noise level `g` is bounded with a bounded Lipschitz gradient, `g² ∇L = ∇ψ + w`. The correction `aw` is bounded by `w` with a
-constant of the chain with exact trajectories. -/
-theorem state (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) (sb0 : 0 ≤ sb) (Ls0 : 0 ≤ Ls) (Gs0 : 0 ≤ Gs) (hg : Lev2 g sb Ls Gs)
-    (hψ : ∀ x, HasGradientAt ψ (G x) x) (cG : Continuous G) {A : ℝ} (bψ : ∀ x, |ψ x| ≤ A * wt lam x) :
-    ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → Measure E, ∃ a aw : E → ℝ,
-      (∀ K ≥ K₀, Erg (BiasNoise.Nsk L g S K K) (wt lam) C ρ M' (μ K)) ∧
-      BiasNoise.Pot L S lam (src L (DKD 1) S) a ∧ BiasNoise.Pot L S lam (BiasNoise.wsrc L S (BiasNoise.rest L g G)) aw ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ k ≤ K, ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-        |∫ x, ∫ y, f y ∂BiasNoise.Nsk L g S K k x ∂μ K - ∫ y, f y ∂pos L - (S / K) ^ 2 * ∫ x, BiasNoise.rcd L a (k * (S / K)) x * f x ∂pos L -
-          nn⁻¹ / 12 * (S / K) ^ 2 * (BiasNoise.cv L f ψ + ∫ x, BiasNoise.rcw L (BiasNoise.rest L g G) aw (k * (S / K)) x * f x ∂pos L)| ≤ ε * (S / K) ^ 2 := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  exact BiasNoise.state h hD S0 l0 sb0 Ls0 hg.lev (ue_level h hD S0 l0 sb0 Ls0 Gs0 hg zero_le_one) hψ cG bψ
-
-/-- **The bound of the correction** with one constant for all noise levels. -/
-theorem corr (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) :
-    ∃ C' : ℝ, ∀ w : E → E, Continuous w → ∀ aw : E → ℝ, BiasNoise.Pot L S lam (BiasNoise.wsrc L S w) aw → ∀ B : ℝ, 0 < B → (∀ x, |BiasNoise.wsrc L S w x| ≤ B * wt lam x) →
-      ∀ x, |aw x| ≤ C' * B * wt lam x := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  exact BiasNoise.corr_bound h hD S0 l0 (ue_const h hD S0 l0 (Sg := 0) le_rfl).1
 
 /-- **`prop:noisy-records`** at every trajectory length: its hypothesis holds for the noise levels `θ g`, `|θ| ≤ Θ`. -/
 theorem records (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) {Θ : ℝ} (T0 : 0 ≤ Θ) (X0 : 0 ≤ X) (sb0 : 0 ≤ sb) (Ls0 : 0 ≤ Ls) (Gs0 : 0 ≤ Gs) (hg : Lev2 g sb Ls Gs) :

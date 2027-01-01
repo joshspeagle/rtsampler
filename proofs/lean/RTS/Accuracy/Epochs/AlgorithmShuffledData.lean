@@ -135,15 +135,6 @@ theorem shuffled (G : Target N Γ pr s γ) (hξ : ∀ d, BD (ξ d)) (pξ : ∀ d
   undamped G (fun b => bd_av hξ b) (fun b g hg x => by simp only [pξ _ g hg]) hp m0 (fun i => pass_len _)
     fun i x => pass_sum z _ x
 
-/-- **Forward and backward.** An epoch passes through the blocks of a list and then through the same blocks in the opposite
-order. -/
-theorem forward_backward (G : Target N Γ pr s γ) (hξ : ∀ d, BD (ξ d)) (pξ : ∀ d, ∀ g ∈ Γ, ∀ x, ξ d (x + g) = ξ d x)
-    (z : ∀ x, ∑ d, ξ d x = 0) (hp : Wt p) (m0 : 0 < m) (σ : Ω → (Fin m × K ≃ D)) :
-    Second N Γ pr (epoch s (fun (b : K → D) x => av (fun d => ξ d x) b) (fun _ _ _ => 1) γ p
-      fun i => pass (σ i) ++ (pass (σ i)).reverse) :=
-  undamped G (fun b => bd_av hξ b) (fun b g hg x => by simp only [pξ _ g hg]) hp (by omega : 0 < m + m)
-    (fun i => by rw [List.length_append, List.length_reverse, pass_len]) fun i x => back_sum (pass_sum z _ x)
-
 end free
 
 /-- The error of the mean score of a batch with two halves. -/

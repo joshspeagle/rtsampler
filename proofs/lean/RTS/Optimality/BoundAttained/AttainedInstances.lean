@@ -5,7 +5,6 @@ import RTS.Optimality.BoundAttained.AttainedInstancesData
 # Instances of the final theorem (paper: `thm:optimal`)
 
 * `every_cov`: the theorem holds for every covariance `Σ(x)` of the class. The root `A(x)` exists by `LamExData.bd_root`.
-* `exists_run`: the conditions on the step, the number of steps and the start can hold together.
 * `normal`: the standard normal target, errors with the covariance `σ₁² I` and `f(x) = e · x`. The constant is `|e|²`.
 * `logistic`: logistic regression with a Gaussian prior, for every data set. The covariance of the errors is a diagonal matrix that depends on the position.
 -/
@@ -30,30 +29,6 @@ theorem every_cov [Nontrivial E] (T : Target U s) (C : Cov S P g₀ Λ) (κ0 : 0
       (∀ x a, A x (ContinuousLinearMap.adjoint (A x) a) = S x a) ∧ ∀ η > 0, LocalMinimax.{u, v, w} J κ T cA iA P hf.1.continuous.measurable η := by
   obtain ⟨A, bA, hA⟩ := bd_root C
   exact ⟨A, bA.1.continuous, root_unit C hA, hA, fun η η0 => minimax T C bA hA κ0 hN hf hp η0⟩
-
-/-- **The conditions of the theorem can hold together.** For every start there are a level `σ₁` of the noise, a step `h` and a number `n` of steps with the two
-bounds of the theorem. -/
-theorem exists_run {T : Target U s} {cA : Continuous A} {iA : ∀ x, IsUnit (A x)} {mf : Measurable f} {η : ℝ}
-    (H : LocalMinimax.{u, v, w} J κ T cA iA P mf η) (hN : 0 < Fintype.card J) (z₀ : E × E) :
-    ∃ ψ : E → ℝ, CS ψ ∧ 0 < frm U P ψ ψ ∧ ∃ cψ : ContDiff ℝ 1 ψ, ∃ c > 0, ∃ p > 0, ∃ (h : ℝ) (n : ℕ) (σ₁ : ℝ) (σ0 : 0 < σ₁) (m : ℝ),
-      0 < h ∧ 0 < m ∧ m * σ₁ ^ 2 = n * (2 * Fintype.card J) ∧
-        (Follows (alg J h 0 κ n (dirac z₀) mf) (scores T cψ cA iA σ0) (gain P ψ) ((1 + η) * (m * σ₁ ^ 2 * frm U P ψ ψ)) p ∧
-          ∀ t, |t| ≤ c / √m → (alg J h 0 κ n (dirac z₀) mf).mse (scores T cψ cA iA σ0) t (mean U ψ f t) ≤ ENNReal.ofReal ((val U f P + η) / m)) ∧
-        ∀ M : Method.{u, w} E, Follows M (scores T cψ cA iA σ0) (gain P ψ) ((1 + η) * (m * σ₁ ^ 2 * frm U P ψ ψ)) p →
-          ∃ t, |t| ≤ c / √m ∧ ENNReal.ofReal ((val U f P - η) / ((1 + η) * m)) ≤ M.mse (scores T cψ cA iA σ0) t (mean U ψ f t) := by
-  obtain ⟨ψ, hψ, F0, cψ, c, c0, p, p0, Γ, Γ0, K⟩ := H
-  have Γ1 : 0 < Γ := Γ0
-  obtain ⟨δ, δ0, L⟩ := K Γ le_rfl (dirac z₀) (moment_dirac z₀)
-  obtain ⟨h, n, h0, hh, k₁, k₂⟩ := exists_step δ0
-  have N1 : (0 : ℝ) < Fintype.card J := by exact_mod_cast hN
-  have n1 : (0 : ℝ) < n := by
-    rcases Nat.eq_zero_or_pos n with z | z
-    · rw [z] at k₁; norm_num at k₁
-    · exact_mod_cast z
-  have q : 0 < 2 * (2 * (Fintype.card J : ℝ)) * Γ / h := by positivity
-  have e : √(2 * (2 * (Fintype.card J : ℝ)) * Γ / h) ^ 2 = 2 * (2 * Fintype.card J) * Γ / h := sq_sqrt q.le
-  exact ⟨ψ, hψ, F0, cψ, c, c0, p, p0, h, n, √(2 * (2 * Fintype.card J) * Γ / h), sqrt_pos.mpr q, n * h / (2 * Γ), h0, by positivity, by rw [e]; field_simp,
-    L h h0 hh n k₁ k₂ _ _ e _ rfl⟩
 
 /-- **The standard normal target.** For errors with the covariance `σ₁² I` and `f(x) = e · x` all conditions of the theorem hold, and the constant is `|e|²`. -/
 theorem normal [Nontrivial E] {e : E} (he : e ≠ 0) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J) :

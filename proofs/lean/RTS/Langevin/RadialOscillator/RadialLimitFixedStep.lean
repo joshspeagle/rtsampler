@@ -38,8 +38,6 @@ noncomputable def NN (h σ T R : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
 /-- A matrix as an operator on the plane. -/
 noncomputable def opL (A : Matrix (Fin 2) (Fin 2) ℝ) : F2 →L[ℝ] F2 := toEuclideanCLM (𝕜 := ℝ) (n := Fin 2) A
 
-theorem opL_toLp (A : Matrix (Fin 2) (Fin 2) ℝ) (x : Fin 2 → ℝ) : opL A (WithLp.toLp 2 x) = WithLp.toLp 2 (A *ᵥ x) := rfl
-
 theorem opL_apply (A : Matrix (Fin 2) (Fin 2) ℝ) (x : F2) (i : Fin 2) : opL A x i = A i 0 * x 0 + A i 1 * x 1 := by
   have : opL A x i = (A *ᵥ x.ofLp) i := rfl
   rw [this, mulVec, dotProduct, Fin.sum_univ_two]

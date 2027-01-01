@@ -2,10 +2,10 @@ import RTS.Accuracy.ExplicitBias.ExplicitBiasPosition
 import RTS.Accuracy.LowFriction.LowFrictionAlgorithmGeneral
 
 /-!
-# The bias of the algorithm at lower frictions (paper: `thm:explicit-bias`, settings of `prop:low-friction`(iii) and (iv))
+# The bias of the algorithm at lower frictions (paper: `thm:explicit-bias`, setting of `prop:low-friction`(iv))
 
-The cost is the form `ExplLow.Vz`, which contracts at the rate `ExplCircle.rat` without the condition `5 h √M ≤ 1 - e^{-γ h}`. `low` treats
-errors that do not depend on the position and `low_gen` errors that do. `D` is the dimension.
+The cost is the form `ExplLow.Vz`, which contracts at the rate `ExplCircle.rat` without the condition `5 h √M ≤ 1 - e^{-γ h}`. `low_gen`
+treats errors that depend on the position. `D` is the dimension.
 -/
 
 open Finset Real MeasureTheory ProbabilityTheory
@@ -96,90 +96,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 variable {J : Type*} [Fintype J] [DecidableEq J] {ι : Type*} [Fintype ι] {w : ι → ℝ} [MeasurableSpace (J → ι)]
   [MeasurableSingletonClass ((J → ι) × (J → ι))] {ν : Measure ((J → ι) × (J → ι))} [IsProbabilityMeasure ν]
 variable {U : E → ℝ} {s : E → E} {Ds : E → E →L[ℝ] E} {m M M₃ h γ η : ℝ} {x₀ : E}
-
-set_option maxHeartbeats 800000 in
-/-- **The bias at lower frictions for errors that do not depend on the position.** The conditions on the step and on the covariance `S2` of
-the errors are those of `ExplLowAlgo.low_add`, `rat γ h m M` is the rate, and `E ‖ζ‖⁴ ≤ (2 (N - 1) η²)²` with `h η ≤ 1`. For the exact
-gradient `S2 = η = 0`. -/
-theorem low {ζ : ι → E} (Q : Pot U s Ds m M M₃ x₀) (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (m0 : ∑ i, w i • ζ i = 0) (hN : 2 ≤ Fintype.card J)
-    (hν : ∀ b, ν.real {b} = CutSharp.pp (BatchVar.pr w) b) (h0 : 0 < h) (γ0 : 0 < γ) (G0 : 0 < gap γ h m M) (hg : γ * h ≤ 1) (hM : 2 * M * h ≤ γ)
-    {S2 : ℝ} (hS : ∀ e, ⟪Cv w ζ e, e⟫ ≤ S2 * ‖e‖ ^ 2) (S0 : 0 ≤ S2) (hz : h ^ 2 * S2 / (2 * Fintype.card J) ≤ rat γ h m M) (η0 : 0 ≤ η)
-    (hη : ∑ i, w i * ‖ζ i‖ ^ 4 ≤ (2 * (Fintype.card J - 1) * η ^ 2) ^ 2) (n2 : h * η ≤ 1)
-    {μs : Measure (E × E)} [IsProbabilityMeasure μs] (inv : Pa ν s (fun i _ => ζ i) h γ ∘ₘ μs = μs) {f : E → ℝ}
-    (hf : ∀ x y, |f x - f y| ≤ ‖x - y‖) :
-    |∫ q, f q.1 ∂μs - ∫ x, f x ∂volume.tilted fun x => -U x| ≤ h ^ 3 / (γ * rat γ h m M) * (4 * (γ * M * √(Module.finrank ℝ E)) +
-      18 * (M * √(M * Module.finrank ℝ E)) + 21 * (M₃ * Module.finrank ℝ E) + 31 * (η ^ 2 * √(M * Module.finrank ℝ E)) + 720 * η ^ 3) := by
-  have mM := Q.T.mM
-  have mp := Q.T.m0
-  have M0 := Q.T.M0
-  have M30 := Q.M30
-  obtain ⟨ρ0, ρ1, c0, c1, b, H, D1, D2⟩ := num_low E γ0 h0 mp mM G0 hg hM
-  have W0 := Wt_pos (γ := γ) mp mM
-  have nm := fun w : E × E => low_num (b := b) h0 W0 c0 c1 H.bc D1 D2 w
-  have DE : (1 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos (R := ℝ) (M := E)
-  have eν : (fun b => ν.real {b}) = CutSharp.pp (BatchVar.pr w) := funext hν
-  have N := bat_algo (J := J) (ξ := fun i (_ : E) => ζ i) w0 w1 (fun _ => m0) hN (fun _ => hS) S0 h
-  rw [← eν] at N
-  obtain ⟨μ', p', inv', uni, mom, con, -⟩ := low_add (ν := ν) (ζ := ζ) Q.T Q.zero w0 w1 m0 hN hν h0 γ0 G0 hg hM hS S0 hz
-  obtain rfl := uni μs inferInstance inv
-  have B : Btc (fun b => ν.real {b}) (nb (J := J) fun i (_ : E) => ζ i) (Kb (fun i (_ : E) => ζ i) h) h η 0 0 := by
-    rw [eν]
-    refine NearBatch.btc w0 w1 (fun _ => m0) (fun _ => continuous_const) hN h0.le η0 (fun _ => hη) le_rfl le_rfl (fun x y v => ?_) fun x y => ?_
-    · have : ∀ b : (J → ι) × (J → ι), Kb (fun i (_ : E) => ζ i) h b x v - Kb (fun i (_ : E) => ζ i) h b y v = 0 := fun b => sub_self _
-      simp [this]
-    · have : ∀ b : (J → ι) × (J → ι), nb (fun i (_ : E) => ζ i) b x - nb (fun i (_ : E) => ζ i) b y = 0 := fun b => sub_self _
-      simp [this]
-  have eP : Pa ν s (fun i _ => ζ i) h γ = rk (ν.prod (stdGaussian E)) (Fs s (nb fun i _ => ζ i) (Kb (fun i _ => ζ i) h) h (ca γ h) (cs γ h)) := by
-    rw [Pa, step_eq hN]
-  have up := fun z => (nm z).2
-  have lo := fun z => (nm z).1
-  have fh := form_hi (E := E) (b := b) h0 γ0 mp mM up
-  obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = rat γ h m M := ⟨_, rfl⟩
-  obtain ⟨W, hW⟩ : ∃ W, W = Wt γ m M := ⟨_, rfl⟩
-  obtain ⟨D, hD⟩ : ∃ D : ℝ, D = Module.finrank ℝ E := ⟨_, rfl⟩
-  rw [← hρ] at ρ0 ρ1 hz H con ⊢
-  rw [← hW] at W0 lo fh con
-  have ρ6 : ρ ≤ 1 / 6 := by linarith
-  have hr : (1 - ρ) ^ 2 + 4 / 3 * (19 / 32 * min (h ^ 2 * S2 / (2 * Fintype.card J)) (3 / 2)) ≤ 1 - ρ := by
-    have := (min_le_left (h ^ 2 * S2 / (2 * Fintype.card J)) (3 / 2)).trans hz
-    nlinarith
-  have ct := (add_low (σ := cs γ h) H N Q.T (fun _ _ _ => rfl) (fun _ _ _ => rfl) Q.zero (r := 1 - ρ) (by linarith) hr le_rfl le_rfl).1
-  have mV : Measurable fun p : (E × E) × (E × E) => Vz b (ca γ h) h (p.1 - p.2) :=
-    (Vz_cont.comp (continuous_fst.sub continuous_snd)).measurable
-  have a0 : 0 < 18 / (W * h ^ 2) := by positivity
-  have Mh : M * h ^ 2 ≤ 1 / 2 := by
-    have : 2 * M * h * h ≤ γ * h := by gcongr
-    linarith
-  have fin := bias_sq (Lx := 12) (Lv := 137 / 10 / γ) (r := ρ) (V := fun p => 18 / (W * h ^ 2) * Vz b (ca γ h) h (p.1 - p.2)) Q rfl B h0.le Mh n2
-    (by linarith) c1 (cs_sq γ0 h0.le) DE (by norm_num) (by positivity) (mV.const_mul _) ρ0 (by linarith)
-    (fun p => by
-      simp only [ENNReal.ofReal_mul a0.le]
-      rw [lintegral_const_mul _ mV.ennreal_ofReal, mul_left_comm]
-      exact mul_le_mul_right (ct p) _)
-    fh (fun p => lo (p.1 - p.2)) (μs := μs)
-    (fun x => by
-      refine ⟨1 - ρ, 108 / W * (γ * h * Module.finrank ℝ E / ρ + 3 * W * ‖x.1 + (h / 2) • x.2 - x₀‖ ^ 2 + ‖x.2‖ ^ 2), by linarith, by linarith,
-        by positivity, fun j => ?_⟩
-      obtain ⟨T, hT, b⟩ := con x.1 x.2 j
-      exact ⟨T, by rw [← eP]; exact hT, b⟩)
-    mom hf
-  refine fin.trans ?_
-  rw [← hD] at DE ⊢
-  obtain ⟨Y, hY⟩ : ∃ Y, Y = M * √(M * D) / 3 + 2 / 5 * (M₃ * D) + 3 / 5 * (η ^ 2 * √(M * D)) + 14 * η ^ 3 := ⟨_, rfl⟩
-  have Y0 : 0 ≤ Y := by rw [hY]; positivity
-  have e2 : del M M₃ h η 0 0 D 12 (137 / 10 / γ) = h ^ 3 * ((h * 12 + 137 / 10 / γ) * Y + M * √D / 6 * 12) := by
-    rw [hY]; unfold del; ring
-  rw [e2]
-  refine (mul_le_mul_of_nonneg_left (arith_low h0 γ0 hg Y0) (by positivity)).trans ?_
-  have t1 : 0 ≤ γ * M * √D := by positivity
-  have t2 : 0 ≤ M₃ * D := by positivity
-  have t3 : 0 ≤ η ^ 2 * √(M * D) := by positivity
-  have t4 : 0 ≤ η ^ 3 := by positivity
-  have t5 : 0 ≤ M * √(M * D) := by positivity
-  calc _ = h ^ 3 / (γ * ρ) * (2 * (257 / 10 * Y + 12 * γ * (M * √D / 6))) := by field_simp
-    _ ≤ _ := by
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        rw [hY]; linarith
 
 set_option maxHeartbeats 1600000 in
 /-- **The bias at lower frictions for errors that depend on the position.** The conditions on the errors and on the step are those of

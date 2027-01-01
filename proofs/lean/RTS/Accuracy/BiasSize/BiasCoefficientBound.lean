@@ -3,13 +3,10 @@ import RTS.Accuracy.BiasSize.FullGradientTermGradient
 import RTS.Accuracy.Contraction.StronglyLogConcave
 
 /-!
-# An explicit bound for the bias coefficient on strongly log-concave targets (paper: `prop:bias-size`)
+# The second moment of the field of the bias coefficient (paper: `prop:bias-size`)
 
-`fac m M γ` is `1 / m` for `γ² ≥ m + M` and `2 / (√m (γ - √M + √m))` for the other `γ > √M - √m`.
-`grad_all`: `E|∇_v φ|² ≤ fac² E|∇f|²` for a solution of the Poisson equation with right side `f(x)`.
 `W_fiber`: the second moment over the velocity of the whole field `W = W₀ + X` for two halves of `N` draws, `B = 2 N`:
 `|d|² + 2 |G|²` with `d = -Ds s / 4 - Δs / 8 + Σ₁ s / (4 B)` and the third-order tensor `G = D³L / 24 - T₃ / (3 B²)`.
-`good_size`: both bounds for a target as in `Good` and every batch, `algo_size`: for Algorithm 2 on the whole space.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -68,63 +65,6 @@ theorem second_trace (hs : ContDiff ℝ ∞ s) (sym : ∀ x a c, ⟪fderiv ℝ s
 
 end symmetry
 
-section factor
-
-/-- The factor in the bounds. -/
-noncomputable def fac (m M γ : ℝ) : ℝ := if m + M ≤ γ ^ 2 then m⁻¹ else 2 / (√m * (γ - √M + √m))
-
-theorem fac_nonneg {m M γ : ℝ} (m0 : 0 < m) (g1 : √M - √m < γ) : 0 ≤ fac m M γ := by
-  have : 0 < γ - √M + √m := by linarith
-  unfold fac; split_ifs <;> positivity
-
-theorem root_le {a b : ℝ} (h : a ≤ b) (c : ℝ) (c0 : 0 ≤ c) (d : ℝ) (e : b = c ^ 2 * d) : √a ≤ c * √d := by
-  refine (sqrt_le_sqrt h).trans (le_of_eq ?_)
-  rw [e, sqrt_mul (sq_nonneg _), sqrt_sq c0]
-
-variable {V : E × E → ℝ} {Γ : Set E} {Cv γ : ℝ} {s : E → E} [MeasurableSpace E] [BorelSpace E] {pr : Measure E}
-
-/-- **The velocity gradient of a solution of the Poisson equation** for every `γ > √M - √m`. -/
-theorem grad_all (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s z.1) (ps : ∀ g ∈ Γ, ∀ x, s (x + g) = s x)
-    (hs : ContDiff ℝ ∞ s) (sym : ∀ x a c, ⟪fderiv ℝ s x a, c⟫ = ⟪a, fderiv ℝ s x c⟫) {m M : ℝ} (m0 : 0 < m) (mM : m ≤ M)
-    (lo : ∀ x w, m * ‖w‖ ^ 2 ≤ -⟪fderiv ℝ s x w, w⟫) (hi : ∀ x w, -⟪fderiv ℝ s x w, w⟫ ≤ M * ‖w‖ ^ 2) (γ0 : 0 < γ)
-    (g1 : √M - √m < γ) {φ : E × E → ℝ} (h : Test V Γ φ) {f : E → ℝ} {c : ℝ} (e : ∀ z, gen s γ φ z = f z.1 - c) :
-    √(∫ z, ‖gv φ z‖ ^ 2 ∂pr.prod (stdGaussian E)) ≤ fac m M γ * √(∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂pr) := by
-  have hs' : ∀ x, HasFDerivAt s (-(-(fderiv ℝ s x))) x := fun x => by
-    rw [neg_neg]; exact (hs.differentiable (by simp)).differentiableAt.hasFDerivAt
-  have sym' : ∀ x u v, ⟪(-(fderiv ℝ s x)) u, v⟫ = ⟪u, (-(fderiv ℝ s x)) v⟫ := fun x u v => by
-    rw [_root_.neg_apply, _root_.neg_apply, inner_neg_left, inner_neg_right, sym]
-  have lo' : ∀ x w, m * ‖w‖ ^ 2 ≤ ⟪(-(fderiv ℝ s x)) w, w⟫ := fun x w => by
-    rw [_root_.neg_apply, inner_neg_left]; exact lo x w
-  have hi' : ∀ x w, ⟪(-(fderiv ℝ s x)) w, w⟫ ≤ M * ‖w‖ ^ 2 := fun x w => by
-    rw [_root_.neg_apply, inner_neg_left]; exact hi x w
-  have f0 := fac_nonneg m0 g1
-  by_cases hg : m + M ≤ γ ^ 2
-  · refine root_le (grad_high Q P scs ps hs' sym' m0 mM lo' hi' γ0 hg h e) _ f0 _ ?_
-    rw [fac, if_pos hg, inv_pow]
-  · have M0 : 0 < M := m0.trans_le mM
-    have g2 : γ ≤ √M + √m := by
-      refine le_of_sq_le_sq ?_ (by positivity)
-      have := sq_sqrt m0.le; have := sq_sqrt M0.le
-      have : 0 ≤ √M * √m := by positivity
-      nlinarith [not_le.mp hg]
-    refine root_le (grad_low Q P scs ps hs' sym' m0 mM lo' hi' g1 g2 h e) _ f0 _ ?_
-    rw [fac, if_neg hg, div_pow, mul_pow, sq_sqrt m0.le]; norm_num
-
-/-- **The bound for the mean of `⟨∇_v φ, W⟩`.** -/
-theorem size (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s z.1) (ps : ∀ g ∈ Γ, ∀ x, s (x + g) = s x)
-    (hs : ContDiff ℝ ∞ s) (sym : ∀ x a c, ⟪fderiv ℝ s x a, c⟫ = ⟪a, fderiv ℝ s x c⟫) {m M : ℝ} (m0 : 0 < m) (mM : m ≤ M)
-    (lo : ∀ x w, m * ‖w‖ ^ 2 ≤ -⟪fderiv ℝ s x w, w⟫) (hi : ∀ x w, -⟪fderiv ℝ s x w, w⟫ ≤ M * ‖w‖ ^ 2) (γ0 : 0 < γ)
-    (g1 : √M - √m < γ) {φ : E × E → ℝ} (h : Test V Γ φ) {f : E → ℝ} {c : ℝ} (e : ∀ z, gen s γ φ z = f z.1 - c)
-    {W : E × E → E} (hW : SC V W) :
-    |∫ z, ⟪gv φ z, W z⟫ ∂pr.prod (stdGaussian E)| ≤ fac m M γ * √(∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂pr) *
-      √(∫ x, ∫ v, ‖W (x, v)‖ ^ 2 ∂stdGaussian E ∂pr) := by
-  have := P.prob
-  rw [← integral_prod (fun z : E × E => ‖W z‖ ^ 2) (P.int _ (SC_normsq Q.nonneg hW))]
-  exact (cs_bound (.of_quad Q) P (SC_gv Q.nonneg h.1) hW).trans
-    (mul_le_mul_of_nonneg_right (grad_all Q P scs ps hs sym m0 mM lo hi γ0 g1 h e) (sqrt_nonneg _))
-
-end factor
-
 section fiber
 variable {ι J : Type*} [Fintype ι] [Fintype J] [DecidableEq J] {w : ι → ℝ} {ξ : ι → E → E} {s : E → E}
   [MeasurableSpace (J → ι)] {ν : Measure ((J → ι) × (J → ι))}
@@ -180,43 +120,5 @@ theorem W_fiber (Q : Quad V Cv') (hs : ContDiff ℝ ∞ s) (sym : ∀ x a c, ⟪
   ring
 
 end fiber
-
-section target
-variable {β : Type*} [Fintype β] [MeasurableSpace β] [MeasurableSpace E] [BorelSpace E] {N : E × E → ℝ} {Γ : Set E}
-  {n : β → E → E} {Sh : β → E → E →L[ℝ] E} {ν : Measure β} [IsProbabilityMeasure ν]
-  {Kh : ℝ → β → E → E →L[ℝ] E} {M' : ℕ → ℝ} {h₀ R γ : ℝ} {r : E → E} {μ : Measure E} {U : E → ℝ} {s : E → E}
-
-/-- **Both terms of the bias coefficient**, for a target as in `Good` and every batch. -/
-theorem good_size (G : Good N Γ r μ U s γ) (B : BatchP Γ n Sh ν Kh M' h₀ R) (hU : ContDiff ℝ ∞ U)
-    (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : ContDiff ℝ ∞ s) {m M : ℝ} (m0 : 0 < m) (mM : m ≤ M)
-    (lo : ∀ x w, m * ‖w‖ ^ 2 ≤ -⟪fderiv ℝ s x w, w⟫) (hi : ∀ x w, -⟪fderiv ℝ s x w, w⟫ ≤ M * ‖w‖ ^ 2) (γ0 : 0 < γ)
-    (g1 : √M - √m < γ) {φ : E × E → ℝ} (h : Test N Γ φ) {f : E → ℝ} {c : ℝ} (e : ∀ z, gen s γ φ z = f z.1 - c) :
-    |∫ z, noiseTerm s n Sh ν φ z ∂(μ.tilted fun x => -U x).prod (stdGaussian E)| ≤
-        fac m M γ * √(∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ.tilted fun x => -U x) *
-          √(∫ x, ∫ v, ‖X s n Sh ν (x, v)‖ ^ 2 ∂stdGaussian E ∂μ.tilted fun x => -U x) ∧
-      |∫ z, T0 s γ φ z ∂(μ.tilted fun x => -U x).prod (stdGaussian E) +
-          ∫ z, noiseTerm s n Sh ν φ z ∂(μ.tilted fun x => -U x).prod (stdGaussian E)| ≤
-        fac m M γ * √(∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ.tilted fun x => -U x) *
-          √(∫ x, ∫ v, ‖W0 s (x, v) + X s n Sh ν (x, v)‖ ^ 2 ∂stdGaussian E ∂μ.tilted fun x => -U x) := by
-  obtain ⟨g', W, S, a, κ, K, L, C, c', T, hc, q1, q2⟩ := G
-  obtain ⟨κ', K', θ₀, Cv, n₀, Y⟩ := sys T
-  obtain ⟨θ, θ0, iV⟩ := T.iV
-  have Q := quad_of_sys Y
-  have P : Prd (Vq a W) Γ s (μ.tilted fun x => -U x) := prd Q T.base T.smooth T.grad T.pU T.iU (scs T) θ0 iV
-  obtain ⟨R', l, H, Li, hl⟩ := noiseP T B
-  have t := test_swap hc q2 h
-  have sym := hess_sym hU gr hs
-  have sX := SC_X (.of_quad Q) H.alg
-  have sW := SC_W0 (.of_quad Q) (scs T) hs
-  have a1 := size Q P (scs T) T.ps hs sym m0 mM lo hi γ0 g1 t e sX
-  have a2 := size Q P (scs T) T.ps hs sym m0 mM lo hi γ0 g1 t e (sW.add sX)
-  rw [← noise_ibp (.of_quad Q) P H.alg t.1] at a1
-  refine ⟨a1, ?_⟩
-  rw [full_ibp (.of_quad Q) P H.alg hs sym t γ, noise_ibp (.of_quad Q) P H.alg t.1,
-    ← integral_add (P.int _ (SC_inner Q.nonneg (SC_gv Q.nonneg t.1) sW)) (P.int _ (SC_inner Q.nonneg (SC_gv Q.nonneg t.1) sX))]
-  simp only [← inner_add_right]
-  exact a2
-
-end target
 
 end RTS.ExplBound

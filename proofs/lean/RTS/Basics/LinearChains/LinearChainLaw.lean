@@ -5,8 +5,8 @@ import RTS.Basics.Gaussian.ReferenceSamplerLaws
 # The stationary law of a stable linear chain
 
 `z' = A z + w` with independent noise `w` of any law. If `Aⁿ z → 0` for every `z`, at most one
-probability law is stationary and every start converges to it. For Gaussian noise on several copies
-of `N(0, I_D)` the stationary law is found by solving one matrix equation.
+probability law is stationary. For Gaussian noise on several copies of `N(0, I_D)` the stationary
+law is found by solving one matrix equation.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Complex Matrix
@@ -97,14 +97,6 @@ theorem unique (hA : ∀ z, Tendsto (fun k => (A ^ k) z) atTop (𝓝 0)) (hμ : 
   have h := merge κ μ ν hA L
   simp only [Function.iterate_fixed hμ, Function.iterate_fixed hν] at h
   exact sub_eq_zero.mp (tendsto_nhds_unique tendsto_const_nhds h)
-
-/-- Every start converges to the stationary law, in characteristic functions. -/
-theorem converges (hA : ∀ z, Tendsto (fun k => (A ^ k) z) atTop (𝓝 0)) (hν : step A κ ν = ν)
-    (L : StrongDual ℝ F) :
-    Tendsto (fun k => charFunDual ((step A κ)^[k] μ) L) atTop (𝓝 (charFunDual ν L)) := by
-  have h := (merge κ μ ν hA L).add_const (charFunDual ν L)
-  simp only [Function.iterate_fixed hν, sub_add_cancel, zero_add] at h
-  exact h
 
 end general
 
@@ -225,12 +217,6 @@ theorem form_comp (l : Fin n → E) (a : Matrix (Fin n) (Fin m) ℝ) (c : Matrix
   rw [f]
   exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ =>
     Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
-
-/-- The law depends on `b` only through the covariance `b bᵀ`. -/
-theorem block_congr {b : Matrix (Fin n) (Fin m) ℝ} {c : Matrix (Fin n) (Fin l) ℝ}
-    (h : b * bᵀ = c * cᵀ) : block E b = block E c := by
-  refine Measure.ext_of_charFunDual (funext fun L => ?_)
-  rw [charFunDual_block, charFunDual_block, h]
 
 /-- One step of the chain from a Gaussian law. -/
 theorem step_block {a : Matrix (Fin n) (Fin n) ℝ} {b : Matrix (Fin n) (Fin m) ℝ}

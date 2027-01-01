@@ -6,7 +6,7 @@ import RTS.HighDim.ExactGradients.CleanLimitStability
 
 `iter_deriv`: the derivative of `j` steps at the fixed point `(R_c, 0)`, where the step may vary as well. Its part in the state
 is `J^j`, and `pow_apply` writes this power as a rotation by `j α`, up to a scaling of the second component, with
-`cos α = 1 + κ(δ)`. The angle satisfies `α = √2 h + o(h)` (`angle_limit`).
+`cos α = 1 + κ(δ)`. The angle satisfies `α = √2 h + o(h)` (`ra_slope`).
 -/
 
 open Real Filter Topology
@@ -160,17 +160,6 @@ theorem sin_ra_pos (h0 : 0 < h) (d0 : 0 < δ) (hd : 2 * δ * tanh (δ / 2) = h ^
 theorem sb_pos (h0 : 0 < h) (d0 : 0 < δ) (hd : 2 * δ * tanh (δ / 2) = h ^ 2) (h2 : h < 2) : 0 < sb h δ :=
   div_pos (mul_pos h0 (by linarith [(kap_mem h0 d0 hd h2).1])) (sin_ra_pos h0 d0 hd h2)
 
-/-- `β̂² = -h² (2 + κ) / κ`. -/
-theorem sb_sq (h0 : 0 < h) (d0 : 0 < δ) (hd : 2 * δ * tanh (δ / 2) = h ^ 2) (h2 : h < 2) :
-    sb h δ ^ 2 = h ^ 2 * (2 + kap δ) / -kap δ := by
-  have a := kap_mem h0 d0 hd h2
-  have s := sin_ra_pos h0 d0 hd h2
-  have e : sin (ra δ) ^ 2 = -kap δ * (2 + kap δ) := by
-    have := sin_sq_add_cos_sq (ra δ); rw [cos_ra h0 d0 hd h2] at this; linarith
-  have k1 : -kap δ ≠ 0 := by linarith [a.2]
-  have k2 : 2 + kap δ ≠ 0 := by linarith [a.1]
-  rw [sb, div_pow, e]; field_simp
-
 /-- **The powers of the derivative.** -/
 theorem pow_apply (h0 : 0 < h) (d0 : 0 < δ) (hd : 2 * δ * tanh (δ / 2) = h ^ 2) (h2 : h < 2) (j : ℕ) (x y : ℝ) :
     (Jc h δ ^ j) (x, y) = (cos (j * ra δ) * x + sb h δ * sin (j * ra δ) * y,
@@ -297,15 +286,6 @@ theorem ra_slope {ι : Type*} {l : Filter ι} {h δ : ι → ℝ} (h0 : ∀ i, 0
       = 2 * (arcsin (sin (ra (δ i) / 2)) / sin (ra (δ i) / 2) * (√(-(kap (δ i) / h i ^ 2) / 2) * h i)) := by ring
     _ = ra (δ i) := by rw [← e1, e4]; ring
 
-/-- **The radial frequency**: `K α → √2 ϑ`. -/
-theorem ra_limit {ι : Type*} {l : Filter ι} {h δ : ι → ℝ} {K : ι → ℕ} {ϑ : ℝ} (h0 : ∀ i, 0 < h i) (d0 : ∀ i, 0 < δ i)
-    (hd : ∀ i, 2 * δ i * tanh (δ i / 2) = h i ^ 2) (hh : Tendsto h l (𝓝 0))
-    (hK : Tendsto (fun i => K i * h i) l (𝓝 ϑ)) : Tendsto (fun i => K i * ra (δ i)) l (𝓝 (√2 * ϑ)) := by
-  have := (ra_slope h0 d0 hd hh).mul hK
-  refine this.congr fun i => ?_
-  have := (h0 i).ne'
-  field_simp
-
 /-- For small steps and `K h ≤ ϑ₁ < π/√2` the angle `K α` of the radius lies in `(0, π)`. -/
 theorem angle_range {ϑ₁ : ℝ} (h1 : 0 < ϑ₁) (hϑ₁ : ϑ₁ * √2 < π) : ∃ h₁, 0 < h₁ ∧ ∀ (h δ : ℝ) (K : ℕ), 0 < h → h ≤ h₁ → 0 < δ →
     2 * δ * tanh (δ / 2) = h ^ 2 → 0 < K → K * h ≤ ϑ₁ → 0 < K * ra δ ∧ K * ra δ < π := by
@@ -330,26 +310,5 @@ theorem angle_range {ϑ₁ : ℝ} (h1 : 0 < ϑ₁) (hϑ₁ : ϑ₁ * √2 < π) 
     _ = π / ϑ₁ * (K * h) := by ring
     _ ≤ π / ϑ₁ * ϑ₁ := mul_le_mul_of_nonneg_left hK (by positivity)
     _ = π := by field_simp
-
-/-- `β̂² → 2`. -/
-theorem sb_limit {ι : Type*} {l : Filter ι} {h δ : ι → ℝ} (h0 : ∀ i, 0 < h i) (d0 : ∀ i, 0 < δ i)
-    (hd : ∀ i, 2 * δ i * tanh (δ i / 2) = h i ^ 2) (hh : Tendsto h l (𝓝 0)) (hδ : Tendsto δ l (𝓝 0)) :
-    Tendsto (fun i => sb (h i) (δ i) ^ 2) l (𝓝 2) := by
-  have k := kap_limit h0 d0 hd hδ
-  have h2 : ∀ᶠ i in l, h i < 2 := (tendsto_order.mp hh).2 2 (by norm_num)
-  have k0 : Tendsto (fun i => kap (δ i)) l (𝓝 0) := by
-    have := k.mul (hh.pow 2)
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero] at this
-    exact this.congr fun i => div_mul_cancel₀ _ (pow_ne_zero 2 (h0 i).ne')
-  have lim : Tendsto (fun i => (2 + kap (δ i)) / -(kap (δ i) / h i ^ 2)) l (𝓝 ((2 + 0) / -(-1))) :=
-    ((tendsto_const_nhds (x := (2 : ℝ))).add k0).div k.neg (by norm_num)
-  have e0 : ((2 : ℝ) + 0) / -(-1) = 2 := by norm_num
-  rw [e0] at lim
-  refine lim.congr' (h2.mono fun i hi => ?_)
-  simp only
-  rw [sb_sq (h0 i) (d0 i) (hd i) hi]
-  have := (h0 i).ne'
-  have k1 : -kap (δ i) ≠ 0 := by linarith [(kap_mem (h0 i) (d0 i) (hd i) hi).2]
-  field_simp
 
 end RTS.RadiusJac

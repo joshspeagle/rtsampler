@@ -4,8 +4,8 @@ import RTS.Dynamics.ProductTargets.ProductFluctuations
 /-!
 # The law of the start on a product target (paper: `thm:product`)
 
-`start_law`: independent coordinates `X_i ~ mu L`, with the second components normalized to a unit vector, have the
-stationary law `rho` of the sampler.
+`ph`: the start from independent coordinates `X_i ~ mu L`, with the second components normalized to a unit vector. The
+direction of a standard Gaussian vector is uniform (`dir_law`).
 -/
 
 open Real MeasureTheory Measure ProbabilityTheory Metric Set
@@ -13,7 +13,7 @@ open scoped ENNReal
 
 namespace RTS.ProductStart
 
-open Sampler ScoreMoments PairLaw MartsLimit SamplerRun
+open Sampler PairLaw MartsLimit SamplerRun
 
 section dir
 
@@ -108,28 +108,6 @@ variable {L s s1 s2 s3 : ℝ → ℝ} {M : ℝ} {n : ℕ}
 /-- The normalizing constant per coordinate. -/
 noncomputable def lz1 (L : ℝ → ℝ) : ℝ := log (∫ x, exp (-L x))
 
-theorem target_law (P : Pot L s s1 s2 s3 M) :
-    (Measure.pi fun _ : Fin (n + 1) => (volume : Measure ℝ).tilted fun x => -L x).map (WithLp.toLp 2) =
-      (volume : Measure (Sp n)).withDensity fun x => ENNReal.ofReal (exp (-LD L (lz1 L) x)) := by
-  have p : 0 < ∫ x, exp (-L x) := integral_exp_pos P.int
-  have cL := P.cL
-  have e : ∀ x : Fin (n + 1) → ℝ, ∏ i, exp (-L (x i)) / ∫ x, exp (-L x) = exp (-LD L (lz1 L) (WithLp.toLp 2 x : Sp n)) := fun x => by
-    rw [LD, ← Finset.sum_neg_distrib, exp_sum]
-    refine Finset.prod_congr rfl fun i _ => ?_
-    rw [neg_add, exp_add, lz1, exp_neg (log _), exp_log p]; rfl
-  unfold Measure.tilted
-  rw [pi_dens (f := fun x => exp (-L x) / ∫ x, exp (-L x)) (by fun_prop) (fun x => by positivity) (P.int.div_const _)]
-  simp only [e]
-  have H := PiLp.volume_preserving_toLp (Fin (n + 1))
-  have mLD : Measurable (LD L (lz1 L) : Sp n → ℝ) := by
-    unfold LD; fun_prop
-  refine Measure.ext_of_lintegral _ fun f hf => ?_
-  have hft : Measurable fun x : Fin (n + 1) → ℝ => f (WithLp.toLp 2 x) := hf.comp H.measurable
-  rw [lintegral_map hf H.measurable, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hf,
-    lintegral_withDensity_eq_lintegral_mul _ (by
-      exact (measurable_exp.comp (mLD.comp H.measurable).neg).ennreal_ofReal) hft]
-  exact H.lintegral_comp (f := fun x => ENNReal.ofReal (exp (-LD L (lz1 L) x)) * f x) (by fun_prop)
-
 /-- A fixed direction. -/
 noncomputable def e0 (n : ℕ) : Dir (Sp n) := ⟨EuclideanSpace.single 0 1, by simp⟩
 
@@ -143,19 +121,6 @@ theorem ph_meas : Measurable (ph (n := n)) := by
   have b : Measurable fun X : Fin (n + 1) → LeapMap.Z => (WithLp.toLp 2 fun i => (X i).2 : Sp n) := by fun_prop
   exact a.prodMk (this.comp b)
 
-theorem start_law (P : Pot L s s1 s2 s3 M) : (Measure.pi fun _ : Fin (n + 1) => mu L).map ph = rho (LD L (lz1 L) : Sp n → ℝ) := by
-  have := isProbabilityMeasure_tilted P.int
-  have H := measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin (n + 1))
-    (fun _ => (volume : Measure ℝ).tilted fun x => -L x) (fun _ => gaussianReal 0 1)
-  have e : (ph (n := n)) = (Prod.map (WithLp.toLp 2) (dir (e0 n) ∘ WithLp.toLp 2)) ∘
-      (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (Fin (n + 1))) := rfl
-  have m1 : Measurable (WithLp.toLp 2 : (Fin (n + 1) → ℝ) → Sp n) := by fun_prop
-  have m2 := (dir_meas (e0 n)).comp m1
-  rw [e, ← Measure.map_map (m1.prodMap m2) H.measurable]
-  unfold mu
-  rw [H.map_eq, ← Measure.map_prod_map _ _ m1 m2, target_law P, ← Measure.map_map (dir_meas _) m1, map_pi_eq_stdGaussian,
-    dir_law, rho]
-
 section
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {Pr : Measure Ω} [IsProbabilityMeasure Pr] {Y : ℕ → Ω → LeapMap.Z}
@@ -167,40 +132,6 @@ theorem X_law (hY : ∀ i, HasLaw (Y i) (mu L) Pr) (hi : iIndepFun Y Pr) (n : �
   have h := (iIndepFun_iff_map_fun_eq_pi_map (f := fun i : Fin (n + 1) => Y i) a).mp (hi.precomp Fin.val_injective)
   refine h.trans ?_
   congr 1; funext i; exact (hY i).map_eq
-
-/-- The start of the sampler as a function of the coordinates. -/
-theorem ph_law (P : Pot L s s1 s2 s3 M) (hY : ∀ i, HasLaw (Y i) (mu L) Pr) (hi : iIndepFun Y Pr) (n : ℕ) :
-    HasLaw (fun ω => ph (Fluctuation.X Y n ω)) (rho (LD L (lz1 L) : Sp n → ℝ)) Pr := by
-  have h := X_law hY hi n
-  refine ⟨ph_meas.comp_aemeasurable h.aemeasurable, ?_⟩
-  rw [← start_law P, ← h.map_eq, AEMeasurable.map_map_of_aemeasurable ph_meas.aemeasurable h.aemeasurable]
-  rfl
-
-theorem co_ph {X : Fin (n + 1) → LeapMap.Z} (h : (WithLp.toLp 2 fun i => (X i).2 : Sp n) ≠ 0) :
-    ∃ lam : ℝ, 0 < lam ∧ ∀ i, co (ph X) i = ((X i).1, lam * (X i).2) := by
-  have g := norm_pos_iff.mpr h
-  refine ⟨√((n : ℝ) + 1) * ‖(WithLp.toLp 2 fun i => (X i).2 : Sp n)‖⁻¹, by positivity, fun i => ?_⟩
-  refine Prod.ext rfl ?_
-  simp only [co, ph]
-  rw [dir_of _ h]; simp only [PiLp.smul_apply, smul_eq_mul]; ring
-
-/-- The velocity is not zero, almost surely. -/
-theorem ne_zero (P : Pot L s s1 s2 s3 M) (hY : ∀ i, HasLaw (Y i) (mu L) Pr) (n : ℕ) :
-    ∀ᵐ ω ∂Pr, (WithLp.toLp 2 fun i => (Fluctuation.X Y n ω i).2 : Sp n) ≠ 0 := by
-  have hp := isProbabilityMeasure_tilted P.int
-  have a : ∀ᵐ z ∂mu L, z.2 ≠ 0 := by
-    have : MeasurePreserving Prod.snd (mu L) (gaussianReal 0 1) := measurePreserving_snd
-    have b : ∀ᵐ v ∂gaussianReal 0 1, v ≠ 0 := by
-      have := noAtoms_gaussianReal (μ := 0) one_ne_zero
-      simp [ae_iff, measure_singleton]
-    exact this.quasiMeasurePreserving.ae b
-  have b : ∀ᵐ ω ∂Pr, (Y 0 ω).2 ≠ 0 := by
-    have h := hY 0
-    rw [← h.map_eq] at a
-    exact ae_of_ae_map h.aemeasurable a
-  filter_upwards [b] with ω h e
-  have := congrArg (fun v : Sp n => v 0) e
-  exact h (by simpa [Fluctuation.X] using this)
 
 end
 

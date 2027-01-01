@@ -220,11 +220,7 @@ theorem dilution_small {t : ℝ} (ht : 0 < t) (hs : Real.sin t ≠ 0) :
   rw [dilution, one_sub, Pi.div_apply]
   field_simp
 
-/-! ### `thm:records` -/
-
-/-- Expected value of `f` at the next endpoint from position `x`: a length `θ ~ Λ`, a fresh velocity and a new path. -/
-noncomputable def transfer (P : Measure Ω) (Z : (Fin 2 → ℝ) → Ω → ℝ → Fin 2 → ℝ) (Λ : Measure ℝ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
-  ∫ θ, ∫ p, f (Z p.1 p.2 θ 0) ∂((fresh (Measure.dirac x)).prod P) ∂Λ
+/-! ### The endpoint from a fixed position (`thm:records`) -/
 
 theorem stdGaussian_line : stdGaussian ℝ = gaussianReal 0 1 := by
   refine Measure.ext_of_charFun (funext fun u => ?_)
@@ -244,65 +240,5 @@ theorem endpoint_from {γ c : ℝ} (hγ : 0 ≤ γ) (hc : c ^ 2 = 2 * γ) (hB : 
     Measure.map_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) hf.aestronglyMeasurable]
   have : added γ 1 t = 1 - C γ t ^ 2 := by rw [added]; ring
   rw [this]; rfl
-
-/-- **`thm:records`**: the endpoints of `x₁` and `x₁²` under full refreshes at random lengths `θ ~ Λ` are first-order
-autoregressions with coefficients `E C(θ)` and `E C(θ)²`, and their lag-`k` autocovariances are geometric. -/
-theorem records {γ c : ℝ} (hγ : 0 ≤ γ) (hc : c ^ 2 = 2 * γ) (hB : IsBrownianReal B P)
-    {Z : (Fin 2 → ℝ) → Ω → ℝ → Fin 2 → ℝ} (hZ : IsSolution γ c B P Z) (Λ : Measure ℝ) [IsProbabilityMeasure Λ]
-    (hΛ : ∀ᵐ θ ∂Λ, 0 ≤ θ) :
-    transfer P Z Λ (fun x => x) = (fun x => (∫ θ, C γ θ ∂Λ) * x) ∧
-    transfer P Z Λ (fun x => x ^ 2 - 1) = (fun x => (∫ θ, C γ θ ^ 2 ∂Λ) * (x ^ 2 - 1)) ∧
-    ∀ (k : ℕ) (μ : Measure ℝ), ∫ x, x * ((transfer P Z Λ)^[k] fun x => x) x ∂μ = (∫ θ, C γ θ ∂Λ) ^ k * ∫ x, x ^ 2 ∂μ ∧
-      ∫ x, (x ^ 2 - 1) * ((transfer P Z Λ)^[k] fun x => x ^ 2 - 1) x ∂μ = (∫ θ, C γ θ ^ 2 ∂Λ) ^ k * ∫ x, (x ^ 2 - 1) ^ 2 ∂μ := by
-  let a : ℝ → ℝ := fun θ => C γ (max θ 0)
-  have ha : ∀ θ, a θ ^ 2 ≤ 1 := fun θ => C_sq_le hγ (le_max_right _ _)
-  have ea : ∀ᵐ θ ∂Λ, a θ = C γ θ := by filter_upwards [hΛ] with θ h; simp only [a, max_eq_left h]
-  have e1 : ∫ θ, C γ θ ∂Λ = ∫ θ, a θ ∂Λ := integral_congr_ae (by filter_upwards [ea] with θ h using h.symm)
-  have e2 : ∫ θ, C γ θ ^ 2 ∂Λ = ∫ θ, a θ ^ 2 ∂Λ := integral_congr_ae (by filter_upwards [ea] with θ h; rw [h])
-  have tr : ∀ {f : ℝ → ℝ}, Measurable f → transfer P Z Λ f = Schemes.T Λ a f := fun {f} hf => by
-    funext x
-    refine integral_congr_ae ?_
-    filter_upwards [hΛ, ea] with θ h h'
-    simp only [endpoint_from hγ hc hB hZ h x hf, h']
-  have t1 : transfer P Z Λ (fun x => x) = fun x => (∫ θ, C γ θ ∂Λ) * x := by
-    rw [tr (f := fun x => x) measurable_id, Schemes.T_id, e1]
-  have t2 : transfer P Z Λ (fun x => x ^ 2 - 1) = fun x => (∫ θ, C γ θ ^ 2 ∂Λ) * (x ^ 2 - 1) := by
-    rw [tr (by fun_prop), Schemes.T_sq ha, e2]
-  have cm : ∀ (r : ℝ) (f : ℝ → ℝ), transfer P Z Λ (fun x => r * f x) = fun x => r * transfer P Z Λ f x := fun r f => by
-    funext x; simp only [transfer, integral_const_mul]
-  have it : ∀ {f : ℝ → ℝ} {r : ℝ}, transfer P Z Λ f = (fun x => r * f x) → ∀ k, (transfer P Z Λ)^[k] f = fun x => r ^ k * f x :=
-    fun {f r} h k => by
-      induction k with
-      | zero => simp
-      | succ k ih => rw [Function.iterate_succ_apply', ih, cm, h]; funext x; ring
-  refine ⟨t1, t2, fun k μ => ⟨?_, ?_⟩⟩
-  · rw [it t1, ← integral_const_mul]
-    exact integral_congr_ae (.of_forall fun x => by ring)
-  · rw [it t2, ← integral_const_mul]
-    exact integral_congr_ae (.of_forall fun x => by ring)
-
-/-- `prop:damping`(iii): for friction `γ = 2 sin α < 2` a trajectory that ends at the first zero `θ₀` of `C` gives
-independent endpoints: from every position the endpoint law is `N(0, 1)`. A trajectory of length `θ₀` costs `θ₀ σ₁² / (2 γ)`
-datum gradients, which is below the cost `σ₁² / γ` of (ii) exactly when `θ₀ < 2`. -/
-theorem first_zero_endpoint {α c : ℝ} (h0 : 0 ≤ α) (h1 : α < Real.pi / 2) (hc : c ^ 2 = 2 * (2 * Real.sin α)) (hB : IsBrownianReal B P)
-    {Z : (Fin 2 → ℝ) → Ω → ℝ → Fin 2 → ℝ} (hZ : IsSolution (2 * Real.sin α) c B P Z) (x : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
-    ∫ p, f (Z p.1 p.2 (FirstZero.zero α) 0) ∂((fresh (Measure.dirac x)).prod P) = ∫ ξ, f ξ ∂gaussianReal 0 1 := by
-  have hp : 0 < Real.cos α := FirstZero.cos_pos' h0 h1
-  have hz := (FirstZero.first_zero h0 h1)
-  have hs : 0 ≤ Real.sin α := Real.sin_nonneg_of_nonneg_of_le_pi h0 (by linarith [Real.pi_pos])
-  have ht : 0 ≤ FirstZero.zero α := by rw [FirstZero.zero]; positivity
-  have e : C (2 * Real.sin α) (FirstZero.zero α) = 0 := by rw [explicit hp.ne']; exact hz.1
-  rw [endpoint_from (by positivity) hc hB hZ ht x hf, e]
-  simp
-
-theorem first_zero_cost {σ2 θ γ : ℝ} (hσ : 0 < σ2) (hγ : 0 < γ) : σ2 * θ / (2 * γ) = 1 / 2 * θ * σ2 / γ ∧
-    (σ2 * θ / (2 * γ) < σ2 / γ ↔ θ < 2) := by
-  refine ⟨by field_simp, ?_⟩
-  rw [div_lt_div_iff₀ (by positivity) hγ]
-  constructor
-  · intro h; have : 0 < σ2 * γ := by positivity
-    nlinarith
-  · intro h; have : 0 < σ2 * γ := by positivity
-    nlinarith
 
 end RTS.Langevin

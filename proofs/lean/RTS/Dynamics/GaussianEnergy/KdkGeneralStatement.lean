@@ -2,10 +2,9 @@ import RTS.Dynamics.GaussianEnergy.KdkGeneralTargets
 import RTS.Dynamics.Step.RayTracer
 
 /-!
-# KDK on general targets, as one statement (paper: `prop:kdk-general`)
+# KDK on general targets, the criterion (paper: `prop:kdk-general`)
 
-`phiD`, `phiK` are the two functions of `eq:phi`. `Solves` is the Poisson equation `eq:poisson` for any map `Φ` of the
-phase space with a measurable first component.
+`phiD` is one of the two functions of `eq:phi`.
 -/
 
 open MeasureTheory Module Filter
@@ -24,68 +23,6 @@ noncomputable def perp (u s : E) : ℝ := ‖s - ⟪u, s⟫ • u‖ ^ 2
 
 noncomputable def phiD (H : E → E →L[ℝ] E) (s : E → E) (c : ℝ) (x u : E) : ℝ :=
   -(1 / 24) * ⟪u, H x u⟫ + c / 12 * perp u (s x)
-noncomputable def phiK (H : E → E →L[ℝ] E) (s : E → E) (c : ℝ) (x u : E) : ℝ :=
-  1 / 12 * ⟪u, H x u⟫ - c / 24 * perp u (s x)
-
-theorem combination (H : E → E →L[ℝ] E) (s : E → E) (c : ℝ) (x u : E) :
-    phiK H s c x u + 1 / 2 * phiD H s c x u = 1 / 16 * ⟪u, H x u⟫ := by
-  rw [phiK, phiD]; ring
-
-section poisson
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- `(I - P) a = P φ - φ̄`, with `P f (x) = E_u f (Φ (x, u))`, and the integrals are finite. -/
-structure Solves (Φ : Phase E → Phase E) (φ : Phase E → ℝ) (a : E → ℝ) : Prop where
-  ia : ∀ x, Integrable (fun u : Dir E => a (Φ (x, u)).1) (unif E)
-  iφ : ∀ x, Integrable (fun u : Dir E => φ (Φ (x, u))) (unif E)
-  i0 : ∀ x, Integrable (fun u : Dir E => φ (x, u)) (unif E)
-  eq : ∀ x, a x - ∫ u, a (Φ (x, u)).1 ∂unif E = ∫ u, φ (Φ (x, u)) ∂unif E - ∫ u, φ (x, u) ∂unif E
-
-variable {Φ : Phase E → Phase E}
-
-theorem Solves.comb {φ ψ : Phase E → ℝ} {a b : E → ℝ} (h : Solves Φ φ a) (h' : Solves Φ ψ b) (r : ℝ) :
-    Solves Φ (fun z => r * φ z + ψ z) (fun x => r * a x + b x) where
-  ia x := ((h.ia x).const_mul r).add (h'.ia x)
-  iφ x := ((h.iφ x).const_mul r).add (h'.iφ x)
-  i0 x := ((h.i0 x).const_mul r).add (h'.i0 x)
-  eq x := by
-    rw [integral_add ((h.ia x).const_mul r) (h'.ia x), integral_add ((h.iφ x).const_mul r) (h'.iφ x),
-      integral_add ((h.i0 x).const_mul r) (h'.i0 x), integral_const_mul, integral_const_mul, integral_const_mul]
-    linear_combination r * h.eq x + h'.eq x
-
-/-- The bias of KDK is `-1/2` times the bias of DKD plus the bias of the solution for the source `uᵀHu / 16`. -/
-theorem bias {H : E → E →L[ℝ] E} {s : E → E} {c : ℝ} {π : Measure E} {a b : E → ℝ}
-    (hD : Solves Φ (fun z => phiD H s c z.1 z.2) a) (hH : Solves Φ (fun z => 1 / 16 * ⟪(z.2 : E), H z.1 z.2⟫) b)
-    (a0 : ∫ x, a x ∂π = 0) (b0 : ∫ x, b x ∂π = 0) (ia : Integrable a π) (ib : Integrable b π) {f : E → ℝ}
-    (iaf : Integrable (fun x => a x * f x) π) (ibf : Integrable (fun x => b x * f x) π) :
-    let k := fun x => -(1 / 2) * a x + b x
-    Solves Φ (fun z => phiK H s c z.1 z.2) k ∧ ∫ x, k x ∂π = 0 ∧
-      ∫ x, k x * f x ∂π = -(1 / 2) * ∫ x, a x * f x ∂π + ∫ x, b x * f x ∂π := by
-  intro k
-  refine ⟨?_, ?_, ?_⟩
-  · have := hD.comb hH (-(1 / 2))
-    have e : (fun z : Phase E => phiK H s c z.1 z.2) =
-        fun z => -(1 / 2) * phiD H s c z.1 z.2 + 1 / 16 * ⟪(z.2 : E), H z.1 z.2⟫ := by
-      funext z; have := combination H s c z.1 (z.2 : E); linarith
-    rw [e]; exact this
-  · simp only [k]
-    rw [integral_add (ia.const_mul _) ib, integral_const_mul, a0, b0]; ring
-  · have e : (fun x => k x * f x) = fun x => -(1 / 2) * (a x * f x) + b x * f x := by funext x; simp only [k]; ring
-    rw [e, integral_add (iaf.const_mul _) ibf, integral_const_mul]
-
-/-- For `H = l I` the term `uᵀHu / 16` leaves the Poisson equation: zero solves it. -/
-theorem drops [Nontrivial E] {H : E → E →L[ℝ] E} {l : ℝ} (hH : ∀ x, H x = l • ContinuousLinearMap.id ℝ E) :
-    Solves Φ (fun z => 1 / 16 * ⟪(z.2 : E), H z.1 z.2⟫) (fun _ => 0) := by
-  have e : (fun z : Phase E => 1 / 16 * ⟪(z.2 : E), H z.1 z.2⟫) = fun _ => 1 / 16 * l := by
-    funext z
-    rw [hH]
-    change 1 / 16 * ⟪(z.2 : E), l • (z.2 : E)⟫ = _
-    rw [real_inner_smul_right, real_inner_self_eq_norm_sq, norm_dir]; ring
-  rw [e]
-  exact ⟨fun x => integrable_zero _ _ _, fun x => integrable_const _, fun x => integrable_const _, fun x => by simp⟩
-
-end poisson
 
 /-- `exp (-L)` with `L(x) = l/2 |x|² + ⟪b, x⟫ + c` is integrable only for `l > 0`. -/
 theorem pos_of_integrable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] {l c : ℝ} {b : E}

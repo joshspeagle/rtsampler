@@ -1,14 +1,11 @@
 import RTS.Bias.RadialTargets.CleanBiasGaussian
 
 /-!
-# Three clauses of the section on the Gaussian as named theorems (paper: `lem:gc-identity`, `prop:gc-source`(i), `lem:gc-reduction`(iv))
+# The exact identity for the bias (paper: `lem:gc-identity`)
 
 * `identity`: the exact identity for the bias, for every kernel with an energy error `W` and geometric decay. `chain_identity` is the form of the paper
   for the chain with noise, and `gauss_identity` applies it to the chain without noise on the Gaussian. No drift condition is needed: a transition moves
   the position by at most its arc length, so the weight stays integrable (`grow_int`), and `poisson` is the equation for the sum of the decaying means.
-* `src_quad`: the source of the Poisson equation is at most `C (1 + |x|)²`.
-* `equi_Pk`: for a radial target the kernel of the chain with exact trajectories commutes with orthogonal maps.
-* `flow_lip`: the end point of the flow is Lipschitz in the start on bounded sets, for every regular target.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -226,64 +223,5 @@ theorem gauss_identity (hD : 3 ≤ Module.finrank ℝ E) {S lam : ℝ} (S0 : 0 <
   have k := identity R E1 mV D1.one (fun n z => (D1.int n z).1) iV2 iVV ca.measurable ba (src_cont h (DKD 1) S).measurable hB a0 mf hf κ
   simp only [e] at k
   exact k
-
-/-- **`prop:gc-source`(i)**: the source grows at most quadratically. -/
-theorem src_quad (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (l : List Sub) {S : ℝ} (S0 : 0 ≤ S) : ∃ C, 0 ≤ C ∧ ∀ x, |src L l S x| ≤ C * (1 + ‖x‖) ^ 2 := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨A, A0, hA⟩ := phi_quad h l
-  refine ⟨A * ((1 + S) ^ 2 + 1), by positivity, fun x => ?_⟩
-  have nx := norm_nonneg x
-  have b : ∀ u : Dir E, |ph L l (fl L S (x, u)) - ph L l (x, u)| ≤ A * ((1 + S) ^ 2 + 1) * (1 + ‖x‖) ^ 2 := fun u => by
-    refine (abs_sub _ _).trans ?_
-    have h1 := hA (fl L S (x, u))
-    have h2 := hA (x, u)
-    have h3 : (1 + ‖(fl L S (x, u)).1‖) ^ 2 ≤ ((1 + S) * (1 + ‖x‖)) ^ 2 := by
-      refine pow_le_pow_left₀ (by positivity) ?_ 2
-      have := fl_norm h S0 (x, u)
-      nlinarith [mul_nonneg S0 nx]
-    calc |ph L l (fl L S (x, u))| + |ph L l (x, u)| ≤ A * ((1 + S) * (1 + ‖x‖)) ^ 2 + A * (1 + ‖x‖) ^ 2 :=
-          add_le_add (h1.trans (mul_le_mul_of_nonneg_left h3 A0)) h2
-      _ = _ := by ring
-  have mm : Measurable fun u : Dir E => ph L l (fl L S (x, u)) - ph L l (x, u) :=
-    ((((phi_cont h l).comp (cont_fl h S)).sub (phi_cont h l)).measurable).comp measurable_prodMk_left
-  exact (int_dir mm b).2
-
-/-- **`lem:gc-reduction`(iv)** for the chain with exact trajectories: it commutes with orthogonal maps if the target is radial. -/
-theorem equi_Pk (hrot : ∀ (g : E ≃ₗᵢ[ℝ] E) x, L (g x) = L x) (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S : ℝ) : Equi (Pk L S) := fun g x => by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have hs : Rot (scr L) := scr_rot (h.smooth.differentiable (by norm_num)) hrot
-  have mr : Measurable (rotD g : Dir E → Dir E) := (g.continuous.comp continuous_subtype_val).measurable.subtype_mk
-  have mf : ∀ x : E, Measurable fun u : Dir E => fend (fld (scr L)) S (x, u) := fun x => (meas_fend h S).comp measurable_prodMk_left
-  rw [Pk, ker_apply (meas_fend h S), ker_apply (meas_fend h S), Measure.map_map g.continuous.measurable (mf x)]
-  conv_rhs => rw [← LargeSquare.unif_rot g]
-  rw [Measure.map_map (mf (g x)) mr]
-  congr 1
-  funext u
-  have ray : IsRay (fld (scr L)) fun t => rotS g (flow (fld (scr L)) t (x, u)) := fun t => by
-    obtain ⟨h1, h2⟩ := isRay_flow (F := fld (scr L)) (fld_lip h) (x, u) t
-    have Lg : ∀ x : E, HasFDerivAt (g : E → E) (g.toContinuousLinearEquiv : E →L[ℝ] E) x := fun x => (g.toContinuousLinearEquiv : E →L[ℝ] E).hasFDerivAt
-    refine ⟨(Lg _).comp_hasDerivAt t h1, ((Lg _).comp_hasDerivAt t h2).congr_deriv ?_⟩
-    change g (tang (fld (scr L) (flow (fld (scr L)) t (x, u)).1) (flow (fld (scr L)) t (x, u)).2) =
-      tang (fld (scr L) (g (flow (fld (scr L)) t (x, u)).1)) (g ((flow (fld (scr L)) t (x, u)).2 : E))
-    have e3 : fld (scr L) (g (flow (fld (scr L)) t (x, u)).1) = g (fld (scr L) (flow (fld (scr L)) t (x, u)).1) := by
-      unfold fld; rw [hs, map_smul]
-    rw [e3, tang, tang, g.inner_map_map, map_sub, map_smul]
-  have := ray.eq_flow (fld_lip h) S
-  simp only [flow_zero (fld_lip h)] at this
-  exact congrArg Prod.fst this
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- **`lem:gc-tv`(i)** for the flow: on every ball the end point is Lipschitz in the start, for every regular target. -/
-theorem flow_lip [MeasurableSpace E] [BorelSpace E] (h : Tame L m b M Γ γ) (R S : ℝ) : ∃ Λ : ℝ, 1 ≤ Λ ∧ ∀ (x x' : E) (u u' : Dir E), ‖x‖ ≤ R → ‖x'‖ ≤ R →
-    ‖(fl L S (x, u)).1 - (fl L S (x', u')).1‖ ≤ Λ * (‖x - x'‖ + ‖(u : E) - u'‖) := by
-  obtain ⟨N, hN⟩ := lipschitz_flow (fld_lip h) R |S|
-  refine ⟨exp (N * |S|), one_le_exp (by positivity), fun x x' u u' hx hx' => ?_⟩
-  have H := hN S le_rfl (x, u) (x', u') hx hx'
-  have h1 : ‖(fl L S (x, u)).1 - (fl L S (x', u')).1‖ ≤ dist (flow (fld (scr L)) S (x, u)) (flow (fld (scr L)) S (x', u')) := by
-    rw [← dist_eq_norm, Prod.dist_eq]; exact le_max_left _ _
-  have h2 : dist ((x, u) : Phase E) (x', u') ≤ ‖x - x'‖ + ‖(u : E) - u'‖ := by
-    rw [Prod.dist_eq, dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
-    exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
-  exact h1.trans (H.trans (mul_le_mul_of_nonneg_left h2 (exp_pos _).le))
 
 end RTS.RevBClean

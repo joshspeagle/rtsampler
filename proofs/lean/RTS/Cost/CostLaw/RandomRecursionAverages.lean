@@ -7,7 +7,7 @@ import RTS.Directional.NoiseLimit.NoiseLimitCost
 The state `(x, v)` and a running sum evolve by one of finitely many random maps, chosen with probability `p b`, plus an
 independent Gaussian vector. All maps are affine, so they act on linear functions of the state by linear maps `T b` (`Rec.act`).
 `moments` computes the first two moments after a step. `converge`: if a quadratic function contracts in two steps, the second
-moments converge to the unique solution `Γ` of `Γ = Op Γ + N` at a geometric rate. `cost`: if `z` solves
+moments converge to the unique solution `Γ` of `Γ = Op Γ + N` at a geometric rate. `cost_add`: if `z` solves
 `∑ b, p b • T b z + ψ w = z`, the running sum of `K` steps along `w` has the second moment `K R` up to `c (√K + 1)`, where
 `R = ∑ b, p b Γ (T b z - T z) + N z` is the stationary variance of the change of one step. -/
 
@@ -447,17 +447,6 @@ theorem cost_add (S : Rec p st T r C' ψ m) {G Γ : E × E → ℝ} (G0 : ∀ z,
       refine r5.trans ((add_le_add r4 r6).trans (le_of_eq ?_))
       rw [hc2, hc3]; ring
     nlinarith [mul_nonneg c1' s0, mul_nonneg c2' s0]
-
-/-- The same for the running sum alone. -/
-theorem cost (S : Rec p st T r C' ψ m) {G Γ : E × E → ℝ} (G0 : ∀ z, 0 ≤ G z) (Γ0 : ∀ z, 0 ≤ Γ z) {D₁ : ℝ}
-    (Γ1 : ∀ z, Γ z ≤ D₁ * G z)
-    {X : Measure ((E × E) × E)} (hX : Fin3 m X) {A γ : ℝ} (A0 : 0 ≤ A) (γ0 : 0 < γ) (γ1 : γ < 1)
-    (hc : ∀ k z, (∫ x, lin m z x.1 ∂law p st X k) ^ 2 ≤ (A * γ ^ k) ^ 2 * G z ∧
-      |∫ x, lin m z x.1 ^ 2 ∂law p st X k - Γ z| ≤ A * γ ^ k * G z) {z : E × E} {w : E} (hz : ∑ b, p b • T b z + ψ w = z) {R : ℝ}
-    (hR : R = ∑ b, p b * Γ (T b z + ψ w - z) + N p r C' z) :
-    ∃ c, 0 ≤ c ∧ ∀ k : ℕ, |∫ x, ⟪w, x.2⟫ ∂law p st X k| ≤ c ∧ |∫ x, ⟪w, x.2⟫ ^ 2 ∂law p st X k - k * R| ≤ c * (√k + 1) := by
-  have e : ∀ x : (E × E) × E, fn m 0 w x = ⟪w, x.2⟫ := fun x => by simp [fn, lin]
-  simpa only [e] using S.cost_add G0 Γ0 Γ1 hX A0 γ0 γ1 hc hz hR 0
 
 end Rec
 

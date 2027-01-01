@@ -9,7 +9,6 @@ the mean minus the value at `w = W`.
 
 * `nz_small`: `nz = O(t²)` for a `C²` family of functions, uniformly on compact sets.
 * `nz_taylor`: Taylor expansion of `nz` in a parameter `h` of the density, with remainder `O(t² |h|^j)`.
-* `mk_le`: a bound for the mean itself.
 -/
 
 open Real MeasureTheory ProbabilityTheory Set
@@ -77,20 +76,6 @@ theorem integrable_mk (t : ℝ) (W : E) (u : Dir E) {f : E → ℝ} (hf : Contin
   obtain ⟨B, B0, hB⟩ := sphere_bound hf
   exact ((integrable_exp_norm (E := E) (nn * |t|)).const_mul (B * exp (nn * ‖W‖))).mono'
     (measurable_mk t W u hf).aestronglyMeasurable (.of_forall (bound_mk t W u hB))
-
-/-- The mean is bounded by the bound of the function, uniformly on compact sets. -/
-theorem mk_le (R T : ℝ) : ∃ C, 0 ≤ C ∧ ∀ (f : E → ℝ) (B : ℝ), (∀ v : Dir E, |f v| ≤ B) →
-    ∀ (u : Dir E) (W : E) (t : ℝ), ‖W‖ ≤ R → |t| ≤ T → |mk t W u f| ≤ C * B := by
-  set I := ∫ ζ : E, exp (nn * T * ‖ζ‖) ∂stdGaussian E with hI
-  have I0 : 0 ≤ I := integral_nonneg fun ζ => (exp_pos _).le
-  refine ⟨exp (nn * R) * I, by positivity, fun f B hB u W t hW ht => ?_⟩
-  have B0 : 0 ≤ B := (abs_nonneg _).trans (hB u)
-  have h := norm_integral_le_of_norm_le (f := fun ζ : E => f (KK (W + t • ζ) u) * jac (W + t • ζ) u)
-    ((integrable_exp_norm (E := E) (nn * T)).const_mul (B * exp (nn * R))) (.of_forall fun ζ => by
-      refine (bound_mk t W u hB ζ).trans ?_
-      gcongr)
-  rw [integral_const_mul, ← hI] at h
-  refine h.trans (le_of_eq (by ring))
 
 theorem mk_add (t : ℝ) (W : E) (u : Dir E) {f g : E → ℝ} (hf : Continuous f) (hg : Continuous g) :
     mk t W u (fun U => f U + g U) = mk t W u f + mk t W u g := by

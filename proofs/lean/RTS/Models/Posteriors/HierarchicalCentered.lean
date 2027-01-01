@@ -5,9 +5,8 @@ import RTS.Models.Posteriors.HierarchicalField
 
 The observations are `y s ~ N(∑ a, X s a * μ a + ∑ r, Z s r * θ r, u s)` and the effects have the priors
 `θ r ~ N(∑ a, B r a * μ a, exp (2 τ (grp r)))`. The columns of `Z` are linearly independent, so the observations determine the effects.
-Without this assumption the statement fails, see `MdlHierFunnel`.
+Without this assumption the statement fails.
 * `model`: the potential of the posterior is a model with the field `(μ, θ, clip τ)`, and the losses of the observations are slow.
-* `schools`: one normal observation of every effect and one scale, as in the example of the eight schools.
 
 The normal observations and the normal priors of `μ` and `τ` together are the potential `nprior` at the point `obsmap X Z x`, a linear
 function of the parameters. The rest of the potential does not decrease along the field by more than a constant.
@@ -218,20 +217,5 @@ theorem model (X : S → A → ℝ) (Z : S → R → ℝ) (hZ : ∀ b : R → �
     rw [h11.fderiv]
     change _ ≤ fderiv ℝ Φ x (hfld 1 0 x) + fderiv ℝ (nprior M V) (obsmap X Z x) (obsmap X Z (hfld 1 0 x)) + _
     linarith
-
-/-- **The eight schools**, with any number of schools. The school `j` has the effect `θ j ~ N(μ, exp (2 τ))` and the observation
-`y j ~ N(θ j, u j)` with a known variance `u j`. The priors are `μ ~ N(m, v)` and `τ ~ N(t, w)`. -/
-theorem schools {J : Type*} [Fintype J] (y : J → ℝ) {u : J → ℝ} (u0 : ∀ j, 0 < u j) (m : ℝ) {v : ℝ} (v0 : 0 < v) (t : ℝ) {w : ℝ}
-    (w0 : 0 < w) : ∃ c₀ : ℝ, ∀ c, c₀ ≤ c → Model (fun x : Par Unit J Unit => c +
-      ∑ j, ((ze x j - mu x ()) ^ 2 * exp (-2 * ta x ()) / 2 + ta x ()) +
-      (∑ j, (ze x j - y j) ^ 2 / (2 * u j) + (mu x () - m) ^ 2 / (2 * v) + (ta x () - t) ^ 2 / (2 * w))) (hfld 1 0) ∧
-      ∀ j, Sm (fun x : Par Unit J Unit => c +
-      ∑ j, ((ze x j - mu x ()) ^ 2 * exp (-2 * ta x ()) / 2 + ta x ()) +
-      (∑ j, (ze x j - y j) ^ 2 / (2 * u j) + (mu x () - m) ^ 2 / (2 * v) + (ta x () - t) ^ 2 / (2 * w)))
-      fun x => (ze x j - y j) ^ 2 / (2 * u j) := by
-  classical
-  have h := model (A := Unit) (G := Unit) (fun (_ : J) _ => 0) (fun j r => if j = r then 1 else 0) (fun b hb => by
-    funext j; simpa using hb j) y u0 (fun _ _ => 1) (fun _ => ()) (fun _ => m) (fun _ => v0) (fun _ => t) (fun _ => w0)
-  simpa [obs] using h
 
 end RTS.MdlHierCentered

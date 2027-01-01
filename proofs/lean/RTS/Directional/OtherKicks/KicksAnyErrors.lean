@@ -10,7 +10,7 @@ is the noise of the kick, and `Z = (h² / n) C` is the mean of `Ẑ` and the cov
 
 * `‖Z a‖²`;
 * `pairPart`, the form of `(Z² + (tr Z) Z) / (n - 1)`;
-* `fourthPart`, the form of `(h⁴ / n³) (E[|ε|² ε εᵀ] - (tr C) C - 2 C²)`, which is zero for normal errors (`fourthPart_normal`).
+* `fourthPart`, the form of `(h⁴ / n³) (E[|ε|² ε εᵀ] - (tr C) C - 2 C²)`, which is zero for normal errors.
 
 The estimate has `E |Ẑ a|² = ‖Z a‖² + pairPart + fourthPart` (`estimate_square`), and `E (W · a)(W · Ẑ a) = ‖Z a‖² + fourthPart`
 (`estimate_noise`), because `W` and `Ẑ` are computed from the same errors. The second moments of the velocity after the kick are
@@ -163,14 +163,6 @@ theorem estimate_noise (hν : Errors ν C) (hB : 2 ≤ Fintype.card J) (h : ℝ)
     generalize ∫ x, ‖x‖ ^ 2 * ⟪x, a⟫ ^ 2 ∂ν = q
     field_simp
     ring
-
-/-- For normal errors the part of the fourth moments is zero. -/
-theorem fourthPart_normal (G : Gs ν C S) (h : ℝ) (a : E) : fourthPart ν C (Fintype.card J) h a = 0 := by
-  have k := (G.norm_four a).2
-  rw [fourthPart]
-  rw [show ∫ x, ‖x‖ ^ 2 * ⟪x, a⟫ ^ 2 ∂ν = tr C * ⟪a, C a⟫ + 2 * ‖C a‖ ^ 2 from ?_]
-  · ring
-  · rw [real_inner_comm (C a) a]; exact k
 
 /-! ### The second moments of the velocity -/
 

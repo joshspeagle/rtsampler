@@ -2,15 +2,13 @@ import RTS.Adjusted.OffShell.OffShellAdjustedChain
 import RTS.Concentration.LimitMap.UniformDirectionCosine
 
 /-!
-# The chain follows the limit map until it is rejected (paper: `prop:off-shell`(v))
+# The end of a trajectory and the rejections off the shell (paper: `prop:off-shell`(v))
 
 Let `Rt r t` be the value of `R` at the time `t` of the solution of `R' = 2q`, `q' = 1 - (R - q²)` from `(r², 0)`. If `W/h²` has the
-limit `κ(r) = β̄ (r² - m(θ))`, then for large `D`
+limit `κ(r) = β (r² - m(θ))`, then for large `D`
 
-* a trajectory from `|x| ≈ r √D` with `κ(r) < 0` is accepted and ends at `|x| ≈ √(Rt r θ) √D` (`follow`),
-* a chain at `|x| ≈ r √D` with `κ(r) > 0` stays where it is for any fixed number of iterations if `h` is large (`rest`),
-* the acceptance rate at such a point is at most `3 exp (-c h²)` for every `c < κ(r)` (`reject_rate`),
-* so the chain follows `r ↦ √(Rt r θ)` until the first radius with `κ > 0` and stays there (`path`, `from_mode`).
+* a trajectory from `|x| ≈ r √D` ends at `|x| ≈ √(Rt r θ) √D` (`end_norm`),
+* the acceptance rate at `|x| ≈ r √D` with `κ(r) > 0` is at most `3 exp (-c h²)` for every `c` in `(0, κ(r))` (`reject_rate`).
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory

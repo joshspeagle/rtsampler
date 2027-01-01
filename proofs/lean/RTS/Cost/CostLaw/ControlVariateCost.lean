@@ -3,10 +3,10 @@ import RTS.Cost.CostLaw.CurvatureOfBatchChain
 /-!
 # The cost of an average with a control variate (paper: `thm:control`)
 
-For the chain of `CostChain`. `Chain.exists` builds the operators from the score errors, the step and the refresh. `stays` and
+For the chain of `CostChain`. `exists_chain` builds the operators from the score errors, the step and the refresh. `stays` and
 `scaled`: with exact second moments at the start they stay exact, and without additive noise every multiple of them stays.
 `cost`: the sum of `K` centered midpoints along `w` has the second moment `K ⟪Z J w, J w⟫ / h²` up to `c (√K + 1)`. `cost_any`
-is this statement for every start with finite second moments, and `cost_exact` for a start with the exact second moments. -/
+is this statement for every start with finite second moments. -/
 
 open Real Finset Filter Topology MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace
@@ -360,16 +360,6 @@ theorem cost_any (S : Chain p Eb n H J W Z P C C' h) (pd : ∀ f, f ≠ 0 → 0 
       |∫ x, ⟪w, x.2⟫ ^ 2 ∂law p (fun b => H + Eb b) P C m h n X k - k * (⟪Z (J w), J w⟫ / h ^ 2)| ≤ c * (√k + 1) := by
   obtain ⟨A, γ, A0, γ0, γ1, hc⟩ := S.converge pd hX
   exact cost S hX A0 γ0 γ1 hc w
-
-/-- `thm:control`(iii) for a start with the exact second moments. -/
-theorem cost_exact (S : Chain p Eb n H J W Z P C C' h) {X : Measure ((E × E) × E)} (hX : Fin3 m X)
-    (h1 : ∀ z, ∫ x, lin m z x.1 ∂X = 0)
-    (h2 : ∀ z, ∫ x, lin m z x.1 ^ 2 ∂X = Gs J W z) (w : E) :
-    ∃ c, 0 ≤ c ∧ ∀ k : ℕ, |∫ x, ⟪w, x.2⟫ ∂law p (fun b => H + Eb b) P C m h n X k| ≤ c ∧
-      |∫ x, ⟪w, x.2⟫ ^ 2 ∂law p (fun b => H + Eb b) P C m h n X k - k * (⟪Z (J w), J w⟫ / h ^ 2)| ≤ c * (√k + 1) := by
-  refine cost S hX le_rfl (by norm_num : (0:ℝ) < 1 / 2) (by norm_num) (fun k z => ?_) w
-  have a := stays S hX h1 h2 k
-  rw [a.1, a.2]; simp
 
 /-- The laws of the run with the sum of the recorded positions for `pos = true` and with the sum of the midpoints for
 `pos = false`. -/

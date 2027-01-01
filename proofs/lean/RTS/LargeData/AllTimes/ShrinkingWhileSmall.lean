@@ -30,11 +30,6 @@ noncomputable def lawAt (F : S → N → S) (ν : Measure N) (μ : Measure S) : 
   | 0 => μ
   | n + 1 => ((lawAt F ν μ n).prod ν).map fun q => F q.1 q.2
 
-instance lawAt_sfinite [SFinite μ] (n : ℕ) : SFinite (lawAt F ν μ n) := by
-  induction n with
-  | zero => simpa only [lawAt]
-  | succ n ih => rw [lawAt]; infer_instance
-
 theorem lawAt_step (mF : Measurable fun q : S × N => F q.1 q.2) {f : S → ℝ≥0∞} (mf : Measurable f) (n : ℕ) :
     ∫⁻ s, f s ∂lawAt F ν μ (n + 1) = ∫⁻ s, ∫⁻ ζ, f (F s ζ) ∂ν ∂lawAt F ν μ n := by
   rw [lawAt, lintegral_map mf mF, lintegral_prod (fun q : S × N => f (F q.1 q.2)) (mf.comp mF).aemeasurable]

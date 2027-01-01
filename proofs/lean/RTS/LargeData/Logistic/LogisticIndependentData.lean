@@ -7,7 +7,6 @@ import RTS.LargeData.Logistic.LogisticLargeData
 hyperplane through the origin puts a set of positive probability on the wrong side, then almost surely the first `N` data overlap with one constant `δ` for all large `N`.
 
 * `Pop`: the assumptions on the law of one datum.
-* `Pop.of_both`: they hold if both labels are possible for almost all features and no hyperplane through the origin contains almost all features.
 * `Pop.margin`: the mean margin on the wrong side is at least `2 δ |u|`.
 * `overlap`: the statement about the data sets. `design` is the consequence for the assumptions `BigLogit.Design`.
 * `coin`, `coin_pop`, `sequence_ex`: an example in every dimension, a vector of an orthonormal basis and a label, both uniform and independent.
@@ -30,33 +29,6 @@ structure Pop (ρ : Measure (E × ℝ)) (A : ℝ) : Prop where
   feat : ∀ᵐ q ∂ρ, ‖q.1‖ ≤ A
   label : ∀ᵐ q ∂ρ, q.2 = 1 ∨ q.2 = -1
   wrong : ∀ u : E, u ≠ 0 → 0 < ρ {q | q.2 * ⟪q.1, u⟫ < 0}
-
-/-- **A sufficient condition.** Both labels have positive probability on every set of features that has positive probability, and no hyperplane through the origin contains
-almost all features. -/
-theorem Pop.of_both [SecondCountableTopology E] {ρ : Measure (E × ℝ)} {A : ℝ} (feat : ∀ᵐ q ∂ρ, ‖q.1‖ ≤ A) (label : ∀ᵐ q ∂ρ, q.2 = 1 ∨ q.2 = -1)
-    (both : ∀ S : Set E, MeasurableSet S → 0 < ρ (S ×ˢ univ) → 0 < ρ (S ×ˢ {1}) ∧ 0 < ρ (S ×ˢ {-1})) (span : ∀ u : E, u ≠ 0 → 0 < ρ {q | ⟪q.1, u⟫ ≠ 0}) :
-    Pop ρ A := by
-  refine ⟨feat, label, fun u hu => ?_⟩
-  have m1 : MeasurableSet {x : E | 0 < ⟪x, u⟫} := measurableSet_lt measurable_const (by fun_prop)
-  have m2 : MeasurableSet {x : E | ⟪x, u⟫ < 0} := measurableSet_lt (by fun_prop) measurable_const
-  have h : 0 < ρ ({x : E | 0 < ⟪x, u⟫} ×ˢ univ) ∨ 0 < ρ ({x : E | ⟪x, u⟫ < 0} ×ˢ univ) := by
-    by_contra! h
-    refine (span u hu).ne' (measure_mono_null (t := {x : E | 0 < ⟪x, u⟫} ×ˢ univ ∪ {x : E | ⟪x, u⟫ < 0} ×ˢ univ) (fun q hq => ?_)
-      (measure_union_null (nonpos_iff_eq_zero.1 h.1) (nonpos_iff_eq_zero.1 h.2)))
-    rcases lt_or_gt_of_ne (show ⟪q.1, u⟫ ≠ 0 from hq) with h' | h'
-    · exact Or.inr ⟨h', mem_univ _⟩
-    · exact Or.inl ⟨h', mem_univ _⟩
-  rcases h with h | h
-  · refine (both _ m1 h).2.trans_le (measure_mono fun q hq => ?_)
-    have h1 : 0 < ⟪q.1, u⟫ := hq.1
-    have h2 : q.2 = -1 := hq.2
-    change q.2 * ⟪q.1, u⟫ < 0
-    rw [h2]; linarith
-  · refine (both _ m2 h).1.trans_le (measure_mono fun q hq => ?_)
-    have h1 : ⟪q.1, u⟫ < 0 := hq.1
-    have h2 : q.2 = 1 := hq.2
-    change q.2 * ⟪q.1, u⟫ < 0
-    rw [h2]; linarith
 
 /-- The margin of a datum on the wrong side. -/
 noncomputable def wm (u : E) (q : E × ℝ) : ℝ := max 0 (-(q.2 * ⟪q.1, u⟫))

@@ -30,11 +30,6 @@ def IsFn (Z : E →L[ℝ] E) (f : ℝ → ℝ) (F : E →L[ℝ] E) : Prop := ∀
 
 variable {Z F G : E →L[ℝ] E} {f g : ℝ → ℝ}
 
-theorem Psd.zero : Psd (0 : E →L[ℝ] E) := ⟨fun x y => by simp, fun x => by simp⟩
-
-theorem Psd.smul (hZ : Psd Z) {c : ℝ} (hc : 0 ≤ c) : Psd (c • Z) :=
-  ⟨fun x y => by simp [inner_smul_left, inner_smul_right, hZ.sym x y], fun x => by simpa [inner_smul_left] using mul_nonneg hc (hZ.pos x)⟩
-
 /-- A product of functions of `Z`. -/
 theorem IsFn.mul (hF : IsFn Z f F) (hG : IsFn Z g G) : IsFn Z (fun l => f l * g l) (F * G) := fun l x l0 hx => by
   change F (G x) = _

@@ -561,12 +561,4 @@ theorem invariant_iff {lam c τ : ℝ} (hc : c * τ ≠ 0) (hlam : (Module.finra
       rw [(defect_zero_iff (K z.1)).mpr (H z.1) z.2, zero_mul]
     simp only [this, integral_zero, mul_zero]
 
-/-- In the excluded case `D = 2 λ`, that is `D = 2` with Euclidean normalization, every noise is allowed. -/
-theorem invariant_excluded {lam c τ : ℝ} (hlam : (Module.finrank ℝ E : ℝ) = 2 * lam)
-    {L : E → ℝ} (hL : ContDiff ℝ 1 L) {s : E → E} (gr : ∀ x w, fderiv ℝ L x w = -⟪s x, w⟫)
-    {K : E → E →L[ℝ] E} (hK : Continuous K) {β : ℝ} (hβ : β = c * ((Module.finrank ℝ E - 1 : ℕ) : ℝ))
-    {f : E × E → ℝ} (hf : ContDiff ℝ 2 f) (cf : HasCompactSupport f) :
-    ∫ z, gen lam c τ s K f (up z) ∂rho (fun x => β * L x) = 0 := by
-  rw [adjoint_formula lam c τ hL gr hK hβ hf cf, hlam, sub_self, mul_zero, zero_mul]
-
 end RTS.AnisoInvariance

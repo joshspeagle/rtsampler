@@ -3,13 +3,11 @@ import RTS.Dynamics.ProductTargets.ProductStartLaw
 import RTS.Concentration.Coordinates.IndependentCopies
 import RTS.Concentration.Coordinates.AnisotropicNoiseMoments
 /-!
-# Product targets: each coordinate follows one-dimensional Langevin dynamics (paper: `thm:langevin-general`)
+# Product targets: the coordinates of the reference chain (paper: `thm:langevin-general`)
 
 The target has the density `∏ e^{-l(x_i)}`, and `s₁ = -l'`. The score acts on each coordinate separately (`lift`), so every coordinate of the
 reference chain is the one-dimensional reference chain with the score `s₁` and the coordinate `ζ_i` of the noise (`run_coord`).
 
-* `product`: every coordinate `(x_{n,i}, √D u_{n,i})` of the ray tracer is close to its one-dimensional reference chain in mean square, with
-  the bound `C κ (1/D + h²)`.
 * `copies`: in equilibrium the `D` one-dimensional chains are independent and have the same law, because their starts and their noise are
   independent and have the same law.
 -/
@@ -104,30 +102,6 @@ theorem perm_lift (σ : Equiv.Perm (Fin k)) (a : ℝ → ℝ) (x : Rn k) : lift 
 theorem perm_basis (i j : Fin k) : perm (Equiv.swap i j) (EuclideanSpace.basisFun (Fin k) ℝ i) = EuclideanSpace.basisFun (Fin k) ℝ j := by
   simp [perm, LinearIsometryEquiv.piLpCongrLeft_single]
 
-/-- **Each coordinate follows one-dimensional Langevin dynamics.** The target is a product with the density `∏ e^{-l(x_i)}`, and the law `μ`
-of the start does not change when the coordinates are permuted. The coordinate `i` of the ray tracer after `n` steps is compared with the
-one-dimensional reference chain with the score `s₁ = -l'`, the start `(x_i, |ζ₀| u_i)` and the noise `ζ_i`. -/
-theorem product (T : Tar l s₁ M) (hk : 2 ≤ k) (g0 : 0 ≤ γ) (h0 : 0 < h) (h1 : h ≤ 1) {T₀ : ℝ} {n : ℕ} (hn : n * h ≤ T₀) {κ : ℝ≥0∞}
-    {μ : Measure (Phase (Rn k))} [SFinite μ] (hμ : μ ≤ κ • (law (sumU l)).prod (unif (Rn k))) (sym : ∀ σ, μ.map (rotS (perm σ)) = μ) (i : Fin k) :
-    ∫⁻ q, ∫⁻ ω, ENNReal.ofReal (((run (ray (lift s₁) h √(2 * γ / h)) q.1 ω n).1 i -
-          (run (ref s₁ γ h) (q.1.1 i, ‖q.2‖ * (q.1.2 : Rn k) i) (fun m => ω m i) n).1) ^ 2 +
-        (√k * ((run (ray (lift s₁) h √(2 * γ / h)) q.1 ω n).2 : Rn k) i -
-          (run (ref s₁ γ h) (q.1.1 i, ‖q.2‖ * (q.1.2 : Rn k) i) (fun m => ω m i) n).2) ^ 2) ∂draws (stdGaussian (Rn k))
-      ∂μ.prod (stdGaussian (Rn k)) ≤ κ * ENNReal.ofReal (cst M γ T₀ * (1 / k + h ^ 2)) := by
-  have D : Module.finrank ℝ (Rn k) = k := finrank_euclideanSpace_fin
-  have c := coord (prodTar (k := k) T) (by rw [D]; exact hk) g0 h0 h1 hn hμ (EuclideanSpace.basisFun (Fin k) ℝ)
-    (fun i j => ⟨perm (Equiv.swap i j), perm_basis i j, perm_lift _ s₁, sym _⟩) i
-  rw [D] at c
-  refine (le_of_eq ?_).trans c
-  rw [J]
-  refine lintegral_congr fun q => lintegral_congr fun ω => ?_
-  have r := run_coord (γ := γ) (h := h) T (start q) ω i n
-  have e : ((start q).1 i, (start q).2 i) = (q.1.1 i, ‖q.2‖ * (q.1.2 : Rn k) i) := by simp [start]
-  rw [e] at r
-  rw [← r, coo, D]
-  congr 1
-  simp [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_right]
-
 /-! ### Independent copies -/
 
 theorem law_inv {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -165,7 +139,7 @@ theorem law_prod (T : Tar l s₁ M) : (Measure.pi fun _ : Fin k => law l).map (W
   rw [lintegral_map hf H.measurable, lintegral_withDensity_eq_lintegral_mul _ mg hf, lintegral_withDensity_eq_lintegral_mul _ mh hft]
   exact H.lintegral_comp (mg.mul hf)
 
-/-- **The start in equilibrium does not change when the coordinates are permuted.** So `product` applies to it with `κ = 1`. -/
+/-- **The start in equilibrium does not change when the coordinates are permuted.** -/
 theorem equi_sym (T : Tar l s₁ M) (hk : 2 ≤ k) (σ : Equiv.Perm (Fin k)) :
     ((law (sumU l)).prod (unif (Rn k))).map (rotS (perm σ)) = (law (sumU l)).prod (unif (Rn k)) := by
   haveI := (prodTar (k := k) T).prob

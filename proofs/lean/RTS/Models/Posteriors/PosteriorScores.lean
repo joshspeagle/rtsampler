@@ -7,8 +7,8 @@ A posterior has the potential `L = c + ∑ s, ℓ s + R`. The function `ℓ s` i
 A mini-batch algorithm draws the data point `s` with the probability `w s` and computes the score `-∇R - (w s)⁻¹ ∇ℓ s`.
 * `Sm.gradient`: the gradient of a slow function is slow.
 * `scores`: if `L` is a model and every loss is slow, then the scores of the data points have the mean `-∇L`, and each of them is smooth
-  with derivatives that grow more slowly than every exponential of `L`. The modules `MdlNet`, `MdlNetConvex`, `MdlHier`, `MdlHierHalf` and
-  `MdlHierCentered` prove these two assumptions for networks, generalized linear models and hierarchical models.
+  with derivatives that grow more slowly than every exponential of `L`. The modules `MdlNet`, `MdlHier` and
+  `MdlHierCentered` prove these two assumptions for networks and hierarchical models.
 -/
 
 open Real Finset InnerProductSpace

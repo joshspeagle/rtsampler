@@ -1,11 +1,10 @@
 import RTS.Adjusted.RadialLimit.AdjustedLimitChain
 
 /-!
-# Convergence of the adjusted ray tracer to the limit chain (paper: `res:radial-chain`)
+# Convergence of one step to the limit chain (paper: `res:radial-chain`)
 
 `step_limit_of` reduces the convergence of one step to a deterministic limit along converging sequences of starts and noises.
-`radial_chain` is the convergence of the finite-dimensional distributions of `((|x_k|² - D)/√(2D), (x_k)_0)` along the
-adjusted ray tracer with full refreshes to those of the limit chain with `κ = √2 ℓ²/12` and `r = cos √2ϑ`.
+`stationary_start` is the limit of the start from the stationary law.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -109,78 +108,15 @@ theorem step_limit_of {U : ℕ → Type*} [∀ n, MeasurableSpace (U n)] {Ξ : �
       obtain ⟨B, hB⟩ := bh
       exact hν (BoundedContinuousFunction.ofNormedAddCommGroup h ch B hB)
 
-/-! ### The ray tracer -/
+/-! ### The stationary start -/
 
 /-- A fixed direction. -/
 noncomputable def dir0 (n : ℕ) : Dir (LargeNoise.Sp n) := ⟨EuclideanSpace.single 0 1, by simp⟩
-
-/-- One step of the adjusted ray tracer converges to one step of the limit chain, with `κ = √2 ℓ²/12` and `r = cos √2ϑ`. -/
-theorem ray_step {ℓ ϑ : ℝ} (hℓ : 0 < ℓ) (hϑ : 0 < ϑ) :
-    StepLimit (fun n => pr n) (trajK ℓ ϑ) (limK (kap ℓ) (cos (√2 * ϑ)) (cos ϑ) (sin ϑ)) := by
-  obtain ⟨σ, hσ, hσ2⟩ : ∃ σ : ℝ, |sin (√2 * ϑ)| * σ = sin (√2 * ϑ) ∧ σ ^ 2 = 1 := by
-    rcases le_total 0 (sin (√2 * ϑ)) with h | h
-    · exact ⟨1, by rw [abs_of_nonneg h, mul_one], one_pow 2⟩
-    · exact ⟨-1, by rw [abs_of_nonpos h]; ring, by norm_num⟩
-  have sq : √(1 - cos (√2 * ϑ) ^ 2) = |sin (√2 * ϑ)| := by
-    rw [← sqrt_sq_eq_abs]; congr 1; linarith [sin_sq_add_cos_sq (√2 * ϑ)]
-  refine step_limit_of (τ := fun n => dir (dir0 n)) (fun n => dir_meas _) (fun n => dir_law _) (w := fun n => W ℓ ϑ n)
-    (measurable_en ℓ ϑ) (fun n p => rfl) (measurable_acW ℓ ϑ) (α := σ) (β := 0) (by rw [hσ2]; norm_num)
-    fun n x g s v hn hx hg => ?_
-  have g0 : Tendsto (fun i => ⟪x i, g i⟫ / √((n i : ℝ) + 1)) atTop (𝓝 (v 0)) :=
-    ((by fun_prop : Continuous fun v : R3 => v 0).tendsto v).comp hg
-  have g1 : Tendsto (fun i => g i 0) atTop (𝓝 (v 1)) := ((by fun_prop : Continuous fun v : R3 => v 1).tendsto v).comp hg
-  have g2 : Tendsto (fun i => rad (n i) (g i)) atTop (𝓝 (v 2)) :=
-    ((by fun_prop : Continuous fun v : R3 => v 2).tendsto v).comp hg
-  have nl := norm_lim hn g2
-  -- the length of the Gaussian vector
-  have len : Tendsto (fun i => √((n i : ℝ) + 1) / ‖g i‖) atTop (𝓝 1) := by
-    have := (nl.sqrt).inv₀ (by simp)
-    rw [sqrt_one, inv_one] at this
-    refine this.congr fun i => ?_
-    rw [sqrt_div (sq_nonneg _), sqrt_sq (norm_nonneg _), inv_div]
-  have g00 : ∀ᶠ i in atTop, g i ≠ 0 := by
-    filter_upwards [nl.eventually (lt_mem_nhds one_pos)] with i hi h
-    rw [h] at hi; simp at hi
-  have ha : Tendsto (fun i => ⟪x i, (dir (dir0 (n i)) (g i) : LargeNoise.Sp (n i))⟫) atTop (𝓝 (v 0)) := by
-    have := g0.mul len
-    rw [mul_one] at this
-    refine this.congr' ?_
-    filter_upwards [g00] with i hi
-    have p : 0 < ‖g i‖ := norm_pos_iff.mpr hi
-    have s0 : 0 < √((n i : ℝ) + 1) := sqrt_pos.mpr (by positivity)
-    rw [dir_of _ hi, inner_smul_right]; field_simp
-  have hb : Tendsto (fun i => √((n i : ℝ) + 1) * (dir (dir0 (n i)) (g i) : LargeNoise.Sp (n i)) 0) atTop (𝓝 (v 1)) := by
-    have := g1.mul len
-    rw [mul_one] at this
-    refine this.congr' ?_
-    filter_upwards [g00] with i hi
-    rw [dir_of _ hi, PiLp.smul_apply, smul_eq_mul]; ring
-  have hr : prop (kap ℓ) (cos (√2 * ϑ)) (cos ϑ) (sin ϑ) (s, (σ * v 0 + 0 * v 2, v 1)) 0 =
-      -kap ℓ + (s 0 + kap ℓ) * cos (√2 * ϑ) + v 0 * sin (√2 * ϑ) := by
-    change p0 _ _ _ = _
-    rw [p0, sq]
-    simp only
-    linear_combination (v 0) * hσ
-  have := det hℓ hϑ hn hx ha hb hr
-  exact ⟨this.1, this.2⟩
 
 variable {Ω : ℕ → Type*} {m0 : ∀ n, MeasurableSpace (Ω n)} {Q : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (Q n)]
   {ℱ : ∀ n, Filtration ℕ (m0 n)} {ν : ∀ n, Measure (LargeNoise.Sp n)} [∀ n, IsProbabilityMeasure (ν n)]
   {x : ∀ n, ℕ → Ω n → LargeNoise.Sp n} {Ω' : Type*} {m' : MeasurableSpace Ω'} {Q' : Measure Ω'} [IsProbabilityMeasure Q']
   {ℱ' : Filtration ℕ m'} {μ : Measure R2} [IsProbabilityMeasure μ] {ζ : ℕ → Ω' → R2}
-
-/-- **`res:radial-chain` for the adjusted ray tracer.** Let `x⁽ᴰ⁾` be the positions of the adjusted ray tracer on `N(0, I_D)`
-with a full refresh in every iteration, `h_⊥ = ℓ D^{-1/4}` and `K = ⌊ϑ/h_⊥ + 1/2⌋`, from starts for which
-`((|x_0|² - D)/√(2D), (x_0)_0)` converges in law to `μ`. Then for every `m` the vectors of the pairs
-`((|x_k|² - D)/√(2D), (x_k)_0)`, `k ≤ m`, converge in law to `(ζ_0, …, ζ_m)`, where `ζ` is the chain from `μ` with the proposal
-`m' = -κ + (m + κ) cos √2ϑ + |sin √2ϑ| ξ`, `y' = y cos ϑ + η sin ϑ`, `κ = √2 ℓ²/12`, and the acceptance probability
-`min {1, e^{κ(m' - m)}}`. -/
-theorem radial_chain {ℓ ϑ : ℝ} (hℓ : 0 < ℓ) (hϑ : 0 < ϑ) (C : ∀ n, Chain (Q n) (ℱ n) (trajK ℓ ϑ n) (ν n) (x n))
-    (C' : Chain Q' ℱ' (limK (kap ℓ) (cos (√2 * ϑ)) (cos ϑ) (sin ϑ)) μ ζ)
-    (h0 : TendstoInDistribution (fun n => pr n) atTop (id : R2 → R2) ν μ) (m : ℕ) :
-    TendstoInDistribution (fun n ω => WithLp.toLp 2 fun k : Fin (m + 1) => pr n (x n k ω)) atTop
-      (fun ω => WithLp.toLp 2 fun k : Fin (m + 1) => ζ k ω) Q Q' :=
-  fdd C C' measurable_pr (ray_step hℓ hϑ) (limK_feller _ _ _ _) h0 m
 
 /-- The stationary start: for `x ~ N(0, I_D)` the pair `((|x|² - D)/√(2D), x_0)` converges in law to `N(0, I_2)`. -/
 theorem stationary_start : TendstoInDistribution (fun n => pr n) atTop (id : R2 → R2) (fun n => stdGaussian (LargeNoise.Sp n))

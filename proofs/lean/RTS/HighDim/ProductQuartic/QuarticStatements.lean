@@ -1,13 +1,11 @@
 import RTS.HighDim.ProductQuartic.ProductEnergyVariance
-import RTS.HighDim.ProductQuartic.QuarticCertifiedValues
 import RTS.HighDim.ProductQuartic.ProductJumpAngle
 
 /-!
 # The product quartic at large `D` (paper: `res:product-quartic`)
 
 `energy_quartic` is part (i): the variance of the energy error of the sampler and the positivity of its limit at every angle.
-Part (ii) is `MeanCoef.coef_limit` with the certified value `MeanMoment.quartic_value`, `MeanMoment.quartic_coef`.
-Part (iii): `jump` gives the limit of the squared jump of the sampler, `best_angle` the existence of the best angle without a
+Part (iii): `best_angle` gives the existence of the best angle without a
 Metropolis step, and `MeanJump.tune` the best step of the adjusted sampler at a fixed angle.
 -/
 
@@ -38,42 +36,6 @@ theorem energy_quartic : ∃ X : ℝ → ℝ, Vol L4 l4 m4 (p1 l4 m4) X ∧ (∀
   obtain ⟨X, V, U⟩ := vol_exists po4 (p1_obs quartic_pt)
   have h6 : ContDiff ℝ 6 L4 := by fun_prop
   exact ⟨X, V, U, fun θ hθ => ⟨quartic_pos V hθ, energy_var quartic_pt h6 V hθ⟩⟩
-
-/-- The squared jump of the sampler converges to that of the flow as `h → 0`. -/
-theorem jump_small (P : Po L l l1) {S : ℝ} (hS : 0 ≤ S) :
-    Tendsto (fun K : ℕ => ∫ z : Phase (Sp n), ‖(run (fun _ : Unit => fld (scr (LD L (lz1 L))))
-    (moves (DKD (S / K)) fun _ : Fin K => ()) z).1 -
-      z.1‖ ^ 2 ∂rh L n) atTop (𝓝 (∫ z : Phase (Sp n), ‖(flow (Fl l n) S z).1 - z.1‖ ^ 2 ∂rh L n)) := by
-  have pr := prob_rh P (n := n)
-  have cF : Continuous (Fl l n) := (Fl_lip P).continuous
-  rw [fld_eq P]
-  refine tendsto_integral_of_dominated_convergence (fun _ => S ^ 2) (fun K => ?_) (integrable_const _)
-    (fun K => .of_forall fun z => ?_)
-    (.of_forall fun z => ?_)
-  · have mg : Measurable fun p : Sp n × Unit => (fun _ : Unit => Fl l n) p.2 p.1 := cF.measurable.comp measurable_fst
-    have a := (measurable_run' (g := fun _ : Unit => Fl l n) mg (moves (DKD (S / K)) fun _ : Fin K => ())).1
-    exact (((measurable_fst.comp a).sub measurable_fst).norm.pow_const 2).aestronglyMeasurable
-  · rw [norm_eq_abs, abs_of_nonneg (sq_nonneg _), (FlowSteps.run_moves (F := Fl l n) (DKD (S / K)) K z).1]
-    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
-    refine (iter_dist (Fl l n) (by positivity) z K).trans ?_
-    rcases Nat.eq_zero_or_pos K with h | h
-    · rw [h]; simpa using hS
-    · have : (0 : ℝ) < K := by exact_mod_cast h
-      rw [mul_div_cancel₀ _ this.ne']
-  · have T := FlowSteps.tendsto_run (Fl_lip P (n := n)) FlowSteps.DKD_sums.1 FlowSteps.DKD_sums.2 hS z
-    simp only [← FlowSteps.DKD_scale] at T
-    have c : Continuous fun w : Phase (Sp n) => ‖w.1 - z.1‖ ^ 2 := by fun_prop
-    exact (c.tendsto _).comp T
-
-/-- **`res:product-quartic`(iii), the squared jump of the sampler** per coordinate, first as `h → 0` and then as `D → ∞`. -/
-theorem jump (P : Po L l l1) (hx : ∀ ε > 0, ∃ C, ∀ x, |x| ≤ C * exp (ε * L x)) {θ : ℝ} (hθ : 0 ≤ θ) : ∃ J : ℕ → ℝ,
-    (∀ n : ℕ, Tendsto (fun K : ℕ => (∫ z : Phase (Sp n), ‖(run (fun _ : Unit => fld (scr (LD L (lz1 L))))
-      (moves (DKD (√((n : ℝ) + 1) * (θ / K))) fun _ : Fin K => ()) z).1 - z.1‖ ^ 2 ∂rh L n) / ((n : ℝ) + 1)) atTop (𝓝 (J n))) ∧
-    Tendsto J atTop (𝓝 (Jp L l θ)) := by
-  refine ⟨_, fun n => ?_, jump_limit P hx hθ⟩
-  have := (jump_small (n := n) P (S := √((n : ℝ) + 1) * θ) (by positivity)).div_const ((n : ℝ) + 1)
-  simp only [mul_div_assoc] at this ⊢
-  exact this
 
 /-! ### The best angle without a Metropolis step -/
 

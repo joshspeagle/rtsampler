@@ -7,7 +7,6 @@ import RTS.Concentration.Coordinates.CoordinatesToLangevin
 * `langevin_refreshed`: first `D → ∞`, then `h → 0` with `σ² h = 2 γₙ` fixed. The coordinates of the stationary chain with full
   refreshes at angles in `[ϑ₀, ϑ₁]` converge to stationary solutions of the Langevin equation with full velocity refreshes.
 * `temperatures`: for a fixed angle the positions at the refreshes become independent `N(0, 1 + (C_aa - 1) Υ(ϑ))`.
-* `temperatures_one`: for `C_aa = 1` they become independent `N(0, 1)` for every law of the angles.
 * `exists_chainsR`: the hypotheses can hold.
 -/
 
@@ -200,20 +199,6 @@ theorem temperatures {γn ϑ : ℝ} (hγ : 0 < γn) (hϑ : 0 < ϑ) : ∃ h0, 0 <
   exact H h σ hp hle hl σp hn Unit (fun _ => ϑ) measurable_const (fun _ => le_rfl) (fun _ => le_rfl)
     (Measure.dirac ()) r s₀ Ω P B hB _
     (stat_angle hB hγ hϑ (fun a => sq_nonneg (s₀ a)) hc2)
-
-/-- **Unit temperature**: for `C_aa = 1` the positions at the refreshes become independent standard normal variables, for every
-law of the angles on `[ϑ₀, ϑ₁]`. -/
-theorem temperatures_one {γn ϑ₀ ϑ₁ : ℝ} (hγ : 0 < γn) (hϑ : 0 < ϑ₀) (h01 : ϑ₀ ≤ ϑ₁) : ∃ h0, 0 < h0 ∧ ∀ h σ : ℕ → ℝ,
-    (∀ j, 0 < h j) → (∀ j, h j ≤ h0) → Tendsto h atTop (𝓝 0) → (∀ j, 0 < σ j) → (∀ j, σ j ^ 2 * h j = 2 * γn) →
-    ∀ (A : Type) [MeasurableSpace A] (ang : A → ℝ), Measurable ang → (∀ a, ϑ₀ ≤ ang a) → (∀ a, ang a ≤ ϑ₁) →
-    ∀ (Λ : Measure A) [IsProbabilityMeasure Λ] (r : ℕ) (s₀ : Fin r → ℝ), (∀ a, s₀ a ^ 2 = 1) →
-      ∃ ρ : ℕ → ProbabilityMeasure (Fin r → ℝ), (∀ j, EndLaw (h j) (σ j) (fun a => ⌊ang a / h j⌋₊) Λ s₀ (ρ j)) ∧
-        Tendsto ρ atTop (𝓝 (mkP (Measure.pi fun _ => Reference.gauss ℝ 1))) := by
-  obtain ⟨Ω, _, P, B, _, hB⟩ := exists_good
-  obtain ⟨h0, h00, H⟩ := endpoints hγ hϑ h01
-  refine ⟨h0, h00, fun h σ hp hle hl σp hn A _ ang ma a0 a1 Λ _ r s₀ hs => ?_⟩
-  have hc2 : ∀ a, (√(2 * γn) * s₀ a) ^ 2 = 2 * γn := fun a => by rw [mul_pow, Real.sq_sqrt (by positivity), hs, mul_one]
-  exact H h σ hp hle hl σp hn A ang ma a0 a1 Λ r s₀ Ω P B hB _ (stat_one hB hγ ma (fun a => hϑ.trans_le (a0 a)) hc2)
 
 /-! ### The hypotheses can hold -/
 

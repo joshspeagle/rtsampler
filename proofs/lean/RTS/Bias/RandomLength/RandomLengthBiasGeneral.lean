@@ -4,9 +4,9 @@ import RTS.Bias.RandomLength.RandomLengthBias
 /-!
 # The bias of the chain with random lengths, from its ergodicity alone (paper: `prop:random-length`(ii))
 
-The proofs of `VaryBias` use the law of the lengths only through its weak convergence and the geometric ergodicity of the chains. Here these two properties are the hypotheses (`Law` and
-`Ergo`), and `law_bias` gives the expansion of the bias. `ergo_two` states that the hypothesis `Ergo` holds for every limit law with an infinite support and every noise level with a bounded and
-Lipschitz gradient, and `ergo_len` states that it holds for the laws of the class `Len` and every bounded Lipschitz noise level.
+The proofs use the law of the lengths only through its weak convergence and the geometric ergodicity of the chains. These two properties are the hypotheses
+(`Law` and `Ergo`), and `law_bias` gives the expansion of the bias. `ergo_len` states that the hypothesis `Ergo` holds for the laws of the class `Len` and
+every bounded Lipschitz noise level.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -63,17 +63,6 @@ and all large `K`, are geometrically ergodic. The constants depend on none of `K
 def Ergo (L g : E → ℝ) (S : ℝ) (p : ℕ → ℕ → ℝ) (ν : Measure ℝ) (Sg X lam : ℝ) : Prop :=
   (∃ q K₁ C ρ M' : ℝ, Drift (Pv L ν) (wt lam) q K₁ ∧ Erg (Pv L ν) (wt lam) C ρ M' (pos L)) ∧
     ∃ q K₁ C ρ M' : ℝ, ∃ K₀ : ℕ, ∀ K ≥ K₀, ∀ σ χ : ℝ, |σ| ≤ Sg → |χ| ≤ X → Drift (Nv L g S p K σ χ) (wt lam) q K₁ ∧ ∃ μ, Erg (Nv L g S p K σ χ) (wt lam) C ρ M' μ
-
-/-- **An infinite support of the limit law** and a noise level with a bounded and Lipschitz gradient. -/
-theorem ergo_two (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) (Sg0 : 0 ≤ Sg) (X0 : 0 ≤ X) (sb0 : 0 ≤ sb) (Ls0 : 0 ≤ Ls) (Gs0 : 0 ≤ Gs)
-    (hg : Lev2 g sb Ls Gs) (H : Law S p ν) (inf : ν.support.Infinite) : Ergo L g S p ν Sg X lam := by
-  refine ⟨erg_two_flow h hD S0 l0 H inf, ?_⟩
-  obtain ⟨q₁, K₂, C₁, ρ₁, M₁, K₀, hE⟩ := erg_two h hD (sb := Sg * sb) (Ls := Sg * Ls) (Gs := Sg * Gs) S0 (mul_nonneg Sg0 sb0) (mul_nonneg Sg0 Ls0) (mul_nonneg Sg0 Gs0) l0 H inf
-  obtain ⟨K₃, k3, H3⟩ := large (Sg := Sg) S0 X0 sb0 Ls0 hg.lev
-  refine ⟨q₁, K₂, C₁, ρ₁, M₁, max K₀ K₃, fun K hK σ χ hσ hχ => ?_⟩
-  obtain ⟨-, -, c⟩ := (H3 K ((le_max_right _ _).trans hK)).2.2 σ χ hσ hχ
-  have c' := abs_le.mp c
-  exact hE K ((le_max_left _ _).trans hK) _ (lev2_mul hg hσ) _ (by linarith [c'.1]) (by linarith [c'.2])
 
 /-- **A limit law that charges every interval `(0, ε)`** and a bounded Lipschitz noise level. -/
 theorem ergo_len (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) (S0 : 0 < S) (l0 : 0 < lam) (Sg0 : 0 ≤ Sg) (X0 : 0 ≤ X) (sb0 : 0 ≤ sb) (Ls0 : 0 ≤ Ls)

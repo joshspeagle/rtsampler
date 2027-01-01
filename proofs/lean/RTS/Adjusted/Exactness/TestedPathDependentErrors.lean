@@ -1,5 +1,4 @@
 import RTS.Paper.RayTracer.Test
-import RTS.Adjusted.Exactness.ReversalOfSteps
 import RTS.Adjusted.Exactness.MeanOverDependentInputs
 import RTS.Basics.LinearChains.StationaryChainLimits
 

@@ -8,8 +8,6 @@ steps that are measured in the units of the target. No property of the sampler i
 
 * `length_of`: for the step `h = ℓ M^{-1/2} D^{1/4}` and a trajectory of length at most `ϑ (D/M)^{1/2}` the bound is at most
   `(a + b N M^{-3/2}) ϑ ℓ²`. The dimension cancels.
-* `cost_of`: for a trajectory of length `ϑ (D/M)^{1/2}` in `K` steps the bound is `(a + b N M^{-3/2}) ϑ³ √D / K²`. So a number of steps of the order `D^{1/4}`
-  is enough.
 -/
 
 open Real
@@ -62,21 +60,5 @@ theorem length_of {D ℓ ϑ h : ℝ} (N0 : 0 ≤ N) (a0 : 0 ≤ a) (b0 : 0 ≤ b
       nth_rewrite 3 [← mm]
       nth_rewrite 3 [← dd]
       field_simp
-
-/-- **The bound as a function of the number of steps** for a trajectory of length `ϑ (D/M)^{1/2}`. -/
-theorem cost_of {D ϑ h : ℝ} (hD : 0 < D) {K : ℕ} (K1 : 1 ≤ K) (hh : h = ϑ * √(D / M) / K) :
-    M * h ^ 2 = ϑ ^ 2 * D / K ^ 2 ∧ (a * M ^ (3 / 2 : ℝ) + b * N) * K * h ^ 3 / D = (a + b * (N * M ^ (-(3 / 2) : ℝ))) * ϑ ^ 3 * √D / K ^ 2 := by
-  have k0 : (0 : ℝ) < K := by exact_mod_cast K1
-  have m0 : 0 < √M := sqrt_pos.mpr M0
-  have w0 : 0 < √D := sqrt_pos.mpr hD
-  have e3 : M ^ (-(3 / 2) : ℝ) = (√M ^ 3)⁻¹ := by rw [rpow_neg M0.le, pow_eq M0.le]
-  have mm : √M ^ 2 = M := sq_sqrt M0.le
-  have dd : √D ^ 2 = D := sq_sqrt hD.le
-  rw [sqrt_div hD.le] at hh
-  constructor
-  · rw [hh, div_pow, mul_pow, div_pow, mm, dd]; field_simp
-  · rw [e3, pow_eq M0.le, hh]
-    nth_rewrite 2 [← dd]
-    field_simp
 
 end RTS.AccMainRun

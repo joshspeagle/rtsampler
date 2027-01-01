@@ -33,8 +33,6 @@ theorem measurable_Φ : Measurable (Φ (E := E) h σ d κ ν) := measurable_step
 
 theorem Φ_one : Φ (E := E) h σ d κ ν = stepK h σ d κ ν (1 : E →L[ℝ] E) := rfl
 
-theorem stat_iff (μ : Measure (E × Dir E)) : Stat (Φ h σ d κ ν) (NL E) μ ↔ Stationary h σ d κ ν μ := Iff.rfl
-
 theorem Op_PP {f : E × Dir E → ℝ≥0∞} (hf : Measurable f) : Op (Φ h σ d κ ν) (NL E) f = PP h σ d κ ν f := by
   funext s
   exact Op_stepK (K := (1 : E →L[ℝ] E)) hf s

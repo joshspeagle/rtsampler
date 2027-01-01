@@ -5,7 +5,7 @@ import RTS.Adjusted.NoisyTests.PenaltyExample
 # How far the constant of the acceptance theorem is from the limit on the normal law (paper: text after `thm:acceptance`)
 
 On `N(0, I_D)` with the step `h/√D = ℓ D^{-1/4}` and a trajectory of orbital length `ϑ` the rejection rate converges to `1 - 2 Φ(-σ/2)` with
-`σ² = ℓ⁴ sin²(ϑ/√2)/18` (`thm:energy`(iii)). `rejection_le` shows that this limit is at most `ϑ ℓ²/15`. The bound of `AccEx.normal` is `5 ϑ ℓ²/2`.
+`σ² = ℓ⁴ sin²(ϑ/√2)/18` (`thm:energy`(iii)). `rejection_le` shows that this limit is at most `ϑ ℓ²/15`. The bound of `AccMain.length` for a normal law is `5 ϑ ℓ²/2`.
 -/
 
 open MeasureTheory Real Filter ProbabilityTheory

@@ -4,7 +4,7 @@ import RTS.Bias.EveryLength.BiasEveryLength
 /-!
 # The bias of the refreshed chain on `N(0, I_D)` at small arcs in every dimension `D ≥ 2` (paper: `res:largeD-bias`(ii))
 
-`RadiusBias.fixed_dim` has this statement for `D ≥ 3`. The ergodicity at every trajectory length (`ClasMain.clean_every`) removes the restriction.
+The proof uses the ergodicity at every trajectory length (`ClasMain.clean_every`).
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Set Filter Topology

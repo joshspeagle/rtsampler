@@ -5,8 +5,8 @@ import RTS.Concentration.UniformStep.KickCoefficients
 # A Lyapunov function for the limit flow without a logarithm (`lem:unif-core`, used for `thm:uniform`)
 
 The limit map is a step of size `h` along `R' = 2Q`, `Q' = 1 - (R - Q²) - γ Q` up to `O(h²)`. The function
-`Vb = -(R - Q²) e^{-R} + e Q (R - 1) e^{-2R}` decreases along the flow at a rate bounded below by `γₙ e^{-R} Q² + (e/2)
-e^{-2R} (R - 1)²`, uniformly over `γ ∈ [γₙ, γₙ + Γ]`. -/
+is `Vb = -(R - Q²) e^{-R} + e Q (R - 1) e^{-2R}`, and the lower bound of its rate of decrease is `Db = γₙ e^{-R} Q² + (e/2)
+e^{-2R} (R - 1)²`. -/
 
 open Real Set Filter Topology
 
@@ -202,35 +202,5 @@ theorem fderiv_Vb (e R Q x y : ℝ) : fderiv ℝ (Vb e) (R, Q) (x, y) =
     refine HasDerivAt.congr_deriv (f := fun t : ℝ => Vb e (R + t * x, Q + t * y)) h3 ?_
     simp only [zero_mul, add_zero, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]; ring
   exact h1.unique h2
-
-/-- The coefficient of the cross term. -/
-noncomputable def ep (γn Γ : ℝ) : ℝ := γn / (5 + (γn + Γ) ^ 2 / 2)
-
-theorem ep_pos {γn Γ : ℝ} (hγ : 0 < γn) : 0 < ep γn Γ := by unfold ep; positivity
-
-theorem flow_decrease {γn Γ g R Q : ℝ} (hγ : 0 < γn) (g0 : 0 ≤ g) (g1 : g ≤ Γ) (hR : 0 ≤ R) :
-    fderiv ℝ (Vb (ep γn Γ)) (R, Q) (2 * Q, 1 - (R - Q ^ 2) - (γn + g) * Q) ≤ -Db γn (ep γn Γ) (R, Q) := by
-  have e0 := ep_pos (Γ := Γ) hγ
-  have he : ep γn Γ * (5 + (γn + Γ) ^ 2 / 2) = γn := by unfold ep; field_simp
-  rw [fderiv_Vb, Db]
-  generalize ep γn Γ = e at *
-  obtain ⟨γ, hg⟩ : ∃ γ, γ = γn + g := ⟨_, rfl⟩
-  rw [← hg]
-  have hγ1 : γn ≤ γ := by linarith
-  have he' : e * (5 + γ ^ 2 / 2) ≤ γn := by
-    refine le_trans (mul_le_mul_of_nonneg_left ?_ e0.le) he.le
-    have : γ ^ 2 ≤ (γn + Γ) ^ 2 := pow_le_pow_left₀ (by linarith) (by linarith) 2
-    linarith
-  have x0 := exp_pos (-(2 * R))
-  have x1 : exp (-(2 * R)) ≤ exp (-R) := exp_le_exp.mpr (by linarith)
-  simp only
-  generalize exp (-(2 * R)) = E₂ at *
-  generalize exp (-R) = E₁ at *
-  have k1 : 0 ≤ e * E₂ * ((R - 1 + γ * Q) ^ 2 / 2 + 3 * R * Q ^ 2) := by positivity
-  have k2 : 0 ≤ (2 * γ - γn) * Q ^ 2 * (E₁ - E₂) :=
-    mul_nonneg (mul_nonneg (by linarith) (sq_nonneg _)) (by linarith)
-  have k3 : 0 ≤ (2 * γ - γn - e * (5 + γ ^ 2 / 2)) * Q ^ 2 * E₂ :=
-    mul_nonneg (mul_nonneg (by linarith) (sq_nonneg _)) x0.le
-  nlinarith
 
 end RTS.DstarFlow

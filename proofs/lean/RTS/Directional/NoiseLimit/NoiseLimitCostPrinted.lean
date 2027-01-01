@@ -6,8 +6,7 @@ import RTS.Directional.NoiseLimit.NoiseLimitMatrix
 
 `NoiseCost.cost` bounds the second moment of `∑ w·(y_k - m)` over the midpoints of a run. Every linear function of the state
 and of this sum has mean zero (`mean_zero`), so the second moment is a variance, and `average` states the bounds for
-`K Var(w·ȳ_K)` with the average `ȳ_K` of `K` midpoints. `spread` is the condition on the spread for batch covariances with
-eigenvalues at most `ζ`, also for `ζ = 0`.
+`K Var(w·ȳ_K)` with the average `ȳ_K` of `K` midpoints.
 -/
 
 open Real Finset MeasureTheory ProbabilityTheory
@@ -20,23 +19,6 @@ open NoiseLimit (lin Fin2 mk spread_of_max)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 variable {B : Type*} [Fintype B] {p : B → ℝ} {n : B → E} {m : E} {h q : ℝ} {H : E →L[ℝ] E}
-
-omit [FiniteDimensional ℝ E] in
-/-- `thm:noise-limit`, the sentence before part (i): if every batch covariance is positive semidefinite with eigenvalues at
-most `ζ ≥ 0`, then `E (Z_b - Z)² ≤ ζ Z`. -/
-theorem spread {Zb : B → E →L[ℝ] E} {Z : E →L[ℝ] E} {ζ : ℝ} (p0 : ∀ b, 0 ≤ p b) (p1 : ∑ b, p b = 1) (ζ0 : 0 ≤ ζ)
-    (hZ : ∀ e, ∑ b, p b • Zb b e = Z e) (sZ : ∀ b x y, ⟪Zb b x, y⟫ = ⟪x, Zb b y⟫) (Z0 : ∀ b x, 0 ≤ ⟪Zb b x, x⟫)
-    (mx : ∀ b x, ⟪Zb b x, x⟫ ≤ ζ * ‖x‖ ^ 2) (e : E) : ∑ b, p b * ‖Zb b e - Z e‖ ^ 2 ≤ ζ * ⟪Z e, e⟫ := by
-  refine le_of_forall_pos_le_add fun δ δ0 => ?_
-  obtain ⟨t, ht⟩ : ∃ t, t = δ / (|⟪Z e, e⟫| + 1) := ⟨_, rfl⟩
-  have a0 := abs_nonneg ⟪Z e, e⟫
-  have t0 : 0 < t := by rw [ht]; positivity
-  have k := spread_of_max p0 p1 (by linarith : 0 < ζ + t) hZ sZ Z0 (fun b x => (mx b x).trans (by
-    have := mul_nonneg t0.le (sq_nonneg ‖x‖); linarith)) e
-  have l : t * ⟪Z e, e⟫ ≤ δ := by
-    calc t * ⟪Z e, e⟫ ≤ t * (|⟪Z e, e⟫| + 1) := by gcongr; linarith [le_abs_self ⟪Z e, e⟫]
-      _ = δ := by rw [ht]; field_simp
-  linarith
 
 variable [MeasurableSpace E] [BorelSpace E]
 

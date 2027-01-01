@@ -18,14 +18,6 @@ def Fluct (μ : Measure ℝ) : Prop :=
   ∀ f : ℝ → ℝ≥0∞, Measurable f →
     ∫⁻ x, f (-x) * ENNReal.ofReal (exp (-x)) ∂μ = ∫⁻ x, f x ∂μ
 
-/-- The work of a flip-symmetric proposal satisfies the relation. -/
-theorem fluct_of_flipSymmetric {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {F : Ω → Ω}
-    {W : Ω → ℝ} (h : FlipSymmetric P F W) : Fluct (P.map W) := by
-  intro f hf
-  have h1 : Measurable fun x : ℝ => f (-x) * ENNReal.ofReal (exp (-x)) := by fun_prop
-  rw [lintegral_map h1 h.measW, lintegral_map hf h.measW]
-  exact (crooks h hf).symm
-
 /-- The mean acceptance `A = E min {1, e^{-X}}`. -/
 noncomputable def meanAcc (μ : Measure ℝ) : ℝ≥0∞ := ∫⁻ x, ENNReal.ofReal (min 1 (exp (-x))) ∂μ
 
@@ -113,17 +105,6 @@ theorem meanAcc_add_le_right [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     nlinarith
   rw [hA]
   exact (ENNReal.mul_le_mul_iff_right (by norm_num) (by norm_num)).mp key
-
-/-- `lem:fluct`: `A(X + Y) ≤ min {A(X), A(Y)}`. -/
-theorem meanAcc_add_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : Fluct μ)
-    (hν : Fluct ν) :
-    meanAcc ((μ.prod ν).map fun p => p.1 + p.2) ≤ min (meanAcc μ) (meanAcc ν) := by
-  refine le_min ?_ (meanAcc_add_le_right hμ hν)
-  have : (μ.prod ν).map (fun p : ℝ × ℝ => p.1 + p.2) = (ν.prod μ).map fun p => p.1 + p.2 := by
-    rw [← Measure.prod_swap, Measure.map_map (by fun_prop) measurable_swap]
-    congr 1; ext p; simp [add_comm]
-  rw [this]
-  exact meanAcc_add_le_right hν hμ
 
 /-- Under the relation, `A = P(X < 0) + P(X ≤ 0)`. -/
 theorem Fluct.meanAcc_eq (h : Fluct μ) : meanAcc μ = μ (Set.Iio 0) + μ (Set.Iic 0) := by

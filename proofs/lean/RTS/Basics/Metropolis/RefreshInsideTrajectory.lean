@@ -282,12 +282,4 @@ theorem refresh_invariant {O : Kernel Z Z} [IsMarkovKernel O]
   unfold Kernel.Invariant
   rw [← h1, h3, h2]
 
-omit [IsProbabilityMeasure ρ] in
-/-- `thm:refresh`(i): a product of kernels that preserve `ρ` preserves `ρ`. -/
-theorem product_invariant (l : List (Kernel Z Z)) (h : ∀ κ ∈ l, κ.Invariant ρ) :
-    (l.foldr (fun κ η => κ ∘ₖ η) Kernel.id).Invariant ρ := by
-  induction l with
-  | nil => exact Measure.id_comp
-  | cons κ l ih => exact (h κ (by simp)).comp (ih fun κ' h' => h κ' (by simp [h']))
-
 end RTS

@@ -5,7 +5,7 @@ import RTS.LargeData.CostLargeData.AverageCostRate
 
 `control` is `CostControl.cost_both` with a bounded error, for the recorded positions and for the midpoints. `rate` turns
 `CostReference.Reaches` into `Rate`, which has the error `C₀ / k` for the bias and for the cost. `reference` and `leverage` are the
-theorems of `CostReference` with this error.
+two parts of `prop:reference-points` with this error.
 -/
 
 open Real Finset MeasureTheory ProbabilityTheory
@@ -116,7 +116,7 @@ theorem reference (hH : ∀ x, H x = Λ x + Hd a x) (sΛ : ∀ x y, ⟪Λ x, y�
   have a1 : 0 < ‖C' f‖ ^ 2 := by rw [cs]; positivity
   unfold add; linarith
 
-/-- **`prop:reference-points`(ii).** `CostReference.leverage` with the error `C₀ / k` for the cost. -/
+/-- **`prop:reference-points`(ii)** with the error `C₀ / k` for the cost. -/
 theorem leverage [Nonempty ι] (hH : ∀ x, H x = Λ x + Hd a x) (sΛ : ∀ x y, ⟪Λ x, y⟫ = ⟪x, Λ y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫)
     (h0 : 0 < h) (g0 : 0 < g) (g4 : g < 4) (hg : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ g * ‖x‖ ^ 2) (HJ : ∀ x, H (J x) = x)
         (l0 : ∀ j, 0 < lev J a j)

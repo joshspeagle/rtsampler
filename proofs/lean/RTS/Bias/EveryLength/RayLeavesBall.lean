@@ -9,7 +9,6 @@ The rays are the solutions of `x' = u`, `u' = P_u F(x)`, `|u| = 1`, with a local
 growth of `L`. The direction may depend on the radius `R`.
 
 * `leave_pot`, `leave`: for every `x` and every `R` there is a direction `u` such that the ray from `(x, u)` reaches a point of norm at least `R`.
-* `leave_ray`: the same in terms of solutions of the differential equation.
 * `leave_fl`: the same for the flow `fl L` of a target with `Tame L`.
 * `leave_multiple`: the ray is at a point of norm at least `R` also after an even number of trajectories of the length `T`.
 
@@ -91,13 +90,6 @@ point of norm at least `R`. -/
 theorem leave {L : E → ℝ} (hL : ContDiff ℝ 2 L) (c : ℝ) :
     ∀ (x : E) (R : ℝ), ∃ u : Dir E, ∃ t, 0 ≤ t ∧ R ≤ ‖(flow (fun y => -(c • gradient L y)) t (x, u)).1‖ :=
   leave_pot (grad_field hL c).1 (grad_field hL c).2
-
-/-- The same in terms of solutions of `x' = u`, `u' = P_u F(x)`. -/
-theorem leave_ray {L : E → ℝ} (hL : ContDiff ℝ 2 L) (c : ℝ) (x : E) (R : ℝ) :
-    ∃ γ : ℝ → Phase E, IsRay (fun y => -(c • gradient L y)) γ ∧ (γ 0).1 = x ∧ ∃ t, 0 ≤ t ∧ R ≤ ‖(γ t).1‖ := by
-  obtain ⟨u, t, t0, ht⟩ := leave hL c x R
-  have hF := (grad_field hL c).1
-  exact ⟨fun t => flow (fun y => -(c • gradient L y)) t (x, u), isRay_flow hF _, congrArg Prod.fst (flow_zero hF (x, u)), t, t0, ht⟩
 
 variable [MeasurableSpace E] [BorelSpace E] {L : E → ℝ} {m b M Γ γ : ℝ}
 

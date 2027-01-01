@@ -1,18 +1,17 @@
 import RTS.Adjusted.OffShell.OffShellEnergy
 import RTS.Adjusted.OffShell.TurningPointFlow
-import RTS.Adjusted.OffShell.BlockKdkDkdKdk
+import RTS.Bias.NoisySchemes.NoiseShiftWithRecords
+import RTS.Bias.NoisySchemes.LongTrajectoryNoiseConstant
 import RTS.Bias.GaussianRemainder.BiasDensityRegularity
 
 /-!
-# The sign of the energy error in the plane (paper: `prop:off-shell`(ii))
+# The energy error in the plane for small steps (paper: `prop:off-shell`(ii))
 
 The `K` steps are palindromic compositions with nonnegative arcs, `θ = K h` is fixed and `h → 0`. Let `m` be `|x|² - (x·u)²` along
 the flow in the plane from `|x| = r`, `x·u = 0`.
 
 * `list`: `w2 = h² ∑ₖ β₂⁽ᵏ⁾ (m((k-1)h) - m(kh)) + o(h²)`, uniformly in the list of compositions, where `β₂⁽ᵏ⁾` is the constant of
   the `k`-th step.
-* `one`: `w2 = h² β₂ (r² - m(θ)) + o(h²)` if all steps have the same constant.
-* `pos_of`, `neg_of`: the sign of `w2` for small steps.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -35,9 +34,6 @@ structure Comp (l : List Sub) : Prop where
   ks : ksum l = 1
 
 theorem comp_DKD : Comp (DKD 1) := ⟨BiasDrift.pos_DKD, rfl, DKD_sums.1, DKD_sums.2⟩
-theorem comp_KDK : Comp (KDK 1) := ⟨BiasDrift.pos_KDK, rfl, KDK_sums.1, KDK_sums.2⟩
-theorem comp_block : Comp ShelBlock.block :=
-  ⟨ShelBlock.pos_block, ShelBlock.pal_block, ShelBlock.dsum_block, ShelBlock.ksum_block⟩
 
 theorem fin_P2 : Module.finrank ℝ P2 = 2 := by simp
 
@@ -169,41 +165,5 @@ theorem list (hl : ∀ j, Comp (l j)) {r θ : ℝ} (r0 : 0 ≤ r) (θ0 : 0 < θ)
       rw [← mul_sub, abs_mul, abs_of_pos t2]
       exact mul_le_mul_of_nonneg_left b t2.le
     _ = ε * h ^ 2 := by ring
-
-/-- **Steps with the same constant.** `w2 = h² β₂ (r² - m(θ)) + o(h²)`, uniformly in the list. -/
-theorem one (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ : ℝ} (r0 : 0 ≤ r) (θ0 : 0 < θ) {ε : ℝ}
-    (ε0 : 0 < ε) : ∃ K₀ : ℕ, ∀ K : ℕ, K₀ ≤ K → ∀ ω : Fin K → J,
-      |w2 (steps l ω) r (θ / K) - (θ / K) ^ 2 * (β * (r ^ 2 - mt r θ))| ≤ ε * (θ / K) ^ 2 := by
-  obtain ⟨K₀, H⟩ := list hl r0 θ0 ε0
-  refine ⟨max K₀ 1, fun K hK ω => ?_⟩
-  have K0 : (0 : ℝ) < K := by exact_mod_cast (le_max_right _ _).trans hK
-  have := H K ((le_max_left _ _).trans hK) ω
-  have e : ∑ k : Fin K, ShadowWord.beta (l (ω k)) * (mt r (k * (θ / K)) - mt r ((k + 1) * (θ / K))) = β * (r ^ 2 - mt r θ) := by
-    simp only [hβ]
-    rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range (fun k : ℕ => mt r (k * (θ / K)) - mt r ((k + 1) * (θ / K))) K]
-    have := Finset.sum_range_sub' (fun k : ℕ => mt r (k * (θ / K))) K
-    push_cast at this
-    rw [this, zero_mul, (at_zero r).2, show (K : ℝ) * (θ / K) = θ by field_simp]
-  rwa [e] at this
-
-/-- The error in the plane is positive for small steps if `β₂ (r² - m(θ)) > 0`. -/
-theorem pos_of (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ : ℝ} (r0 : 0 ≤ r) (θ0 : 0 < θ)
-    (hs : 0 < β * (r ^ 2 - mt r θ)) : ∃ K₀ : ℕ, ∀ K : ℕ, K₀ ≤ K → ∀ ω : Fin K → J, 0 < w2 (steps l ω) r (θ / K) := by
-  obtain ⟨K₀, H⟩ := one hl hβ r0 θ0 (half_pos hs)
-  refine ⟨max K₀ 1, fun K hK ω => ?_⟩
-  have K0 : (0 : ℝ) < K := by exact_mod_cast (le_max_right _ _).trans hK
-  have a := (abs_le.mp (H K ((le_max_left _ _).trans hK) ω)).1
-  have t0 : 0 < (θ / K) ^ 2 := by positivity
-  nlinarith
-
-/-- The error in the plane is negative for small steps if `β₂ (r² - m(θ)) < 0`. -/
-theorem neg_of (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ : ℝ} (r0 : 0 ≤ r) (θ0 : 0 < θ)
-    (hs : β * (r ^ 2 - mt r θ) < 0) : ∃ K₀ : ℕ, ∀ K : ℕ, K₀ ≤ K → ∀ ω : Fin K → J, w2 (steps l ω) r (θ / K) < 0 := by
-  obtain ⟨K₀, H⟩ := one hl hβ r0 θ0 (show 0 < -(β * (r ^ 2 - mt r θ)) / 2 by linarith)
-  refine ⟨max K₀ 1, fun K hK ω => ?_⟩
-  have K0 : (0 : ℝ) < K := by exact_mod_cast (le_max_right _ _).trans hK
-  have a := (abs_le.mp (H K ((le_max_left _ _).trans hK) ω)).2
-  have t0 : 0 < (θ / K) ^ 2 := by positivity
-  nlinarith
 
 end RTS.ShelSign

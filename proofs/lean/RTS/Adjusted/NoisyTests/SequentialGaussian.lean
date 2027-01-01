@@ -117,13 +117,6 @@ theorem Joint.measurable_terms {R : Z → Rule U ℝ} (hR : Joint R) {m : Z → 
 
 /-! ### The theorem -/
 
-/-- **One pair and its swap, normal terms.** A sequential rule that satisfies detailed balance at every log ratio draws, on
-average over the pair and its swap, at least `v/4` terms per accepted move. -/
-theorem pair_gaussian {v : ℝ≥0} (hv : v ≠ 0) (R : Rule U ℝ) (hb : ∀ w, Balanced R ν (fun w => gaussianReal w v) w) (w : ℝ) :
-    ENNReal.ofReal v * (R.prob ν (gaussianReal w v) + R.prob ν (gaussianReal (-w) v) * ENNReal.ofReal (exp (-w))) ≤
-      4 * (R.terms ν (gaussianReal w v) + R.terms ν (gaussianReal (-w) v) * ENNReal.ofReal (exp (-w))) :=
-  pair (P := fun w => gaussianReal w v) (by positivity) (fun w w' => (klDiv_gaussian hv w w').le) R fun w' _ => hb w'
-
 variable {D : ℕ}
 
 local notation "Eu" => EuclideanSpace ℝ (Fin D)

@@ -5,7 +5,7 @@ import RTS.HighDim.ExactGradients.CleanRadiusConcentration
 
 `concentration`: for `0 < ϑ₀ ≤ ϑ₁ < π/√2` there is a step `h₀` such that every stationary law of the refreshed DKD chain on
 `N(0, I_D)` with `h ≤ h₀` and `ϑ₀ ≤ K h ≤ ϑ₁` satisfies `E | |x|²/D - R_c |^p ≤ C_p D^{-p/2}`. The constants depend on `ϑ₀`, `ϑ₁`
-and `p` only. The two statements of `hyp:L` (in probability and in mean) are in `RadiusMean.hypL`.
+and `p` only.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Set

@@ -1,14 +1,11 @@
 import RTS.Dynamics.Step.KickJacobian
 
 /-!
-# The directional thermostat (paper: `prop:directional`)
+# Integration by parts on the sphere for the directional thermostat (paper: `prop:directional`)
 
-Noise along the tangent fields `V_a f (u) = Df(u)[a - (u·a) u]` adds `½ ∑ V_a²` to the generator of
-the ray tracer. This operator does not preserve the uniform law on the sphere. Adding the drift
-`-(D-1)/2 ∑ (u·a) a` to the kick makes it symmetric, for every family of noise directions `a`.
-
-The input is the integration by parts `∫ V_a f = (D-1) ∫ (u·a) f`, obtained by differentiating the
-change of variables of the kick (`SphereKick.lintegral_kickS`) at `δ = 0`.
+The derivative along a tangent field is `V_a f (u) = Df(u)[a - (u·a) u]`. The integration by parts
+`∫ V_a f = (D-1) ∫ (u·a) f` is obtained by differentiating the change of variables of the kick
+(`SphereKick.lintegral_kickS`) at `δ = 0`.
 -/
 
 open MeasureTheory Measure Real Set Metric
@@ -149,105 +146,5 @@ theorem integral_tang (μ : Measure E) [μ.IsAddHaarMeasure] (a : E) {f : E → 
     field_simp
   simp_rw [hs]
   rw [integral_const_mul, h, mul_zero]
-
-/-- The noise part of the generator with the directional drift, for noise directions `a j`. -/
-noncomputable def dirGen {ι : Type*} [Fintype ι] (a : ι → E) (f : E → ℝ) (u : E) : ℝ :=
-  ∑ j, (tang (a j) (tang (a j) f) u / 2 -
-    ((Module.finrank ℝ E - 1 : ℕ) : ℝ) / 2 * ⟪u, a j⟫ * tang (a j) f u)
-
-variable {ι : Type*} [Fintype ι]
-
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-/-- The drift is a kick along `-(D-1)/2 Σ_w u`, with `Σ_w = ∑ a_j a_jᵀ`. -/
-theorem dirGen_drift (a : ι → E) (f : E → ℝ) (u : E) :
-    dirGen a f u = (∑ j, tang (a j) (tang (a j) f) u) / 2 +
-      tang (-(((Module.finrank ℝ E - 1 : ℕ) : ℝ) / 2) • ∑ j, ⟪u, a j⟫ • a j) f u := by
-  have h : ∀ (c : ℝ) (b : E), tang (c • b) f u = c * tang b f u := by
-    intro c b
-    have : c • b - ⟪u, c • b⟫ • u = c • (b - ⟪u, b⟫ • u) := by rw [inner_smul_right]; module
-    simp [tang, this]
-  have hsum : tang (∑ j, ⟪u, a j⟫ • a j) f u = ∑ j, tang (⟪u, a j⟫ • a j) f u := by
-    unfold tang
-    rw [← _root_.map_sum, Finset.sum_sub_distrib, inner_sum, Finset.sum_smul]
-  rw [h, hsum]
-  simp only [dirGen, h, Finset.sum_sub_distrib, Finset.sum_div, Finset.mul_sum]
-  rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
-  congr 1
-  exact Finset.sum_congr rfl fun j _ => by ring
-
-/-- `prop:directional`: the corrected noise operator is symmetric under the uniform law, with the
-Dirichlet form `½ ∑ ∫ V_j φ V_j ψ`. -/
-theorem dirGen_dirichlet (μ : Measure E) [μ.IsAddHaarMeasure] (a : ι → E) {φ ψ : E → ℝ}
-    (hφ : ContDiff ℝ 1 φ) (hψ : ContDiff ℝ 2 ψ) :
-    ∫ u : Dir E, φ u * dirGen a ψ u ∂μ.toSphere =
-      -(∑ j, ∫ u : Dir E, tang (a j) φ u * tang (a j) ψ u ∂μ.toSphere) / 2 := by
-  have int : ∀ {g : E → ℝ}, Continuous g → Integrable (fun u : Dir E => g u) μ.toSphere :=
-    fun hg => (hg.comp continuous_subtypeVal).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
-  have t1 : ∀ j, ContDiff ℝ 1 (tang (a j) ψ) := fun j => contDiff_tang (n := 1) _
-    (by rw [one_add_one_eq_two]; exact hψ)
-  have c2 : ∀ j, Continuous (tang (a j) (tang (a j) ψ)) := fun j =>
-    (contDiff_tang (n := 0) _ (by simpa using t1 j)).continuous
-  have cφ : ∀ j, Continuous (tang (a j) φ) := fun j =>
-    (contDiff_tang (n := 0) _ (by simpa using hφ)).continuous
-  have ci : ∀ j, Continuous fun u : E => ⟪u, a j⟫ := fun j => by fun_prop
-  have one : ∀ j, ∫ u : Dir E, φ u * (tang (a j) (tang (a j) ψ) u / 2 -
-      ((Module.finrank ℝ E - 1 : ℕ) : ℝ) / 2 * ⟪(u : E), a j⟫ * tang (a j) ψ u) ∂μ.toSphere =
-      -(∫ u : Dir E, tang (a j) φ u * tang (a j) ψ u ∂μ.toSphere) / 2 := by
-    intro j
-    obtain ⟨G, hGe⟩ : ∃ G : E → ℝ, G = fun u => φ u * tang (a j) ψ u := ⟨_, rfl⟩
-    have hG : ContDiff ℝ 1 G := hGe ▸ hφ.mul (t1 j)
-    have hv : ∀ u, G u = φ u * tang (a j) ψ u := fun u => by rw [hGe]
-    have h := integral_tang μ (a j) hG
-    have hp : ∀ u : E, tang (a j) G u =
-        φ u * tang (a j) (tang (a j) ψ) u + tang (a j) φ u * tang (a j) ψ u := by
-      intro u
-      have hd : fderiv ℝ G u = φ u • fderiv ℝ (tang (a j) ψ) u + tang (a j) ψ u • fderiv ℝ φ u := by
-        rw [hGe]
-        exact ((hφ.differentiable one_ne_zero u).hasFDerivAt.mul
-          ((t1 j).differentiable one_ne_zero u).hasFDerivAt).fderiv
-      have e1 : tang (a j) G u = φ u * tang (a j) (tang (a j) ψ) u +
-          tang (a j) ψ u * tang (a j) φ u := by
-        conv_lhs => rw [tang, hd]
-        rfl
-      rw [e1, mul_comm (tang (a j) ψ u)]
-    have cG : Continuous (tang (a j) G) := (contDiff_tang (n := 0) _ (by simpa using hG)).continuous
-    have i1 : Integrable (fun u : Dir E => tang (a j) G u -
-        ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * ⟪(u : E), a j⟫ * G u) μ.toSphere :=
-      int (g := fun u => tang (a j) G u - ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * ⟪u, a j⟫ * G u)
-        (cG.sub ((continuous_const.mul (ci j)).mul hG.continuous))
-    have i2 : Integrable (fun u : Dir E => tang (a j) φ u * tang (a j) ψ u) μ.toSphere :=
-      int (g := fun u => tang (a j) φ u * tang (a j) ψ u) ((cφ j).mul (t1 j).continuous)
-    have e : ∀ u : Dir E, φ u * (tang (a j) (tang (a j) ψ) u / 2 -
-        ((Module.finrank ℝ E - 1 : ℕ) : ℝ) / 2 * ⟪(u : E), a j⟫ * tang (a j) ψ u) =
-        (1 / 2) * (tang (a j) G u - ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * ⟪(u : E), a j⟫ * G u) -
-        (1 / 2) * (tang (a j) φ u * tang (a j) ψ u) := by
-      intro u; rw [hp, hv]; ring
-    simp_rw [e]
-    rw [integral_sub (i1.const_mul _) (i2.const_mul _), integral_const_mul, integral_const_mul, h]
-    ring
-  simp only [dirGen, Finset.mul_sum]
-  rw [integral_finsetSum]
-  · simp_rw [one]
-    rw [← Finset.sum_div, Finset.sum_neg_distrib]
-  · intro j _
-    exact int (g := fun u => φ u * (tang (a j) (tang (a j) ψ) u / 2 -
-      ((Module.finrank ℝ E - 1 : ℕ) : ℝ) / 2 * ⟪u, a j⟫ * tang (a j) ψ u))
-      (hφ.continuous.mul (((c2 j).div_const 2).sub
-        ((continuous_const.mul (ci j)).mul (t1 j).continuous)))
-
-/-- `prop:directional`: symmetry. -/
-theorem dirGen_symm (μ : Measure E) [μ.IsAddHaarMeasure] (a : ι → E) {φ ψ : E → ℝ}
-    (hφ : ContDiff ℝ 2 φ) (hψ : ContDiff ℝ 2 ψ) :
-    ∫ u : Dir E, φ u * dirGen a ψ u ∂μ.toSphere = ∫ u : Dir E, ψ u * dirGen a φ u ∂μ.toSphere := by
-  rw [dirGen_dirichlet μ a (hφ.of_le (by norm_num)) hψ,
-    dirGen_dirichlet μ a (hψ.of_le (by norm_num)) hφ]
-  simp_rw [mul_comm]
-
-/-- `prop:directional`: the uniform law on the sphere is invariant for every noise covariance. -/
-theorem dirGen_invariant (μ : Measure E) [μ.IsAddHaarMeasure] (a : ι → E) {f : E → ℝ}
-    (hf : ContDiff ℝ 2 f) : ∫ u : Dir E, dirGen a f u ∂μ.toSphere = 0 := by
-  have h := dirGen_dirichlet μ a (φ := fun _ => 1) contDiff_const hf
-  simpa [tang] using h
 
 end RTS

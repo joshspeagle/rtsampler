@@ -7,8 +7,7 @@ import RTS.Adjusted.GeneralAcceptance.WarmStartRejections
 `unadj` runs the same iterations as `AccTeleWarm.chain` but moves to the end of the path in every case. As long as nothing is rejected, both chains agree
 (`no_rejection`). So the laws after `n` iterations differ on every event by at most the probability of a rejection (`close`).
 
-`Warm` lists what a start with a bounded density gives for a tested path with a small rejection rate, and `warm_of` proves it. `warm_paired` is the case
-of the chain `P` of `thm:exactness`, for any reversal-paired family and so for noisy gradients as well.
+`Warm` lists what a start with a bounded density gives for a tested path with a small rejection rate, and `warm_of` proves it.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory
@@ -163,25 +162,5 @@ theorem warm_of (hR : ∀ z, R (R z) = z) (hRρ : MeasurePreserving R ρ ρ) {l 
     untested := fun A hA =>
       have c := close _ hM hQ hP h₀ n hA
       ⟨c.1.trans (by gcongr), c.2.trans (by gcongr)⟩ }
-
-variable {B : Type*} [MeasurableSpace B] {Ξ : Measure B} [IsProbabilityMeasure Ξ] {Ψ : B → Z → Z} {ι : B → B} {V : B → Z → ℝ}
-
-omit [IsProbabilityMeasure ρ] [IsProbabilityMeasure μ₀] in
-/-- A tested path that consists of one step of a reversal-paired family is the kernel `P` of `thm:exactness`. -/
-theorem tested_eq (h : Paired ρ Ξ Ψ R ι V) : tested [batchK Ξ Ψ V] h.flipρ.measurable = adjusted h := by
-  have hM := isMarkov_batchK (Ξ := Ξ) h.measΨ h.measW
-  refine Kernel.ext fun z => Measure.ext_of_lintegral _ fun g hg => ?_
-  have m : Measurable fun y : Z × ℝ => min 1 (ENNReal.ofReal (exp (-y.2))) * g y.1 + (1 - min 1 (ENNReal.ofReal (exp (-y.2)))) * g (R z) := by fun_prop
-  rw [lintegral_tested _ (fun κ hκ => by rw [List.mem_singleton.mp hκ]; exact hM) _ hg, runK, runK, Kernel.id_comp,
-    lintegral_batchK h.measΨ h.measW m, adjusted, lintegral_draw _ _ _ hg]
-  simp only [zero_add, acc]
-
-/-- **Warm starts for the chain `P` of `thm:exactness`**, with noisy or exact gradients. The iteration is `Q` and then `P`, and `ε` is one minus the
-acceptance rate in the stationary law. -/
-theorem warm_paired (h : Paired ρ Ξ Ψ R ι V) (hQ : Q.Invariant ρ) (h₀ : μ₀ ≤ β • ρ) (n : ℕ) :
-    chain Q [batchK Ξ Ψ V] h.flipρ.measurable = adjusted h ∘ₖ Q ∧
-    Warm ρ μ₀ Q [batchK Ξ Ψ V] h.flipρ.measurable β (∫⁻ p, (1 - acc (fun p : Z × B => V p.2 p.1) p) ∂(ρ.prod Ξ)) n :=
-  ⟨by rw [chain, tested_eq h], warm_of h.flip h.flipρ rfl (fun κ hκ => by rw [List.mem_singleton.mp hκ]; exact segment_step h) hQ h₀
-    (rej_batch h.measΨ h.measW).le n⟩
 
 end RTS.AccTeleFree

@@ -3,7 +3,7 @@ import Mathlib
 /-!
 # The number of steps that the reference chain needs (paper: the text after `thm:large-data`)
 
-`GsrMain.gauss_rate` (paper: `prop:gauss-rate`) bounds the mean squared distance of two copies of the chain by a multiple of `(1 - r) ^ k`, with a rate `r` that depends on the step `h`,
+`RateFromCutMean.rate` (paper: `prop:gauss-rate`) bounds the mean squared distance of two copies of the chain by a multiple of `(1 - r) ^ k`, with a rate `r` that depends on the step `h`,
 the friction `γ`, the smallest eigenvalue of the Hessian and a number `z ≤ 3/2` for the size of the noise. For the posterior of `N` data with `h = β / N` and the Hessian `N H`, the
 number `1 / r` is `N (2.1875 / (γ β) + (95 / 128) z / (β² l))` up to a term that does not grow with `N`, where `l` is the smallest eigenvalue of `H`.
 -/
@@ -12,7 +12,7 @@ open Real
 
 namespace RTS.BigDataRate
 
-/-- **The time scale of the reference chain.** The hypotheses on `c`, `Q` and `r` are those of `GsrMain.gauss_rate` at the step `β / N` and with the lower bound `N l` of the Hessian. -/
+/-- **The time scale of the reference chain.** The hypotheses on `c`, `Q` and `r` are those of `RateFromCutMean.rate` at the step `β / N` and with the lower bound `N l` of the Hessian. -/
 theorem time {γ β l z N c Q r : ℝ} (γ0 : 0 < γ) (β0 : 0 < β) (l0 : 0 < l) (z0 : 0 ≤ z) (hN : γ * β ≤ N) (hc : c = exp (-γ * (β / N)))
     (hQ : Q = (1 - c) * (1 - c + 19 / 32 * z) / ((β / N) ^ 2 * (N * l))) (hr : r = (1 - c ^ 2) / (4.375 + 2.5 * Q)) :
     N * (2.1875 / (γ * β) + 95 / 128 * z / (β ^ 2 * l)) ≤ 1 / r ∧

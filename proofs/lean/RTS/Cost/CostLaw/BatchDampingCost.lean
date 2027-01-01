@@ -26,8 +26,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {B : Type*
 /-- The direction in which the kick acts on a linear function. -/
 noncomputable def dir (h c : ℝ) : (E × E) →L[ℝ] E := (h / 2) • ContinuousLinearMap.fst ℝ E E + c • ContinuousLinearMap.snd ℝ E E
 
-theorem dir_apply (h c : ℝ) (z : E × E) : dir h c z = ee h c z := rfl
-
 /-- One step acting on linear functions of the state, for the curvature `M` and the damping `K`. -/
 noncomputable def TT (M K : E →L[ℝ] E) (h c : ℝ) : (E × E) →L[ℝ] (E × E) :=
   (ContinuousLinearMap.fst ℝ E E - h • (M ∘L dir h c)).prod
@@ -37,8 +35,6 @@ theorem TT_apply (M K : E →L[ℝ] E) (h c : ℝ) (z : E × E) : TT M K h c z =
 
 /-- The midpoint along `w` as a linear function of the state. -/
 noncomputable def psi (h : ℝ) : E →L[ℝ] (E × E) := (ContinuousLinearMap.id ℝ E).prod ((h / 2) • ContinuousLinearMap.id ℝ E)
-
-theorem psi_apply (h : ℝ) (w : E) : psi h w = (w, (h / 2) • w) := rfl
 
 /-- The point `x + o (h/2) v` along `w`: the position for `o = 0` and the midpoint for `o = 1`. -/
 noncomputable def obs (o h : ℝ) : E →L[ℝ] (E × E) := (ContinuousLinearMap.id ℝ E).prod ((o *
@@ -671,34 +667,6 @@ theorem cost_both (S : Data p K Eb n A H J V h c s q) (l0 : ∀ e, 0 ≤ loss p 
     simp only [e] at this
     rw [st]
     exact this
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The variance of one step, when the damping compensates the noise of the score up to the factor `a`: the damping along
-`H⁻¹ w` and the refresh. -/
-theorem rate_le (S : Data p K Eb n A H J V h c s q) {Γ : E × E → ℝ} {a : ℝ} (hΓ : ∀ z, Γ z ≤ a * Gs J V z)
-    (hn : ∀ e, nu p n h e ≤ a * loss p K Eb A J V h e) (w : E) : rate o p K Eb n A J h c s Γ w ≤
-      a * (2 * ⟪J w - A (J w), J w⟫ / h ^ 2) + (s / (h * (1 + c))) ^ 2 * ‖J w + A (J w) - ((1 - o) * (h ^ 2 / 2)) • w‖ ^ 2 := by
-  have h0 := S.h0.ne'
-  obtain ⟨e, he⟩ : ∃ e, e = h⁻¹ • J w := ⟨_, rfl⟩
-  have hJ : J w = h • e := by rw [he, smul_smul, mul_inv_cancel₀ h0, one_smul]
-  have k1 : ∑ b, p b * ⟪J w, n b⟫ ^ 2 = nu p n h e := by
-    rw [nu]; exact sum_congr rfl fun b _ => by rw [hJ, real_inner_smul_left]
-  have k2 : ∀ b, Gs J V (-(Eb b (J w)), h⁻¹ • (K b (J w) - A (J w)) - (h / 2) • Eb b (J w)) =
-      Gs J V (h • Eb b e, K b e - A e - (h ^ 2 / 2) • Eb b e) := fun b => by
-    have e1 : h⁻¹ • (K b (J w) - A (J w)) - (h / 2) • Eb b (J w) = K b e - A e - (h ^ 2 / 2) • Eb b e := by
-      rw [hJ, map_smul, map_smul, map_smul, ← smul_sub, smul_smul, inv_mul_cancel₀ h0, one_smul, smul_smul]; congr 2; ring
-    rw [e1, hJ, map_smul]; simp [Gs]
-  have k3 : ∑ b, p b * Γ (-(Eb b (J w)), h⁻¹ • (K b (J w) - A (J w)) - (h / 2) • Eb b (J w)) ≤ a *
-      (2 * ⟪e - A e, e⟫ - loss p K Eb A J V h e) := by
-    have : a * (2 * ⟪e - A e, e⟫ - loss p K Eb A J V h e) = ∑ b, p b * (a *
-        Gs J V (-(Eb b (J w)), h⁻¹ • (K b (J w) - A (J w)) - (h / 2) • Eb b (J w))) := by
-      simp only [k2]; rw [loss, sub_sub_cancel, mul_sum]; exact sum_congr rfl fun b _ => by ring
-    rw [this]
-    exact sum_le_sum fun b _ => mul_le_mul_of_nonneg_left (hΓ _) (S.p0 b)
-  have k4 : 2 * ⟪J w - A (J w), J w⟫ / h ^ 2 = 2 * ⟪e - A e, e⟫ := by
-    rw [hJ, map_smul, ← smul_sub, real_inner_smul_left, real_inner_smul_right]; field_simp
-  rw [rate, k1, k4]
-  linarith [hn e]
 
 end Data
 

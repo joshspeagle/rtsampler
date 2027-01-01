@@ -103,8 +103,6 @@ theorem start_law : (Measure.pi fun _ : Fin (n + 1) => mu L).map ph = rh L n := 
   rw [H.map_eq, ← Measure.map_prod_map _ _ m1 m2, target_law P, ← Measure.map_map (dir_meas _) m1, map_pi_eq_stdGaussian,
     dir_law, rh, rho]
 
-theorem start_mp : MeasurePreserving ph (Measure.pi fun _ : Fin (n + 1) => mu L) (rh L n) := ⟨ph_meas, start_law P⟩
-
 theorem prob_rh : IsProbabilityMeasure (rh L n) := by
   have := prob_mu P
   rw [← start_law P]

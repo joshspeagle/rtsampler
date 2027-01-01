@@ -97,12 +97,4 @@ theorem penalty {T : Set (Eu × Eu)}
   have b1 := least_le D0 σ0 κ0.le (by rw [ENNReal.ofReal_natCast]; exact share c0 cD hmin) tot
   exact ⟨b1, fun hv Ω m0 Q _ ℱ x C avar hl => cost_one hr (by positivity) κ0 (integral_nonneg B0) b1 hv C hl⟩
 
-/-- The noise of a mini-batch in a model with `N ≤ D` data: `k` directions with the weight `D/k` and all others silent. -/
-theorem weights_low_rank {k : ℕ} (hk : 0 < k) (I : Finset (Fin D)) (hI : I.card = k) :
-    (∀ j, 0 ≤ (if j ∈ I then (D : ℝ) / k else 0)) ∧ ∑ j, (if j ∈ I then (D : ℝ) / k else 0) = D := by
-  refine ⟨fun j => by split_ifs <;> positivity, ?_⟩
-  rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, hI, nsmul_eq_mul]
-  have : (k : ℝ) ≠ 0 := by exact_mod_cast hk.ne'
-  field_simp
-
 end RTS.TextCleanPenalty

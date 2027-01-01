@@ -7,8 +7,7 @@ import RTS.Accuracy.BiasSize.PoissonGradientEveryFriction
 `target_low`: `Hess U ≥ m > 0` gives `Target U s m m`.
 `space_size`: the bounds for the coefficients of `thm:minibatch` for every batch, with the constant `Cg η lam γ` and the standard
 deviation of `f`. `algo_size`: the closed form for Algorithm 2 with two halves of `N` independent draws, `B = 2 N`.
-`space_size_low`, `algo_size_low`: `Hess U ≥ m > 0`, with the constant `max (√2 / γ) (1 / √m)`.
-`bounded_size`, `logistic_size`: bounded per-datum scores and logistic regression with a Gaussian prior, at every friction.
+`bounded_size`: bounded per-datum scores with a Gaussian prior, at every friction.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -128,12 +127,6 @@ theorem space_size (T : Target U s η lam) (γ0 : 0 < γ) (B : BatchP ({0} : Set
   · rw [sub_sub_cancel_left, abs_neg]; exact k.1
   · rw [q, ← neg_add', abs_neg]; exact k.2
 
-/-- **The size of the bias coefficient for `Hess U ≥ m > 0`**, for every batch and every friction. -/
-theorem space_size_low (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (m0 : 0 < m)
-    (lo : ∀ x w, m * ‖w‖ ^ 2 ≤ -⟪fderiv ℝ s x w, w⟫) (γ0 : 0 < γ) (B : BatchP ({0} : Set E) n Sh ν Kh M' h₀ R) :
-    SizeB U s n Sh ν Kh γ (max (√2 / γ) (1 / √m)) := by
-  rw [← Cg_low m0 γ0]; exact space_size (target_low hU gr hs m0 lo) γ0 B
-
 end space
 
 section algorithm
@@ -174,18 +167,9 @@ theorem algo_size {w : ι → ℝ} {ξ : ι → E → E} {U : E → ℝ} {s : E 
   · simp only [X_fiber ExplSize.quadN w1 mz hN hν] at k1; exact k1
   · simp only [W_fiber ExplSize.quadN hs.smooth (hess_sym T.smooth T.grad hs.smooth) w1 mz hN hν] at k2; exact k2
 
-/-- **The size of the bias coefficient of Algorithm 2 for `Hess U ≥ m > 0`** at every friction. -/
-theorem algo_size_low {w : ι → ℝ} {ξ : ι → E → E} {U : E → ℝ} {s : E → E} {S : ℕ → ℝ} {γ κ m : ℝ} (hU : ContDiff ℝ ∞ U)
-    (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (hs : Force s S) (m0 : 0 < m) (lo : ∀ x w, m * ‖w‖ ^ 2 ≤ -⟪fderiv ℝ s x w, w⟫)
-    (γ0 : 0 < γ) (κ0 : 0 < κ) (hN : 2 ≤ Fintype.card J) (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∀ i, BD (ξ i))
-    (mz : ∀ x, ∑ i, w i • ξ i x = 0) [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))]
-    {ν : Measure ((J → ι) × (J → ι))} [IsProbabilityMeasure ν] (hν : ∀ b, ν.real {b} = pp (pr w) b) :
-    Size U s w ξ ν κ γ (max (√2 / γ) (1 / √m)) := by
-  rw [← Cg_low m0 γ0]; exact algo_size (target_low hU gr hs m0 lo) γ0 κ0 hN w0 w1 hξ mz hν
-
 end algorithm
 
-/-! ### Bounded scores and logistic regression -/
+/-! ### Bounded scores -/
 
 section examples
 variable {J : Type*} [Fintype J] [DecidableEq J] {ι : Type*} [Fintype ι]
@@ -243,34 +227,6 @@ theorem concave_target {l : ι → E → ℝ} {r : ι → E → E} (hl : ∀ i, 
     real_inner_smul_left, real_inner_self_eq_norm_sq]
   have : 0 ≤ ∑ i, -⟪fderiv ℝ (r i) x w, w⟫ := sum_nonneg fun i _ => cc i x w
   rw [sum_neg_distrib] at this
-  linarith
-
-/-- **Logistic regression with a Gaussian prior** of precision `lam`, at every friction `γ > 0`. The constant is
-`max (√2 / γ) (1 / √lam)`, whatever the data. -/
-theorem logistic_size [Nonempty ι] (a : ι → E) (y : ι → ℝ) {lam γ κ : ℝ} (l0 : 0 < lam) (γ0 : 0 < γ) (κ0 : 0 < κ)
-    (hN : 2 ≤ Fintype.card J) [MeasurableSpace (J → ι)] [MeasurableSingletonClass ((J → ι) × (J → ι))] :
-    ∃ ν : Measure ((J → ι) × (J → ι)), IsProbabilityMeasure ν ∧
-      (∀ b, ν.real {b} = pp (pr fun _ : ι => (Fintype.card ι : ℝ)⁻¹) b) ∧
-      Size (fun x => ∑ i, log (1 + exp (-(y i * ⟪a i, x⟫))) + lam / 2 * ‖x‖ ^ 2)
-        (LogisticBias.full (fun i => score (a i) (y i)) lam) (fun _ : ι => (Fintype.card ι : ℝ)⁻¹)
-        (fun i x => err (fun i => score (a i) (y i)) i x) ν κ γ (max (√2 / γ) (1 / √lam)) := by
-  rw [← Cg_low l0 γ0]
-  refine bounded_size (l := fun i => loss (a i) (y i)) (fun i => LogisticBias.score_bd _ _) (concave_target
-    (fun i => LogisticBias.loss_smooth _ _) (fun i => LogisticBias.score_bd _ _) (fun i => LogisticBias.loss_grad _ _)
-    (fun i x w => ?_) l0) γ0 κ0 hN
-  have d : HasFDerivAt (score (a i) (y i)) (((-(sigmoid (-(y i * ⟪a i, x⟫)) * (1 - sigmoid (-(y i * ⟪a i, x⟫)))) * y i ^ 2) •
-      innerSL ℝ (a i)).smulRight (a i)) x := by
-    have h1 : HasFDerivAt (fun x => -(y i * ⟪a i, x⟫)) (-(y i • innerSL ℝ (a i))) x :=
-      ((innerSL ℝ (a i)).hasFDerivAt.const_mul (y i)).neg
-    have h2 := ((hasDerivAt_sigmoid (-(y i * ⟪a i, x⟫))).comp_hasFDerivAt x h1).mul_const (y i)
-    refine (h2.smul_const (a i)).congr_fderiv ?_
-    ext v
-    simp only [ContinuousLinearMap.smulRight_apply, _root_.smul_apply, _root_.neg_apply, innerSL_apply_apply, smul_eq_mul]
-    congr 1; ring
-  rw [d.fderiv]
-  simp only [ContinuousLinearMap.smulRight_apply, _root_.smul_apply, innerSL_apply_apply, smul_eq_mul, real_inner_smul_left]
-  have q := (RateExample.quarter (-(y i * ⟪a i, x⟫))).1
-  have : 0 ≤ sigmoid (-(y i * ⟪a i, x⟫)) * (1 - sigmoid (-(y i * ⟪a i, x⟫))) * (y i ^ 2 * ⟪a i, w⟫ ^ 2) := by positivity
   linarith
 
 end examples

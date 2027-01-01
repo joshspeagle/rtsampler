@@ -4,8 +4,9 @@ import RTS.Dynamics.GaussianEnergy.EnergyErrorLaw
 /-!
 # The stationary law of the kinetic Langevin equation (paper: `prop:temperatures`, `thm:limit`(iii), `prop:ceiling`)
 
-For positive friction `N(0, T I₂)` with `c² = 2 γ T` is the only stationary law. The stationary autocorrelation of `x` is
-`C(t) = E(t)₁₁`, that of `x²` is `C(t)²`, and the autocorrelation times are `2 γ` and `(1 + γ²) / γ`.
+For positive friction `N(0, T I₂)` with `c² = 2 γ T` is the only stationary law (`stationary`, `temperatures`).
+The solution with the start `N(0, T I₂)` and `c² = 2 γ T` is the centered Gaussian process with covariance `T cov γ s t`. The
+stationary autocorrelation of `x` is `C(t) = E(t)₁₁`, that of `x²` is `C(t)²`, and the autocorrelation times are `2 γ` and `(1 + γ²) / γ`.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Matrix

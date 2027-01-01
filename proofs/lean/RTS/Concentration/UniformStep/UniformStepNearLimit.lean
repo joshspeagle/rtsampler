@@ -1,10 +1,10 @@
 import RTS.Concentration.UniformStep.UniformKickRefresh
 
 /-!
-# One step of `(R, Q)` near the limit map, with constants that do not depend on the step (`lem:unif-step`, used for `thm:uniform`)
+# Preparations for one step of `(R, Q)` near the limit map (`lem:unif-step`, used for `thm:uniform`)
 
-`near_obs`: on bounded states both coordinates after one step have mean `F(R, Q) + O(h/D)` and centred moments `O((h/D)^j)`,
-where `F` is the limit map with the refresh of the given member.
+`Near.affine`, `Near.shift`: rules for the means and the centred moments. `Reg`: bounds for the parameters of a member of the family.
+`skel_pert`: the step without noise under small changes. The step itself is `near_obsK` in `CovObservables`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory

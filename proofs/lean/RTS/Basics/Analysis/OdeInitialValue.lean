@@ -1,10 +1,9 @@
 import Mathlib
 
 /-!
-# Differential equations: linear equations, nearby initial values, and derivatives in the initial value
+# Differential equations: linear equations, and derivatives in the initial value
 
-For `z' = F z` with `F` continuously differentiable on a finite-dimensional space:
-a solution on `[0, T]` persists for nearby initial values (`exists_near`), and along a curve of initial values the
+For `z' = F z` with `F` continuously differentiable on a finite-dimensional space: along a curve of initial values the
 solution is differentiable in the parameter, with a derivative that solves the variational equation
 `w' = DF(z) w` (`hasDerivWithinAt_initial`). Linear equations have global solutions (`linear_exists`).
 -/
@@ -138,38 +137,6 @@ theorem cutoff [FiniteDimensional ℝ V] {F : V → V} (hF : ContDiff ℝ 1 F) {
   refine ⟨f, fun z hz => f.one_of_mem_closedBall (by simpa using hz), fun z => ⟨f.nonneg, f.le_one⟩, f.contDiff,
       K, L.toNNReal, hK,
     fun z => (hL z).trans (Real.le_coe_toNNReal L)⟩
-
-/-- **Nearby initial values.** A solution on `[0, T]` persists for all initial values near its own, inside one ball. -/
-theorem exists_near [FiniteDimensional ℝ V] {F : V → V} (hF : ContDiff ℝ 1 F) {T : ℝ} (hT : 0 ≤ T) {z : ℝ → V}
-    (hz : ∀ t ∈ Icc 0 T, HasDerivWithinAt z (F (z t)) (Icc 0 T) t) :
-    ∃ δ > 0, ∃ ρ, ∀ a, ‖a - z 0‖ < δ → ∃ y : ℝ → V, y 0 = a ∧
-      (∀ t ∈ Icc 0 T, HasDerivWithinAt y (F (y t)) (Icc 0 T) t) ∧ ∀ t ∈ Icc 0 T, ‖y t‖ ≤ ρ := by
-  have := FiniteDimensional.complete ℝ V
-  have cz : ContinuousOn z (Icc 0 T) := fun t ht => (hz t ht).continuousWithinAt
-  obtain ⟨r, hr⟩ := isCompact_Icc.exists_bound_of_continuousOn cz
-  have r0 : 0 ≤ r := (norm_nonneg _).trans (hr 0 ⟨le_rfl, hT⟩)
-  obtain ⟨χ, h1, -, -, K, L, hK, hL⟩ := cutoff hF (r := r + 1) (by linarith)
-  refine ⟨Real.exp (-(K * T)), Real.exp_pos _, r + 1, fun a ha => ?_⟩
-  obtain ⟨y, y0, hy⟩ := exists_bounded hK hL a le_rfl hT
-  have cy : ContinuousOn y (Icc 0 T) := fun t ht => (hy t ht).continuousWithinAt
-  have hz' : ∀ t ∈ Ico 0 T, HasDerivWithinAt z (χ (z t) • F (z t)) (Ici t) t := fun t ht => by
-    rw [h1 (z t) ((hr t ⟨ht.1, ht.2.le⟩).trans (by linarith)), one_smul]
-    exact right_deriv (hz t ⟨ht.1, ht.2.le⟩) ht
-  have near := dist_le_of_trajectories_ODE (v := fun _ z => χ z • F z) (K := K) (fun _ => hK) cy
-    (fun t ht => right_deriv (hy t ⟨ht.1, ht.2.le⟩) ht) cz hz' (δ := ‖a - z 0‖) (by rw [y0, dist_eq_norm])
-  have b : ∀ t ∈ Icc 0 T, ‖y t‖ ≤ r + 1 := fun t ht => by
-    have h2 := near t ht
-    rw [dist_eq_norm, sub_zero] at h2
-    have h3 : ‖a - z 0‖ * Real.exp (K * t) ≤ 1 := by
-      calc _ ≤ Real.exp (-(K * T)) * Real.exp (K * T) := by
-            gcongr
-            exact ht.2
-        _ = 1 := by rw [← Real.exp_add]; simp
-    have h4 := norm_le_norm_add_norm_sub' (y t) (z t)
-    linarith [hr t ht]
-  refine ⟨y, y0, fun t ht => ?_, b⟩
-  have := hy t ht
-  rwa [h1 (y t) (b t ht), one_smul] at this
 
 /-! ### The derivative in the initial value -/
 

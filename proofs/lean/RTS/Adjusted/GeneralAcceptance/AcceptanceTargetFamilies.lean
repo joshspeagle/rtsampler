@@ -2,15 +2,12 @@ import RTS.Adjusted.GeneralAcceptance.AcceptanceRidge
 import RTS.Directional.MiniBatchBias.LogisticRegressionBias
 
 /-!
-# Three families of targets in the class of the acceptance theorem (paper: `cor:acceptance-examples`)
+# Normal laws and logistic regression in the class of the acceptance theorem (paper: `cor:acceptance-examples`)
 
-Each family is a case of `AccExRidge.Ridge`, and the constants `M` and `N` are explicit.
+Both families are cases of `AccExRidge.Ridge`, and the constants `M` and `N` are explicit.
 * `normal`: normal laws with the precision `P`, `M = ‖P‖` and `N = 0`.
-* `product`: laws with independent coordinates and the densities `e^{-φᵢ}`, `M = sup |φᵢ''|` and `N = sup |φᵢ'''|`.
 * `logistic`: the posterior of logistic regression with a normal prior, `M = λ + Λ/4` and `N = β Λ/10`, where `Λ` is the largest eigenvalue of
   `∑ᵢ aᵢ aᵢᵀ` and `β` the largest length of a row. `logistic_ratio` gives `N ≤ (4/5) M^{3/2}` for every data set.
-
-The module `AccExMix` has a fourth family, mixtures of two normal laws. `AccEx` applies the theorem to all of them.
 -/
 
 open MeasureTheory Real
@@ -44,33 +41,6 @@ theorem normal {P : E →L[ℝ] E} (sym : ∀ x y, ⟪P x, y⟫ = ⟪x, P y⟫) 
       int := int_of_growth (cont_pot fun n => n.elim) (c := m / 2) (B := 0) (by positivity) fun x => by simp [pot]; linarith [low x] }
   have eU : pot P (fun _ : Empty => (0 : E)) (fun _ _ => 0) = fun x => ⟪P x, x⟫ / 2 := by ext x; simp [pot]
   have es : sco P (fun _ : Empty => (0 : E)) (fun _ _ => 0) = fun x => -P x := by ext1 x; simp [sco]
-  have h := R.smo
-  rw [eU, es] at h
-  simpa using h
-
-/-! ### Independent coordinates -/
-
-/-- **Laws with independent coordinates.** Coordinate `i` has a density proportional to `e^{-φᵢ}` with `|φᵢ''| ≤ M` and `|φᵢ'''| ≤ N`. -/
-theorem product {k : ℕ} {φ : Fin k → ℝ → ℝ} (C3 : ∀ i, ContDiff ℝ 3 (φ i)) {M N : ℝ} (M0 : 0 < M) (N0 : 0 ≤ N) (snd : ∀ i t, |iteratedDeriv 2 (φ i) t| ≤ M)
-    (thd : ∀ i t, |iteratedDeriv 3 (φ i) t| ≤ N) (int : ∀ i, Integrable fun t => exp (-φ i t)) :
-    Smo (fun x : EuclideanSpace ℝ (Fin k) => ∑ i, φ i (x i)) (fun x => WithLp.toLp 2 fun i => -deriv (φ i) (x i)) M N := by
-  have b : ∀ (i : Fin k) (x : EuclideanSpace ℝ (Fin k)), ⟪EuclideanSpace.single i (1 : ℝ), x⟫ = x i := fun i x => by
-    simp [EuclideanSpace.inner_single_left]
-  have eU : pot (0 : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ (Fin k)) (fun i => EuclideanSpace.single i (1 : ℝ)) φ = fun x => ∑ i, φ i (x i) := by
-    ext x; simp [pot, b]
-  have es : sco (0 : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ (Fin k)) (fun i => EuclideanSpace.single i (1 : ℝ)) φ =
-      fun x => WithLp.toLp 2 fun i => -deriv (φ i) (x i) := by
-    ext x j; simp [sco, b, Finset.sum_apply, Pi.single_apply]
-  have iE : Integrable fun x : EuclideanSpace ℝ (Fin k) => exp (-∑ i, φ i (x i)) := by
-    have h : Integrable fun x : Fin k → ℝ => ∏ i, exp (-φ i (x i)) := Integrable.fintype_prod (f := fun i t => exp (-φ i t)) int
-    have h2 := (PiLp.volume_preserving_ofLp (Fin k)).integrable_comp h.aestronglyMeasurable |>.mpr h
-    refine h2.congr (.of_forall fun x => ?_)
-    simp [← exp_sum, Finset.sum_neg_distrib]
-  have R : Ridge (0 : EuclideanSpace ℝ (Fin k) →L[ℝ] EuclideanSpace ℝ (Fin k)) (fun i => EuclideanSpace.single i (1 : ℝ)) φ 0 M N 1 1 :=
-    { sym := by simp, quad := by simp, C3 := C3, snd := snd, thd := thd, len := fun n => by simp
-      frame := fun x => by simp [b, EuclideanSpace.real_norm_sq_eq]
-      m₂0 := M0.le, m₃0 := N0, A0 := zero_le_one, Λ0 := zero_le_one, pos := by simpa using M0
-      int := by rw [eU]; exact iE }
   have h := R.smo
   rw [eU, es] at h
   simpa using h

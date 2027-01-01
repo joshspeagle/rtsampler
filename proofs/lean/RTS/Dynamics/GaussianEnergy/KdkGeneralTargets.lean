@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# KDK on general targets (paper: `prop:kdk-general`)
+# Hessians that are a multiple of the identity (paper: `prop:kdk-general`)
 -/
 
 open Module
@@ -9,10 +9,6 @@ open Module
 local notation "⟪" x ", " y "⟫" => inner ℝ x y
 
 namespace RTS.GeneralTargets
-
-/-- `φ^KDK + φ^DKD / 2 = uᵀHu / 16`, with `a = uᵀHu` and `b = |P_u s|²`. -/
-theorem phi_combination (a b c : ℝ) :
-    (1 / 12 * a - c / 24 * b) + 1 / 2 * (-(1 / 24) * a + c / 12 * b) = 1 / 16 * a := by ring
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

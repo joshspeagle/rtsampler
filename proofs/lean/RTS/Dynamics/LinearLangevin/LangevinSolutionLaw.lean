@@ -3,9 +3,8 @@ import RTS.Dynamics.LinearLangevin.LangevinEquation
 /-!
 # The law of the kinetic Langevin equation (paper: `e:langevin`, `eq:aniso-langevin`)
 
-The solution driven by a Brownian motion, from a random start that is independent of it: one time step is a linear chain
-with Gaussian noise, `N(0, T I₂)` is its only stationary law, and the stationary solution is the Gaussian process with
-covariance `T E(t - s)`.
+The solution driven by a Brownian motion, from a random start that is independent of it: its characteristic function at
+finitely many times, and one time step is a linear chain with Gaussian noise (`transition`). The stationary solution is the Gaussian process with covariance `T E(t - s)`.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Matrix

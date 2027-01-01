@@ -5,11 +5,7 @@ import RTS.Bias.RandomLength.JitterWindowTempering
 
 * `rsum`: Riemann sums `∑_{k < n K} g(k / K) / K` converge to `∫₀^β g` if `n K / K → β`.
 * `law_ends`: the number of steps is uniform on the integers from `lo K` to `hi K`, where `lo K / K → α` and `hi K / K → β` with `α < β`. The lengths converge to the uniform law on
-  `[α S, β S]`, and `adm_ends` gives the assumptions of `prop:random-length`. This contains the uniform law on `{1, …, K}` (`α = 0`, `β = 1`) and every jitter window.
-* `loK`, `hiK`: the bounds that the experiments use, where the ends `(1 - w) y` and `(1 + w) y` of the window are rounded to the nearest integers and at least one step is made.
-  `win_ends`: for `y = K / 2` the limits are `(1 - w) / 2` and `(1 + w) / 2`.
-* `lev2_cos`: the noise level `cos ⟪v, x⟫` is bounded and has a bounded Lipschitz gradient.
-* `logistic_window`: `prop:random-length`(i), (ii) for a logistic posterior with a Gaussian prior, the noise level `θ cos ⟪v₀, x⟫` and the rounded window of `±75%`.
+  `[α S, β S]`. This contains the uniform law on `{1, …, K}` (`α = 0`, `β = 1`) and every jitter window.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -18,7 +14,7 @@ open scoped ENNReal RealInnerProductSpace NNReal
 namespace RTS.ZigRound
 
 open Sampler FlowMap FlowSteps ShadowThm ShadowDensity BiasHarris BiasAbstract BiasKernel BiasLimit BiasMain BiasTame BiasOne BiasSource BiasPath BiasRun BiasDrift
-  BiasErgodic BiasGauss BiasPot BiasExp VaryMix VaryErg VaryAvg VaryBias VaryTemper ZigNoise ZigErg ZigBias ZigTemper
+  BiasErgodic BiasGauss BiasPot BiasExp VaryMix VaryErg VaryAvg VaryBias ZigNoise ZigErg ZigBias ZigTemper
 
 universe u
 
@@ -142,117 +138,6 @@ theorem law_ends (S0 : 0 < S) (h1 : ∀ K, 1 ≤ K → lo K ≤ hi K) (h2 : ∀ 
     refine Finset.sum_congr rfl fun k _ => ?_
     congr 1; ring
 
-theorem seg_inf {c d : ℝ} [IsProbabilityMeasure (seg c d)] : (seg c d).support.Infinite := by
-  haveI : NullSingletonClass (seg c d) := ⟨fun x => by rw [seg, Measure.smul_apply, measure_singleton, smul_zero]⟩
-  exact noatoms_inf
-
-/-- The uniform law on `[0, d]` charges every interval `(0, ε)`. -/
-theorem seg_short {d : ℝ} (d0 : 0 < d) {ε : ℝ} (ε0 : 0 < ε) : 0 < seg 0 d (Ioo 0 ε) := by
-  have s : Ioo 0 (min ε d) ⊆ Ioo 0 ε ∩ Ioc 0 d := fun x hx => ⟨⟨hx.1, hx.2.trans_le (min_le_left _ _)⟩, hx.1, (hx.2.trans_le (min_le_right _ _)).le⟩
-  rw [seg, sub_zero, Measure.smul_apply, Measure.restrict_apply measurableSet_Ioo, smul_eq_mul]
-  refine ENNReal.mul_pos (ENNReal.ofReal_pos.mpr (by positivity)).ne' (ne_of_gt (lt_of_lt_of_le ?_ (measure_mono s)))
-  rw [Real.volume_Ioo, sub_zero]; exact ENNReal.ofReal_pos.mpr (lt_min ε0 d0)
-
-variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
-variable {g : E → ℝ} {sb Ls Gs : ℝ}
-
-/-- **The assumptions of `prop:random-length` for the uniform law on the integers from `lo K` to `hi K`.** The gradient of `g` is Lipschitz, or `α = 0`. -/
-theorem adm_ends (S0 : 0 < S) (h1 : ∀ K, 1 ≤ K → lo K ≤ hi K) (h2 : ∀ K, 1 ≤ K → hi K ≤ K) (hα : Tendsto (fun K : ℕ => (lo K : ℝ) / K) atTop (𝓝 α))
-    (hβ : Tendsto (fun K : ℕ => (hi K : ℝ) / K) atTop (𝓝 β)) (ab : α < β) (hg : Lev g sb Ls) (alt : Lev2 g sb Ls Gs ∨ α = 0) :
-    Adm g sb Ls Gs S (fun K => ui (lo K) (hi K)) (seg (α * S) (β * S)) := by
-  have H := law_ends S0 h1 h2 hα hβ ab
-  haveI := H.prob
-  refine ⟨H, seg_inf, hg, alt.imp id fun h => fun ε ε0 => ?_⟩
-  rw [h, zero_mul]
-  exact seg_short (mul_pos (h ▸ ab) S0) ε0
-
 end ends
-
-/-! ### The window of the experiments -/
-
-/-- The smallest number of steps: `(1 - w) y`, rounded to the nearest integer, and at least one. -/
-noncomputable def loK (w y : ℝ) : ℕ := max 1 ⌊(1 - w) * y + 1 / 2⌋₊
-
-/-- The largest number of steps: `(1 + w) y`, rounded to the nearest integer, and at least the smallest number. -/
-noncomputable def hiK (w y : ℝ) : ℕ := max (loK w y) ⌊(1 + w) * y + 1 / 2⌋₊
-
-theorem near_lim {n : ℕ → ℕ} {a c : ℝ} (h : ∀ K : ℕ, 1 ≤ K → |(n K : ℝ) - a * K| ≤ c) : Tendsto (fun K : ℕ => (n K : ℝ) / K) atTop (𝓝 a) := by
-  have z : Tendsto (fun K : ℕ => c * (1 / (K : ℝ))) atTop (𝓝 0) := by simpa using (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul c
-  have d : Tendsto (fun K : ℕ => (n K : ℝ) / K - a) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' ?_ z
-    filter_upwards [eventually_gt_atTop 0] with K hK
-    have K0 : (0 : ℝ) < K := by exact_mod_cast hK
-    have e : (n K : ℝ) / K - a = ((n K : ℝ) - a * K) * (1 / K) := by field_simp
-    rw [e, norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / K)]
-    exact mul_le_mul_of_nonneg_right (h K hK) (by positivity)
-  simpa using d.add_const a
-
-theorem round_near {y : ℝ} (y0 : 0 ≤ y) : |((max 1 ⌊y + 1 / 2⌋₊ : ℕ) : ℝ) - y| ≤ 1 := by
-  have f1 := Nat.floor_le (show 0 ≤ y + 1 / 2 by positivity)
-  have f2 := Nat.lt_floor_add_one (y + 1 / 2)
-  rw [Nat.cast_max, Nat.cast_one, abs_le]
-  refine ⟨by linarith [le_max_right (1 : ℝ) (⌊y + 1 / 2⌋₊ : ℝ)], ?_⟩
-  rcases max_cases (1 : ℝ) (⌊y + 1 / 2⌋₊ : ℝ) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> linarith
-
-/-- **The rounded window of half-width `w`** around the mean number `K / 2` of steps. -/
-theorem win_ends {w : ℝ} (w0 : 0 < w) (w1 : w ≤ 1) :
-    (∀ K : ℕ, 1 ≤ K → loK w (K / 2) ≤ hiK w (K / 2)) ∧ (∀ K : ℕ, 1 ≤ K → hiK w (K / 2) ≤ K) ∧
-      Tendsto (fun K : ℕ => (loK w (K / 2) : ℝ) / K) atTop (𝓝 ((1 - w) / 2)) ∧ Tendsto (fun K : ℕ => (hiK w (K / 2) : ℝ) / K) atTop (𝓝 ((1 + w) / 2)) := by
-  have up : ∀ {a : ℝ} {K : ℕ}, 1 ≤ K → a ≤ 2 → ⌊a * ((K : ℝ) / 2) + 1 / 2⌋₊ ≤ K := fun {a K} hK ha => by
-    refine Nat.lt_succ_iff.mp ((Nat.floor_lt' (Nat.succ_ne_zero K)).mpr ?_)
-    have : a * ((K : ℝ) / 2) ≤ 2 * ((K : ℝ) / 2) := mul_le_mul_of_nonneg_right ha (by positivity)
-    push_cast; linarith
-  refine ⟨fun K _ => le_max_left _ _, fun K hK => max_le (max_le hK (up hK (by linarith))) (up hK (by linarith)), near_lim (c := 1) fun K _ => ?_, near_lim (c := 1) fun K _ => ?_⟩
-  · have := round_near (show 0 ≤ (1 - w) * ((K : ℝ) / 2) from mul_nonneg (by linarith) (by positivity))
-    rwa [show (1 - w) / 2 * (K : ℝ) = (1 - w) * ((K : ℝ) / 2) by ring]
-  · have m : ⌊(1 - w) * ((K : ℝ) / 2) + 1 / 2⌋₊ ≤ ⌊(1 + w) * ((K : ℝ) / 2) + 1 / 2⌋₊ :=
-      Nat.floor_mono (add_le_add (mul_le_mul_of_nonneg_right (by linarith) (by positivity)) le_rfl)
-    have e : hiK w (K / 2) = max 1 ⌊(1 + w) * ((K : ℝ) / 2) + 1 / 2⌋₊ := by unfold hiK loK; rw [max_assoc, max_eq_right m]
-    have := round_near (show 0 ≤ (1 + w) * ((K : ℝ) / 2) by positivity)
-    rwa [e, show (1 + w) / 2 * (K : ℝ) = (1 + w) * ((K : ℝ) / 2) by ring]
-
-/-! ### An example with a noise level that is not constant -/
-
-section inst
-
-variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- The noise level `cos ⟪v, x⟫` is bounded and has a bounded Lipschitz gradient. -/
-theorem lev2_cos (v : E) : Lev2 (fun x : E => cos ⟪v, x⟫) 1 ‖v‖ (‖v‖ ^ 2) := by
-  have ip : ∀ x y : E, |⟪v, x⟫ - ⟪v, y⟫| ≤ ‖v‖ * ‖x - y‖ := fun x y => by rw [← inner_sub_right]; exact abs_real_inner_le_norm _ _
-  refine ⟨⟨by fun_prop, fun x => abs_cos_le_one _, fun x y => (abs_cos_sub_cos_le _ _).trans (ip x y)⟩, fun x => -sin ⟪v, x⟫ • v, fun x => ?_, fun x y => ?_⟩
-  · refine hasGradientAt_iff_hasFDerivAt.mpr ?_
-    have h := ((innerSL ℝ v).hasFDerivAt (x := x)).cos
-    refine h.congr_fderiv ?_
-    ext y
-    simp
-  · have e : -sin ⟪v, x⟫ • v - -sin ⟪v, y⟫ • v = (sin ⟪v, y⟫ - sin ⟪v, x⟫) • v := by module
-    rw [e, norm_smul, Real.norm_eq_abs, sq, mul_comm ‖v‖ ‖v‖, mul_assoc, mul_comm]
-    refine mul_le_mul_of_nonneg_left ((abs_sin_sub_sin_le _ _).trans ?_) (norm_nonneg _)
-    rw [norm_sub_rev]; exact ip y x
-
-local notation "nn" => (cod E : ℝ)
-
-/-- **`prop:random-length`(i), (ii) for a logistic posterior with a Gaussian prior**, the noise level `θ cos ⟪v₀, x⟫` and the rounded jitter window of `±75%`. -/
-theorem logistic_window [Nontrivial E] (hD : 2 ≤ Module.finrank ℝ E) {A : E →L[ℝ] E} (sA : ∀ x y, ⟪A x, y⟫ = ⟪x, A y⟫) {lm : ℝ} (lm0 : 0 < lm)
-    (hA : ∀ x, lm * ‖x‖ ^ 2 ≤ ⟪x, A x⟫) {ι : Type*} [Fintype ι] (v : ι → E) (v₀ : E) :
-    ∃ L : E → ℝ, (∃ C₀ : ℝ, ∀ x, L x = ⟪x, A x⟫ / 2 + ∑ i, log (1 + exp ⟪v i, x⟫) + C₀) ∧ IsProbabilityMeasure (pos L) ∧
-      ∀ S lam Θ : ℝ, 0 < S → 0 < lam → 0 ≤ Θ → ∃ C ρ M' : ℝ, ∃ K₀ : ℕ, ∃ μ : ℕ → ℝ → Measure E, ∃ a aₙ : E → ℝ,
-        (∀ K ≥ K₀, ∀ θ : ℝ, |θ| ≤ Θ → Erg (Vk L (fun x => θ * cos ⟪v₀, x⟫) 1 (S / K) (ui (loK (3 / 4) (K / 2)) (hiK (3 / 4) (K / 2))) K) (wt lam) C ρ M' (μ K θ)) ∧
-        Potv L (seg (1 / 8 * S) (7 / 8 * S)) lam (srv L (seg (1 / 8 * S) (7 / 8 * S))) a ∧
-        Potv L (seg (1 / 8 * S) (7 / 8 * S)) lam (nsv L (seg (1 / 8 * S) (7 / 8 * S)) fun x => cos ⟪v₀, x⟫ ^ 2) aₙ ∧
-        ∀ ε : ℝ, 0 < ε → ∃ K₁ : ℕ, ∀ K ≥ K₁, ∀ θ : ℝ, |θ| ≤ Θ → ∀ f : E → ℝ, Measurable f → (∀ x, |f x| ≤ wt lam x) →
-          |∫ y, f y ∂μ K θ - ∫ y, f y ∂pos L - (S / K) ^ 2 * ∫ x, a x * f x ∂pos L - nn⁻¹ / 12 * θ ^ 2 * (S / K) ^ 2 * ∫ x, aₙ x * f x ∂pos L| ≤
-            ε * (S / K) ^ 2 := by
-  obtain ⟨C₀, m, b, M, Γ, γ, h⟩ := GapMix.logistic sA lm0 hA v
-  refine ⟨_, ⟨C₀, fun x => by simp only [add_zero]⟩, h.prob, fun S lam Θ S0 l0 Θ0 => ?_⟩
-  obtain ⟨w1, w2, w3, w4⟩ := win_ends (w := 3 / 4) (by norm_num) (by norm_num)
-  rw [show (1 - 3 / 4 : ℝ) / 2 = 1 / 8 by norm_num] at w3
-  rw [show (1 + 3 / 4 : ℝ) / 2 = 7 / 8 by norm_num] at w4
-  obtain ⟨C, ρ, M', K₀, μ, a, aₙ, h1, h2, h3, -, h4⟩ := random_state h hD S0 l0 Θ0 zero_le_one (norm_nonneg v₀) (sq_nonneg ‖v₀‖)
-    (adm_ends S0 w1 w2 w3 w4 (by norm_num) (lev2_cos v₀).lev (.inl (lev2_cos v₀)))
-  exact ⟨C, ρ, M', K₀, μ, a, aₙ, h1, h2, h3, h4⟩
-
-end inst
 
 end RTS.ZigRound

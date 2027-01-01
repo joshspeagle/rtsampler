@@ -1,16 +1,14 @@
 import RTS.Langevin.CoordinateTimes.RunAverageVariance
-import RTS.Langevin.CoordinateTimes.AutocorrelationTime
+import RTS.Concentration.FixedStep.ConcentrationSequences
+import RTS.Concentration.Coordinates.CoordinatesToLangevin
 import RTS.Concentration.UTurn.SquaredCoordinateFlow
 
 /-!
-# The cost of the average over a run (paper: `thm:chain-times`(v))
+# The variance of the average over a run (paper: `thm:chain-times`(v))
 
 * `start_times`: from every start that is invariant under rotations and has `E exp(2|X|) ≤ A`, the variance of the average of
   `n` records times `n` is within `ε + C/n` of `R` times the integrated autocorrelation time of the limit linear chain.
-* `run_cost`: with batches of `B` data, `σ² = σ₁²/B`, the variance of the average times the cost `n B` of the run tends to
-  `(γₙ + γᵣ)/γₙ σ₁²` for `n → ∞` and `D → ∞`, and then `h → 0`. The relative error does not depend on `B` and `σ₁`.
-* `gstart`: the start `x ~ N(0, I_D)` with a uniform direction. `attained`: from this start the refresh-free chain has
-  `Var(mean) n B ≤ (1 + ε) σ₁²`.
+* `gstart`: the start `x ~ N(0, I_D)` with a uniform direction.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -43,95 +41,6 @@ theorem start_times (hγ : 0 < γn) (hr : 0 ≤ γr) : ∃ h0, 0 < h0 ∧ ∃ C�
     funext fun k => acf_eq H.h0 H.hσ H.hT H.hR H.fix hw k
   rw [a]
   exact run_var H hA hε
-
-/-- The cost of a run for one value of `σ₁`. -/
-theorem run_cost_aux (hγ : 0 < γn) (hr : 0 ≤ γr) (σ1 : ℝ) {A ε : ℝ} (hA : 0 < A) (hε : 0 < ε) : ∃ h1, 0 < h1 ∧ ∀ h σ T,
-    Scaled γn γr h σ T → h ≤ h1 → ∃ (D₀ δ : ℝ) (n₀ : ℕ), 0 < δ ∧ ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-      [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (d κ ν : ℝ), Par E h σ T d κ ν → D₀ ≤ d →
-      |ν ^ 2 * d ^ 2 - T| ≤ δ → ∀ μ : Measure (E × Dir E), IsProbabilityMeasure μ → Inv μ →
-        ∫⁻ s, ENNReal.ofReal (exp (2 * ‖s.1‖)) ∂μ ≤ ENNReal.ofReal A → ∀ e : E, ‖e‖ = 1 → ∀ n : ℕ, n₀ ≤ n →
-          |Var[fun p => (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, coord h σ d κ ν e i p; μ.prod (seqL (NL E))] *
-            (n * (σ1 ^ 2 / σ ^ 2)) - (γn + γr) / γn * σ1 ^ 2| ≤ ε := by
-  obtain ⟨h0, h00, C₀, C₀0, HS⟩ := start_times hγ hr
-  obtain ⟨h1, h10, L⟩ := IatMain.limit_cost hγ hr σ1 C₀ (show 0 < ε / 8 by positivity)
-  obtain ⟨g, hg⟩ : ∃ g, g = (γn + γr) / γn * σ1 ^ 2 := ⟨_, rfl⟩
-  have g0 : 0 ≤ g := by rw [hg]; positivity
-  refine ⟨min (min h0 h1) (min (1 / (C₀ + 1)) (ε / (8 * ((C₀ + 1) * (g + 1))))), by positivity, fun h σ T S hh => ?_⟩
-  simp only [le_min_iff] at hh
-  obtain ⟨⟨hh0, hh1⟩, hh2, hh3⟩ := hh
-  obtain ⟨R, R0, R1, F, K⟩ := HS h σ T S hh0
-  have a := L h σ T R S hh1 R0 R1 F
-  have s0 := S.hσ
-  have hp := S.h0
-  obtain ⟨B, hB⟩ : ∃ B, B = σ1 ^ 2 / σ ^ 2 := ⟨_, rfl⟩
-  have B0 : 0 ≤ B := by rw [hB]; positivity
-  obtain ⟨t, ht⟩ : ∃ t, t = iat (acf (seqL CoordChain.γ2) CoordLangevin.wseq h σ T R fun x => x) := ⟨_, rfl⟩
-  rw [← hB, ← ht, ← hg] at a
-  obtain ⟨D₀, δ, C, δ0, C0, V⟩ := K _ _ _ CoordLangevin.noise_seq A (ε / (8 * (B + 1))) hA (by positivity)
-  rw [← ht] at V
-  obtain ⟨n₀, hn₀⟩ := exists_nat_ge (8 * ((B + 1) * C) / ε)
-  refine ⟨D₀, δ, n₀ + 1, δ0, fun E _ _ _ _ _ d κ ν P hd hν μ pμ inv hμ e he n hn => ?_⟩
-  have n1 : n ≠ 0 := by omega
-  have np : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero n1
-  have k := (V E d κ ν P hd hν μ pμ inv hμ e he).2 n n1
-  rw [← hB, ← hg]
-  obtain ⟨v, hv⟩ : ∃ v, v = Var[fun p => (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, coord h σ d κ ν e i p;
-    μ.prod (seqL (NL E))] := ⟨_, rfl⟩
-  rw [← hv] at k ⊢
-  -- the bias of the radius
-  have bR : |R - 1| * g ≤ ε / 8 := by
-    have x : C₀ * h ≤ (C₀ + 1) * (ε / (8 * ((C₀ + 1) * (g + 1)))) := mul_le_mul (by linarith) hh3 hp.le (by positivity)
-    calc |R - 1| * g ≤ (C₀ + 1) * (ε / (8 * ((C₀ + 1) * (g + 1)))) * (g + 1) :=
-          mul_le_mul (R1.trans x) (by linarith) g0 (by positivity)
-      _ = _ := by field_simp
-  have R2 : R ≤ 2 := by
-    have x : C₀ * h ≤ (C₀ + 1) * (1 / (C₀ + 1)) := mul_le_mul (by linarith) hh2 hp.le (by positivity)
-    rw [mul_one_div_cancel (by positivity)] at x
-    linarith [(abs_le.mp R1).2]
-  have cn : B * (C / n) ≤ ε / 8 := by
-    have x : 8 * ((B + 1) * C) / ε ≤ n := hn₀.trans (by exact_mod_cast (by omega : n₀ ≤ n))
-    rw [div_le_iff₀ hε] at x
-    rw [mul_div_assoc', div_le_iff₀ np]
-    nlinarith
-  have e1 : B * (ε / (8 * (B + 1))) ≤ ε / 8 := by
-    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith
-  have m1 : B * |n * v - R * t| ≤ ε / 4 := by
-    refine (mul_le_mul_of_nonneg_left k B0).trans ?_
-    rw [mul_add]; linarith
-  have m2 : R * |B * t - g| ≤ ε / 4 := by
-    calc R * |B * t - g| ≤ 2 * (ε / 8) := mul_le_mul R2 a (abs_nonneg _) zero_le_two
-      _ = _ := by ring
-  calc |v * (n * B) - g| = |B * (n * v - R * t) + R * (B * t - g) + (R - 1) * g| := by congr 1; ring
-    _ ≤ |B * (n * v - R * t)| + |R * (B * t - g)| + |(R - 1) * g| :=
-      (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
-    _ = B * |n * v - R * t| + R * |B * t - g| + |R - 1| * g := by
-      rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg B0, abs_of_pos R0, abs_of_nonneg g0]
-    _ ≤ ε := by linarith
-
-/-- **The cost of a run.** `n B` is the number of datum-gradients of `n` steps. -/
-theorem run_cost (hγ : 0 < γn) (hr : 0 ≤ γr) {A ε : ℝ} (hA : 0 < A) (hε : 0 < ε) : ∃ h1, 0 < h1 ∧ ∀ h σ T,
-    Scaled γn γr h σ T → h ≤ h1 → ∃ (D₀ δ : ℝ) (n₀ : ℕ), 0 < δ ∧ ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-      [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (d κ ν : ℝ), Par E h σ T d κ ν → D₀ ≤ d →
-      |ν ^ 2 * d ^ 2 - T| ≤ δ → ∀ μ : Measure (E × Dir E), IsProbabilityMeasure μ → Inv μ →
-        ∫⁻ s, ENNReal.ofReal (exp (2 * ‖s.1‖)) ∂μ ≤ ENNReal.ofReal A → ∀ e : E, ‖e‖ = 1 → ∀ n : ℕ, n₀ ≤ n →
-          ∀ B σ1 : ℝ, 0 < B → σ ^ 2 = σ1 ^ 2 / B →
-            |Var[fun p => (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, coord h σ d κ ν e i p; μ.prod (seqL (NL E))] * (n * B) -
-              (γn + γr) / γn * σ1 ^ 2| ≤ ε * σ1 ^ 2 := by
-  obtain ⟨h1, h10, H⟩ := run_cost_aux hγ hr 1 hA hε
-  refine ⟨h1, h10, fun h σ T S hh => ?_⟩
-  obtain ⟨D₀, δ, n₀, δ0, K⟩ := H h σ T S hh
-  refine ⟨D₀, δ, n₀, δ0, fun E _ _ _ _ _ d κ ν P hd hν μ pμ inv hμ e he n hn B σ1 hB hσ => ?_⟩
-  have k := K E d κ ν P hd hν μ pμ inv hμ e he n hn
-  have s0 := S.hσ
-  have eB : B * σ ^ 2 = σ1 ^ 2 := by rw [hσ]; field_simp
-  obtain ⟨v, hv⟩ : ∃ v, v = Var[fun p => (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, coord h σ d κ ν e i p;
-    μ.prod (seqL (NL E))] := ⟨_, rfl⟩
-  rw [← hv] at k ⊢
-  have e1 : v * (n * B) - (γn + γr) / γn * σ1 ^ 2 = σ1 ^ 2 * (v * (n * (1 ^ 2 / σ ^ 2)) - (γn + γr) / γn * 1 ^ 2) := by
-    rw [← eB]; field_simp
-  rw [e1, abs_mul, abs_of_nonneg (sq_nonneg σ1), mul_comm ε]
-  exact mul_le_mul_of_nonneg_left k (sq_nonneg σ1)
 
 section start
 
@@ -209,35 +118,5 @@ theorem gstart_exp [Nontrivial E] (h16 : 16 ≤ Module.finrank ℝ E) :
   exact mul_le_mul_right J _
 
 end start
-
-/-- **`cor:attained`.** Without refresh and from the start `x ~ N(0, I_D)` with a uniform direction, the variance of the average
-of `n` records times the number `n B` of datum-gradients is close to `σ₁²`. -/
-theorem attained (hγ : 0 < γn) {ε : ℝ} (hε : 0 < ε) : ∃ h1, 0 < h1 ∧ ∀ h σ, 0 < h → h ≤ h1 → 0 < σ →
-    σ ^ 2 * h = 2 * γn → ∃ N₀ n₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → ∀ n : ℕ, n₀ ≤ n → ∀ e : EuclideanSpace ℝ (Fin N), ‖e‖ = 1 →
-    ∀ B σ1 : ℝ, 0 < B → σ ^ 2 = σ1 ^ 2 / B →
-      (∀ i, ∫ p, coord h σ √(N : ℝ) ((N : ℝ) / ((N : ℝ) - 1)) 0 e i p
-        ∂(gstart (EuclideanSpace ℝ (Fin N))).prod (seqL (NL (EuclideanSpace ℝ (Fin N)))) = 0) ∧
-      |Var[fun p => (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, coord h σ √(N : ℝ) ((N : ℝ) / ((N : ℝ) - 1)) 0 e i p;
-        (gstart (EuclideanSpace ℝ (Fin N))).prod (seqL (NL (EuclideanSpace ℝ (Fin N))))] * (n * B) - σ1 ^ 2| ≤
-          ε * σ1 ^ 2 := by
-  obtain ⟨h1, h10, H⟩ := run_cost hγ le_rfl (show 0 < exp 2 * (6 * exp 4) by positivity) hε
-  refine ⟨h1, h10, fun h σ hh hle hσ hs => ?_⟩
-  have S : Scaled γn 0 h σ 0 := ⟨hh, hσ, hs, le_rfl, .of_eq (by norm_num)⟩
-  obtain ⟨D₀, δ, n₀, δ0, K⟩ := H h σ 0 S hle
-  obtain ⟨N₀, hN⟩ := exists_nat_ge (max 16 (|D₀| ^ 2))
-  simp only [max_le_iff] at hN
-  refine ⟨N₀, n₀, fun N hN' n hn e he B σ1 hB hs' => ?_⟩
-  have c : (N₀ : ℝ) ≤ N := by exact_mod_cast hN'
-  have n16 : 16 ≤ N := by exact_mod_cast hN.1.trans c
-  have fr : Module.finrank ℝ (EuclideanSpace ℝ (Fin N)) = N := finrank_euclideanSpace_fin
-  haveI : Nontrivial (EuclideanSpace ℝ (Fin N)) := Module.finrank_pos_iff.mp (by rw [fr]; omega)
-  have P := NfxConc.par (E := EuclideanSpace ℝ (Fin N)) (T := 0) (ν := 0) hh hσ le_rfl (by rw [fr]; exact n16) le_rfl (by simp)
-  rw [fr] at P
-  have big : D₀ ≤ √(N : ℝ) := (le_abs_self _).trans (le_sqrt_of_sq_le (hN.2.trans c))
-  have k := K _ _ _ _ P big (by simpa using δ0.le) _ (gstart_prob _) (gstart_inv _)
-    (gstart_exp _ (by rw [fr]; exact n16)) e he n hn B σ1 hB hs'
-  haveI := gstart_prob (EuclideanSpace ℝ (Fin N))
-  refine ⟨fun i => IatStart.mean_run (gstart_inv _) e i, ?_⟩
-  rwa [add_zero, div_self hγ.ne', one_mul] at k
 
 end RTS.IatAttain

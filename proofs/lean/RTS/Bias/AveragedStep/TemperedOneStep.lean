@@ -9,7 +9,7 @@ import RTS.Bias.AveragedStep.ShadowNoiseTerm
 * `noise_rh`, `noise_rhL`: the noise parts of `rh L h` and of `rh L h · (L - m)`.
 * `clean_rem`: the relative remainder `rC` of the clean step on `rh L h` is `O(h⁵)`.
 * `onestep`: the averaged step maps `rhoEta` to `rhoEta (1 + rC + σ² h⁴ e₄ + σ² r₁)` with `r₁ = O(h⁵)`.
-* `e4_mean`, `e4_zero_iff`: `e₄` has mean zero over the velocity, and it vanishes identically exactly for isotropic Gaussians.
+* `e4_zero_iff`: `e₄` vanishes identically exactly for isotropic Gaussians.
 -/
 
 open Real MeasureTheory ProbabilityTheory Set
@@ -505,51 +505,7 @@ theorem onestep (hL : ContDiff ℝ 6 L) (hD : 2 ≤ Module.finrank ℝ E) (m : �
       _ = C / κ * h ^ 5 * (κ * σ ^ 2) := by field_simp
       _ ≤ (Cr + C / κ) * h ^ 5 * (ρ * σ ^ 2) := by gcongr; linarith
 
-/-- The densities of `onestep` are the densities of the sampler's own step: for bounded `f` with bounded support in `x` the
-mean of `f` after the noisy step from `ρ_η` is the integral of `f` against the averaged density. -/
-theorem onestep_push (hL : ContDiff ℝ 6 L) (hD : 2 ≤ Module.finrank ℝ E) (m η h σ : ℝ) {f : Phase E → ℝ} (mf : Measurable f)
-    {B R : ℝ} (bf : ∀ z, |f z| ≤ B) (fs : ∀ z : Phase E, R < ‖z.1‖ → f z = 0) :
-    ∫ z, rhoEta L m η h z * ∫ ζ, f (run (fun (ζ : E) x => nn⁻¹ • (scr L x + σ • ζ)) ((DKD h).map fun m => (m, ζ)) z)
-      ∂stdGaussian E ∂((volume : Measure E).prod (unif E)) =
-      ∫ z, dens nn⁻¹ σ (scr L) (dkd h) (rhoEta L m η h) z * f z ∂((volume : Measure E).prod (unif E)) := by
-  haveI : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have cs := (cd_scr (hL.of_le (by norm_num))).continuous
-  have cL := hL.continuous
-  have c3 : Continuous (Ph L) := (cd_Ph (k := 0) (hL.of_le (by norm_num))).continuous
-  have cr : Continuous (rh L h) := by unfold rh; fun_prop
-  have b : Bd (rhoEta L m η h) := bd_cont (F := fun p => rh L h p * (1 + η * (L p.1 - m))) (by fun_prop)
-  exact (AvgAdjoint.dual_dkd nn⁻¹ σ h cs b mf bf fs).2.2
-
 /-! ### The coefficient `e₄` -/
-
-/-- The mean of `uᵀHu` over the sphere is `tr H / D`. -/
-theorem hu_mean [Nontrivial E] (x : E) : ∫ u : Dir E, hu L x u ∂unif E = th L x / Module.finrank ℝ E := by
-  have e : ∀ u : Dir E,
-      hu L x u = ∑ i, ⟪(u : E), stdOrthonormalBasis ℝ E i⟫ * ⟪(u : E), Hess L x (stdOrthonormalBasis ℝ E i)⟫ := by
-    intro u
-    have h1 := (stdOrthonormalBasis ℝ E).sum_repr' (u : E)
-    calc hu L x u = ⟪Hess L x (∑ i, ⟪stdOrthonormalBasis ℝ E i, (u : E)⟫ • stdOrthonormalBasis ℝ E i), (u : E)⟫ := by rw [h1, hu]
-      _ = _ := by
-        rw [_root_.map_sum, sum_inner]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [_root_.map_smul, real_inner_smul_left, real_inner_comm (u : E), real_inner_comm (u : E)]
-  simp only [e]
-  rw [integral_finsetSum _ fun i _ => SphereMoments.integrable_dir (by fun_prop)]
-  simp only [SphereMoments.second_pair]
-  rw [← Finset.sum_div, th, LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ E)]
-  rfl
-
-/-- `e₄` has mean zero over the velocity, at every position. -/
-theorem e4_mean [Nontrivial E] (x : E) : ∫ u : Dir E, e4 L x u ∂unif E = 0 := by
-  have hc : Continuous fun u : E => hu L x u := by unfold hu; fun_prop
-  have i0 : Integrable (fun u : Dir E => hu L x u) (unif E) := SphereMoments.integrable_dir (hc.comp continuous_subtype_val)
-  have i : Integrable (fun u : Dir E => (Module.finrank ℝ E : ℝ) * hu L x u) (unif E) := i0.const_mul _
-  have D0 : (Module.finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast Module.finrank_pos.ne'
-  simp only [e4]
-  rw [integral_const_mul, integral_sub i (integrable_const _), integral_const_mul, hu_mean, integral_const]
-  simp only [probReal_univ, one_smul]
-  field_simp
-  ring
 
 /-- **`e₄` vanishes identically exactly for isotropic Gaussian targets.** -/
 theorem e4_zero_iff (hL : ContDiff ℝ 3 L) (hD : 2 ≤ Module.finrank ℝ E) (hi : Integrable fun x => exp (-L x)) :

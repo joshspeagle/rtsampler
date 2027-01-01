@@ -4,8 +4,8 @@ Every numbered proposition, theorem, lemma, corollary, and algorithm in both com
 
 ## Archive Summary
 
-- **Lean 4 modules:** 1,691 `.lean` files under `proofs/lean/RTS/` (1,673 non-index modules inside the 16 topic folders, plus 16 topic index files and 2 paper-collection index files `RayTracer.lean` and `Thermostat.lean`), totaling 409,425 lines.
-- **Checked declarations:** 21,916 audited declarations (18,423 explicit `theorem` declarations plus generated instances and structure fields), with 0 `sorry`.
+- **Lean 4 modules:** 1,435 `.lean` files under `proofs/lean/RTS/` (1,418 non-index modules inside the 15 topic folders, plus 15 topic index files and 2 paper-collection index files `RayTracer.lean` and `Thermostat.lean`), totaling 309,147 lines.
+- **Checked declarations:** 16,722 audited declarations (13,838 explicit `theorem` declarations plus generated instances and structure fields), with 0 `sorry`.
 - **Axiom footprint:** Only Lean's three standard axioms (`propext`, `Classical.choice`, and `Quot.sound`) across the full dependency graph including Mathlib, audited by `proofs/lean/Audit.lean`.
 - **Independent kernel checks:** Three external type-checkers (`nanoda`, `con-ron`, and `con-leche`) re-verify every compiled `.olean` proof term via `bash proofs/recheck.sh`.
 - **Algebraic suites:** 18 SymPy and interval-arithmetic test suites under `proofs/sympy/` certify exact series expansions, coefficients, and numerical digits.
@@ -13,15 +13,15 @@ Every numbered proposition, theorem, lemma, corollary, and algorithm in both com
 
 ## Audit Funnel
 
-You can verify all main-paper claims without reading 1,600+ internal proof modules:
+You can verify all main-paper claims without reading 1,400+ internal proof modules:
 
 <div class="rts-funnel" role="list" aria-label="Lean 4 audit funnel">
   <div class="rts-funnel-step" role="listitem">
-    <strong>1,691 Lean files</strong>
-    <span>Full internal library (409,425 lines, 21,916 audited declarations, 0 sorry)</span>
+    <strong>1,435 Lean files</strong>
+    <span>Full internal library (309,147 lines, 16,722 audited declarations, 0 sorry)</span>
   </div>
   <div class="rts-funnel-step" role="listitem">
-    <strong>35 imported paper files</strong>
+    <strong>36 imported paper files</strong>
     <span>Main-paper, appendix, and shared-table wrappers under <code>RTS/Paper/</code></span>
   </div>
   <div class="rts-funnel-step rts-funnel-step--focus" role="listitem">
@@ -39,7 +39,7 @@ You can verify all main-paper claims without reading 1,600+ internal proof modul
   </div>
   <div class="rts-card rts-card-accent-ray">
     <h3><a href="explorer/">Interactive Proof Explorer</a></h3>
-    <p>Search and filter all 129 statements and click nodes in the 16-topic Lean import dependency graph.</p>
+    <p>Search and filter all 129 statements and click nodes in the 15-topic Lean import dependency graph.</p>
   </div>
   <div class="rts-card rts-card-accent-ray">
     <h3><a href="paper1/">Paper 1 Wrappers (Ray Tracer)</a></h3>

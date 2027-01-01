@@ -3,9 +3,8 @@ import RTS.Collapse.IsotropicNoise.ManifoldUniqueness
 /-!
 # The generator on transverse modes (paper: `res:collapse`)
 
-The generator with score `s` and covariance `C = r² P_V` applied to products `η(x) G(u)`. For a unit vector `e` in
-the orthogonal complement of `V` this gives the exact action on `X²`, `X U` and `U²`, where `X = ⟪x - x₀, e⟫` and
-`U = ⟪u, e⟫`, and on `|P_V u|²`.
+The generator with score `s` and covariance `C = r² P_V` applied to products `η(x) G(u)`. This gives the exact
+action on `U = ⟪u, e⟫` for a vector `e` in the orthogonal complement of `V`, and on `|P_V u|²`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -54,12 +53,6 @@ theorem genC_prod (lam c γ : ℝ) (S : E) (C : E →L[ℝ] E) {η G : E → ℝ
   rw [genC, h2]
   simp only [h4]
   rw [vg, drift, ← mul_sum]; ring
-
-theorem vg_one (lam c γ : ℝ) (S : E) (C : E →L[ℝ] E) (u : E) : vg lam c γ S C (fun _ => 1) u = 0 := by
-  have h : (fderiv ℝ fun _ : E => (1 : ℝ)) = fun _ => 0 := by funext v; exact (hasFDerivAt_const (1 : ℝ) v).fderiv
-  have h2 : fderiv ℝ (fun _ : E => (0 : E →L[ℝ] ℝ)) u = 0 := (hasFDerivAt_const (0 : E →L[ℝ] ℝ) u).fderiv
-  rw [vg, h, h2]
-  simp
 
 /-- A linear function of the direction. -/
 theorem vg_lin (lam c γ : ℝ) (S : E) (C : E →L[ℝ] E) (e u : E) :
@@ -138,32 +131,6 @@ theorem vg_U (lam c γ r : ℝ) (S u : E) {e : E} (he : e ∈ Vᗮ) :
       γ * r ^ 2 * (Module.finrank ℝ V - (1 + 2 * lam) * qd V u) * ⟪u, e⟫ := by
   rw [vg_lin, drift_proj]
   simp only [inner_sub_left, inner_add_left, real_inner_smul_left, perp he]
-  ring
-
-/-- The generator on `U²`. -/
-theorem vg_U2 (lam c γ r : ℝ) (S u : E) {e : E} (he : e ∈ Vᗮ) :
-    vg lam c γ S (r ^ 2 • V.starProjection) (fun v => ⟪v, e⟫ ^ 2) u =
-      2 * c * (⟪S, e⟫ - ⟪u, S⟫ * ⟪u, e⟫) * ⟪u, e⟫ -
-        2 * (γ * r ^ 2) * (Module.finrank ℝ V - (2 + 2 * lam) * qd V u) * ⟪u, e⟫ ^ 2 := by
-  let M : E →L[ℝ] E := (innerSL ℝ e).smulRight e
-  have hM : ∀ v, M v = ⟪e, v⟫ • e := fun v => rfl
-  have e1 : (fun v : E => ⟪v, e⟫ ^ 2) = fun v => ⟪v, M v⟫ := by
-    funext v; rw [hM, real_inner_smul_right, real_inner_comm v e]; ring
-  have sM : ∀ v w, ⟪M v, w⟫ = ⟪v, M w⟫ := fun v w => by
-    rw [hM, hM, real_inner_smul_left, real_inner_smul_right, real_inner_comm v e]; ring
-  have t : ∀ i, ⟪proj u ((r ^ 2 • V.starProjection : E →L[ℝ] E) (stdOrthonormalBasis ℝ E i)),
-      M (proj u (stdOrthonormalBasis ℝ E i))⟫ = r ^ 2 * (⟪u, e⟫ ^ 2 *
-        (⟪V.starProjection u, stdOrthonormalBasis ℝ E i⟫ * ⟪stdOrthonormalBasis ℝ E i, u⟫) - ⟪u, e⟫ *
-          (⟪V.starProjection u, stdOrthonormalBasis ℝ E i⟫ * ⟪stdOrthonormalBasis ℝ E i, e⟫)) := fun i => by
-    have h1 : (r ^ 2 • V.starProjection : E →L[ℝ] E) (stdOrthonormalBasis ℝ E i) =
-        r ^ 2 • V.starProjection (stdOrthonormalBasis ℝ E i) := rfl
-    rw [hM, h1, proj, proj, real_inner_smul_right, inner_sub_right e, inner_sub_left, real_inner_smul_left,
-      real_inner_smul_left, real_inner_smul_right u, real_inner_smul_right e, perp he, ← symm_proj V u,
-      real_inner_comm (stdOrthonormalBasis ℝ E i) e, real_inner_comm u e, real_inner_comm (stdOrthonormalBasis ℝ E i) u]
-    ring
-  rw [e1, vg_quad lam c γ S _ sM, sum_congr rfl fun i _ => t i, ← mul_sum, sum_sub_distrib, ← mul_sum, ← mul_sum,
-    sum_mul, sum_mul, perp he, hM, real_inner_smul_right, ← vg_lin, vg_U lam c γ r S u he, real_inner_comm u e,
-    symm_proj, qd]
   ring
 
 theorem sum_norm_proj_sub : ∑ i, ⟪V.starProjection (stdOrthonormalBasis ℝ E i),

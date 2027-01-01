@@ -5,12 +5,11 @@ import RTS.Bias.Shadow.RayTracerFlows
 import RTS.Directional.DirectionalLimit.InvarianceCriterion
 
 /-!
-# The energy along the backward flow and along the inverse step (paper: `thm:averaged`(iii), `lem:g4`, `thm:onestep`)
+# The energy along the inverse step (paper: `thm:averaged`(iii), `lem:g4`, `thm:onestep`)
 
 * `taylor_L`: `L (x + d) = L x - s(x)·d + ½ dᵀ H(x) d + O(|d|³)`.
-* `energy_flow`: `L(Φ_{-h} z) - L(x) = h u·s + ½ h² (uᵀHu - c |P_u s|²) + O(h³)`, and `energy_back`: the same for the inverse
-  of the clean DKD step.
-* `flow_push`: the push-forward along the flow maps the density `G ρ₀` to `(G ∘ Φ_{-t}) ρ₀`.
+* `energy_back`: `L(x') - L(x) = h u·s + ½ h² (uᵀHu - c |P_u s|²) + O(h³)` for the position `x'` at the end of the inverse of the
+  clean DKD step from `z = (x, u)`.
 -/
 
 open Real MeasureTheory ProbabilityTheory Set
@@ -162,21 +161,6 @@ theorem cd_field (hL : ContDiff ℝ 3 L) (c : ℝ) : ContDiff ℝ 2 fun x => c �
   contDiff_const.smul (cd_grad (k := 2) (by exact_mod_cast hL)).neg
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- **The energy along the backward flow** through the second order. -/
-theorem energy_flow (hL : ContDiff ℝ 3 L) (c R : ℝ) : ∃ C, 0 ≤ C ∧ ∀ (z : Phase E) (h : ℝ), ‖z.1‖ ≤ R → 0 ≤ h → h ≤ 1 →
-    |L (flow (fun x => c • scr L x) (-h) z).1 - L z.1 - h * ⟪scr L z.1, (z.2 : E)⟫ -
-      h ^ 2 / 2 * (hu L z.1 z.2 - c * (‖scr L z.1‖ ^ 2 - ⟪scr L z.1, (z.2 : E)⟫ ^ 2))| ≤ C * h ^ 3 := by
-  obtain ⟨C₀, C00, h₀⟩ := flow_local2 (cd_field hL c) R
-  obtain ⟨C, C0, hC⟩ := energy_along hL c C00 R
-  refine ⟨C, C0, fun z h hz h0 h1 => hC _ _ _ h hz h0 h1 ?_⟩
-  have k := (h₀ h h0 h1 (Sampler.flip z) hz).1
-  rw [flow_neg ((cd_field hL c).of_le (by norm_num)).locallyLipschitz]
-  refine le_trans (le_of_eq ?_) k
-  congr 1
-  simp only [Sampler.flip, coe_neg_sphere, tang_neg, smul_neg]
-  abel
-
-omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The energy along the inverse clean step** through the second order. -/
 theorem energy_back (hL : ContDiff ℝ 3 L) (c R : ℝ) : ∃ C, 0 ≤ C ∧ ∀ (z : Phase E) (h : ℝ), ‖z.1‖ ≤ R → 0 ≤ h → h ≤ 1 →
     |L (back c (scr L) h z).1 - L z.1 - h * ⟪scr L z.1, (z.2 : E)⟫ -
@@ -190,22 +174,5 @@ theorem energy_back (hL : ContDiff ℝ 3 L) (c R : ℝ) : ∃ C, 0 ≤ C ∧ ∀
   congr 1
   simp only [Sampler.flip, coe_neg_sphere, tang_neg, smul_neg]
   abel
-
-/-- **Push-forward along the flow.** For every `G` and every `f`, `∫ f(Φ_t z) G(z) ρ₀ = ∫ f(z) G(Φ_{-t} z) ρ₀`, so the
-adjoint `e^{t(𝒜+ℬ)*}` maps the density `G ρ₀` to `(G ∘ Φ_{-t}) ρ₀`. -/
-theorem flow_push (hL : ContDiff ℝ 2 L) (hD : 2 ≤ Module.finrank ℝ E) (t : ℝ) (G f : Phase E → ℝ) :
-    ∫ z : Phase E, G z * rho0 L z * f (flow (fun x => nn⁻¹ • scr L x) t z) ∂((volume : Measure E).prod (unif E)) =
-      ∫ z : Phase E, G (flow (fun x => nn⁻¹ • scr L x) (-t) z) * rho0 L z * f z ∂((volume : Measure E).prod (unif E)) := by
-  have hF : LocallyLipschitz fun x => nn⁻¹ • scr L x :=
-    (contDiff_const.smul (cd_grad (k := 1) (by exact_mod_cast hL)).neg : ContDiff ℝ 1 _).locallyLipschitz
-  have sc : Score L (scr L) := Score.of_contDiff hL
-  have mp := flow_target sc hD t
-  have e : ∀ g : Phase E → ℝ, ∫ z, g z ∂rho L = ∫ z : Phase E, rho0 L z * g z ∂((volume : Measure E).prod (unif E)) :=
-    fun g => AnisoInvariance.integral_rho hL.continuous.measurable g
-  have k := mp.integral_comp (flowHomeo hF t).measurableEmbedding
-    fun z => G (flow (fun x => nn⁻¹ • scr L x) (-t) z) * f z
-  simp only [flow_neg_flow hF] at k
-  rw [e, e] at k
-  refine (Eq.trans ?_ k).trans ?_ <;> refine integral_congr_ae (.of_forall fun z => ?_) <;> simp only <;> ring
 
 end RTS.AvgFlow

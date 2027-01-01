@@ -4,9 +4,8 @@ import RTS.Basics.LinearChains.WienerIntegral
 /-!
 # The kinetic Langevin equation on a Gaussian (paper: `e:langevin`, `eq:aniso-langevin`)
 
-`dx = v dt`, `dv = -x dt - γ v dt + c dB`. The flow matrix without noise, its covariance identity and decay, the
-representation of every solution through an integral against the Brownian motion, the law of the solution, and the
-stationary law `N(0, T I₂)` with `c² = 2 γ T`.
+`dx = v dt`, `dv = -x dt - γ v dt + c dB`. The flow matrix without noise, its covariance identity, the
+representation of every solution through an integral against the Brownian motion, and the existence of a solution.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Matrix
@@ -65,10 +64,6 @@ theorem deriv_one (t : ℝ) (i : Fin 2) : HasDerivAt (fun t => flow γ t i 1) (f
 
 theorem flow_one_zero (t : ℝ) : flow γ t 1 0 = -flow γ t 0 1 := by
   have h := (hasDerivAt_left γ t 0 0).unique (deriv_zero γ t 0)
-  simpa [Matrix.mul_apply, Fin.sum_univ_two, drift] using h
-
-theorem flow_one_one (t : ℝ) : flow γ t 1 1 = flow γ t 0 0 - γ * flow γ t 0 1 := by
-  have h := (hasDerivAt_left γ t 0 1).unique (deriv_one γ t 0)
   simpa [Matrix.mul_apply, Fin.sum_univ_two, drift] using h
 
 theorem continuous_flow (i j : Fin 2) : Continuous fun t => flow γ t i j :=

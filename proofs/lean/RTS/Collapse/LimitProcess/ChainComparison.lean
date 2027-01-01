@@ -23,8 +23,6 @@ structure Bd (φ : X → ℝ) (B : ℝ) : Prop where
 
 variable {ν : Measure Ω} [IsProbabilityMeasure ν] {Φ : X → Ω → X} {Ψ : Y → Ω → Y} {φ : X → ℝ} {ψ : Y → ℝ} {B B' : ℝ}
 
-theorem Bd.nn (h : Bd φ B) (x : X) : 0 ≤ B := (abs_nonneg _).trans (h.bd x)
-
 theorem Bd.int (h : Bd φ B) (hΦ : Measurable fun p : X × Ω => Φ p.1 p.2) (x : X) : Integrable (fun ω => φ (Φ x ω)) ν :=
   Integrable.of_bound (h.meas.comp (hΦ.comp measurable_prodMk_left)).aestronglyMeasurable B
     (.of_forall fun ω => by rw [Real.norm_eq_abs]; exact h.bd _)

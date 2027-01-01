@@ -21,9 +21,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 /-- The discrete integrated autocorrelation time of a record with correlations `ρ`. -/
 noncomputable def time (ρ : ℕ → ℝ) : ℝ := 2 * ∑' k, ρ k - 1
 
-theorem time_eq {ρ : ℕ → ℝ} (h : Summable ρ) (h0 : ρ 0 = 1) : time ρ = 1 + 2 * ∑' k, ρ (k + 1) := by
-  rw [time, h.tsum_eq_zero_add, h0]; ring
-
 theorem time_geom {r : ℝ} (hr : |r| < 1) : time (fun k => r ^ k) = (1 + r) / (1 - r) := by
   have : 1 - r ≠ 0 := by linarith [(abs_lt.mp hr).2]
   rw [time, tsum_geometric_of_abs_lt_one hr]; field_simp; ring
@@ -34,10 +31,6 @@ theorem time_geom {r : ℝ} (hr : |r| < 1) : time (fun k => r ^ k) = (1 + r) / (
 def arA (r : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![r, 0; 0, 0]
 noncomputable def arB (r R : ℝ) : Matrix (Fin 2) (Fin 1) ℝ := !![√((1 - r ^ 2) * R); 0]
 noncomputable def arC (R : ℝ) : Matrix (Fin 2) (Fin 1) ℝ := !![√R; 0]
-
-theorem ar_step (r R : ℝ) (w : ℕ × Fin 1 → Ω → ℝ) (z : Fin 2 → ℝ) (ω : Ω) (k : ℕ) :
-    run (arA r) (arB r R) w z ω (k + 1) 0 = r * run (arA r) (arB r R) w z ω k 0 + √((1 - r ^ 2) * R) * w (k, 0) ω := by
-  simp [run, arA, arB, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 theorem arA_pow (r : ℝ) (k : ℕ) : (arA r ^ (k + 1)) = !![r ^ (k + 1), 0; 0, 0] := by
   induction k with
@@ -264,33 +257,5 @@ theorem sghmc_time {w : ℕ × Fin 2 → Ω → ℝ} (hw : Noise w P) (h0 : 0 < 
   rw [← sum_powers h0 hγ hs, time]
   congr 2
   exact tsum_congr fun k => (sghmc_corr hw h0 hγ hQ hq hs k).1
-
-/-- `app:cost-table`, SGHMC: at fixed friction, `h` times the discrete time of the squared record tends to `(1 + γ²)/γ`, so the
-cost of `x₁²` tends to that of the Langevin limit. -/
-theorem sghmc_square_limit {w : ℕ × Fin 2 → Ω → ℝ} (hw : Noise w P) (hγ : 0 < γ) {h : ℕ → ℝ} (hpos : ∀ j, 0 < h j)
-    (hlim : Tendsto h atTop (𝓝 0)) (hs : ∀ j, h j ^ 2 + 2 * γ * h j < 4) {σ Q₀ : ℕ → ℝ} (hQ : ∀ j, 0 ≤ Q₀ j)
-    (hq : ∀ j, 0 < h j ^ 2 * σ j ^ 2 + Q₀ j) :
-    Tendsto (fun j => h j * time fun k => corr ((block ℝ (Sghmc.root (h j) γ (σ j) (Q₀ j))).prod P)
-      (fun p => mid (h j) (path (h j) γ (σ j) (Q₀ j) w p.1 p.2 0) ^ 2)
-      (fun p => mid (h j) (path (h j) γ (σ j) (Q₀ j) w p.1 p.2 k) ^ 2)) atTop (𝓝 ((1 + γ ^ 2) / γ)) := by
-  have hA : Tendsto (fun j => (h j)⁻¹ • (Am (h j) γ - 1)) atTop (𝓝 (drift γ)) := by
-    have e : ∀ j, (h j)⁻¹ • (Am (h j) γ - 1) = !![-(h j / 2), 1 - γ * h j / 2 - h j ^ 2 / 4; -1, -γ - h j / 2] := fun j => by
-      have := (hpos j).ne'
-      ext a b
-      fin_cases a <;> fin_cases b <;> simp [Am] <;> field_simp <;> ring
-    simp only [e]
-    refine tendsto_pi_nhds.mpr fun a => tendsto_pi_nhds.mpr fun b => ?_
-    have c : ∀ g : ℝ → ℝ, Continuous g → Tendsto (fun j => g (h j)) atTop (𝓝 (g 0)) := fun g hg => (hg.tendsto 0).comp hlim
-    fin_cases a <;> fin_cases b
-    · simpa [drift] using c (fun x => -(x / 2)) (by fun_prop)
-    · have := c (fun x => 1 - γ * x / 2 - x ^ 2 / 4) (by fun_prop)
-      norm_num at this
-      simpa [drift] using this
-    · simp [drift]
-    · simpa [drift] using c (fun x => -γ - x / 2) (by fun_prop)
-  refine (times_limit hγ hpos hlim hA).2.congr fun j => ?_
-  rw [time]
-  congr 3
-  exact tsum_congr fun k => (sghmc_corr hw (hpos j) hγ (hQ j) (hq j) (hs j) k).2.symm
 
 end RTS.TextNoiseAR

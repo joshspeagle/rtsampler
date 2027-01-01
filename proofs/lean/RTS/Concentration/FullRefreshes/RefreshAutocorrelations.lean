@@ -8,7 +8,7 @@ import RTS.Concentration.FullRefreshes.CycleLangevinStatements
 
 * `geometric`: if the chain multiplies `f` by `ρ` on average, then `f` has autocovariances `ρ ^ k` times its second moment.
 * `next`: from `x` the next endpoint of coordinate `j` has the law of `C(ϑ) x_j + (1 - C(ϑ)²)^(1/2) ξ`, `ϑ ~ Λ`.
-* `records`: the autocovariances of the endpoints of `x_j` and `x_j ^ 2 - 1` in the stationary Langevin chain.
+* `autoregression`: the means of the next `x_j` and `x_j ^ 2 - 1` are multiples of `x_j` and `x_j ^ 2 - 1`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Matrix Filter Topology
@@ -214,23 +214,5 @@ theorem moments (j : Fin r) : MemLp (fun x : Fin r → ℝ => x j) 2 (Measure.pi
     refine this.congr (.of_forall fun w => ?_)
     simp only [Pi.add_apply, Pi.sub_apply]; ring
   exact ⟨h2.comp_measurePreserving mp, h4.comp_measurePreserving mp⟩
-
-/-- **`thm:records`**: in the stationary Langevin chain with full refreshes at the angles `ang a`, `a ~ Λ`, and `C_jj = 1`, the
-autocovariances of the endpoints of `x_j` and of `x_j ^ 2` at lag `k` are `(E C(ϑ)) ^ k` and `(E C(ϑ)²) ^ k` times the variance.
--/
-theorem records (hB : Good B P) (hγ : 0 < γ) (ma : Measurable ang) (h0 : 0 < ϑ₀) (ha : ∀ a, ϑ₀ ≤ ang a)
-    (hc : ∀ j, c j ^ 2 = 2 * γ) (j : Fin r) (k : ℕ) :
-    ∫ p, p.1 j * run (Gc γ c B ang) p.1 p.2 k j ∂(Measure.pi fun _ : Fin r => Reference.gauss ℝ 1).prod (seqL (inB Λ P r)) =
-      (∫ a, C γ (ang a) ∂Λ) ^ k * ∫ x, x j * x j ∂(Measure.pi fun _ : Fin r => Reference.gauss ℝ 1) ∧
-    ∫ p, (p.1 j ^ 2 - 1) * (run (Gc γ c B ang) p.1 p.2 k j ^ 2 - 1)
-        ∂(Measure.pi fun _ : Fin r => Reference.gauss ℝ 1).prod (seqL (inB Λ P r)) =
-      (∫ a, C γ (ang a) ^ 2 ∂Λ) ^ k * ∫ x, (x j ^ 2 - 1) * (x j ^ 2 - 1) ∂(Measure.pi fun _ : Fin r => Reference.gauss ℝ 1) := by
-  have st := stat_one (Λ := Λ) hB hγ ma (fun a => h0.trans_le (ha a)) hc
-  have mG := measurable_Gc (c := c) hB hγ ma
-  have m1 : Measurable fun x : Fin r → ℝ => x j := measurable_pi_apply j
-  have m2 : Measurable fun x : Fin r → ℝ => x j ^ 2 - 1 := (m1.pow_const 2).sub_const 1
-  obtain ⟨h1, h2⟩ := moments (r := r) j
-  exact ⟨geometric mG st m1 h1 m1 h1 (fun x => (autoregression hB hγ ma h0 ha hc x j).1) k,
-    geometric mG st m2 h2 m2 h2 (fun x => (autoregression hB hγ ma h0 ha hc x j).2) k⟩
 
 end RTS.CoordRecords

@@ -4,7 +4,7 @@ import RTS.LargeData.WarmUp.WarmUpTheorem
 /-!
 # Large data sets: the conclusion about the stationary law (paper: `thm:large-data`)
 
-`Win` is the conclusion of `BigWin.window` and of `BigWarm.main`: the reference chain has exactly one stationary law, whose mean is the mode and whose covariance is
+`Win` is the conclusion of `BigWin.rate` and of `BigWarm.rate`: the reference chain has exactly one stationary law, whose mean is the mode and whose covariance is
 known up to two factors, and between `T₀ N` and `T N` steps the state of the algorithm is close to a draw from this law.
 -/
 

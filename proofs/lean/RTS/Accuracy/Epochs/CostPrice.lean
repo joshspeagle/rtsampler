@@ -11,7 +11,7 @@ Let `s` be the set of the precisions of all directions, that is the set of the e
 `price s κ ε` is the infimum of `drawTime γ κ / T` over all frictions `γ` and all durations `T` for which the relative excess of the variance is at
 most `ε` in every direction. The main theorem `price_bounds` says that for all `κ ≥ 1` and `ε > 0` it lies between
 `(1 - (2/5) ε^(1/3) κ^(-1/6)) lead κ ε` and `lead κ ε`, where `lead κ ε = 2 κ^(2/3) / (24 ε)^(1/3)`. The upper bound is reached by the friction
-`1/√κ` (`best_design`), and `price_limit` is the limit `ε → 0`. The lower bound comes from the sharper inequality
+`1/√κ` (`best_design`). The lower bound comes from the sharper inequality
 `κ² ≤ ε (3 P³ + 3 P²/2 + κ P)` for the price `P` (`price_cubic`), which holds because the excess of every design has the lower bound
 `EpoExcessBelow.unitExcess_low`.
 -/
@@ -237,31 +237,5 @@ theorem price_bounds (hκ : 1 ≤ κ) (hs : s ⊆ Set.Ioc 0 1) (h1 : 1 ∈ s) (h
   rw [hθ] at h6
   linarith [show u * (4788 / 10000 - 59704 / 100000 * u + 226208 / 1000000 * u ^ 2) = 1 - ((1 - 2 / 5 * u) ^ 3 +
     7212 / 10000 * u * (1 - 2 / 5 * u) ^ 2 + 694 / 1000 * u ^ 2 * (1 - 2 / 5 * u)) by ring]
-
-/-! ### The limit -/
-
-theorem lead_scale (κ : ℝ) (hε : 0 < ε) : ε ^ (1 / 3 : ℝ) * lead κ ε = 2 * κ ^ (2 / 3 : ℝ) / 24 ^ (1 / 3 : ℝ) := by
-  rw [lead, Real.mul_rpow (by norm_num) hε.le]
-  have : ε ^ (1 / 3 : ℝ) ≠ 0 := by positivity
-  field_simp
-
-/-- **The limit of the price** for a small tolerance: `ε^(1/3) price s κ ε → 2 κ^(2/3) / 24^(1/3)` for every condition number `κ ≥ 1`. -/
-theorem price_limit (hκ : 1 ≤ κ) (hs : s ⊆ Set.Ioc 0 1) (h1 : 1 ∈ s) :
-    Tendsto (fun ε => ε ^ (1 / 3 : ℝ) * price s κ ε) (𝓝[>] 0) (𝓝 (2 * κ ^ (2 / 3 : ℝ) / 24 ^ (1 / 3 : ℝ))) := by
-  have r : Tendsto (fun ε : ℝ => ε ^ (1 / 3 : ℝ)) (𝓝[>] 0) (𝓝 0) := by
-    have := (Real.continuousAt_rpow_const 0 (1 / 3) (.inr (by norm_num))).tendsto
-    rw [Real.zero_rpow (by norm_num)] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  have l := (((r.mul_const (κ ^ (-(1 / 6) : ℝ))).const_mul (2 / 5)).const_sub 1).mul_const (2 * κ ^ (2 / 3 : ℝ) / 24 ^ (1 / 3 : ℝ))
-  rw [zero_mul, mul_zero, sub_zero, one_mul] at l
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' l tendsto_const_nhds ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with ε hε
-    have e0 : 0 < ε := hε
-    rw [← lead_scale κ e0, mul_left_comm]
-    exact mul_le_mul_of_nonneg_left (price_bounds hκ hs h1 e0).1 (by positivity)
-  · filter_upwards [self_mem_nhdsWithin] with ε hε
-    have e0 : 0 < ε := hε
-    rw [← lead_scale κ e0]
-    exact mul_le_mul_of_nonneg_left (price_bounds hκ hs h1 e0).2 (by positivity)
 
 end RTS.EpochCost

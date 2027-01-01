@@ -117,51 +117,6 @@ theorem normalizer (h0 : 0 < h) (d0 : 0 < δ) (hd : 2 * δ * tanh (δ / 2) = h ^
   refine mul_right_cancel₀ h2.ne' ?_
   linear_combination e1 - tanh (δ / 2) * e2
 
-/-- `thm:limit-chain`(i): the fixed point is unique among all states with `Q² < R`. -/
-theorem fixed_unique (h0 : 0 < h) (d0 : 0 < δ) (hd : 2 * δ * tanh (δ / 2) = h ^ 2) {R Q : ℝ}
-    (hm : Q ^ 2 < R) (hF : F h (R, Q) = (R, Q)) : R = δ / sinh δ ∧ Q = 0 := by
-  obtain ⟨r, hrd⟩ : ∃ r, r = rr h R Q := ⟨_, rfl⟩
-  obtain ⟨p, hpd⟩ : ∃ p, p = pp h Q := ⟨_, rfl⟩
-  have hr : 0 < r := by rw [hrd, rr]; nlinarith [sq_nonneg (Q + h / 2)]
-  have hp : p ^ 2 < r := by rw [hrd, hpd, rr, pp]; nlinarith
-  have e1 : ee h r p + h / 2 = Q := by rw [hrd, hpd]; exact congrArg Prod.snd hF
-  have e2 : r + h * ee h r p + h ^ 2 / 4 = R := by rw [hrd, hpd]; exact congrArg Prod.fst hF
-  have hQ : Q = 0 := by
-    have : h * (2 * Q) = 0 := by
-      have e3 : r = R + h * Q + h ^ 2 / 4 := hrd
-      have e4 : ee h r p = Q - h / 2 := by linarith
-      rw [e4, e3] at e2; linarith
-    simpa [h0.ne'] using this
-  have hs := sqrt_pos.mpr hr
-  have hs2 : √r ^ 2 = r := sq_sqrt hr.le
-  -- the rapidity at the midpoint
-  have hlt : |p / √r| < 1 := by
-    rw [abs_div, abs_of_pos hs, div_lt_one hs]
-    exact abs_lt_of_sq_lt_sq (by rwa [hs2]) hs.le
-  have hη := tanh_atanh hlt
-  set η := atanh (p / √r)
-  have pe : p = √r * tanh η := by rw [hη]; field_simp
-  have pq : p = h / 2 := by rw [hpd, pp, hQ, zero_add]
-  have ev : √r * tanh (η - h * √r) = -(√r * tanh η) := by
-    rw [← ee_tanh hr, ← pe]; rw [hQ] at e1; linarith
-  have et : tanh (η - h * √r) = tanh (-η) := by
-    rw [tanh_neg]; exact mul_left_cancel₀ hs.ne' (by linarith)
-  have eη : h * √r = 2 * η := by linarith [tanh_injective et]
-  -- so `h √r` solves the same equation
-  have hd' : 0 < h * √r ∧ 2 * (h * √r) * tanh (h * √r / 2) = h ^ 2 := by
-    refine ⟨by positivity, ?_⟩
-    have e5 : h * √r / 2 = η := by linarith
-    rw [e5]
-    have : √r * tanh η = h / 2 := by rw [← pe, pq]
-    calc 2 * (h * √r) * tanh η = 2 * h * (√r * tanh η) := by ring
-      _ = h ^ 2 := by rw [this]; ring
-  have eδ : h * √r = δ := (exists_unique_rapidity h0).unique hd' ⟨d0, hd⟩
-  refine ⟨?_, hQ⟩
-  have hm2 := mid_eq h0 d0 hd
-  have e6 : r = (δ / h) ^ 2 := by rw [← eδ, mul_div_cancel_left₀ _ h0.ne', hs2]
-  rw [hrd, rr, hQ] at e6
-  linarith
-
 /-- `h` times the derivative of `ee` in `r` at the fixed orbit, with `T = tanh (δ/2)`. -/
 noncomputable def kap (δ : ℝ) : ℝ := -(2 * tanh (δ / 2) ^ 2 + δ * tanh (δ / 2) * (1 - tanh (δ / 2) ^ 2))
 

@@ -18,7 +18,7 @@ namespace RTS.StepUFarDrift
 
 open Sampler NoisyStep DstarNear DstarMoments DstarKick DstarState StepMoments CoordDrift
 open DstarRadial (ph ph_mono ph_zero ph_of_nonneg cosh_step cosh_add_le cos_le)
-open DstarIncr hiding near_incr
+open DstarIncr
 open DstarFar (unit_of)
 open DstarFarDrift (mid_norm)
 open StepUNoise StepURadial StepUFar

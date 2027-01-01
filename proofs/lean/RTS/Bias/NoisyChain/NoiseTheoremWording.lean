@@ -9,7 +9,6 @@ import RTS.Bias.BiasRemarks.TemperingFirstOrder
 * `uerg_of_decay`: the paper calls the chains of a target uniformly ergodic if the means decay geometrically with constants that do not depend on the
   number of steps, on the noise level and on a factor of the scores between `1/2` and `2`. For the class `Tame` the drift condition always holds, so this
   gives `UErgN`.
-* `tempered_mean`: the mean of `f` under the law proportional to `e^{-L/(1+η)}` has the derivative `Cov(f, L)` at `η = 0`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -98,51 +97,5 @@ theorem uerg_of_decay (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E)
   obtain ⟨μ, e⟩ := dN K ((le_max_left _ _).trans hK) sg hg a a1 a2
   haveI : IsMarkovKernel (ker ((unif E).prod (noise E K)) (nF (scr L) sg a (DKD 1) S K)) := markov_ker (meas_nF h.contScr.continuous.measurable l.meas a (DKD 1) S K)
   exact ⟨d, μ, erg_of_decay d e⟩
-
-/-- An integral under the target as an integral with the density `e^{-L}`. -/
-theorem pos_integral (mL : Measurable L) (f : E → ℝ) : ∫ x, f x ∂pos L = ∫ x, f x * exp (-L x) := by
-  rw [pos, integral_withDensity_eq_integral_toReal_smul (by fun_prop) (.of_forall fun _ => ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae (.of_forall fun x => ?_)
-  simp only [ENNReal.toReal_ofReal (exp_pos _).le, smul_eq_mul]; ring
-
-/-- **The mean under the tempered law to first order.** -/
-theorem tempered_mean (h : Tame L m b M Γ γ) {f : E → ℝ} (mf : Measurable f) (hf : ∀ x, |f x| ≤ wt lam x) :
-    HasDerivAt (fun η : ℝ => (∫ x, f x * exp (-L x / (1 + η))) / ∫ x, exp (-L x / (1 + η))) (covL L f) 0 := by
-  have mL : Measurable L := h.smooth.continuous.measurable
-  have m0 := h.m0
-  obtain ⟨A, hA⟩ := h.lower
-  -- `|L|/2 - L` is at most a constant minus `m|x|²/8`
-  have key : ∀ x, 1 / 2 * |L x| + -L x ≤ 3 / 2 * |A| - m / 8 * ‖x‖ ^ 2 := fun x => by
-    have a1 := hA x
-    have a2 := le_abs_self A
-    have a3 := abs_nonneg A
-    have a4 : 0 ≤ m / 4 * ‖x‖ ^ 2 := by positivity
-    rcases abs_cases (L x) with ⟨e, -⟩ | ⟨e, -⟩ <;> rw [e] <;> linarith
-  have base : ∀ C : ℝ, Integrable fun x : E => exp (3 / 2 * |A|) * exp (C * ‖x‖ - m / 8 * ‖x‖ ^ 2) := fun C =>
-    (expint_aux (E := E) (c := m / 8) (by positivity) C).const_mul _
-  have dom : ∀ x, exp (1 / 2 * |log (exp (-L x))|) * exp (-L x) ≤ exp (3 / 2 * |A|) * exp (-(m / 8 * ‖x‖ ^ 2)) := fun x => by
-    rw [log_exp, abs_neg, ← exp_add, ← exp_add]
-    exact exp_le_exp.mpr (by linarith [key x])
-  have i1 : Integrable fun x : E => exp (1 / 2 * |log (exp (-L x))|) * exp (-L x) := by
-    refine (base 0).mono' (by fun_prop) (.of_forall fun x => ?_)
-    rw [Real.norm_of_nonneg (by positivity)]
-    refine (dom x).trans (le_of_eq ?_)
-    rw [zero_mul, zero_sub]
-  have i2 : Integrable fun x : E => f x * exp (1 / 2 * |log (exp (-L x))|) * exp (-L x) := by
-    refine (base lam).mono' (by fun_prop) (.of_forall fun x => ?_)
-    rw [mul_assoc, norm_mul, Real.norm_of_nonneg (show 0 ≤ exp (1 / 2 * |log (exp (-L x))|) * exp (-L x) by positivity), norm_eq_abs]
-    refine (mul_le_mul (hf x) (dom x) (by positivity) (wt_pos lam x).le).trans (le_of_eq ?_)
-    rw [wt, mul_left_comm, ← exp_add, sub_eq_add_neg]
-  have one : ∫ x, exp (-L x) = 1 := by
-    haveI := h.prob
-    have := pos_integral mL fun _ => (1 : ℝ)
-    simpa using this.symm
-  have r := TextNoiseTemper.temper_deriv (m := (volume : Measure E)) (p := fun x => exp (-L x)) (fun x => exp_pos _) (by fun_prop) one mf
-    (r := 1 / 2) (by norm_num) (by norm_num) i1 i2
-  have e : ∀ (η : ℝ) (x : E), exp (-L x) ^ (1 / (1 + η)) = exp (-L x / (1 + η)) := fun η x => by
-    rw [← exp_mul]; congr 1; ring
-  simp only [e, log_exp, neg_neg] at r
-  refine r.congr_deriv ?_
-  rw [covL, pos_integral mL, pos_integral mL, pos_integral mL]
 
 end RTS.BiasNoise

@@ -95,9 +95,6 @@ noncomputable def PP (h σ d κ ν : ℝ) (f : E × Dir E → ℝ≥0∞) (s : E
 theorem PP_mono {f g : E × Dir E → ℝ≥0∞} (hfg : f ≤ g) : PP h σ d κ ν f ≤ PP h σ d κ ν g :=
   fun _ => lintegral_mono fun _ => lintegral_mono fun _ => hfg _
 
-theorem PP_const (c : ℝ≥0∞) : PP h σ d κ ν (fun _ : E × Dir E => c) = fun _ => c := by
-  funext s; simp [PP]
-
 theorem measurable_PP {f : E × Dir E → ℝ≥0∞} (hf : Measurable f) :
     Measurable (PP h σ d κ ν f) := by
   have m : Measurable fun p : ((E × Dir E) × E) × E => f (step h σ d κ ν p.1.1 (p.1.2, p.2)) :=

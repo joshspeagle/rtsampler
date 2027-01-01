@@ -1,13 +1,17 @@
 import RTS.Dynamics.Flow.StepsToFlow
-import RTS.Dynamics.Flow.FrequencyOfTarget
+import Mathlib.MeasureTheory.Measure.LevyConvergence
+import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
+import RTS.Dynamics.Flow.FlowInvariance
+import RTS.Dynamics.PolarGaussian.SphereMoments
+import Mathlib.Analysis.InnerProductSpace.Laplacian
 import RTS.Dynamics.GaussianEnergy.KdkEnergyError
 
 /-!
-# Second-order convergence of the steps to the flow
+# One DKD step through the second order
 
-For a `C²` field `F` (a potential `L ∈ C³`), `K` DKD or KDK steps of arc `S/K` differ from the flow at
-arc `S` by at most `C (S/K)²`, uniformly for `|x₀| ≤ R`. One DKD step agrees with the flow through the
-second order. `K` KDK steps are `K - 1` DKD steps between two half steps.
+For a `C²` field `F` (a potential `L ∈ C³`), `dkd_local2` expands one DKD step of arc `h` through the second order, with
+a remainder of at most `C h³`, uniformly for `|x₀| ≤ R`.
 -/
 
 open MeasureTheory Real Set Filter Topology Metric
@@ -208,64 +212,6 @@ theorem bounds (hF : ContDiff ℝ 2 F) (R : ℝ) : ∃ M, 0 ≤ M ∧ (∀ x, �
   simp only [one_smul, zero_smul, add_zero, mul_one, add_sub_cancel] at this
   exact this.trans (mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _))
 
-theorem hasDerivAt_T (hF : ContDiff ℝ 2 F) (z : Phase E) (t : ℝ) :
-    HasDerivAt (fun t => tang (F (flow F t z).1) (flow F t z).2) (acc F (emb (flow F t z))) t := by
-  have lF : LocallyLipschitz F := (hF.of_le (by norm_num)).locallyLipschitz
-  obtain ⟨d1, d2⟩ := isRay_flow lF z t
-  have dW := ((hF.differentiable (by norm_num)) (flow F t z).1).hasFDerivAt.comp_hasDerivAt t d1
-  refine (hasDerivAt_tang dW d2).congr_deriv ?_
-  simp only [acc, emb, Function.comp_apply]
-  rw [← bend_eq]; abel
-
-/-- The flow through the second order in the time. -/
-theorem flow_local2 (hF : ContDiff ℝ 2 F) (R : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ h, 0 ≤ h → h ≤ 1 → ∀ z : Phase E, ‖z.1‖ ≤ R →
-      ‖(flow F h z).1 - z.1 - h • (z.2 : E) - (h ^ 2 / 2) • tang (F z.1) z.2‖ ≤ C * h ^ 3 ∧
-      ‖((flow F h z).2 : E) - z.2 - h • tang (F z.1) z.2 - (h ^ 2 / 2) • acc F (emb z)‖ ≤ C * h ^ 3 := by
-  have lF : LocallyLipschitz F := (hF.of_le (by norm_num)).locallyLipschitz
-  obtain ⟨M, M0, m1, -, -, m4, m5⟩ := bounds hF (R + 1)
-  refine ⟨M + M * (M + 1), by positivity, fun h h0 h1 z hz => ?_⟩
-  have box : ∀ t ∈ Icc 0 h, emb (flow F t z) ∈ closedBall (0 : E) (R + 1) ×ˢ closedBall (0 : E) 1 := by
-    intro t ht
-    have := norm_flow_le lF t z
-    rw [abs_of_nonneg ht.1] at this
-    exact ⟨by rw [mem_closedBall_zero_iff]; change ‖(flow F t z).1‖ ≤ _; linarith [ht.2],
-      by rw [mem_closedBall_zero_iff]; exact (norm_dir _).le⟩
-  have b0 := box 0 ⟨le_rfl, h0⟩
-  have fb : ∀ t ∈ Icc 0 h, ‖field F (emb (flow F t z))‖ ≤ M + 1 := fun t ht => by
-    refine max_le ?_ ?_
-    · change ‖((flow F t z).2 : E)‖ ≤ _; rw [norm_dir]; linarith
-    · refine (norm_tang_le _ (norm_dir _)).trans ((m1 _ ?_).trans (by linarith))
-      have := (box t ht).1; rwa [mem_closedBall_zero_iff] at this
-  have near : ∀ t ∈ Icc 0 h, ‖emb (flow F t z) - emb (flow F 0 z)‖ ≤ (M + 1) * h := by
-    intro t ht
-    have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := Icc 0 h) (C := M + 1)
-      (fun r _ => ((isRay_flow lF z).emb r).hasDerivWithinAt) fb (convex_Icc _ _) ⟨le_rfl, h0⟩ ht
-    refine this.trans ?_
-    rw [sub_zero, Real.norm_eq_abs, abs_of_nonneg ht.1]
-    exact mul_le_mul_of_nonneg_left ht.2 (by linarith)
-  have near2 : ∀ t ∈ Icc 0 h, ‖tang (F (flow F t z).1) ((flow F t z).2 : E) -
-      tang (F (flow F 0 z).1) ((flow F 0 z).2 : E)‖ ≤ M * h := by
-    intro t ht
-    have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := Icc 0 h) (C := M)
-      (fun r _ => (hasDerivAt_T hF z r).hasDerivWithinAt) (fun r hr => m4 _ (box r hr)) (convex_Icc _ _)
-      ⟨le_rfl, h0⟩ ht
-    refine this.trans ?_
-    rw [sub_zero, Real.norm_eq_abs, abs_of_nonneg ht.1]
-    exact mul_le_mul_of_nonneg_left ht.2 M0
-  have p1 : 0 ≤ M * h ^ 3 := by positivity
-  have p2 : 0 ≤ M * (M + 1) * h ^ 3 := by positivity
-  constructor
-  · have := taylor_two h0 (by positivity) (fun t _ => (isRay_flow lF z t).1)
-      (fun t _ => (isRay_flow lF z t).2) near2
-    simp only [flow_zero lF] at this
-    exact this.trans (by linarith)
-  · have := taylor_two h0 (by positivity) (fun t _ => (isRay_flow lF z t).2)
-      (fun t _ => hasDerivAt_T hF z t) (C := M * ((M + 1) * h)) fun t ht =>
-        (m5 _ (box t ht) _ b0).trans (mul_le_mul_of_nonneg_left (near t ht) M0)
-    simp only [flow_zero lF] at this
-    exact this.trans (by linarith)
-
 omit [FiniteDimensional ℝ E] in
 theorem st_dkd (F : E → E) (h : ℝ) (x : E) (u : Dir E) :
     st F ((DKD 1).map (scale h)) (x, u) =
@@ -359,204 +305,5 @@ theorem dkd_local2 (hF : ContDiff ℝ 2 F) (R : ℝ) :
     nlinarith [mul_nonneg M0 h3]
   · refine main.trans (mul_le_mul_of_nonneg_right ?_ h3)
     linarith
-
-/-- Two expansions of the same order give the distance. -/
-theorem dist_le_of {z a b : Phase E} {p q : E} {A B : ℝ} (a1 : ‖a.1 - p‖ ≤ A) (a2 : ‖(a.2 : E) - q‖ ≤ A)
-    (b1 : ‖b.1 - p‖ ≤ B) (b2 : ‖(b.2 : E) - q‖ ≤ B) : dist a b ≤ A + B := by
-  rw [Prod.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-  refine max_le ?_ ?_
-  · rw [← sub_sub_sub_cancel_right a.1 b.1 p]
-    exact (norm_sub_le _ _).trans (add_le_add a1 b1)
-  · rw [← sub_sub_sub_cancel_right (a.2 : E) b.2 q]
-    exact (norm_sub_le _ _).trans (add_le_add a2 b2)
-
-theorem dkd_one_step (hF : ContDiff ℝ 2 F) (R : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ h, 0 ≤ h → h ≤ 1 → ∀ z : Phase E, ‖z.1‖ ≤ R →
-      dist (st F ((DKD 1).map (scale h)) z) (flow F h z) ≤ C * h ^ 3 := by
-  obtain ⟨C, C0, hC⟩ := dkd_local2 hF R
-  obtain ⟨C', C0', hC'⟩ := flow_local2 hF R
-  refine ⟨C + C', by positivity, fun h h0 h1 z hz => ?_⟩
-  obtain ⟨a1, a2⟩ := hC h h0 h1 z hz
-  obtain ⟨b1, b2⟩ := hC' h h0 h1 z hz
-  simp only [sub_sub] at a1 a2 b1 b2
-  rw [add_mul]
-  exact dist_le_of (z := z) a1 a2 b1 b2
-
-/-- `K` DKD steps of arc `S/K` follow the flow with an error of the second order in `S/K`. -/
-theorem dkd_rate (hF : ContDiff ℝ 2 F) (R : ℝ) {S : ℝ} (hS : 0 ≤ S) :
-    ∃ C, 0 ≤ C ∧ ∀ K : ℕ, 0 < K → S ≤ K → ∀ z : Phase E, ‖z.1‖ ≤ R → ∀ k ≤ K,
-      dist ((st F ((DKD 1).map (scale (S / K))))^[k] z) (flow F (k * (S / K)) z) ≤ C * (S / K) ^ 2 := by
-  have lF : LocallyLipschitz F := (hF.of_le (by norm_num)).locallyLipschitz
-  have A0 := darc_nonneg (DKD 1)
-  obtain ⟨C, C0, hC⟩ := dkd_one_step hF (R + S * (darc (DKD 1) + 1))
-  obtain ⟨Λ, hΛ⟩ := lipschitz_flow lF (R + S * (darc (DKD 1) + 1)) 1
-  refine ⟨S * C * exp (Λ * S), by positivity, fun K K0 hK z hz k hkK => ?_⟩
-  have K0' : (0 : ℝ) < K := by exact_mod_cast K0
-  set h : ℝ := S / K with h_def
-  have h0 : 0 ≤ h := by positivity
-  have h1 : h ≤ 1 := by rw [h_def, div_le_one K0']; exact hK
-  have hKh : (K : ℝ) * h = S := by rw [h_def]; field_simp
-  have key : ∀ k : ℕ, k ≤ K → dist ((st F ((DKD 1).map (scale h)))^[k] z) (flow F (k * h) z) ≤
-      k * (C * h ^ 3) * exp (Λ * (k * h)) := by
-    intro k
-    induction k with
-    | zero => intro _; simp [flow_zero lF]
-    | succ k ih =>
-      intro hk'
-      have ih := ih (by omega)
-      have kK : (k : ℝ) * h ≤ S := by
-        rw [← hKh]; gcongr; exact_mod_cast (by omega : k ≤ K)
-      have b1 : ‖((st F ((DKD 1).map (scale h)))^[k] z).1‖ ≤ R + S * (darc (DKD 1) + 1) := by
-        have := iter_disp (F := F) (DKD 1) h0 z k
-        nlinarith [mul_le_mul_of_nonneg_right kK A0]
-      have b2 : ‖(flow F (k * h) z).1‖ ≤ R + S * (darc (DKD 1) + 1) := by
-        have := norm_flow_le lF (k * h) z
-        rw [abs_of_nonneg (by positivity)] at this
-        nlinarith
-      rw [Function.iterate_succ_apply', show ((k + 1 : ℕ) : ℝ) * h = k * h + h by push_cast; ring,
-        flow_add lF]
-      refine (dist_triangle _ (flow F h ((st F ((DKD 1).map (scale h)))^[k] z)) _).trans ?_
-      have t1 := hC h h0 h1 _ b1
-      have t2 := hΛ h (by rwa [abs_of_nonneg h0]) _ _ b1 b2
-      rw [abs_of_nonneg h0] at t2
-      have t3 : exp (Λ * h) * dist ((st F ((DKD 1).map (scale h)))^[k] z) (flow F (k * h) z) ≤
-          k * (C * h ^ 3) * exp (Λ * (k * h + h)) := by
-        refine (mul_le_mul_of_nonneg_left ih (exp_pos _).le).trans (le_of_eq ?_)
-        rw [mul_add, exp_add]; ring
-      have t4 : C * h ^ 3 ≤ C * h ^ 3 * exp (Λ * (k * h + h)) :=
-        le_mul_of_one_le_right (by positivity) (one_le_exp (by positivity))
-      push_cast
-      nlinarith
-  refine (key k hkK).trans ?_
-  have kK : (k : ℝ) * h ≤ S := by rw [← hKh]; gcongr
-  calc (k : ℝ) * (C * h ^ 3) * exp (Λ * (k * h)) = (k * h) * (C * h ^ 2) * exp (Λ * (k * h)) := by ring
-    _ ≤ S * (C * h ^ 2) * exp (Λ * S) := by gcongr
-    _ = S * C * exp (Λ * S) * h ^ 2 := by ring
-
-/-! ### KDK by conjugation -/
-
-/-- A half kick followed by a half drift, for the step size one. -/
-noncomputable def hpre : List Sub := [.kick (1 / 2), .drift (1 / 2)]
-/-- A half drift followed by a half kick, for the step size one. -/
-noncomputable def hpost : List Sub := [.drift (1 / 2), .kick (1 / 2)]
-
-theorem half_sums : (dsum hpre = 1 / 2 ∧ ksum hpre = 1 / 2 ∧ darc hpre = 1 / 2) ∧
-    dsum hpost = 1 / 2 ∧ ksum hpost = 1 / 2 ∧ darc (DKD 1) = 1 := by
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩ <;> simp only [hpre, hpost, DKD, dsum, ksum, darc] <;> norm_num
-
-omit [FiniteDimensional ℝ E] in
-/-- KDK is `hpost` after `hpre`, and DKD is `hpre` after `hpost`. -/
-theorem st_split (F : E → E) (h : ℝ) (z : Phase E) :
-    st F ((KDK 1).map (scale h)) z = st F (hpost.map (scale h)) (st F (hpre.map (scale h)) z) ∧
-      st F ((DKD 1).map (scale h)) z = st F (hpre.map (scale h)) (st F (hpost.map (scale h)) z) := by
-  have e1 : (hpre.map (scale h)).map (fun m => (m, ())) = LargeKdk.pre h := by
-    simp only [hpre, List.map, scale, LargeKdk.pre, mul_one_div]
-  have e2 : (hpost.map (scale h)).map (fun m => (m, ())) = LargeKdk.post h := by
-    simp only [hpost, List.map, scale, LargeKdk.post, mul_one_div]
-  simp only [st, e1, e2, ← KDK_scale, ← DKD_scale]
-  exact ⟨(LargeKdk.split_kdk _ h z).1, (LargeKdk.split_dkd _ h z).1⟩
-
-omit [FiniteDimensional ℝ E] in
-/-- `k + 1` KDK steps are `k` DKD steps between two half steps. -/
-theorem kdk_iter (F : E → E) (h : ℝ) (k : ℕ) (z : Phase E) :
-    (st F ((KDK 1).map (scale h)))^[k + 1] z =
-      st F (hpost.map (scale h)) ((st F ((DKD 1).map (scale h)))^[k] (st F (hpre.map (scale h)) z)) := by
-  have semi : Function.Semiconj (st F (hpre.map (scale h))) (st F ((KDK 1).map (scale h)))
-      (st F ((DKD 1).map (scale h))) := fun z => by rw [(st_split F h _).1, (st_split F h _).2]
-  rw [Function.iterate_succ_apply', (st_split F h _).1, semi.iterate_right k z]
-
-theorem half_step (hF : LocallyLipschitz F) {l : List Sub} (hd : dsum l = 1 / 2) (hk : ksum l = 1 / 2)
-    (R : ℝ) : ∃ C, 0 ≤ C ∧ ∀ h, 0 ≤ h → h ≤ 1 → ∀ z : Phase E, ‖z.1‖ ≤ R →
-      dist (st F (l.map (scale h)) z) (flow F (h / 2) z) ≤ C * h ^ 2 := by
-  obtain ⟨C, C0, hC⟩ := local_err hF l R
-  obtain ⟨C', C0', hC'⟩ := flow_local hF R
-  refine ⟨C + C', by positivity, fun h h0 h1 z hz => ?_⟩
-  obtain ⟨a1, a2, -⟩ := hC h h0 h1 z hz
-  obtain ⟨b1, b2⟩ := hC' (h / 2) (by linarith) (by linarith) z hz
-  rw [hd, mul_one_div] at a1
-  rw [hk, mul_one_div] at a2
-  simp only [sub_sub] at a1 a2 b1 b2
-  have e : C' * (h / 2) ^ 2 ≤ C' * h ^ 2 := by gcongr; linarith
-  rw [add_mul]
-  exact dist_le_of (z := z) a1 a2 (b1.trans e) (b2.trans e)
-
-/-- `K` KDK steps of arc `S/K` follow the flow with an error of the second order in `S/K`. -/
-theorem kdk_rate (hF : ContDiff ℝ 2 F) (R : ℝ) {S : ℝ} (hS : 0 ≤ S) :
-    ∃ C, 0 ≤ C ∧ ∀ K : ℕ, 0 < K → S ≤ K → ∀ z : Phase E, ‖z.1‖ ≤ R → ∀ k ≤ K,
-      dist ((st F ((KDK 1).map (scale (S / K))))^[k] z) (flow F (k * (S / K)) z) ≤ C * (S / K) ^ 2 := by
-  have lF : LocallyLipschitz F := (hF.of_le (by norm_num)).locallyLipschitz
-  obtain ⟨⟨s1, s2, s3⟩, s4, s5, s6⟩ := half_sums
-  obtain ⟨C₁, C10, h₁⟩ := half_step lF s1 s2 R
-  obtain ⟨C₂, C20, h₂⟩ := half_step lF s4 s5 (R + 1 + S)
-  obtain ⟨C₃, C30, h₃⟩ := dkd_rate hF (R + 1) hS
-  obtain ⟨Λ, hΛ⟩ := lipschitz_flow lF (R + 1 + S) (S + 1)
-  refine ⟨C₂ + exp (Λ * (S + 1)) * (C₃ + exp (Λ * (S + 1)) * C₁), by positivity,
-    fun K K0 hK z hz k hkK => ?_⟩
-  have K0' : (0 : ℝ) < K := by exact_mod_cast K0
-  have h₃ := h₃ K K0 hK
-  set h : ℝ := S / K with h_def
-  have h0 : 0 ≤ h := by positivity
-  have h1 : h ≤ 1 := by rw [h_def, div_le_one K0']; exact hK
-  have hKh : (K : ℝ) * h = S := by rw [h_def]; field_simp
-  rcases k with _ | j
-  · simp only [Function.iterate_zero, id, Nat.cast_zero, zero_mul, flow_zero lF, dist_self]
-    positivity
-  have jS : (j : ℝ) * h + h ≤ S := by
-    rw [← hKh, ← add_one_mul]; gcongr; exact_mod_cast hkK
-  have j0 : 0 ≤ (j : ℝ) * h := by positivity
-  rw [kdk_iter]
-  set z₁ := st F (hpre.map (scale h)) z with z1_def
-  set a := (st F ((DKD 1).map (scale h)))^[j] z₁ with a_def
-  have n1 : ‖z₁.1‖ ≤ R + 1 := by
-    have b := st_disp (F := F) hpre h0 z
-    rw [s3] at b
-    have := norm_sub_norm_le z₁.1 z.1
-    linarith
-  have na : ‖a.1‖ ≤ R + 1 + S := by
-    have b := iter_disp (F := F) (DKD 1) h0 z₁ j
-    rw [s6, mul_one] at b
-    linarith
-  have n2 : ‖(flow F (h / 2) z).1‖ ≤ R + 1 := by
-    have b := norm_flow_le lF (h / 2) z
-    rw [abs_of_nonneg (by linarith)] at b
-    linarith
-  have n3 : ‖(flow F (j * h) (flow F (h / 2) z)).1‖ ≤ R + 1 + S := by
-    have b := norm_flow_le lF (j * h) (flow F (h / 2) z)
-    rw [abs_of_nonneg j0] at b
-    linarith
-  have ex : ∀ t, 0 ≤ t → t ≤ S + 1 → exp (Λ * |t|) ≤ exp (Λ * (S + 1)) := fun t t0 t1 => by
-    rw [abs_of_nonneg t0]; gcongr
-  have d4 : dist (flow F (j * h) z₁) (flow F (j * h) (flow F (h / 2) z)) ≤
-      exp (Λ * (S + 1)) * (C₁ * h ^ 2) := by
-    refine (hΛ (j * h) (by rw [abs_of_nonneg j0]; linarith) _ _ (by linarith) (by linarith)).trans ?_
-    exact mul_le_mul (ex _ j0 (by linarith)) (h₁ h h0 h1 z hz) dist_nonneg (exp_pos _).le
-  have d5 : dist a (flow F (j * h) (flow F (h / 2) z)) ≤ C₃ * h ^ 2 + exp (Λ * (S + 1)) * (C₁ * h ^ 2) :=
-    (dist_triangle _ (flow F (j * h) z₁) _).trans (add_le_add (h₃ z₁ n1 j (by omega)) d4)
-  have d6 : dist (flow F (h / 2) a) (flow F (h / 2) (flow F (j * h) (flow F (h / 2) z))) ≤
-      exp (Λ * (S + 1)) * (C₃ * h ^ 2 + exp (Λ * (S + 1)) * (C₁ * h ^ 2)) := by
-    refine (hΛ (h / 2) (by rw [abs_of_nonneg (by linarith)]; linarith) _ _ na n3).trans ?_
-    exact mul_le_mul (ex _ (by linarith) (by linarith)) d5 dist_nonneg (exp_pos _).le
-  have g : flow F (((j + 1 : ℕ) : ℝ) * h) z = flow F (h / 2) (flow F (j * h) (flow F (h / 2) z)) := by
-    rw [← flow_add lF, ← flow_add lF]; congr 1; push_cast; ring
-  rw [g]
-  refine (dist_triangle _ (flow F (h / 2) a) _).trans ((add_le_add (h₂ h h0 h1 a na) d6).trans ?_)
-  exact le_of_eq (by ring)
-
-/-- `lem:flow-limit`, second order: for `L ∈ C³` and the field `c s` of the sampler, `k ≤ K` DKD or KDK
-steps of arc `h = S/K ≤ 1` differ from the flow at arc `k h` by at most `C h²`, uniformly for
-`|x₀| ≤ R`. -/
-theorem rate_target {L : E → ℝ} (hL : ContDiff ℝ 3 L) (R : ℝ) {S : ℝ} (hS : 0 ≤ S) :
-    ∃ C, 0 ≤ C ∧ ∀ K : ℕ, 0 < K → S ≤ K → ∀ z : Phase E, ‖z.1‖ ≤ R → ∀ k ≤ K,
-      dist (run (fun _ : Unit => FlowOmega.fld L) (moves (DKD (S / K)) fun _ : Fin k => ()) z)
-          (flow (FlowOmega.fld L) (k * (S / K)) z) ≤ C * (S / K) ^ 2 ∧
-        dist (run (fun _ : Unit => FlowOmega.fld L) (moves (KDK (S / K)) fun _ : Fin k => ()) z)
-          (flow (FlowOmega.fld L) (k * (S / K)) z) ≤ C * (S / K) ^ 2 := by
-  obtain ⟨C, C0, hC⟩ := dkd_rate (FlowOmega.contDiff_fld hL) R hS
-  obtain ⟨C', C0', hC'⟩ := kdk_rate (FlowOmega.contDiff_fld hL) R hS
-  refine ⟨max C C', le_max_of_le_left C0, fun K K0 hK z hz k hk => ?_⟩
-  rw [(run_moves _ k z).1, (run_moves _ k z).1, DKD_scale, KDK_scale]
-  have p : 0 ≤ (S / K) ^ 2 := sq_nonneg _
-  exact ⟨(hC K K0 hK z hz k hk).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) p),
-    (hC' K K0 hK z hz k hk).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) p)⟩
 
 end RTS.FlowRate

@@ -15,8 +15,6 @@ The proof moves the start by `w`, absorbs the move into the noise and differenti
 3. `MdlDrvLam`: moments of the derivatives of the log-density at `w = 0`.
 4. `MdlDrvDiff`: differentiation under the expectation, and the main estimate.
 5. This module: `unit_time` puts the growth of the force and the moments together, with the exponent `θ / (2k + 2)` for the force.
-
-`MdlDrvMem` shows that the hypotheses can hold, and applies both theorems to the standard normal distribution.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset

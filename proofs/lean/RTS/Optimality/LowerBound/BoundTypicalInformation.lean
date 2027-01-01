@@ -4,17 +4,15 @@ import RTS.Optimality.LowerBound.BoundEveryTarget
 /-!
 # The information bound with a condition at the target itself (paper: `thm:info`)
 
-In `InfoMain.information_bound` the points of a method have to follow the target for every parameter near zero. Here the condition concerns
-the run at the target `π` only, and it is a statement about probabilities. The sum `∑ b_k g(x_k)` over the run, with `g = ∇ψ · Σ₁⁻¹ ∇ψ`, exceeds
+The points of a method have to follow the target. The condition concerns the run at the target `π` only, and it is a
+statement about probabilities. The sum `∑ b_k g(x_k)` over the run, with `g = ∇ψ · Σ₁⁻¹ ∇ψ`, exceeds
 `(1 + κ) n E_π g` with probability at most `p`. For a chain this holds as soon as the average of the one function `g` converges to its mean.
 The proof stops the method when its information exceeds the budget (`InfoStop`).
 
 * `Method.used`: the sum `∑ b_k g(x_k)` in a run. `Method.spent` is its mean. `used_markov` is Chebyshev's inequality for it.
 * `minimax_typical`: the local minimax bound for one direction.
 * `bound_typical`: the same for the mean of `f` under the tilted laws.
-* `information_bound_typical`: the bound `v / ((1 + κ) n)` for every `v` below the value `V A L f`. `information_bound_rank_typical` is the same bound
-  for errors whose covariance can be singular.
-* `information_bound_free_typical`: the bound for every method that uses at most `n` data, except on an event of small probability.
+* `information_bound_typical`: the bound `v / ((1 + κ) n)` for every `v` below the value `V A L f`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
@@ -33,8 +31,6 @@ uses. -/
 noncomputable def used (g : E → ℝ) (ε : ℝ) (ω : M.W × (ℕ → E)) : ℝ≥0∞ :=
   ∑' k, ((M.ask O ε k ω).2 : ℝ≥0∞) * ENNReal.ofReal (g (M.ask O ε k ω).1)
 
-theorem spent_eq (g : E → ℝ) (ε : ℝ) : M.spent O g ε = ∫⁻ ω, M.used O g ε ω ∂M.P := rfl
-
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
 /-- The information of a run exceeds `I` if and only if the information of its first `N` questions does for some `N`. -/
 theorem used_gt {I : ℝ} (I0 : 0 ≤ I) (ε : ℝ) (ω : M.W × (ℕ → E)) :
@@ -48,15 +44,6 @@ theorem used_gt {I : ℝ} (I0 : 0 ≤ I) (ε : ℝ) (ω : M.W × (ℕ → E)) :
     rw [Family.gain, ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal]
   rw [e]
   exact ENNReal.ofReal_lt_ofReal_iff_of_nonneg I0
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- A larger function gives a larger sum. -/
-theorem used_mono {g h : E → ℝ} {a : ℝ} (a0 : 0 ≤ a) (H : ∀ x, g x ≤ a * h x) (ε : ℝ) (ω : M.W × (ℕ → E)) :
-    M.used O g ε ω ≤ ENNReal.ofReal a * M.used O h ε ω := by
-  rw [used, used, ← ENNReal.tsum_mul_left]
-  refine ENNReal.tsum_le_tsum fun k => ?_
-  rw [mul_left_comm, ← ENNReal.ofReal_mul a0]
-  exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (H _))
 
 theorem measurable_used {g : E → ℝ} (mg : Measurable g) (ε : ℝ) : Measurable (M.used O g ε) := by
   have e : M.used O g ε = fun ω => ⨆ N, ∑ k ∈ range N, ((M.ask O ε k ω).2 : ℝ≥0∞) * ENNReal.ofReal (g (M.ask O ε k ω).1) :=
@@ -222,55 +209,5 @@ theorem information_bound_typical.{w} (cL : ContDiff ℝ 1 L) (iL : Integrable f
   have k := bound_typical.{_, w} (oracle cL c1 cA iA) hf c1.continuous.measurable hC J0 (ENNReal.ofReal_lt_ofReal_iff'.mp hq).1 K0
   simp only [mean, tilt_tilt iL] at k
   exact ⟨ψ, cψ, sψ, J0, c1, k⟩
-
-/-- **The information bound for errors of any rank, with a condition at the target itself.** The covariance `Σ₁(x) = A(x) A(x)ᵀ` can be singular.
-The function `ψ` is bounded and continuously differentiable, and its gradient lies in the range of the errors, `∇ψ(x) = A(x) u(x)`. The bound of
-`information_bound_typical` holds with `|u|²` in place of `∇ψ · Σ₁⁻¹ ∇ψ`. -/
-theorem information_bound_rank_typical.{w} {u : E → E} {C : ℝ} (cL : ContDiff ℝ 1 L) (iL : Integrable fun x => exp (-L x))
-    (hf : Integrable f (volume.tilted fun x => -L x)) (cψ : ContDiff ℝ 1 ψ) (hC : ∀ x, |ψ x| ≤ C)
-    (mA : Measurable fun p : E × E => A p.1 p.2) (mu : Measurable u) (Au : ∀ x, A x (u x) = gradient ψ x)
-    (J0 : 0 < ∫ x, ‖u x‖ ^ 2 ∂volume.tilted fun x => -L x) {v : ℝ}
-    (hv : v < cov[f, ψ; volume.tilted fun x => -L x] ^ 2 / ∫ x, ‖u x‖ ^ 2 ∂volume.tilted fun x => -L x) {K : ℝ} (K0 : 0 ≤ K) :
-    ∃ c > 0, ∃ p > 0, ∃ n₀ > 0, ∀ n : ℝ, n₀ ≤ n → ∀ κ : ℝ, 0 ≤ κ → κ ≤ K → ∀ M : Method.{_, w} E,
-      M.P {ω | ENNReal.ofReal ((1 + κ) * (n * ∫ x, ‖u x‖ ^ 2 ∂volume.tilted fun x => -L x)) <
-        M.used (oracleOf cL cψ mA mu Au) (fun x => ‖u x‖ ^ 2) 0 ω} ≤ ENNReal.ofReal p →
-      ∃ ε, |ε| ≤ c / √n ∧ ENNReal.ofReal (v / ((1 + κ) * n)) ≤
-        M.mse (oracleOf cL cψ mA mu Au) ε (∫ x, f x ∂volume.tilted fun x => -(L x + ε * ψ x)) := by
-  haveI : IsProbabilityMeasure (volume.tilted fun x => -L x) := isProbabilityMeasure_tilted iL
-  have k := bound_typical.{_, w} (oracleOf cL cψ mA mu Au) hf cψ.continuous.measurable hC J0 hv K0
-  simp only [mean, tilt_tilt iL] at k
-  exact k
-
-/-- **The bound for every method that uses at most `n` data** (`thm:info`(iii), general form), except on an event of probability at most `p` in
-the run at the target. The errors have the covariance `σ₁² I`, and `|∇ψ| ≤ 1`. -/
-theorem information_bound_free_typical.{w} (cL : ContDiff ℝ 1 L) (iL : Integrable fun x => exp (-L x)) (cψ : ContDiff ℝ 1 ψ)
-    (sψ : HasCompactSupport ψ) (hψ : ∀ x, ‖gradient ψ x‖ ≤ 1) (hf : Integrable f (volume.tilted fun x => -L x)) {σ₁ : ℝ} (σ0 : 0 < σ₁) {v : ℝ}
-    (hv : v < cov[f, ψ; volume.tilted fun x => -L x] ^ 2) :
-    ∃ c > 0, ∃ p > 0, ∃ n₀ > 0, ∀ n : ℝ, n₀ ≤ n → ∀ M : Method.{_, w} E,
-      M.P {ω | ENNReal.ofReal n < M.used (scores cL cψ σ0) (fun _ => 1) 0 ω} ≤ ENNReal.ofReal p →
-      ∃ ε, |ε| ≤ c / √n ∧ ENNReal.ofReal (σ₁ ^ 2 * v / n) ≤ M.mse (scores cL cψ σ0) ε (∫ x, f x ∂volume.tilted fun x => -(L x + ε * ψ x)) := by
-  haveI : IsProbabilityMeasure (volume.tilted fun x => -L x) := isProbabilityMeasure_tilted iL
-  obtain ⟨C, hC⟩ := sψ.exists_bound_of_continuous cψ.continuous
-  have G0 : 0 < σ₁⁻¹ ^ 2 := by positivity
-  obtain ⟨c, c0, p, p0, n₀, n0, h⟩ := bound_typical.{_, w} (scores cL cψ σ0) hf cψ.continuous.measurable hC G0
-    (v := σ₁ ^ 2 * v) (by rw [lt_div_iff₀ G0]; field_simp; exact hv) (K := 0) le_rfl
-  simp only [mean, tilt_tilt iL] at h
-  refine ⟨c, c0, p, p0, n₀, n0, fun n hn M hM => ?_⟩
-  have sub : {ω | ENNReal.ofReal ((1 + 0) * (n * σ₁⁻¹ ^ 2)) < M.used (scores cL cψ σ0) (fun x => ‖(scores cL cψ σ0).u x‖ ^ 2) 0 ω} ⊆
-      {ω | ENNReal.ofReal n < M.used (scores cL cψ σ0) (fun _ => 1) 0 ω} := fun ω hω => by
-    rw [Set.mem_setOf_eq] at hω ⊢
-    have k : M.used (scores cL cψ σ0) (fun x => ‖(scores cL cψ σ0).u x‖ ^ 2) 0 ω ≤
-        ENNReal.ofReal (σ₁⁻¹ ^ 2) * M.used (scores cL cψ σ0) (fun _ => 1) 0 ω := by
-      refine M.used_mono _ G0.le (fun x => ?_) 0 ω
-      change info (fun _ => σ₁ • (1 : E →L[ℝ] E)) ψ x ≤ _
-      rw [info_iso σ0]
-      have := pow_le_one₀ (norm_nonneg _) (hψ x) (n := 2)
-      gcongr
-    have k2 := hω.trans_le k
-    rw [add_zero, one_mul, mul_comm n, ENNReal.ofReal_mul G0.le] at k2
-    exact lt_of_mul_lt_mul_left' k2
-  obtain ⟨ε, e1, e2⟩ := h n hn 0 le_rfl le_rfl M ((measure_mono sub).trans hM)
-  refine ⟨ε, e1, le_trans (le_of_eq ?_) e2⟩
-  rw [add_zero, one_mul]
 
 end RTS.InfoMain

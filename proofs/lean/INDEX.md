@@ -91,20 +91,17 @@ General facts that are not about one sampler.
 | [SmoothIntegrals](RTS/Basics/Analysis/SmoothIntegrals.lean) | Smooth integrals and smooth limits (paper: `lem:poisson`) | `SmoothTools` |
 | [DerivativeNorms](RTS/Basics/Analysis/DerivativeNorms.lean) | The sum of the norms of the first `k` derivatives at a point (paper: `lem:poisson`) | `DerivNorm` |
 | [UniformOrders](RTS/Basics/Analysis/UniformOrders.lean) | Uniform order estimates | `Scale`, namespace `RTS` |
-| [OdeInitialValue](RTS/Basics/Analysis/OdeInitialValue.lean) | Differential equations: linear equations, nearby initial values, and derivatives in the initial value | `FlowDiff` |
-| [BochnerEvenFunction](RTS/Basics/Analysis/BochnerEvenFunction.lean) | Bochner's theorem for a real even function (paper: `thm:omega-L`(ii)) | `FlowBochner` |
+| [OdeInitialValue](RTS/Basics/Analysis/OdeInitialValue.lean) | Differential equations: linear equations, and derivatives in the initial value | `FlowDiff` |
 | [VolterraEquation](RTS/Basics/Analysis/VolterraEquation.lean) | A linear Volterra equation of the second kind (paper: `res:mean-field`) | `MeanVolterra` |
-| [ClosedFormInequalities](RTS/Basics/Analysis/ClosedFormInequalities.lean) | Closed forms and inequalities used by the cost, noise and anisotropy results | `ClosedForms`, namespace `RTS` |
-| [RouthHurwitzCubic](RTS/Basics/Analysis/RouthHurwitzCubic.lean) | The Routh-Hurwitz criterion for a cubic (paper: `res:collapse`) | `Routh` |
 | [PowerIteration](RTS/Basics/Analysis/PowerIteration.lean) | Power iteration (paper: `lem:power`) | `PowerIter` |
 
 ### Gaussian: Gaussian laws, their moments, uniform directions
 
 | file | content | former name |
 |---|---|---|
-| [ReferenceSamplerLaws](RTS/Basics/Gaussian/ReferenceSamplerLaws.lean) | Exact laws of noisy ULA, HMC and SGHMC (paper: `thm:ula`, `thm:hmc`, `prop:sghmc`) | `Reference` |
+| [ReferenceSamplerLaws](RTS/Basics/Gaussian/ReferenceSamplerLaws.lean) | Exact laws of noisy ULA and HMC, and the stability of SGHMC (paper: `thm:ula`, `thm:hmc`, `prop:sghmc`) | `Reference` |
 | [CramerRaoCore](RTS/Basics/Gaussian/CramerRaoCore.lean) | Core of the sequential Cramér-Rao bound (paper: `prop:cramer-rao`) | `CramerRao`, namespace `RTS` |
-| [ChiSquareAdaptiveRun](RTS/Basics/Gaussian/ChiSquareAdaptiveRun.lean) | Chi-square information of an adaptive run (paper: `lem:chi2`, `prop:cramer-rao`) | `ChiSquare`, namespace `RTS` |
+| [ChiSquareAdaptiveRun](RTS/Basics/Gaussian/ChiSquareAdaptiveRun.lean) | Estimates for the chi-square information (paper: `lem:chi2`, `prop:cramer-rao`) | `ChiSquare`, namespace `RTS` |
 
 ### LinearChains: linear chains, Brownian motion and the Langevin equation on a Gaussian target
 
@@ -115,7 +112,6 @@ General facts that are not about one sampler.
 | [GaussianLinearChain](RTS/Basics/LinearChains/GaussianLinearChain.lean) | A linear chain with Gaussian noise (paper: `e:limitchain`, `thm:limit`) | `LinChain` |
 | [WienerIntegral](RTS/Basics/LinearChains/WienerIntegral.lean) | Integrals of smooth functions against Brownian motion | `WienerIntegral` |
 | [BrownianMotionExists](RTS/Basics/LinearChains/BrownianMotionExists.lean) | A real Brownian motion exists | `BrownianExists` |
-| [IndependentNoiseExists](RTS/Basics/LinearChains/IndependentNoiseExists.lean) | Independent standard normals and a Brownian motion on explicit probability spaces | `NoiseExists` |
 | [StationaryChainLimits](RTS/Basics/LinearChains/StationaryChainLimits.lean) | Limits of stationary chains in growing dimension (paper: `thm:limit`(i)) | `CoordPath` |
 | [ConvergenceInProbability](RTS/Basics/LinearChains/ConvergenceInProbability.lean) | Convergence to zero in probability and tightness along a family of probability spaces | `CoordProb` |
 | [ObservableLimits](RTS/Basics/LinearChains/ObservableLimits.lean) | The limit theorem for observables of stationary chains (paper: `thm:limit`(i)) | `CoordWeak` |
@@ -137,7 +133,7 @@ General facts that are not about one sampler.
 |---|---|---|
 | [EnergyErrorSymmetry](RTS/Basics/Metropolis/EnergyErrorSymmetry.lean) | Energy-error symmetry and exactness of the adjusted chain | `Involution`, namespace `RTS` |
 | [ReversalPairedMaps](RTS/Basics/Metropolis/ReversalPairedMaps.lean) | Exactness with random batches (paper: `thm:exactness`) | `Batches`, namespace `RTS` |
-| [PairedMapsExactness](RTS/Basics/Metropolis/PairedMapsExactness.lean) | Exactness for any reversible dynamics with a flip (paper: `thm:general`) | `General`, namespace `RTS` |
+| [PairedMapsExactness](RTS/Basics/Metropolis/PairedMapsExactness.lean) | Elementary moves, and random segments in a tested path (paper: `thm:general`) | `General`, namespace `RTS` |
 | [RefreshInsideTrajectory](RTS/Basics/Metropolis/RefreshInsideTrajectory.lean) | Tested trajectories with refreshes inside (paper: `thm:refresh`) | `Refresh`, namespace `RTS` |
 | [ProposalLogRatio](RTS/Basics/Metropolis/ProposalLogRatio.lean) | The log ratio of a proposed pair, for every target and every proposal kernel | `LogRatio` |
 | [AcceptanceOfSum](RTS/Basics/Metropolis/AcceptanceOfSum.lean) | Acceptance of a sum (paper: `lem:fluct`) | `Acceptance` |
@@ -151,47 +147,38 @@ One kick, one step, the flow; energy error on Gaussian and product targets.
 | file | content | former name |
 |---|---|---|
 | [ExactKick](RTS/Dynamics/Step/ExactKick.lean) | The exact hyperbolic kick (paper: `prop:step`(ii), `thm:kick`) | `Kick`, namespace `RTS` |
-| [KickAngles](RTS/Dynamics/Step/KickAngles.lean) | Angles, displacement and smoothness of the kick (paper: `thm:kick`) | `KickMore` |
+| [KickAngles](RTS/Dynamics/Step/KickAngles.lean) | Smoothness of the kick (paper: `thm:kick`) | `KickMore` |
 | [KickEquation](RTS/Dynamics/Step/KickEquation.lean) | The kick as the solution of its equation (paper: `prop:step`(ii), `thm:kick`(i), (iv)) | `KickSolve` |
 | [KickJacobian](RTS/Dynamics/Step/KickJacobian.lean) | The Jacobian of the kick on the sphere (paper: `thm:kick`(iii)) | `SphereKick`, namespace `RTS` |
 | [RayTracer](RTS/Dynamics/Step/RayTracer.lean) | The ray tracer satisfies the conditions of the exactness theorem | `Sampler` |
-| [PalindromicReversal](RTS/Dynamics/Step/PalindromicReversal.lean) | Reversal of palindromic compositions (paper: `lem:reversal`, `prop:step`(iii)) | `Reversal`, namespace `RTS` |
 | [StepInPlane](RTS/Dynamics/Step/StepInPlane.lean) | One exact step in the plane (paper: `lem:apx-reduced`) | `PlanarStep` |
 | [NoisyStep](RTS/Dynamics/Step/NoisyStep.lean) | One noisy step of the sampler on `N(0, I_D)` (paper: `lem:apx-reduced`) | `NoisyStep` |
 | [LyapunovDissipation](RTS/Dynamics/Step/LyapunovDissipation.lean) | Dissipation of the Lyapunov function (paper: `lem:apx-flow`) | `Lyapunov`, namespace `RTS` |
 | [LyapunovOneStep](RTS/Dynamics/Step/LyapunovOneStep.lean) | One-step decrease of the Lyapunov function (paper: `lem:apx-lyap`) | `LyapunovStep` |
 | [TurnTaylorBounds](RTS/Dynamics/Step/TurnTaylorBounds.lean) | Taylor bounds for the turn with sharp constants | namespace `RTS.TurnTaylorBounds` |
 
-### Flow: the flow of the ray tracer, invariance, radial targets, collective frequency
+### Flow: the flow of the ray tracer, invariance, radial targets
 
 | file | content | former name |
 |---|---|---|
 | [FlowMap](RTS/Dynamics/Flow/FlowMap.lean) | The flow of the ray tracer (paper: `prop:step`(i), `thm:invariance`(ii)) | `FlowMap` |
-| [KickFieldDivergence](RTS/Dynamics/Flow/KickFieldDivergence.lean) | Divergence of the kick field and invariance of the flow (paper: `thm:invariance`) | `Invariance`, namespace `RTS` |
 | [FlowInvariance](RTS/Dynamics/Flow/FlowInvariance.lean) | The flow preserves the target (paper: `prop:step`(i), `thm:invariance`(iii), `thm:jacobian`(ii)) | `FlowInvariance` |
 | [BendingConstant](RTS/Dynamics/Flow/BendingConstant.lean) | The bending constant is fixed by the target (paper: section 2, `thm:invariance`) | `FlowUnique` |
-| [BijectionEnergyError](RTS/Dynamics/Flow/BijectionEnergyError.lean) | The energy error of a general bijection (paper: `thm:jacobian`(iii)) | `FlowWork` |
-| [FlowReversal](RTS/Dynamics/Flow/FlowReversal.lean) | Reversal of the flow (paper: `lem:VarW-reversal`) | `FlowReversal` |
-| [FlowReversalGaussian](RTS/Dynamics/Flow/FlowReversalGaussian.lean) | Reversal of the flow on the Gaussian (paper: `lem:VarW-reversal`) | `FlowVarW` |
+| [FlowReversalGaussian](RTS/Dynamics/Flow/FlowReversalGaussian.lean) | The score and the field of the flow on the Gaussian | `FlowVarW` |
 | [StepsToFlow](RTS/Dynamics/Flow/StepsToFlow.lean) | Splitting steps converge to the flow (paper: `prop:step`, `thm:invariance`) | `FlowSteps` |
-| [StepsToFlowRate](RTS/Dynamics/Flow/StepsToFlowRate.lean) | Second-order convergence of the steps to the flow | `FlowRate` |
+| [StepsToFlowRate](RTS/Dynamics/Flow/StepsToFlowRate.lean) | One DKD step through the second order | `FlowRate` |
 | [RaysStayInPlane](RTS/Dynamics/Flow/RaysStayInPlane.lean) | Rays of a radial target stay in a plane (paper: `prop:radial-targets`, `prop:reduction`(i)) | `PlaneRay` |
-| [BouguerInvariant](RTS/Dynamics/Flow/BouguerInvariant.lean) | Radial targets and Bouguer's invariant | `GaussianReduction`, namespace `RTS` |
-| [RadialTargetFlow](RTS/Dynamics/Flow/RadialTargetFlow.lean) | The flow of a radial target (paper: `prop:radial-targets`, `prop:reduction`(i), (iii)) | `FlowRadial` |
-| [CollectiveFrequency](RTS/Dynamics/Flow/CollectiveFrequency.lean) | The collective frequency (paper: `thm:omega-L`) | `Frequency` |
-| [FlowFrequency](RTS/Dynamics/Flow/FlowFrequency.lean) | The collective frequency of a measure-preserving flow (paper: `thm:omega-L`) | `FlowFrequency` |
-| [FrequencyLaplacian](RTS/Dynamics/Flow/FrequencyLaplacian.lean) | The collective frequency and the Laplacian (paper: `thm:omega-L`(i)) | `FlowLaplace` |
-| [FrequencyOfTarget](RTS/Dynamics/Flow/FrequencyOfTarget.lean) | The collective frequency of a target (paper: `thm:omega-L`) | `FlowOmega` |
-| [FrequencyGaussian](RTS/Dynamics/Flow/FrequencyGaussian.lean) | The collective frequency of the standard normal (paper: `thm:omega-L`) | `FlowOmegaGauss` |
-| [FlowStatements](RTS/Dynamics/Flow/FlowStatements.lean) | The statements of the flow group in the form of the paper | `FlowPaper` |
-| [NoEigenvalueOne](RTS/Dynamics/Flow/NoEigenvalueOne.lean) | No eigenvalue one on the radial sector (paper: `thm:no-eig-one`) | `FlowNoEig` |
+| [BouguerInvariant](RTS/Dynamics/Flow/BouguerInvariant.lean) | Radial targets (paper: `prop:radial-targets`, `prop:reduction`(i)) | `GaussianReduction`, namespace `RTS` |
+| [RadialTargetFlow](RTS/Dynamics/Flow/RadialTargetFlow.lean) | The flow of a radial target (paper: `prop:radial-targets`, `prop:reduction`(i)) | `FlowRadial` |
+| [FrequencyLaplacian](RTS/Dynamics/Flow/FrequencyLaplacian.lean) | The target with the potential `L` | `FlowLaplace` |
+| [FlowStatements](RTS/Dynamics/Flow/FlowStatements.lean) | The score of a radial target | `FlowPaper` |
 
 ### PolarGaussian: a Gaussian vector as length and direction, its moments
 
 | file | content | former name |
 |---|---|---|
-| [TanhBijection](RTS/Dynamics/PolarGaussian/TanhBijection.lean) | The hyperbolic tangent as a bijection onto `(-1, 1)` | `TanhTools`, namespace `RTS` |
-| [PowerIterationRandomStart](RTS/Dynamics/PolarGaussian/PowerIterationRandomStart.lean) | Power iteration from a unit start and from a random start (paper: `lem:power` and the text after it) | `PowerStart` |
+| [TanhBijection](RTS/Dynamics/PolarGaussian/TanhBijection.lean) | The hyperbolic tangent as an increasing map into `(-1, 1)` | `TanhTools`, namespace `RTS` |
+| [PowerIterationRandomStart](RTS/Dynamics/PolarGaussian/PowerIterationRandomStart.lean) | A random start of the power iteration (paper: the text after `lem:power`) | `PowerStart` |
 | [GaussianNormMoments](RTS/Dynamics/PolarGaussian/GaussianNormMoments.lean) | Moments of a standard Gaussian vector with constants that do not depend on the dimension | `NoiseMoments` |
 | [GaussianDirectionMoments](RTS/Dynamics/PolarGaussian/GaussianDirectionMoments.lean) | Moments of a Gaussian vector along and across a direction (paper: `prop:anu`) | `ChiMoments` |
 | [SphereMoments](RTS/Dynamics/PolarGaussian/SphereMoments.lean) | Moments of the uniform law on the sphere | `SphereMoments` |
@@ -205,8 +192,7 @@ One kick, one step, the flow; energy error on Gaussian and product targets.
 | [RadiusCosineChain](RTS/Dynamics/GaussianPlane/RadiusCosineChain.lean) | The reduction of the Gaussian dynamics to `(R, q)` (paper: `prop:reduction`(iii)) | `RadialChain` |
 | [RefreshedCosineLaw](RTS/Dynamics/GaussianPlane/RefreshedCosineLaw.lean) | The law of the refreshed cosine (paper: `prop:reduction`(iii)) | `RadialLaw` |
 | [RadialFrequency](RTS/Dynamics/GaussianPlane/RadialFrequency.lean) | The radial frequency (paper: `prop:radial-freq`) | `RadialFreq` |
-| [SturmBound](RTS/Dynamics/GaussianPlane/SturmBound.lean) | The Sturm bound (paper: `prop:sturm`) | `Sturm`, namespace `RTS` |
-| [SturmReducedFlow](RTS/Dynamics/GaussianPlane/SturmReducedFlow.lean) | The reduced Gaussian flow and the Sturm bound for its actual derivative (paper: `prop:sturm`, `eq:Rq`) | `SturmFlow` |
+| [SturmReducedFlow](RTS/Dynamics/GaussianPlane/SturmReducedFlow.lean) | The reduced Gaussian flow (paper: `eq:Rq`) | `SturmFlow` |
 | [ExponentialWeightsOnFlow](RTS/Dynamics/GaussianPlane/ExponentialWeightsOnFlow.lean) | Exponential weights along the Gaussian flow (paper: `res:clean-series`, resolvent bound) | `CleanSeriesPath` |
 
 ### GaussianEnergy: energy error of a trajectory on the Gaussian
@@ -215,54 +201,31 @@ One kick, one step, the flow; energy error on Gaussian and product targets.
 |---|---|---|
 | [RapidityStep](RTS/Dynamics/GaussianEnergy/RapidityStep.lean) | One Gaussian DKD step in rapidity form (paper: `lem:beskos-step`) | `Rapidity`, namespace `RTS` |
 | [EnergyIdentity](RTS/Dynamics/GaussianEnergy/EnergyIdentity.lean) | Energy identity of one step (paper: `lem:beskos-gamma`) | `EnergyIdentity` |
-| [EnergyIdentityConstant](RTS/Dynamics/GaussianEnergy/EnergyIdentityConstant.lean) | The constant `1/45` is optimal (paper: `lem:beskos-gamma`) | `GammaSharp` |
 | [StepAgainstRotation](RTS/Dynamics/GaussianEnergy/StepAgainstRotation.lean) | One Gaussian step against a rotation, and the limit of the energy error | `RadialStep` |
-| [TrajectoryAgainstRotation](RTS/Dynamics/GaussianEnergy/TrajectoryAgainstRotation.lean) | A trajectory against a rotation, and the limit of the energy error | `Trajectory` |
-| [SamplerAgainstRotation](RTS/Dynamics/GaussianEnergy/SamplerAgainstRotation.lean) | One step and one trajectory of the sampler against a rotation | `BeskosSampler` |
-| [RapidityStepOnSampler](RTS/Dynamics/GaussianEnergy/RapidityStepOnSampler.lean) | One DKD step on a standard normal target, for the step on `(x, u)` (paper: `lem:beskos-step`) | `AdjStep` |
+| [TrajectoryAgainstRotation](RTS/Dynamics/GaussianEnergy/TrajectoryAgainstRotation.lean) | A trajectory against a rotation, and the remainder of the energy error | `Trajectory` |
 | [EnergyErrorLimit](RTS/Dynamics/GaussianEnergy/EnergyErrorLimit.lean) | Limit law of the energy error (paper: `thm:energy`(iii), closed-form part) | `EnergyLimit` |
-| [EnergyErrorLaw](RTS/Dynamics/GaussianEnergy/EnergyErrorLaw.lean) | The limit law and the acceptance rate (paper: `thm:energy`(iii), for MARTS) | `EnergyLaw` |
+| [EnergyErrorLaw](RTS/Dynamics/GaussianEnergy/EnergyErrorLaw.lean) | Normal moments, a central limit theorem and the energy error of a trajectory (paper: `thm:energy`(iii), for MARTS) | `EnergyLaw` |
 | [MartsEnergyError](RTS/Dynamics/GaussianEnergy/MartsEnergyError.lean) | The energy error of MARTS from the definition of the sampler | `MartsLimit` |
-| [HmcEnergyLimit](RTS/Dynamics/GaussianEnergy/HmcEnergyLimit.lean) | The limit law of the HMC energy error (paper: `thm:energy`(iii), for HMC) | `HMCLimit` |
+| [HmcEnergyLimit](RTS/Dynamics/GaussianEnergy/HmcEnergyLimit.lean) | The energy error of HMC as a sum over the coordinates (paper: `thm:energy`, for HMC) | `HMCLimit` |
 | [HmcEnergyVariance](RTS/Dynamics/GaussianEnergy/HmcEnergyVariance.lean) | Mean and variance of the HMC energy error at finite step size and dimension (paper: `thm:energy`(ii)) | `HmcVariance` |
 | [OptimalAcceptance](RTS/Dynamics/GaussianEnergy/OptimalAcceptance.lean) | Optimal tuning (paper: `prop:tuning`, `thm:energy`(iv), the constant of `prop:penalty`) | `Tuning` |
-| [KdkEnergyError](RTS/Dynamics/GaussianEnergy/KdkEnergyError.lean) | The energy error of KDK steps on the Gaussian (paper: `rem:beskos-kdk`) | `LargeKdk` |
-| [KdkEnergyErrorUniform](RTS/Dynamics/GaussianEnergy/KdkEnergyErrorUniform.lean) | The energy error of KDK steps, uniformly in the start | `RevLKdk` |
-| [KdkGeneralTargets](RTS/Dynamics/GaussianEnergy/KdkGeneralTargets.lean) | KDK on general targets (paper: `prop:kdk-general`) | `GeneralTargets` |
-| [KdkGeneralStatement](RTS/Dynamics/GaussianEnergy/KdkGeneralStatement.lean) | KDK on general targets, as one statement (paper: `prop:kdk-general`) | `KdkGeneral` |
+| [KdkEnergyError](RTS/Dynamics/GaussianEnergy/KdkEnergyError.lean) | Two kicks by the same field vector (paper: `rem:beskos-kdk`) | `LargeKdk` |
+| [KdkGeneralTargets](RTS/Dynamics/GaussianEnergy/KdkGeneralTargets.lean) | Hessians that are a multiple of the identity (paper: `prop:kdk-general`) | `GeneralTargets` |
+| [KdkGeneralStatement](RTS/Dynamics/GaussianEnergy/KdkGeneralStatement.lean) | KDK on general targets, the criterion (paper: `prop:kdk-general`) | `KdkGeneral` |
 
-### ProductTargets: energy error, acceptance and squared jump on product targets
+### ProductTargets: product targets: their phase space, the start and means over the coordinates
 
 | file | content | former name |
 |---|---|---|
-| [ProductScoreMoments](RTS/Dynamics/ProductTargets/ProductScoreMoments.lean) | One coordinate of a product target (paper: `thm:product`) | `ScoreMoments` |
-| [LeapfrogCoordinate](RTS/Dynamics/ProductTargets/LeapfrogCoordinate.lean) | The leapfrog map of one coordinate and functions of controlled growth (paper: `thm:product`) | `LeapMap` |
-| [LeapfrogEnergyError](RTS/Dynamics/ProductTargets/LeapfrogEnergyError.lean) | Functions of controlled growth and the energy error of one leapfrog step (paper: `thm:product`) | `LeapFun` |
-| [CoordinateEnergyFunctions](RTS/Dynamics/ProductTargets/CoordinateEnergyFunctions.lean) | The two functions of one coordinate in the energy error (paper: `thm:product`) | `StepFun` |
-| [CoupledStepExpansion](RTS/Dynamics/ProductTargets/CoupledStepExpansion.lean) | One step of the coupled system against the leapfrog step (paper: `thm:product`) | `StepExpand` |
-| [CoordinateSmallStep](RTS/Dynamics/ProductTargets/CoordinateSmallStep.lean) | The limit of the coordinate function as the step size vanishes (paper: `thm:product`) | `StepLimit` |
-| [StepCoordinateSums](RTS/Dynamics/ProductTargets/StepCoordinateSums.lean) | One step summed over the coordinates (paper: `thm:product`) | `StepSums` |
-| [GridSums](RTS/Dynamics/ProductTargets/GridSums.lean) | Sums over a grid as integrals of step functions (paper: `thm:product`) | `StepTime` |
-| [ProductTrajectoryExpansion](RTS/Dynamics/ProductTargets/ProductTrajectoryExpansion.lean) | The expansion of the energy error over a trajectory (paper: `thm:product`) | `TrajExpand` |
-| [ProductEnergyExpansion](RTS/Dynamics/ProductTargets/ProductEnergyExpansion.lean) | The energy error of a trajectory as a function of the start (paper: `thm:product`) | `Expansion` |
-| [EnergyCorrector](RTS/Dynamics/ProductTargets/EnergyCorrector.lean) | The corrector of the energy error (paper: `thm:product`) | `Corrector` |
-| [CoupledAgainstLeapfrog](RTS/Dynamics/ProductTargets/CoupledAgainstLeapfrog.lean) | The coupled coordinates against independent leapfrog paths (paper: `thm:product`) | `Coarse` |
-| [CoordinateFamilies](RTS/Dynamics/ProductTargets/CoordinateFamilies.lean) | The functions averaged over the coordinates (paper: `thm:product`) | `PairFam` |
-| [CoordinateLeapfrogLaw](RTS/Dynamics/ProductTargets/CoordinateLeapfrogLaw.lean) | The stationary law of one coordinate under the leapfrog map (paper: `thm:product`) | `PairLaw` |
-| [CoordinateMeans](RTS/Dynamics/ProductTargets/CoordinateMeans.lean) | Means of the coordinate functions (paper: `thm:product`) | `PairMeans` |
-| [KickMidpoint](RTS/Dynamics/ProductTargets/KickMidpoint.lean) | The exact kick in its midpoint variables (paper: `thm:product`) | `KickMid` |
-| [KickInProductScaling](RTS/Dynamics/ProductTargets/KickInProductScaling.lean) | One exact kick in the variables of the product limit (paper: `thm:product`) | `KickStep` |
-| [ProductSamplerRun](RTS/Dynamics/ProductTargets/ProductSamplerRun.lean) | DKD on a product target as a trajectory of coordinates (paper: `thm:product`) | `SamplerRun` |
-| [CoordinateLimitFunction](RTS/Dynamics/ProductTargets/CoordinateLimitFunction.lean) | The limit function of one coordinate (paper: `thm:product`) | `CoordLimit` |
-| [ProductFluctuations](RTS/Dynamics/ProductTargets/ProductFluctuations.lean) | Averages over independent coordinates (paper: `thm:product`) | `Fluctuation` |
-| [GaussianEnergyLimitMean](RTS/Dynamics/ProductTargets/GaussianEnergyLimitMean.lean) | The mean of a Gaussian limit of energy errors (paper: `thm:product`) | `FluctLimit` |
-| [AcceptanceOfGaussian](RTS/Dynamics/ProductTargets/AcceptanceOfGaussian.lean) | The Gaussian claims of `lem:fluct` at every `t ≥ 0` | `FluctAll` |
+| [LeapfrogCoordinate](RTS/Dynamics/ProductTargets/LeapfrogCoordinate.lean) | The phase space of one coordinate (paper: `thm:product`) | `LeapMap` |
+| [CoupledAgainstLeapfrog](RTS/Dynamics/ProductTargets/CoupledAgainstLeapfrog.lean) | Rules for the mean over the coordinates (paper: `thm:product`) | `Coarse` |
+| [CoordinateLeapfrogLaw](RTS/Dynamics/ProductTargets/CoordinateLeapfrogLaw.lean) | The stationary law of one coordinate (paper: `thm:product`) | `PairLaw` |
+| [CoordinateMeans](RTS/Dynamics/ProductTargets/CoordinateMeans.lean) | Means of the velocity of a coordinate (paper: `thm:product`) | `PairMeans` |
+| [KickInProductScaling](RTS/Dynamics/ProductTargets/KickInProductScaling.lean) | The mean over the coordinates and a bound for `tanh` (paper: `thm:product`) | `KickStep` |
+| [ProductSamplerRun](RTS/Dynamics/ProductTargets/ProductSamplerRun.lean) | A product target in the variables of its coordinates (paper: `thm:product`) | `SamplerRun` |
+| [ProductFluctuations](RTS/Dynamics/ProductTargets/ProductFluctuations.lean) | The first coordinates of a sequence (paper: `thm:product`) | `Fluctuation` |
+| [AcceptanceOfGaussian](RTS/Dynamics/ProductTargets/AcceptanceOfGaussian.lean) | The Gaussian law in `lem:fluct` at every `t ≥ 0` | `FluctAll` |
 | [ProductStartLaw](RTS/Dynamics/ProductTargets/ProductStartLaw.lean) | The law of the start on a product target (paper: `thm:product`) | `ProductStart` |
-| [ProductEnergyLimit](RTS/Dynamics/ProductTargets/ProductEnergyLimit.lean) | The energy error on product targets (paper: `thm:product`) | `ProductLimit` |
-| [ProductSquaredJump](RTS/Dynamics/ProductTargets/ProductSquaredJump.lean) | The squared jump on product targets (paper: `thm:product`) | `ProductJump` |
-| [ProductAcceptance](RTS/Dynamics/ProductTargets/ProductAcceptance.lean) | Acceptance and efficiency on product targets (paper: `thm:product`) | `ProductTarget` |
-| [ProductFlowLimit](RTS/Dynamics/ProductTargets/ProductFlowLimit.lean) | The limit functions of one coordinate along the flow of `x' = v`, `v' = s x` (paper: `thm:product`) | `AdjFlow` |
-| [ProductFlowConstants](RTS/Dynamics/ProductTargets/ProductFlowConstants.lean) | The constants of the product theorem along the flow, and the normal target (paper: `thm:product`) | `AdjProduct` |
 
 ### LinearLangevin: the Langevin equation on a Gaussian target and its autocorrelations
 
@@ -274,11 +237,11 @@ One kick, one step, the flow; energy error on Gaussian and product targets.
 | [LangevinEquation](RTS/Dynamics/LinearLangevin/LangevinEquation.lean) | The kinetic Langevin equation on a Gaussian (paper: `e:langevin`, `eq:aniso-langevin`) | `Langevin` |
 | [LangevinSolutionLaw](RTS/Dynamics/LinearLangevin/LangevinSolutionLaw.lean) | The law of the kinetic Langevin equation (paper: `e:langevin`, `eq:aniso-langevin`) | `LangevinLaw`, namespace `RTS.Langevin` |
 | [LangevinStationaryLaw](RTS/Dynamics/LinearLangevin/LangevinStationaryLaw.lean) | The stationary law of the kinetic Langevin equation (paper: `prop:temperatures`, `thm:limit`(iii), `prop:ceiling`) | `LangevinStationary`, namespace `RTS.Langevin` |
-| [LangevinAutocorrelation](RTS/Dynamics/LinearLangevin/LangevinAutocorrelation.lean) | Autocorrelation times and cost in the Langevin limit (paper: `thm:limit`(iii), `prop:ceiling`, `prop:damping`) | `LangevinTimes`, namespace `RTS.Langevin` |
+| [LangevinAutocorrelation](RTS/Dynamics/LinearLangevin/LangevinAutocorrelation.lean) | Autocorrelations in the Langevin limit (paper: `thm:limit`(iii), `prop:ceiling`, `prop:damping`) | `LangevinTimes`, namespace `RTS.Langevin` |
 | [LangevinFullRefresh](RTS/Dynamics/LinearLangevin/LangevinFullRefresh.lean) | Full refreshes in the Langevin limit (paper: `ass:F`, `thm:records`, `prop:temperatures`(iii), `prop:damping`(iii)) | `LangevinRefresh`, namespace `RTS.Langevin` |
 | [OscillatorFirstZero](RTS/Dynamics/LinearLangevin/OscillatorFirstZero.lean) | The first zero of the damped oscillator (paper: `prop:damping`(iii)) | `FirstZero` |
 | [PartialRefreshCorrelation](RTS/Dynamics/LinearLangevin/PartialRefreshCorrelation.lean) | Partial-refresh correlation (paper: `prop:anu`) | `PartialRefresh` |
-| [SplittingConstants](RTS/Dynamics/LinearLangevin/SplittingConstants.lean) | Splitting constants, Langevin-limit cost and full-refresh autoregression | `Schemes` |
+| [SplittingConstants](RTS/Dynamics/LinearLangevin/SplittingConstants.lean) | Langevin-limit autocorrelation time and full-refresh autoregression | `Schemes` |
 | [CostAtEveryRefreshTime](RTS/Dynamics/LinearLangevin/CostAtEveryRefreshTime.lean) | The cost of a draw with full refreshes at any time (ray tracer paper, online supplement, `prop:s-full-refreshes`(iv)) | namespace `RTS.CostAtEveryRefreshTime` |
 
 ## Concentration
@@ -289,18 +252,14 @@ The Gaussian target in high dimension with noise, at a fixed step.
 
 | file | content | former name |
 |---|---|---|
-| [StepInPlaneForm](RTS/Concentration/LimitMap/StepInPlaneForm.lean) | The planar step in the form of `e:planar`, and smoothness of the limit map (paper: `lem:apx-reduced`(i), (iii)) | `PlanarForm` |
-| [LyapunovAlongFlow](RTS/Concentration/LimitMap/LyapunovAlongFlow.lean) | The Lyapunov function along the limit flow (paper: `lem:apx-flow`) | `LyapunovFlow` |
 | [LimitMapFixedPoint](RTS/Concentration/LimitMap/LimitMapFixedPoint.lean) | The limit map on `X = {Q² ≤ R}` (paper: `lem:apx-reduced`, `prop:apx-attract`) | `LimitMap` |
-| [LimitMapSmallSteps](RTS/Concentration/LimitMap/LimitMapSmallSteps.lean) | The limit map at small steps, and its Lyapunov function (paper: `lem:apx-flow` and the text before it) | `LimitField` |
 | [CircularOrbitContraction](RTS/Concentration/LimitMap/CircularOrbitContraction.lean) | Local contraction around the noisy circular orbit (paper: `lem:apx-local`) | `LocalContraction` |
-| [CircularOrbitAttracts](RTS/Concentration/LimitMap/CircularOrbitAttracts.lean) | The noisy circular orbit as an attracting fixed point (paper: `lem:apx-local`) | `LocalOrbit` |
 | [GlobalAttraction](RTS/Concentration/LimitMap/GlobalAttraction.lean) | Global attraction of the noisy circular orbit (paper: `prop:apx-attract`) | `Attraction` |
 | [AdaptedDistance](RTS/Concentration/LimitMap/AdaptedDistance.lean) | A distance to the fixed point that shrinks in one step (paper: `pf:concentration`) | `AdaptedDistance` |
 | [LargeRadiusKick](RTS/Concentration/LimitMap/LargeRadiusKick.lean) | The kick at large radius (paper: `lem:apx-large`) | `LargeRadius` |
 | [NoiseSecondOrder](RTS/Concentration/LimitMap/NoiseSecondOrder.lean) | Second-order expansion of a step in the noise (paper: `thm:concentration`(iv), mean) | `SecondOrder` |
 | [CleanLimitMap](RTS/Concentration/LimitMap/CleanLimitMap.lean) | The limit map of the noise-free step (paper: `thm:limit-chain`(i)) | `LimitOrbit` |
-| [CleanFixedOrbit](RTS/Concentration/LimitMap/CleanFixedOrbit.lean) | The fixed orbit of the limit map (paper: `thm:limit-chain`(i), (ii)) | `LimitRotation`, namespace `RTS.LimitOrbit` |
+| [CleanFixedOrbit](RTS/Concentration/LimitMap/CleanFixedOrbit.lean) | A function with value zero and slope one at zero | `LimitRotation`, namespace `RTS.LimitOrbit` |
 | [UniformDirectionCosine](RTS/Concentration/LimitMap/UniformDirectionCosine.lean) | The cosine between a fixed vector and a uniform direction (paper: `hyp:L`) | `RadiusCos` |
 | [RefreshFactor](RTS/Concentration/LimitMap/RefreshFactor.lean) | Refresh factors close to `1 - γ_r h` | `RefreshFactor` |
 
@@ -319,12 +278,9 @@ The Gaussian target in high dimension with noise, at a fixed step.
 | [ConditionalStepMean](RTS/Concentration/FixedStep/ConditionalStepMean.lean) | The conditional mean of one step (paper: `thm:concentration`(iv), mean) | `MeanStep` |
 | [MeanRadiusRate](RTS/Concentration/FixedStep/MeanRadiusRate.lean) | The mean radius to order `1/D` (paper: `thm:concentration`(iv)) | `MeanRate` |
 | [RotationInvariantStationary](RTS/Concentration/FixedStep/RotationInvariantStationary.lean) | Existence of a stationary law invariant under rotations (paper: `thm:concentration`(i)) | `Existence` |
-| [RealMoments](RTS/Concentration/FixedStep/RealMoments.lean) | Real exponents (paper: `lem:apx-reduced`(ii), `thm:concentration`(ii), (iv)) | `RealExponent` |
-| [NoisyJointLimit](RTS/Concentration/FixedStep/NoisyJointLimit.lean) | A joint limit for the noisy chain (paper: `thm:concentration`, corollary) | `JointLimit` |
-| [ConcentrationSequences](RTS/Concentration/FixedStep/ConcentrationSequences.lean) | Concentration along sequences of chains (paper: `thm:concentration`(ii), `cor:joint`, `res:finiteD`(ii)) | `NfxConc` |
+| [ConcentrationSequences](RTS/Concentration/FixedStep/ConcentrationSequences.lean) | Sequences of chains (paper: `thm:concentration`(ii), `res:finiteD`(ii)) | `NfxConc` |
 | [OrbitRadiusExpansion](RTS/Concentration/FixedStep/OrbitRadiusExpansion.lean) | The expansion of the radius in the step size (paper: `lem:apx-local`, `res:finiteD`(ii)) | `NfxRadius` |
 | [NoisyOrbitRadius](RTS/Concentration/FixedStep/NoisyOrbitRadius.lean) | The radius of the noisy circular orbit (paper: `res:finiteD`(ii), `res:tempering`(ii), `thm:limit-chain`(ii)) | `RadiusSeries` |
-| [DriftRadiusUniform](RTS/Concentration/FixedStep/DriftRadiusUniform.lean) | The radius of the two-step drift depends on `h` and `σ` only (paper: `lem:apx-drift`) | `RevSDrift` |
 
 ### UniformStep: the same with constants that do not depend on the step
 
@@ -334,25 +290,24 @@ The Gaussian target in high dimension with noise, at a fixed step.
 | [KickInvariantVariables](RTS/Concentration/UniformStep/KickInvariantVariables.lean) | The exact kick in invariant variables, and the Gaussian moments that enter one step | `DstarMoments` |
 | [NearConstantVariables](RTS/Concentration/UniformStep/NearConstantVariables.lean) | Random variables that stay close to a number (`lem:unif-step`, used for `thm:uniform`) | `DstarNear` |
 | [UniformKickRefresh](RTS/Concentration/UniformStep/UniformKickRefresh.lean) | The kick and the refresh with constants that do not depend on the step (`lem:unif-step`(i), (ii), used for `thm:uniform`) | `DstarKick` |
-| [UniformObservables](RTS/Concentration/UniformStep/UniformObservables.lean) | `(R, Q)` after one step (`lem:unif-step`(iii), used for `thm:uniform`) | `DstarObs` |
-| [UniformStepNearLimit](RTS/Concentration/UniformStep/UniformStepNearLimit.lean) | One step of `(R, Q)` near the limit map, with constants that do not depend on the step (`lem:unif-step`, used for `thm:uniform`) | `DstarState` |
+| [UniformObservables](RTS/Concentration/UniformStep/UniformObservables.lean) | `(R, Q)` at the midpoint of one step (`lem:unif-step`(iii), used for `thm:uniform`) | `DstarObs` |
+| [UniformStepNearLimit](RTS/Concentration/UniformStep/UniformStepNearLimit.lean) | Preparations for one step of `(R, Q)` near the limit map (`lem:unif-step`, used for `thm:uniform`) | `DstarState` |
 | [UniformQuadraticForm](RTS/Concentration/UniformStep/UniformQuadraticForm.lean) | Contraction in one quadratic form for all refresh rates, and powers of the form (`lem:unif-local`, used for `thm:uniform`) | `DstarQuad` |
-| [UniformLocalPowers](RTS/Concentration/UniformStep/UniformLocalPowers.lean) | Powers of the local quadratic form after one step (`lem:unif-local`, used for `thm:uniform`) | `DstarLocal` |
+| [UniformLocalPowers](RTS/Concentration/UniformStep/UniformLocalPowers.lean) | The refresh rate, and Young's inequality for powers (`lem:unif-local`, used for `thm:uniform`) | `DstarLocal` |
 | [FlowLyapunovNoLog](RTS/Concentration/UniformStep/FlowLyapunovNoLog.lean) | A Lyapunov function for the limit flow without a logarithm (`lem:unif-core`, used for `thm:uniform`) | `DstarFlow` |
-| [UniformCoreDecrease](RTS/Concentration/UniformStep/UniformCoreDecrease.lean) | Decrease of the bounded Lyapunov function over one noisy step (`lem:unif-core`, used for `thm:uniform`) | `DstarCore` |
-| [UniformLyapunovGlue](RTS/Concentration/UniformStep/UniformLyapunovGlue.lean) | A Lyapunov function outside a neighbourhood of the fixed point, and stationarity (`lem:unif-glue`, used for `thm:uniform`) | `DstarGlue` |
+| [UniformCoreDecrease](RTS/Concentration/UniformStep/UniformCoreDecrease.lean) | The mean of a function of two variables, and the length of one noisy step (`lem:unif-core`, used for `thm:uniform`) | `DstarCore` |
+| [UniformLyapunovGlue](RTS/Concentration/UniformStep/UniformLyapunovGlue.lean) | Bounds for a Lyapunov function outside a neighbourhood of the fixed point (`lem:unif-glue`, used for `thm:uniform`) | `DstarGlue` |
 | [KickTurnLargeRadius](RTS/Concentration/UniformStep/KickTurnLargeRadius.lean) | How the exact noisy kick turns the direction when `\|x\|` is large (`lem:unif-turn`, used for `thm:uniform`) | `DstarTurn` |
 | [RadialLyapunov](RTS/Concentration/UniformStep/RadialLyapunov.lean) | The Lyapunov function at large radius: geometry and real inequalities (`lem:unif-far`, used for `thm:uniform`) | `DstarRadial` |
-| [RadialLyapunovKick](RTS/Concentration/UniformStep/RadialLyapunovKick.lean) | The increment of the radial Lyapunov function in the kick (`lem:unif-far`, used for `thm:uniform`) | `DstarIncr` |
-| [FarDriftCosh](RTS/Concentration/UniformStep/FarDriftCosh.lean) | Drift of `cosh((\|Y\| + C₂ ph - l₀)₊)` (`lem:unif-far`, used for `thm:uniform`) | `DstarFar` |
-| [FarDriftOneStep](RTS/Concentration/UniformStep/FarDriftOneStep.lean) | Drift of `cosh((\|Y\| + C₂ ph - l₀)₊)` over one step (`lem:unif-far`, used for `thm:uniform`) | `DstarFarDrift` |
-| [UniformDimensionRate](RTS/Concentration/UniformStep/UniformDimensionRate.lean) | Concentration at rate `1/D`, uniformly in the step (`thm:uniform`(ii)) | `DstarTheorem` |
+| [RadialLyapunovKick](RTS/Concentration/UniformStep/RadialLyapunovKick.lean) | Bounds on mean and second moment for the increment of the radial Lyapunov function (`lem:unif-far`, used for `thm:uniform`) | `DstarIncr` |
+| [FarDriftCosh](RTS/Concentration/UniformStep/FarDriftCosh.lean) | The increment of `\|Y\| + C₂ ph` without noise (`lem:unif-far`, used for `thm:uniform`) | `DstarFar` |
+| [FarDriftOneStep](RTS/Concentration/UniformStep/FarDriftOneStep.lean) | Bounds on mean and second moment in two stages, and the radius at the midpoint (`lem:unif-far`, used for `thm:uniform`) | `DstarFarDrift` |
 | [UniformMean](RTS/Concentration/UniformStep/UniformMean.lean) | The mean with a constant that does not depend on the step (`thm:uniform`(iii)) | `DstarMean` |
 | [UniformMeanRate](RTS/Concentration/UniformStep/UniformMeanRate.lean) | Tools for the mean of a stationary law (`thm:uniform`(iii)): the two test functions and their cut-off | `DstarMeanRate` |
 | [UniformExistence](RTS/Concentration/UniformStep/UniformExistence.lean) | A one-step drift gives a stationary law that is invariant under rotations (`thm:uniform`(i)) | `DstarExist` |
-| [UniformJointLimit](RTS/Concentration/UniformStep/UniformJointLimit.lean) | Moments with constants that do not depend on the step, and the joint limit `D → ∞`, `h → 0` (`thm:uniform`(ii), `cor:joint`) | `DstarJoint` |
+| [UniformJointLimit](RTS/Concentration/UniformStep/UniformJointLimit.lean) | The distance to a point `(r, 0)` of the plane, and its powers (`thm:uniform`(ii), `cor:joint`) | `DstarJoint` |
 | [UniformConcentration](RTS/Concentration/UniformStep/UniformConcentration.lean) | The radius of the noisy circular orbit is unique (`thm:uniform`) | `DstarUniform` |
-| [PrintedConstants](RTS/Concentration/UniformStep/PrintedConstants.lean) | The constants of three lemmas on the noisy chain, as printed (paper: `lem:unif-local`, `lem:unif-core`, `lem:unif-far`) | `RevMConst` |
+| [PrintedConstants](RTS/Concentration/UniformStep/PrintedConstants.lean) | The constants of a lemma on the noisy chain, as printed (paper: `lem:unif-far`) | `RevMConst` |
 
 ### GeneralCovariance: the same for noise of any covariance and for full refreshes
 
@@ -373,11 +328,7 @@ The Gaussian target in high dimension with noise, at a fixed step.
 | [CovMoments](RTS/Concentration/GeneralCovariance/CovMoments.lean) | Noise with a general covariance: moments with constants that do not depend on the step (`ass:C`(ii), (iii)) | `StepUMain` |
 | [CovMeans](RTS/Concentration/GeneralCovariance/CovMeans.lean) | The means of the two scalars for noise `K ζ` (`thm:uniform`(iii) with a general covariance) | `StepUMean` |
 | [CovUniformConcentration](RTS/Concentration/GeneralCovariance/CovUniformConcentration.lean) | Concentration onto the noisy circular orbit with constants that do not depend on the step, for noise with a general covariance | `StepUUniform` |
-| [CovJointLimit](RTS/Concentration/GeneralCovariance/CovJointLimit.lean) | The joint limit `D → ∞`, `h → 0` for noise with a general covariance and for full refreshes (`cor:joint`, `ass:C`) | `StepUJoint` |
 | [CycleMomentsUniform](RTS/Concentration/GeneralCovariance/CycleMomentsUniform.lean) | Full refreshes: moments with constants that do not depend on the step (`ass:C`(ii) with full refreshes) | `StepUCycle` |
-| [CycleMeansOneStep](RTS/Concentration/GeneralCovariance/CycleMeansOneStep.lean) | The means of the two scalars along a trajectory: one step (`thm:uniform`(iii) for full refreshes) | `StepUCycleLin` |
-| [CycleMeansUniform](RTS/Concentration/GeneralCovariance/CycleMeansUniform.lean) | Full refreshes: all statements with constants that do not depend on the step (`thm:uniform` for trajectories, `ass:C`) | `StepUCycleMean` |
-| [CycleUniformStatements](RTS/Concentration/GeneralCovariance/CycleUniformStatements.lean) | Full refreshes: all statements with constants that do not depend on the step (`thm:uniform` for trajectories, `ass:C`) | `StepUCycleAll` |
 | [BoundedRadiusDecrease](RTS/Concentration/GeneralCovariance/BoundedRadiusDecrease.lean) | The decrease of a bounded function at bounded radii with the printed weight | namespace `RTS.BoundedRadiusDecrease` |
 | [FixedPointRate](RTS/Concentration/GeneralCovariance/FixedPointRate.lean) | One step near the fixed point with the printed weight and rate | namespace `RTS.FixedPointRate` |
 | [OneFunctionOfState](RTS/Concentration/GeneralCovariance/OneFunctionOfState.lean) | One Lyapunov function of `(R, Q)` for all states (paper on constant-speed samplers, online appendix, `prop:s-one-function`) | namespace `RTS.OneFunctionOfState` |
@@ -391,7 +342,6 @@ The Gaussian target in high dimension with noise, at a fixed step.
 | [AnisotropicConcentration](RTS/Concentration/Coordinates/AnisotropicConcentration.lean) | Concentration for anisotropic kick noise (paper: `ass:C`(iii)) | `CoordConcentration` |
 | [ObservableConcentration](RTS/Concentration/Coordinates/ObservableConcentration.lean) | Concentration of an observable that follows an attracting map (paper: `ass:C`(ii), (iii)) | `CoordRate` |
 | [KrylovBogoliubov](RTS/Concentration/Coordinates/KrylovBogoliubov.lean) | Existence of a stationary law (paper: `ass:C`(ii), (iii)) | `CoordExist` |
-| [MidpointScalars](RTS/Concentration/Coordinates/MidpointScalars.lean) | The midpoint scalars and one step of a coordinate (paper: `ass:C`(ii),(iii), `lem:apx-coord`(ii)) | `CoordMidpoint` |
 | [CoordinateSecondMoments](RTS/Concentration/Coordinates/CoordinateSecondMoments.lean) | Second moments of the coordinates (paper: `ass:C`(iii), `thm:limit`(i)) | `CoordMoment` |
 | [CoordinateStep](RTS/Concentration/Coordinates/CoordinateStep.lean) | One coordinate of the noisy chain (paper: `ass:C`, `thm:limit`(i)) | `CoordStep` |
 | [LimitChainStable](RTS/Concentration/Coordinates/LimitChainStable.lean) | Stability of the limit linear chain (paper: `ass:C`, `e:limitchain`) | `CoordStable` |
@@ -451,15 +401,13 @@ The Gaussian target in high dimension with noise, at a fixed step.
 | [LangevinWithRefreshes](RTS/Concentration/FullRefreshes/LangevinWithRefreshes.lean) | The Langevin equation with full velocity refreshes (paper: `ass:F`, `thm:records`, `prop:temperatures`(iii)) | `CoordLangevinCycle` |
 | [RefreshAutocorrelations](RTS/Concentration/FullRefreshes/RefreshAutocorrelations.lean) | Autocorrelations at the refreshes (paper: `thm:records`) | `CoordRecords` |
 
-### UTurn: velocity orthogonality and the U-turn criterion
+### UTurn: the flow on the Gaussian in high dimension, and rotations
 
 | file | content | former name |
 |---|---|---|
 | [GaussianFlowHighDim](RTS/Concentration/UTurn/GaussianFlowHighDim.lean) | The flow on the Gaussian in high dimension (paper: `prop:uturn-shift`) | `LargeFlow` |
-| [UTurnCriterion](RTS/Concentration/UTurn/UTurnCriterion.lean) | Velocity orthogonality and the U-turn criterion (paper: `prop:uturn-shift`) | `LargeUturn` |
-| [SquaredCoordinateFlow](RTS/Concentration/UTurn/SquaredCoordinateFlow.lean) | The squared coordinate along the flow (paper: `prop:uturn-shift`) | `LargeSquare` |
-| [UTurnFlowLimits](RTS/Concentration/UTurn/UTurnFlowLimits.lean) | The limits of the flow in high dimension (paper: `prop:uturn-shift`) | `LargeShift` |
-| [UTurnFirstZeros](RTS/Concentration/UTurn/UTurnFirstZeros.lean) | First zeros and maxima, and the identities for HMC (paper: `prop:uturn-shift`) | `LargeTurn` |
+| [UTurnCriterion](RTS/Concentration/UTurn/UTurnCriterion.lean) | The flow on the Gaussian is measurable in its start (paper: `prop:uturn-shift`) | `LargeUturn` |
+| [SquaredCoordinateFlow](RTS/Concentration/UTurn/SquaredCoordinateFlow.lean) | Rotations, and single coordinates under them (paper: `prop:uturn-shift`) | `LargeSquare` |
 
 ## Directional
 
@@ -477,10 +425,9 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 
 | file | content | former name |
 |---|---|---|
-| [MidpointFriction](RTS/Directional/Midpoint/MidpointFriction.lean) | Midpoint friction for noisy kicks | `Midpoint` |
+| [MidpointFriction](RTS/Directional/Midpoint/MidpointFriction.lean) | The average of a run with midpoint friction | `Midpoint` |
 | [NoiseAsRefresh](RTS/Directional/Midpoint/NoiseAsRefresh.lean) | Gradient noise as a refresh (paper: `thm:midpoint`) | `MidpointLaw` |
 | [MidpointDampingMeasurable](RTS/Directional/Midpoint/MidpointDampingMeasurable.lean) | The damping of the midpoint step is measurable (paper: `thm:midpoint`(i)) | `MidpointMeas` |
-| [StableStepCovariance](RTS/Directional/Midpoint/StableStepCovariance.lean) | Exact covariance of the stable step (paper: `prop:prekick`) | `PrekickLaw` |
 
 ### DirectionalLimit: the generator under noise of any covariance, the directional thermostat
 
@@ -490,7 +437,7 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 | [NoisyGenerator](RTS/Directional/DirectionalLimit/NoisyGenerator.lean) | The generator of the noisy ray tracer (paper: `thm:aniso`) | `AnisoGenerator` |
 | [InvarianceCriterion](RTS/Directional/DirectionalLimit/InvarianceCriterion.lean) | The adjoint of the noise and the invariance criterion (paper: `thm:aniso`) | `AnisoInvariance` |
 | [StationaryWeakLimits](RTS/Directional/DirectionalLimit/StationaryWeakLimits.lean) | Weak limits of the stationary laws (paper: `thm:aniso`) | `AnisoStationary` |
-| [DirectionalThermostat](RTS/Directional/DirectionalLimit/DirectionalThermostat.lean) | The directional thermostat (paper: `prop:directional`) | `Directional`, namespace `RTS` |
+| [DirectionalThermostat](RTS/Directional/DirectionalLimit/DirectionalThermostat.lean) | Integration by parts on the sphere for the directional thermostat (paper: `prop:directional`) | `Directional`, namespace `RTS` |
 
 ### NoiseLimit: second moments and cost of the damped mini-batch step
 
@@ -509,22 +456,19 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 
 | file | content | former name |
 |---|---|---|
-| [StepRuleAverages](RTS/Directional/StepRule/StepRuleAverages.lean) | The step rule and the cut (paper: `thm:step-rule`) | `StepRule` |
-| [DampingWithCut](RTS/Directional/StepRule/DampingWithCut.lean) | A damping with a cut (paper: `thm:step-rule`) | `CutRule` |
-| [DampingWithCutCost](RTS/Directional/StepRule/DampingWithCutCost.lean) | Cost of the chain with a general symmetric damping (paper: `thm:step-rule`) | `CutCost` |
+| [DampingWithCut](RTS/Directional/StepRule/DampingWithCut.lean) | Matrices with given eigenvalues, for a damping with a cut (paper: `thm:step-rule`) | `CutRule` |
 | [TwoHalvesDamping](RTS/Directional/StepRule/TwoHalvesDamping.lean) | A damping from two halves of the batch (paper: `alg:directional`, `thm:step-rule`) | `CutSharp` |
 | [BatchCovarianceSpread](RTS/Directional/StepRule/BatchCovarianceSpread.lean) | The spread of the batch covariance (paper: `thm:step-rule`) | `BatchVar` |
-| [BatchesWithoutReplacement](RTS/Directional/StepRule/BatchesWithoutReplacement.lean) | Batches without replacement (paper: `thm:step-rule`, `alg:directional`, `prop:finite-population`) | `BatchNoReplace` |
-| [ThermostatFactors](RTS/Directional/StepRule/ThermostatFactors.lean) | The factors of the directional thermostat (paper: `alg:directional`, `eq:factors`, `thm:step-rule`) | `AlgoTwo` |
+| [BatchesWithoutReplacement](RTS/Directional/StepRule/BatchesWithoutReplacement.lean) | Batches without replacement (paper: `prop:finite-population`) | `BatchNoReplace` |
+| [ThermostatFactors](RTS/Directional/StepRule/ThermostatFactors.lean) | The noise estimate of the directional thermostat and its eigenpairs (paper: `alg:directional`, `thm:step-rule`) | `AlgoTwo` |
 | [MeasuredStepRule](RTS/Directional/StepRule/MeasuredStepRule.lean) | The step rule of the algorithm in measured quantities (paper: `thm:step-rule`, `alg:directional`) | `AlgoRule` |
 | [StepRuleInterval](RTS/Directional/StepRule/StepRuleInterval.lean) | The step rule selects an interval of steps (paper: text after `thm:step-rule`) | `AlgoRuleStep` |
 | [StepRuleStatement](RTS/Directional/StepRule/StepRuleStatement.lean) | The step rule of the algorithm in one statement (paper: `thm:step-rule`) | `HalvesRule` |
-| [FourthMomentConstant](RTS/Directional/StepRule/FourthMomentConstant.lean) | The constant of the fourth moments of the scores (paper: `thm:step-rule`(i) and the text after it) | `KappaGauss` |
+| [FourthMomentConstant](RTS/Directional/StepRule/FourthMomentConstant.lean) | Scores with the fourth moments of a Gaussian law (paper: `thm:step-rule`(i) and the text after it) | `KappaGauss` |
 | [VelocityUnderStepRule](RTS/Directional/StepRule/VelocityUnderStepRule.lean) | The velocity under the step rule (paper: `thm:step-rule`, the thermometer of `alg:directional`) | `RevAHeat` |
 | [CurvatureAnySign](RTS/Directional/StepRule/CurvatureAnySign.lean) | A curvature estimate for Hessians of any sign (paper: `lem:power`, `alg:directional`) | `RevANorm` |
-| [StepRulePowerIteration](RTS/Directional/StepRule/StepRulePowerIteration.lean) | The step rule with a curvature from power iteration (paper: `alg:directional`) | `RevAPower` |
 | [HeavyTailedScores](RTS/Directional/StepRule/HeavyTailedScores.lean) | Scores with heavy tails (paper: `prop:heavy-tails`, `prop:no-rule`, `alg:directional`) | `HeavyTail` |
-| [DampingRuleExamples](RTS/Directional/StepRule/DampingRuleExamples.lean) | Examples for `prop:finite-population`, `prop:heavy-tails` and `prop:no-rule` | `ExFactors` |
+| [DampingRuleExamples](RTS/Directional/StepRule/DampingRuleExamples.lean) | Examples for `prop:heavy-tails` and `prop:no-rule` | `ExFactors` |
 | [UnseenErrorsInRuns](RTS/Directional/StepRule/UnseenErrorsInRuns.lean) | Errors that no batch of a run shows | namespace `RTS.UnseenErrorsInRuns` |
 | [AnyErrorChain](RTS/Directional/StepRule/AnyErrorChain.lean) | The first and second moments of the chain when the errors have any law (paper: `thm:rule`, `thm:automatic`) | `AnyErrorChain`, namespace `RTS.AnyError` |
 | [AnyErrorMoments](RTS/Directional/StepRule/AnyErrorMoments.lean) | One half of a batch whose errors have any law (paper: `thm:rule`, `thm:automatic`) | `AnyErrorMoments`, namespace `RTS.AnyError` |
@@ -552,15 +496,12 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 | [TwoHalvesMean](RTS/Directional/OtherKicks/TwoHalvesMean.lean) | The posterior mean of the directional thermostat is exact (paper on the thermostat: `eq:kick`, `sec:relation`, online appendix: `sec:s-skewed`) | namespace `RTS.OtherKicks` |
 | [KicksAnyErrors](RTS/Directional/OtherKicks/KicksAnyErrors.lean) | The second moments of the velocity after three kicks, for errors with any law (online appendix: `prop:s-other-kicks`) | `KicksAny` |
 
-### Thermometer: temperatures by direction and the split-batch thermometer
+### Thermometer: temperatures by direction and the mean reading of the thermometer
 
 | file | content | former name |
 |---|---|---|
-| [SplitBatchThermometer](RTS/Directional/Thermometer/SplitBatchThermometer.lean) | Split-batch thermometer, spectral guard and score rescaling | `Thermometer` |
-| [ThermometerHighDim](RTS/Directional/Thermometer/ThermometerHighDim.lean) | The thermometer at large dimension and on the collapsed manifold (paper: `prop:thermometer`(i), (ii)) | `ThermometerLimit` |
-| [ThermometerOddBatches](RTS/Directional/Thermometer/ThermometerOddBatches.lean) | Odd batches in `prop:thermometer`(iii) | `RevSOdd` |
-| [ThermometerHotDirection](RTS/Directional/Thermometer/ThermometerHotDirection.lean) | The thermometer with one hot direction (paper: text after `prop:thermometer`, end of `app:aniso`) | `TextDirSpike` |
-| [KineticTemperatures](RTS/Directional/Thermometer/KineticTemperatures.lean) | Kinetic temperatures: averages, hot directions and the Nosé-Hoover thermostat (paper: Section 7, running text) | `TextDirTemp` |
+| [SplitBatchThermometer](RTS/Directional/Thermometer/SplitBatchThermometer.lean) | The reading of the thermometer and the temperature along one direction | `Thermometer` |
+| [KineticTemperatures](RTS/Directional/Thermometer/KineticTemperatures.lean) | Kinetic temperatures: the average over the directions and the Nosé-Hoover thermostat (paper: Section 7, running text) | `TextDirTemp` |
 
 ### Harris: convergence from drift and minorization (Harris)
 
@@ -609,7 +550,7 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 | [MiniBatchBiasFormula](RTS/Directional/MiniBatchBias/MiniBatchBiasFormula.lean) | The bias of the mini-batch step (paper: `thm:minibatch`) | `BiasFormula` |
 | [TargetIntegrationByParts](RTS/Directional/MiniBatchBias/TargetIntegrationByParts.lean) | Integration by parts for the target (paper: `thm:minibatch`) | `TargetLaw` |
 | [MiniBatchTheorem](RTS/Directional/MiniBatchBias/MiniBatchTheorem.lean) | The mini-batch bias (paper: `thm:minibatch`) | `MinibatchTheorem` |
-| [MiniBatchTorusSpace](RTS/Directional/MiniBatchBias/MiniBatchTorusSpace.lean) | The targets of the bias theorem on a torus and on the whole space (paper: `thm:minibatch`) | `MinibatchInstances` |
+| [MiniBatchTorusSpace](RTS/Directional/MiniBatchBias/MiniBatchTorusSpace.lean) | The targets of the bias theorem on the whole space (paper: `thm:minibatch`) | `MinibatchInstances` |
 | [MiniBatchSecondOrder](RTS/Directional/MiniBatchBias/MiniBatchSecondOrder.lean) | The bias of the mini-batch step to second order (paper: `thm:minibatch`) | `MinibatchBias` |
 | [MiniBatchOnePoisson](RTS/Directional/MiniBatchBias/MiniBatchOnePoisson.lean) | One solution of the Poisson equation for both chains (paper: `thm:minibatch`) | `NfxBias` |
 | [LogisticRegressionBias](RTS/Directional/MiniBatchBias/LogisticRegressionBias.lean) | Logistic regression satisfies the assumptions of the mini-batch bias theorem (paper: text after `thm:minibatch`) | `LogisticBias` |
@@ -622,10 +563,6 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 
 | file | content | former name |
 |---|---|---|
-| [ShadowCommutator](RTS/Bias/Shadow/ShadowCommutator.lean) | The commutator identity behind the shadow density (paper: Appendix B, before `prop:palindromic`) | `Commutator`, namespace `RTS` |
-| [PalindromicBrackets](RTS/Bias/Shadow/PalindromicBrackets.lean) | The brackets of a palindromic composition (paper: `lem:splitting`, `prop:palindromic`) | `BracketSplit` |
-| [SplittingOnManifold](RTS/Bias/Shadow/SplittingOnManifold.lean) | The splitting lemma on a manifold (paper: `lem:splitting`) | `BracketSplitManifold` |
-| [ModifiedField](RTS/Bias/Shadow/ModifiedField.lean) | The modified field of the ray tracer (paper: `prop:palindromic`, `lem:splitting`) | `BracketSplitRay` |
 | [FlowCompositionsThirdOrder](RTS/Bias/Shadow/FlowCompositionsThirdOrder.lean) | Compositions of two flows to third order (paper: `prop:palindromic`, `thm:shadow`) | `ShadowWord` |
 | [UniformTaylorExpansions](RTS/Bias/Shadow/UniformTaylorExpansions.lean) | Uniform Taylor expansions on compact sets (paper: `thm:shadow`, `prop:palindromic`, `rem:h4`) | `ShadowTaylor` |
 | [CompositionSmoothness](RTS/Bias/Shadow/CompositionSmoothness.lean) | Smoothness of a composition and uniform expansions (paper: `thm:shadow`, `prop:palindromic`) | `ShadowSmooth` |
@@ -633,9 +570,9 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [ModifiedDensity](RTS/Bias/Shadow/ModifiedDensity.lean) | The shadow density (paper: `thm:shadow`, `prop:palindromic`) | `ShadowMain` |
 | [ShadowStatements](RTS/Bias/Shadow/ShadowStatements.lean) | Shadow density: the statements of the paper (paper: `thm:shadow`, `prop:palindromic`) | `ShadowThm` |
 | [ShadowEnergyThirdOrder](RTS/Bias/Shadow/ShadowEnergyThirdOrder.lean) | The leading energy error of one step (paper: proof of `thm:shadow`, the function `F₃`) | `ShadowThird` |
-| [ShadowGaussianFourthOrder](RTS/Bias/Shadow/ShadowGaussianFourthOrder.lean) | Order `h⁴` on the Gaussian (paper: `rem:h4`), and the exact one-step defect | `ShadowGauss` |
-| [GaussianStepsRate](RTS/Bias/Shadow/GaussianStepsRate.lean) | Second-order convergence of the DKD steps on the Gaussian (paper: proof of `thm:energy`(i)) | `ShadowRate` |
-| [GaussianEnergyVariance](RTS/Bias/Shadow/GaussianEnergyVariance.lean) | Variance and mean of the energy error on the Gaussian (paper: `thm:energy`(i)) | `ShadowEnergy` |
+| [ShadowGaussianFourthOrder](RTS/Bias/Shadow/ShadowGaussianFourthOrder.lean) | The score, the Hessian and `φ^DKD` on the Gaussian | `ShadowGauss` |
+| [GaussianStepsRate](RTS/Bias/Shadow/GaussianStepsRate.lean) | Taylor's formula of order three | `ShadowRate` |
+| [GaussianEnergyVariance](RTS/Bias/Shadow/GaussianEnergyVariance.lean) | The field of the Gaussian | `ShadowEnergy` |
 
 ### RadialTargets: one stationary law and its first-order bias for radial targets
 
@@ -661,14 +598,14 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [CleanBiasRadial](RTS/Bias/RadialTargets/CleanBiasRadial.lean) | The leading bias of the chain without noise (paper: `thm:gauss-clean`, `prop:gc-source`) | `BiasClean` |
 | [CleanBiasGaussian](RTS/Bias/RadialTargets/CleanBiasGaussian.lean) | The bias of the discrete chain without noise for radial targets and the Gaussian (paper: `thm:gauss-clean`) | `BiasGauss` |
 | [KdkStepEnergy](RTS/Bias/RadialTargets/KdkStepEnergy.lean) | The one-step energy error of the splitting that starts with a kick (paper: `thm:shadow`, scheme KDK) | `BiasKdk`, namespace `RTS.BiasTame` |
-| [BiasIdentityClauses](RTS/Bias/RadialTargets/BiasIdentityClauses.lean) | Three clauses of the section on the Gaussian as named theorems (paper: `lem:gc-identity`, `prop:gc-source`(i), `lem:gc-reduction`(iv)) | `RevBClean` |
+| [BiasIdentityClauses](RTS/Bias/RadialTargets/BiasIdentityClauses.lean) | The exact identity for the bias (paper: `lem:gc-identity`) | `RevBClean` |
 
 ### SmallArcs: the series of the clean bias at small trajectory length on the Gaussian
 
 | file | content | former name |
 |---|---|---|
 | [SmallArcBias](RTS/Bias/SmallArcs/SmallArcBias.lean) | The clean bias at small trajectory length (paper: `res:clean-series`) | `CleanSeries` |
-| [SmallArcChain](RTS/Bias/SmallArcs/SmallArcChain.lean) | The series for the chain, and existence of the radial chain (paper: `res:clean-series`, `prop:reduction`) | `CleanSeriesChain` |
+| [SmallArcChain](RTS/Bias/SmallArcs/SmallArcChain.lean) | The series for the chain (paper: `res:clean-series`, `prop:reduction`) | `CleanSeriesChain` |
 | [SmallArcGap](RTS/Bias/SmallArcs/SmallArcGap.lean) | The spectral gap of the refreshed Gaussian flow at small arcs (paper: `res:clean-series`) | `CleanSeriesGap` |
 | [SmallArcContraction](RTS/Bias/SmallArcs/SmallArcContraction.lean) | The refreshed Gaussian flow contracts a weighted Lipschitz seminorm (paper: `res:clean-series`, resolvent bound) | `CleanSeriesLip` |
 | [SmallArcRaysBounded](RTS/Bias/SmallArcs/SmallArcRaysBounded.lean) | Two Gaussian rays with the same initial direction, on a bounded region (paper: `res:clean-series`, resolvent bound) | `CleanSeriesLocal` |
@@ -685,23 +622,15 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [RegularTargetExamples](RTS/Bias/ShortTrajectories/RegularTargetExamples.lean) | Examples of regular targets (paper: `def:tame`) | `GapClass` |
 | [MixturesLogisticRegular](RTS/Bias/ShortTrajectories/MixturesLogisticRegular.lean) | Mixtures of Gaussians and logistic regression are regular targets (paper: `def:tame`) | `GapMix` |
 | [ShortTrajectoryBounds](RTS/Bias/ShortTrajectories/ShortTrajectoryBounds.lean) | Short trajectories of a regular target (paper: `thm:clean-general`, regular targets) | `GapInward` |
-| [ShortDoeblin](RTS/Bias/ShortTrajectories/ShortDoeblin.lean) | A Doeblin condition for short trajectories (paper: `thm:clean-general`, regular targets) | `GapSteer` |
+| [ShortDoeblin](RTS/Bias/ShortTrajectories/ShortDoeblin.lean) | Conditions on short trajectories for a Doeblin condition (paper: `thm:clean-general`, regular targets) | `GapSteer` |
 | [ShortTwoTrajectories](RTS/Bias/ShortTrajectories/ShortTwoTrajectories.lean) | Two short trajectories spread the mass (paper: `thm:clean-general`, regular targets) | `GapTwo` |
-| [ShortErgodicity](RTS/Bias/ShortTrajectories/ShortErgodicity.lean) | Geometric ergodicity for regular targets and short trajectories (paper: `thm:clean-general`, `res:poisson`) | `GapErg` |
+| [ShortErgodicity](RTS/Bias/ShortTrajectories/ShortErgodicity.lean) | The radius of the ball that carries the common part (used for `thm:clean-general`) | `GapErg` |
 | [ShortFlow](RTS/Bias/ShortTrajectories/ShortFlow.lean) | The flow inherits the properties of the short discrete trajectories (paper: `prop:short`) | `GapFlow` |
-| [ShortLengthsFromOne](RTS/Bias/ShortTrajectories/ShortLengthsFromOne.lean) | From one trajectory length to all short lengths (paper: `thm:clean-general`) | `GapSmall` |
-| [FlowContractsL2](RTS/Bias/ShortTrajectories/FlowContractsL2.lean) | The refreshed flow contracts the mean-zero functions of `L²(π)` (paper: `thm:gauss-clean`(i), `thm:clean-general`) | `GapL2` |
-| [ShortExpansions](RTS/Bias/ShortTrajectories/ShortExpansions.lean) | Expansions along short trajectories in the mean (paper: `thm:clean-general`) | `GapExp` |
-| [ExponentialGrowth](RTS/Bias/ShortTrajectories/ExponentialGrowth.lean) | Functions whose derivatives grow at most exponentially (paper: `thm:clean-general`) | `GapGrow` |
-| [ShortPoisson](RTS/Bias/ShortTrajectories/ShortPoisson.lean) | The Poisson equation for a short length (paper: `res:poisson`, `thm:clean-general`) | `GapFirst` |
-| [ShortPoissonLimit](RTS/Bias/ShortTrajectories/ShortPoissonLimit.lean) | The solution of the Poisson equation as the length goes to zero (paper: `thm:clean-general`) | `GapSecond` |
-| [ShortStationaryBias](RTS/Bias/ShortTrajectories/ShortStationaryBias.lean) | The stationary bias of the discrete chain for short trajectories (paper: `thm:clean-general`) | `GapBias` |
-| [ShortCleanBias](RTS/Bias/ShortTrajectories/ShortCleanBias.lean) | The clean bias for short trajectories (paper: `thm:clean-general`) | `GapClean` |
-| [ShortCleanGaussian](RTS/Bias/ShortTrajectories/ShortCleanGaussian.lean) | The clean bias for short trajectories on the standard Gaussian (paper: `thm:clean-general`(iii)) | `GapGauss` |
+| [ShortLengthsFromOne](RTS/Bias/ShortTrajectories/ShortLengthsFromOne.lean) | Inequalities in `L²` | `GapSmall` |
+| [FlowContractsL2](RTS/Bias/ShortTrajectories/FlowContractsL2.lean) | The refreshed flow is reversible (paper: `thm:gauss-clean`(i), `thm:clean-general`) | `GapL2` |
+| [ShortExpansions](RTS/Bias/ShortTrajectories/ShortExpansions.lean) | Functions with at most exponential growth in the position (paper: `thm:clean-general`) | `GapExp` |
 | [SplittingStepBound](RTS/Bias/ShortTrajectories/SplittingStepBound.lean) | The one-step bound for every palindromic splitting (paper: last sentence of `thm:clean-general`) | `GapWord` |
-| [PoissonRefreshedChain](RTS/Bias/ShortTrajectories/PoissonRefreshedChain.lean) | The Poisson equation of the refreshed chain (paper: `res:poisson`, and `thm:clean-general`(ii) for the average over a trajectory) | `GapPoisson` |
-| [RecordLaws](RTS/Bias/ShortTrajectories/RecordLaws.lean) | The law at every record of a trajectory (paper: `res:poisson`) | `GapRecord` |
-| [ShortNoisyChains](RTS/Bias/ShortTrajectories/ShortNoisyChains.lean) | Score noise for the whole class of regular targets, short lengths (paper: `res:tempering`(i), `res:state-noise`, `thm:gauss`, `prop:detemper`) | `GapNoise` |
+| [ShortNoisyChains](RTS/Bias/ShortTrajectories/ShortNoisyChains.lean) | Noise vectors and noise levels of a trajectory (used for `res:tempering`(i), `res:state-noise`, `thm:gauss`, `prop:detemper`) | `GapNoise` |
 | [ShortNoisyDoeblin](RTS/Bias/ShortTrajectories/ShortNoisyDoeblin.lean) | A Doeblin condition for short trajectories with noise (paper: `res:tempering`, `res:state-noise`, `thm:gauss`) | `GapNoiseDoeblin` |
 | [ShortNoisyTrajectories](RTS/Bias/ShortTrajectories/ShortNoisyTrajectories.lean) | Short trajectories with noise (paper: `res:tempering`, `res:state-noise`, `thm:gauss`) | `GapNoisePath` |
 
@@ -719,9 +648,8 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [CompositionTrajectories](RTS/Bias/EveryLength/CompositionTrajectories.lean) | Trajectories of compositions with nonnegative arcs (paper: `thm:every-length`) | `ClasWord` |
 | [ErgodicEveryLength](RTS/Bias/EveryLength/ErgodicEveryLength.lean) | Geometric ergodicity at every trajectory length (paper: `thm:every-length`) | `ClasErg` |
 | [UniformErgodicEveryLength](RTS/Bias/EveryLength/UniformErgodicEveryLength.lean) | Uniform ergodicity at every trajectory length (paper: `thm:every-length`) | `ClasUErg` |
-| [BiasEveryLength](RTS/Bias/EveryLength/BiasEveryLength.lean) | The results on the leading bias at every trajectory length (paper: `res:poisson`, `thm:gauss`, `res:tempering`, `res:state-noise`, `prop:detemper`, `prop:random-length`) | `ClasMain` |
-| [EveryLengthStatements](RTS/Bias/EveryLength/EveryLengthStatements.lean) | The results at every trajectory length in the words of the paper (paper: `thm:every-length`, `thm:gauss-clean`, `thm:gauss`, `res:state-noise`(ii), `prop:detemper`(ii)) | `ClasPaper` |
-| [MinorizationPrintedForm](RTS/Bias/EveryLength/MinorizationPrintedForm.lean) | The minorization near the flow in the printed form (paper: `lem:every-minor`) | `RevJMinor` |
+| [BiasEveryLength](RTS/Bias/EveryLength/BiasEveryLength.lean) | The results on the leading bias at every trajectory length (paper: `res:poisson`, `thm:gauss`, `res:tempering`, `prop:random-length`) | `ClasMain` |
+| [EveryLengthStatements](RTS/Bias/EveryLength/EveryLengthStatements.lean) | The results at every trajectory length in the words of the paper (paper: `thm:every-length`, `prop:noisy-records`) | `ClasPaper` |
 | [LeastEnergyPolygons](RTS/Bias/EveryLength/LeastEnergyPolygons.lean) | Polygons of least energy in a ball | `LeavPoly` |
 | [PolygonEdgeAgainstFlow](RTS/Bias/EveryLength/PolygonEdgeAgainstFlow.lean) | One edge of a polygon against the flow | `LeavStep` |
 | [RayLeavesBall](RTS/Bias/EveryLength/RayLeavesBall.lean) | From every point and for every ball some ray leaves the ball | `LeavMain` |
@@ -739,23 +667,19 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [RandomNumberTrajectories](RTS/Bias/RandomLength/RandomNumberTrajectories.lean) | Trajectories with a random number of steps (paper: `prop:random-length`) | `VaryMix` |
 | [RandomLengthErgodic](RTS/Bias/RandomLength/RandomLengthErgodic.lean) | Uniform geometric ergodicity for random trajectory lengths, every bound `S` of the lengths (paper: `prop:random-length`(i)) | `VaryErg` |
 | [LengthMeans](RTS/Bias/RandomLength/LengthMeans.lean) | Means over the length of a trajectory (paper: `prop:random-length`(ii)) | `VaryAvg` |
-| [RandomLengthBias](RTS/Bias/RandomLength/RandomLengthBias.lean) | The bias of the chain with a random number of steps (paper: `prop:random-length`(ii)) | `VaryBias` |
-| [RandomLengthTempering](RTS/Bias/RandomLength/RandomLengthTempering.lean) | Random trajectory lengths: tempering, noise levels that depend on the position, the uniform law (paper: `prop:random-length`) | `VaryTemper` |
-| [RefreshAsReversal](RTS/Bias/RandomLength/RefreshAsReversal.lean) | A fresh direction as a perturbed reversal (paper: `prop:random-length`) | `ZigRev` |
+| [RandomLengthBias](RTS/Bias/RandomLength/RandomLengthBias.lean) | The chain with a random number of steps as a family for the first-order theorem (paper: `prop:random-length`(ii)) | `VaryBias` |
+| [RefreshAsReversal](RTS/Bias/RandomLength/RefreshAsReversal.lean) | The law of a perturbed direction (paper: `prop:random-length`) | `ZigRev` |
 | [TrajectorySecondDifferences](RTS/Bias/RandomLength/TrajectorySecondDifferences.lean) | Second differences of trajectories (paper: `prop:random-length`) | `ZigSec` |
-| [OppositeDirections](RTS/Bias/RandomLength/OppositeDirections.lean) | Two trajectories in almost opposite directions act like one short trajectory (paper: `prop:random-length`) | `ZigLan` |
+| [OppositeDirections](RTS/Bias/RandomLength/OppositeDirections.lean) | Two trajectories in almost opposite directions (paper: `prop:random-length`) | `ZigLan` |
 | [NoisyNearClean](RTS/Bias/RandomLength/NoisyNearClean.lean) | Noisy trajectories near clean ones, uniformly on bounded sets (paper: `prop:random-length`) | `ZigNoise` |
-| [ErgodicInfiniteSupport](RTS/Bias/RandomLength/ErgodicInfiniteSupport.lean) | Uniform geometric ergodicity when the support of the length is infinite (paper: `prop:random-length`(i)) | `ZigErg` |
+| [ErgodicInfiniteSupport](RTS/Bias/RandomLength/ErgodicInfiniteSupport.lean) | Laws of the number of steps and pairs of exact trajectories (paper: `prop:random-length`(i)) | `ZigErg` |
 | [RandomLengthBiasGeneral](RTS/Bias/RandomLength/RandomLengthBiasGeneral.lean) | The bias of the chain with random lengths, from its ergodicity alone (paper: `prop:random-length`(ii)) | `ZigBias` |
-| [JitterWindowTempering](RTS/Bias/RandomLength/JitterWindowTempering.lean) | Random lengths whose limit law has an infinite support, and the jitter window (paper: `prop:random-length`) | `ZigTemper` |
+| [JitterWindowTempering](RTS/Bias/RandomLength/JitterWindowTempering.lean) | Random lengths and a constant noise level (paper: `prop:random-length`(iii)) | `ZigTemper` |
 | [UniformIntegerLengths](RTS/Bias/RandomLength/UniformIntegerLengths.lean) | The uniform law on the integers between two bounds (paper: `prop:random-length`, the example) | `ZigRound` |
 | [MixedSchemeTrajectories](RTS/Bias/RandomLength/MixedSchemeTrajectories.lean) | Trajectories whose steps use different schemes (paper: `prop:random-scheme`) | `MixtWord` |
-| [MixedSchemeDrift](RTS/Bias/RandomLength/MixedSchemeDrift.lean) | A drift condition for steps with different schemes (paper: `prop:random-scheme`, compare `lem:gc-drift`(i)) | `MixtDrift` |
-| [MixedSchemeErgodic](RTS/Bias/RandomLength/MixedSchemeErgodic.lean) | Uniform geometric ergodicity for steps with different schemes (paper: `prop:random-scheme`, compare `prop:gc-ergodic`) | `MixtErg` |
 | [MixedSchemeEnergy](RTS/Bias/RandomLength/MixedSchemeEnergy.lean) | The energy error of steps with different schemes to first order (paper: `prop:random-scheme`) | `MixtLimit` |
-| [MixedSchemeBias](RTS/Bias/RandomLength/MixedSchemeBias.lean) | The bias of a chain that draws a scheme for every step (paper: `prop:random-scheme`) | `MixtBias` |
-| [RandomScheme](RTS/Bias/RandomLength/RandomScheme.lean) | A random scheme for every step (paper: `prop:random-scheme`) | `MixtMain` |
-| [RandomSchemeEveryTarget](RTS/Bias/RandomLength/RandomSchemeEveryTarget.lean) | A random scheme for every step, for every regular target (paper: `prop:random-scheme`) | `NanyMix` |
+| [MixedSchemeBias](RTS/Bias/RandomLength/MixedSchemeBias.lean) | The Poisson equation for the mean of several schemes (paper: `prop:random-scheme`) | `MixtBias` |
+| [RandomSchemeEveryTarget](RTS/Bias/RandomLength/RandomSchemeEveryTarget.lean) | The function of a composition, for every regular target (paper: `prop:random-scheme`) | `NanyMix` |
 
 ### Overdamped: the Poisson equation of the overdamped Langevin generator
 
@@ -770,11 +694,6 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [OverdampedOneStep](RTS/Bias/Overdamped/OverdampedOneStep.lean) | One step against the generator (paper: `prop:langevin-poisson`) | `OverStep` |
 | [OverdampedDecaySum](RTS/Bias/Overdamped/OverdampedDecaySum.lean) | The sum of the decaying expectations (paper: `prop:langevin-poisson`) | `OverPotential` |
 | [OverdampedPoisson](RTS/Bias/Overdamped/OverdampedPoisson.lean) | The Poisson equation of the overdamped Langevin diffusion (paper: `prop:langevin-poisson`) | `OverLimit` |
-| [SmoothConfinedTargets](RTS/Bias/Overdamped/SmoothConfinedTargets.lean) | Smooth confined targets and the Poisson equation (paper: `prop:langevin-poisson`) | `OverTarget` |
-| [SmoothConfinedExamples](RTS/Bias/Overdamped/SmoothConfinedExamples.lean) | Examples of smooth confined targets (paper: `prop:langevin-poisson`, `thm:clean-general`(iv)) | `OverExamples` |
-| [ShortCleanBiasSmooth](RTS/Bias/Overdamped/ShortCleanBiasSmooth.lean) | The clean bias for short trajectories on smooth confined targets (paper: `thm:clean-general`(iv)) | `OverClean` |
-| [SmoothConfinedIsRegular](RTS/Bias/Overdamped/SmoothConfinedIsRegular.lean) | Review of `prop:langevin-poisson` and `thm:clean-general`(iv): the printed hypotheses and the printed classes | `RevIClass` |
-| [OverdampedStepExponent](RTS/Bias/Overdamped/OverdampedStepExponent.lean) | Review of the proof of `prop:langevin-poisson`: the error of one step with its exponent | `RevIStep` |
 
 ### AveragedStep: one step with noisy gradients, averaged over the noise
 
@@ -789,22 +708,20 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [NoisyKickExpansions](RTS/Bias/AveragedStep/NoisyKickExpansions.lean) | Mean effect of isotropic noise in one kick, the three expansions | `AvgKickMean` |
 | [NoisyKickOnDensities](RTS/Bias/AveragedStep/NoisyKickOnDensities.lean) | The noise part of a kick acting on densities (paper: `thm:averaged`, `lem:onestep-noise`) | `AvgNoise` |
 | [AveragedSplittingNoise](RTS/Bias/AveragedStep/AveragedSplittingNoise.lean) | Averaged noise in a splitting step (paper: `thm:averaged`(ii), `res:schemes`, `prop:detemper`(i)) | `AvgWord` |
-| [AveragedStepLaw](RTS/Bias/AveragedStep/AveragedStepLaw.lean) | The law of a step with averaged gradient noise (paper: `eq:onestep-G`, `thm:averaged`, `res:schemes`) | `AvgStep` |
-| [AveragedStepAdjoint](RTS/Bias/AveragedStep/AveragedStepAdjoint.lean) | The adjoint of the averaged step (paper: `eq:onestep-G`, `thm:averaged`(ii)(iii), `lem:g4`) | `AvgAdjoint` |
+| [AveragedStepLaw](RTS/Bias/AveragedStep/AveragedStepLaw.lean) | The density of a step with averaged gradient noise (paper: `eq:onestep-G`, `thm:averaged`, `res:schemes`) | `AvgStep` |
 | [GaussianLaplacian](RTS/Bias/AveragedStep/GaussianLaplacian.lean) | Gaussian averages to second order (paper: `thm:averaged`(i), `prop:friction`) | `AvgLap` |
 | [SphericalLaplacian](RTS/Bias/AveragedStep/SphericalLaplacian.lean) | The spherical Laplacian of linear and quadratic functions (paper: `thm:onestep`, `prop:friction`) | `AvgLapQ` |
 | [AveragedStepOnFunctions](RTS/Bias/AveragedStep/AveragedStepOnFunctions.lean) | The averaged DKD step on functions (paper: `thm:averaged`(i), `prop:friction`) | `AvgFriction` |
 | [NoiseSource](RTS/Bias/AveragedStep/NoiseSource.lean) | The noise source of a splitting step (paper: `thm:averaged`(ii), `res:schemes`, `prop:detemper`(i)) | `AvgSource` |
-| [NoiseSourceDkd](RTS/Bias/AveragedStep/NoiseSourceDkd.lean) | The noise source of one averaged DKD step (paper: `thm:averaged`(ii)(iii), `lem:g4`) | `AvgG4` |
+| [NoiseSourceDkd](RTS/Bias/AveragedStep/NoiseSourceDkd.lean) | The initial density of the averaged step (paper: `thm:averaged`) | `AvgG4` |
 | [NoiseSourceFourthOrder](RTS/Bias/AveragedStep/NoiseSourceFourthOrder.lean) | The noise source to fourth order (paper: `lem:g4`, `lem:onestep-noise`, `thm:averaged`(iii)) | `AvgFourth` |
-| [BackwardFlowEnergy](RTS/Bias/AveragedStep/BackwardFlowEnergy.lean) | The energy along the backward flow and along the inverse step (paper: `thm:averaged`(iii), `lem:g4`, `thm:onestep`) | `AvgFlow` |
+| [BackwardFlowEnergy](RTS/Bias/AveragedStep/BackwardFlowEnergy.lean) | The energy along the inverse step (paper: `thm:averaged`(iii), `lem:g4`, `thm:onestep`) | `AvgFlow` |
 | [ShadowNoiseTerm](RTS/Bias/AveragedStep/ShadowNoiseTerm.lean) | The noise term of the modified density (paper: `lem:onestep-noise`) | `AvgShadowNoise` |
 | [TemperedOneStep](RTS/Bias/AveragedStep/TemperedOneStep.lean) | One averaged DKD step on the tempered modified density (paper: `lem:onestep-noise`, `thm:onestep`) | `AvgOneStep` |
-| [TemperedLeadingOrder](RTS/Bias/AveragedStep/TemperedLeadingOrder.lean) | The tempered density is preserved to leading order (paper: `res:schemes`, `thm:averaged`(iii)) | `AvgTemper` |
-| [SchemeNoiseConstants](RTS/Bias/AveragedStep/SchemeNoiseConstants.lean) | Noise constants of the splitting schemes (paper: `res:schemes`) | `AvgSchemes` |
-| [CoinScheme](RTS/Bias/AveragedStep/CoinScheme.lean) | The scheme that chooses DKD or KDK at random (paper: `res:schemes`) | `AvgCoin` |
-| [AveragedStepGaussian](RTS/Bias/AveragedStep/AveragedStepGaussian.lean) | The averaged step on the standard Gaussian (paper: `thm:averaged`, `lem:g4`, `lem:onestep-noise`, `res:schemes`, | `AvgInst` |
-| [AveragedStepExamples](RTS/Bias/AveragedStep/AveragedStepExamples.lean) | The theorems on the averaged step for two targets (paper: `thm:averaged`, `lem:g4`, `thm:onestep`, `prop:detemper`(i)) | `AvgExample` |
+| [TemperedLeadingOrder](RTS/Bias/AveragedStep/TemperedLeadingOrder.lean) | The averaged density after a word is linear in the start density (paper: `res:schemes`, `thm:averaged`(iii)) | `AvgTemper` |
+| [SchemeNoiseConstants](RTS/Bias/AveragedStep/SchemeNoiseConstants.lean) | The noise constants of a sequence of steps (paper: `res:schemes`) | `AvgSchemes` |
+| [AveragedStepGaussian](RTS/Bias/AveragedStep/AveragedStepGaussian.lean) | The averaged step under friction scaling (paper: `prop:friction`) | `AvgInst` |
+| [AveragedStepExamples](RTS/Bias/AveragedStep/AveragedStepExamples.lean) | One averaged step on the standard Gaussian (paper: `thm:onestep`) | `AvgExample` |
 | [NoisePartUniformBound](RTS/Bias/AveragedStep/NoisePartUniformBound.lean) | The noise part of a turn for all functions with bounded derivatives | namespace `RTS.NoisePartUniformBound` |
 | [NoisyTurnMeans](RTS/Bias/AveragedStep/NoisyTurnMeans.lean) | The mean velocity and the mean square of its components after one noisy step | namespace `RTS.NoisyTurnMeans` |
 
@@ -821,31 +738,19 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [NoisyBiasSource](RTS/Bias/NoisyChain/NoisyBiasSource.lean) | The source of the bias of a noisy chain (paper: `thm:gauss`, `res:tempering`, `res:state-noise`) | `BiasNsrc`, namespace `RTS.BiasExp` |
 | [NoisyChainDensity](RTS/Bias/NoisyChain/NoisyChainDensity.lean) | Density and adjoint of the chain with noise (paper: `thm:gauss`, `res:tempering`, `res:state-noise`) | `BiasDens`, namespace `RTS.BiasExp` |
 | [NoisyChainBias](RTS/Bias/NoisyChain/NoisyChainBias.lean) | The bias of the chain with noisy scores (paper: `thm:gauss`, `res:tempering`, `res:state-noise`, `prop:detemper`) | `BiasNoise` |
-| [NoiseTempers](RTS/Bias/NoisyChain/NoiseTempers.lean) | Weak score noise tempers the target (paper: `thm:gauss`, `res:tempering`(i), `res:state-noise`, `prop:detemper`) | `BiasSigma`, namespace `RTS.BiasNoise` |
-| [StateDependentNoise](RTS/Bias/NoisyChain/StateDependentNoise.lean) | A noise level that depends on the position (paper: `res:state-noise`(ii)) | `BiasState`, namespace `RTS.BiasNoise` |
+| [NoiseTempers](RTS/Bias/NoisyChain/NoiseTempers.lean) | The leading bias with weak score noise (paper: `thm:gauss`, `res:tempering`(i), `res:state-noise`, `prop:detemper`) | `BiasSigma`, namespace `RTS.BiasNoise` |
 | [EveryStepRecords](RTS/Bias/NoisyChain/EveryStepRecords.lean) | Every-step records (paper: `res:tempering`(i), `res:poisson`, `res:state-noise`(ii)) | `BiasStep`, namespace `RTS.BiasNoise` |
-| [TemperingEveryRecord](RTS/Bias/NoisyChain/TemperingEveryRecord.lean) | Weak score noise tempers the target at every record (paper: `thm:gauss`, `res:tempering`(i), `prop:detemper`, `res:poisson`, `res:state-noise`(ii)) | `BiasTemper`, namespace `RTS.BiasNoise` |
+| [TemperingEveryRecord](RTS/Bias/NoisyChain/TemperingEveryRecord.lean) | Weak score noise tempers the target at every record (paper: `thm:gauss`, `res:tempering`(i), `prop:detemper`, `res:poisson`) | `BiasTemper`, namespace `RTS.BiasNoise` |
 | [NoiseTheoremWording](RTS/Bias/NoisyChain/NoiseTheoremWording.lean) | Links between the wording of the paper and the statements of the noise theorems (paper: `thm:gauss`, `res:tempering`(i)) | `BiasMatch`, namespace `RTS.BiasNoise` |
-| [NoiseStatements](RTS/Bias/NoisyChain/NoiseStatements.lean) | The noise theorems in the words of the paper (paper: `thm:gauss`, `res:tempering`(i), `prop:detemper`(ii), `res:state-noise`(ii), `lem:noisy-weights`(ii), | `BiasWords`, namespace `RTS.BiasNoise` |
-| [TemperingBelowSturm](RTS/Bias/NoisyChain/TemperingBelowSturm.lean) | `thm:gauss` and `prop:detemper`(ii) with the remainder below the Sturm bound | `BiasGaussRate` |
+| [NoiseStatements](RTS/Bias/NoisyChain/NoiseStatements.lean) | The noise theorems in the words of the paper (paper: `lem:noisy-weights`(ii), `prop:noisy-records`) | `BiasWords`, namespace `RTS.BiasNoise` |
 | [NoRefreshChain](RTS/Bias/NoisyChain/NoRefreshChain.lean) | The chain without partial refreshment (tool for `res:finiteD`(i)) | `FinDBase` |
 | [KickedDirectionNullSets](RTS/Bias/NoisyChain/KickedDirectionNullSets.lean) | Null sets of the kicked direction (part of `res:finiteD`(i)) | `FinDNull` |
 
-### GaussianRemainder: explicit remainders of the bias on the Gaussian, with exact and noisy gradients
+### GaussianRemainder: the flow on the Gaussian in two variables
 
 | file | content | former name |
 |---|---|---|
-| [ReducedFlowGronwall](RTS/Bias/GaussianRemainder/ReducedFlowGronwall.lean) | Gronwall bounds for the reduced Gaussian flow (paper: `thm:gauss-clean`, `prop:sturm`) | `CausticOde` |
-| [EndRadius](RTS/Bias/GaussianRemainder/EndRadius.lean) | The end radius as a function of the signed start radius and the angle (paper: `thm:gauss-clean`) | `CausticMean` |
-| [AngleSmoothing](RTS/Bias/GaussianRemainder/AngleSmoothing.lean) | Two smoothing estimates for a mean over an angle (paper: `thm:gauss-clean`) | `CausticIbp` |
-| [RadialSolutionRegularity](RTS/Bias/GaussianRemainder/RadialSolutionRegularity.lean) | Regularity of a radial solution of `f = g + P f` (paper: `thm:gauss-clean`) | `CausticReg` |
-| [BiasDensityRegularity](RTS/Bias/GaussianRemainder/BiasDensityRegularity.lean) | Regularity of the density of the bias on the Gaussian (paper: `thm:gauss-clean`) | `CausticSol` |
-| [CleanBiasRemainder](RTS/Bias/GaussianRemainder/CleanBiasRemainder.lean) | The bias of the clean chain on the Gaussian with the remainder `O(h⁴)` (paper: `thm:gauss-clean`(ii)) | `CausticRate` |
-| [KickDifferences](RTS/Bias/GaussianRemainder/KickDifferences.lean) | First and second differences of the kick and of the Gaussian flow (paper: `thm:gauss`) | `CausticKick` |
-| [NoisyStepAgainstFlow](RTS/Bias/GaussianRemainder/NoisyStepAgainstFlow.lean) | One noisy step against the exact flow on the Gaussian (paper: `thm:gauss`) | `CausticStep` |
-| [NoisyWeightGaussian](RTS/Bias/GaussianRemainder/NoisyWeightGaussian.lean) | The mean weight of one noisy step on the Gaussian (paper: `thm:gauss`) | `CausticOne` |
-| [TemperingRemainder](RTS/Bias/GaussianRemainder/TemperingRemainder.lean) | Weak score noise on the Gaussian with the remainder `O(h⁴ + σ² h³)` (paper: `thm:gauss`, `prop:detemper`(ii)) | `CausticNoise` |
-| [TemperingRemainderRecords](RTS/Bias/GaussianRemainder/TemperingRemainderRecords.lean) | The remainder `O(h⁴ + σ² h³)` at every step of the trajectory (paper: `thm:gauss`, `prop:detemper`(ii)) | `CausticRecord` |
+| [BiasDensityRegularity](RTS/Bias/GaussianRemainder/BiasDensityRegularity.lean) | The flow on the Gaussian in the variables `\|x\|²` and `x·u` (paper: `thm:gauss-clean`) | `CausticSol` |
 
 ### NoisySchemes: the noise shift of KDK, RDKD and random splittings
 
@@ -860,17 +765,15 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [LongTrajectoryNoiseConstant](RTS/Bias/NoisySchemes/LongTrajectoryNoiseConstant.lean) | The noise constant of a long trajectory (paper: `prop:noisy-scheme`(iii)) | `NmixConst` |
 | [NoisyRandomStepChain](RTS/Bias/NoisySchemes/NoisyRandomStepChain.lean) | The refreshed chain with noisy scores and random steps (paper: `prop:noisy-scheme`, compare `lem:gc-identity`) | `NmixChain` |
 | [NoisyRandomStepDensity](RTS/Bias/NoisySchemes/NoisyRandomStepDensity.lean) | The density and the adjoint of the chain with noisy scores and random steps (paper: `prop:noisy-scheme`, compare | `NmixLimit` |
-| [NoisyRandomStepMinorization](RTS/Bias/NoisySchemes/NoisyRandomStepMinorization.lean) | Uniform ergodicity of the chain with noisy scores and random steps (paper: `prop:noisy-scheme`(i), compare `prop:gc-ergodic`) | `NmixMinor` |
-| [NoisyRandomStepErgodic](RTS/Bias/NoisySchemes/NoisyRandomStepErgodic.lean) | Uniform ergodicity of the chain with noisy scores and random steps (paper: `prop:noisy-scheme`(i), compare `lem:gc-drift`, | `NmixErg` |
-| [NoiseShiftKdkRdkd](RTS/Bias/NoisySchemes/NoiseShiftKdkRdkd.lean) | The noise shift of KDK and RDKD (paper: `prop:noisy-scheme`) | `NmixCases` |
+| [NoisyRandomStepMinorization](RTS/Bias/NoisySchemes/NoisyRandomStepMinorization.lean) | The path length of a word with noisy scores (paper: `prop:noisy-scheme`(i)) | `NmixMinor` |
+| [NoisyRandomStepErgodic](RTS/Bias/NoisySchemes/NoisyRandomStepErgodic.lean) | A drift condition for the chain with noisy scores and random steps (paper: `prop:noisy-scheme`(i), compare `lem:gc-drift`) | `NmixErg` |
 | [NoiseShiftSplittings](RTS/Bias/NoisySchemes/NoiseShiftSplittings.lean) | The noise shift of other splittings (paper: `prop:noisy-scheme`) | `NmixMain` |
 | [NoiseShiftRecords](RTS/Bias/NoisySchemes/NoiseShiftRecords.lean) | The noise shift of the records (paper: `prop:noisy-scheme`(iv)) | `NmixShift` |
 | [RecordsInsideTrajectory](RTS/Bias/NoisySchemes/RecordsInsideTrajectory.lean) | Records inside a trajectory (paper: `prop:noisy-scheme`(iv)) | `NmixRecord` |
 | [ScoreEvaluationMean](RTS/Bias/NoisySchemes/ScoreEvaluationMean.lean) | The mean over all score evaluations of RDKD (paper: `prop:noisy-scheme`(iv)) | `NmixReads` |
-| [NoiseShiftWithRecords](RTS/Bias/NoisySchemes/NoiseShiftWithRecords.lean) | The noise shift of other splittings, with records (paper: `prop:noisy-scheme`) | `NmixScheme` |
+| [NoiseShiftWithRecords](RTS/Bias/NoisySchemes/NoiseShiftWithRecords.lean) | The noise shift of the records for other splittings (paper: `prop:noisy-scheme`) | `NmixScheme` |
 | [NoisyTrajectoryDifferences](RTS/Bias/NoisySchemes/NoisyTrajectoryDifferences.lean) | Differences of noisy trajectories with random steps (paper: `prop:noisy-scheme`(i), compare `thm:every-length`) | `NanyReg` |
 | [NoisyErgodicEveryTarget](RTS/Bias/NoisySchemes/NoisyErgodicEveryTarget.lean) | Uniform ergodicity with noisy scores and random steps for every regular target (paper: `prop:noisy-scheme`(i)) | `NanyErg` |
-| [ScoreEvaluationMeanEveryTarget](RTS/Bias/NoisySchemes/ScoreEvaluationMeanEveryTarget.lean) | The mean over all score evaluations of RDKD for every regular target (paper: `prop:noisy-scheme`(iv)) | `NanyReads` |
 | [NoiseShiftEveryTarget](RTS/Bias/NoisySchemes/NoiseShiftEveryTarget.lean) | The noise shift of other splittings for every regular target (paper: `prop:noisy-scheme`) | `NanyScheme` |
 | [RandomVersionsOfTheStep](RTS/Bias/NoisySchemes/RandomVersionsOfTheStep.lean) | A random choice of the version of the step, for every probability | namespace `RTS.RandomVersions` |
 
@@ -880,52 +783,44 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 |---|---|---|
 | [NoisyUla](RTS/Bias/ReferenceSamplers/NoisyUla.lean) | Noisy ULA as a chain with two noise terms (paper: `thm:ula`) | `UlaNoise` |
 | [SghmcStationaryLaw](RTS/Bias/ReferenceSamplers/SghmcStationaryLaw.lean) | The stationary law of SGHMC (paper: `prop:sghmc`, `prop:reference`(iii), `tab:baselines`) | `Sghmc` |
-| [HmcResonance](RTS/Bias/ReferenceSamplers/HmcResonance.lean) | HMC at resonance from any start (paper: `thm:hmc`, last statement) | `Resonance` |
+| [HmcResonance](RTS/Bias/ReferenceSamplers/HmcResonance.lean) | Linear functions are square integrable on the Gaussian (used for `thm:hmc`) | `Resonance` |
 | [NoisyHmcSmallStep](RTS/Bias/ReferenceSamplers/NoisyHmcSmallStep.lean) | Noisy HMC at small steps and at resonance (paper: `thm:hmc`) | `HmcSmallStep` |
 | [ConstantFrictionBias](RTS/Bias/ReferenceSamplers/ConstantFrictionBias.lean) | Bias of SGHMC with a constant friction under a noise level that varies in space (paper: `res:const-friction`) | `ConstFriction` |
 | [ConstantFrictionChain](RTS/Bias/ReferenceSamplers/ConstantFrictionChain.lean) | SGHMC with a position-dependent noise level (paper: `res:const-friction`) | `ConstFrictionChain` |
 | [ConstantFrictionMoments](RTS/Bias/ReferenceSamplers/ConstantFrictionMoments.lean) | The moment hierarchy of SGHMC with a position-dependent noise level (paper: `res:const-friction`) | `ConstFrictionMoments` |
 | [ConstantFrictionUniform](RTS/Bias/ReferenceSamplers/ConstantFrictionUniform.lean) | Uniform constants in `res:const-friction` | `RevWCf` |
 | [OneDatumNoise](RTS/Bias/ReferenceSamplers/OneDatumNoise.lean) | The noise level of one datum (paper: `def:noise`, `res:varsigma`, `eq:whitening-J`) | `OneDatum` |
-| [FastGrowingNoise](RTS/Bias/ReferenceSamplers/FastGrowingNoise.lean) | The ray tracer has no stationary law when the noise level grows fast (used for `app:state` and `res:state-noise`) | `TextDirEscape` |
+| [FastGrowingNoise](RTS/Bias/ReferenceSamplers/FastGrowingNoise.lean) | Levels without mass under a stationary law (used for `app:state` and `res:state-noise`) | `TextDirEscape` |
 | [StrongNoiseDirection](RTS/Bias/ReferenceSamplers/StrongNoiseDirection.lean) | The direction after a kick with strong noise (used for `app:state`) | `TextDirFar` |
-| [ExponentialNoiseOneDirection](RTS/Bias/ReferenceSamplers/ExponentialNoiseOneDirection.lean) | The ray tracer has no stationary law when the noise level grows exponentially in one direction (used for `app:state`) | `TextDirHalf` |
+| [ExponentialNoiseOneDirection](RTS/Bias/ReferenceSamplers/ExponentialNoiseOneDirection.lean) | A criterion for no stationary law when the noise level grows exponentially in one direction (used for `app:state`) | `TextDirHalf` |
 | [ExponentialNoiseWithRefreshes](RTS/Bias/ReferenceSamplers/ExponentialNoiseWithRefreshes.lean) | The ray tracer with refreshes has no stationary law when the noise grows exponentially in one direction (`prop:f-unbounded`) | `TextDirRefresh` |
 | [GaussianGrowthNoise](RTS/Bias/ReferenceSamplers/GaussianGrowthNoise.lean) | Noise that grows like `exp(b \|x\|²)` leaves no second moment (paper: Section 9.3 and `app:state`) | `TextDirRadial` |
 | [SghmcNoStationaryLaw](RTS/Bias/ReferenceSamplers/SghmcNoStationaryLaw.lean) | SGHMC has no stationary law for large steps | namespace `RTS.SghmcNoStationaryLaw` |
 | [SghmcUnboundedNoise](RTS/Bias/ReferenceSamplers/SghmcUnboundedNoise.lean) | SGHMC has no stationary distribution when the noise grows exponentially in one direction (paper: `prop:f-unbounded`) | `SghmcUnbounded` |
 
-### BiasRemarks: claims of the running text on the step, the flow, the bias and the noise
+### BiasRemarks: claims of the running text on the step, the flow, tempering and the noise of HMC and SGHMC
 
 | file | content | former name |
 |---|---|---|
-| [ChordRule](RTS/Bias/BiasRemarks/ChordRule.lean) | The chord rule and the speed of HMC (paper: Section 1) | `TextCleanChord` |
-| [OneStepDefect](RTS/Bias/BiasRemarks/OneStepDefect.lean) | Invariance and the one-step defect (paper: Section 3.1) | `TextCleanDefect` |
+| [OneStepDefect](RTS/Bias/BiasRemarks/OneStepDefect.lean) | The normalizer of a kick is continuous | `TextCleanDefect` |
 | [FlowRemarks](RTS/Bias/BiasRemarks/FlowRemarks.lean) | Claims about the flow in the running text (paper: Section 2.1) | `TextCleanFlow` |
-| [GaussianRemarks](RTS/Bias/BiasRemarks/GaussianRemarks.lean) | Claims about the Gaussian target in the running text (paper: Section 3.3, Appendix C) | `TextCleanGauss` |
-| [IntroductionClaims](RTS/Bias/BiasRemarks/IntroductionClaims.lean) | Claims of the introduction (paper: Section 1) | `TextCleanIntro` |
-| [KickRemarks](RTS/Bias/BiasRemarks/KickRemarks.lean) | Claims about the kick in the running text (paper: Section 2.2, caption of `fig:kick`) | `TextCleanKick` |
-| [RefreshedChainRemarks](RTS/Bias/BiasRemarks/RefreshedChainRemarks.lean) | Statements of the running text on the refreshed chain (paper: Sections 2.3, 3.2 and 3.4) | `TextCleanMisc` |
+| [IntroductionClaims](RTS/Bias/BiasRemarks/IntroductionClaims.lean) | Claims of the introduction about noisy kicks (paper: Section 1) | `TextCleanIntro` |
+| [KickRemarks](RTS/Bias/BiasRemarks/KickRemarks.lean) | The direction along a kick (paper: Section 2.2, caption of `fig:kick`) | `TextCleanKick` |
 | [UnrefreshedStayInPlane](RTS/Bias/BiasRemarks/UnrefreshedStayInPlane.lean) | Unrefreshed trajectories on spherically symmetric targets (paper: Section 2.2, after `def:chain`, and Section 2.4) | `TextCleanPlane` |
-| [RadialQuarticMoments](RTS/Bias/BiasRemarks/RadialQuarticMoments.lean) | Moments of the radial quartic target (paper: Section 2.4, after `thm:omega-L`) | `TextCleanRadialPoly` |
-| [EnergyErrorAsDefects](RTS/Bias/BiasRemarks/EnergyErrorAsDefects.lean) | The energy error is the sum of the one-step defects (paper: Section 2.2) | `TextCleanWork` |
 | [DiscreteAutocorrelation](RTS/Bias/BiasRemarks/DiscreteAutocorrelation.lean) | Discrete autocorrelation times of the reference samplers (paper: `app:cost-table`) | `TextNoiseAR` |
-| [BulkFlow](RTS/Bias/BiasRemarks/BulkFlow.lean) | The bulk flow (paper: `e:bulk-flow`, `ss:concentration`, `pf:concentration`) | `TextNoiseBulk` |
-| [NoisyHmcEnergy](RTS/Bias/BiasRemarks/NoisyHmcEnergy.lean) | Noisy HMC: energy along a trajectory and the best trajectory length (paper: `sec:weak`, `app:cost-table`) | `TextNoiseHmc` |
+| [NoisyHmcEnergy](RTS/Bias/BiasRemarks/NoisyHmcEnergy.lean) | Noisy HMC: energy along a trajectory (paper: `sec:weak`) | `TextNoiseHmc` |
 | [TemperingFirstOrder](RTS/Bias/BiasRemarks/TemperingFirstOrder.lean) | First-order shift under tempering (paper: `ss:gauss`, `ss:behroozi`) | `TextNoiseTemper` |
 
 ## Cost
 
 Information bounds for noisy scores and the cost of an effective sample.
 
-### AdaptiveRuns: Cramér-Rao bounds for samplers that ask a noisy oracle
+### AdaptiveRuns: samplers that ask a sequence of questions, and shifts of a density
 
 | file | content | former name |
 |---|---|---|
-| [SamplersEquivariant](RTS/Cost/AdaptiveRuns/SamplersEquivariant.lean) | The samplers of the cost comparison are translation equivariant (paper: `sec:cost-bound`) | `TextNoiseEquivariant` |
-| [GaussianOracle](RTS/Cost/AdaptiveRuns/GaussianOracle.lean) | The sequential Gaussian oracle model (paper: `sec:cost-bound`, `lem:chi2`, `prop:cramer-rao`(i)) | `OracleModel`, namespace `RTS.Oracle` |
-| [EquivariantSamplerBound](RTS/Cost/AdaptiveRuns/EquivariantSamplerBound.lean) | Equivariant samplers and random centers (paper: `prop:cramer-rao`(ii),(iii), `cor:efficiency`) | `OracleBounds`, namespace `RTS.Oracle` |
-| [EfficiencyBound](RTS/Cost/AdaptiveRuns/EfficiencyBound.lean) | Asymptotic efficiency bound (paper: `cor:efficiency`) | `Efficiency`, namespace `RTS` |
+| [GaussianOracle](RTS/Cost/AdaptiveRuns/GaussianOracle.lean) | Samplers that ask a sequence of questions (paper: `sec:cost-bound`, `lem:chi2`, `prop:cramer-rao`(i)) | `OracleModel`, namespace `RTS.Oracle` |
+| [EquivariantSamplerBound](RTS/Cost/AdaptiveRuns/EquivariantSamplerBound.lean) | Shifts of a density (paper: `prop:cramer-rao`(ii),(iii)) | `OracleBounds`, namespace `RTS.Oracle` |
 
 ### Subsampling: information bounds for sequential subsampling and finite data
 
@@ -933,7 +828,7 @@ Information bounds for noisy scores and the cost of an effective sample.
 |---|---|---|
 | [GeneralOracleBound](RTS/Cost/Subsampling/GeneralOracleBound.lean) | Lower bounds for sequential subsampling with a general oracle (paper: `thm:floor`(i) and `thm:price`) | `CostOracle` |
 | [SequentialSubsampling](RTS/Cost/Subsampling/SequentialSubsampling.lean) | The information bound for sequential subsampling (paper: `thm:floor`(i) and `thm:price`) | `CostSequential` |
-| [RandomParameterBound](RTS/Cost/Subsampling/RandomParameterBound.lean) | A random parameter, stopping times and long runs (paper: `thm:floor`(i) and `thm:price`) | `CostBayes` |
+| [RandomParameterBound](RTS/Cost/Subsampling/RandomParameterBound.lean) | A random parameter and stopping times (paper: `thm:floor`(i) and `thm:price`) | `CostBayes` |
 | [GaussianPriorBound](RTS/Cost/Subsampling/GaussianPriorBound.lean) | The information bound with a Gaussian prior, and Gaussian score noise of any covariance (paper: `thm:floor`(i) and `thm:price`) | `CostGaussian` |
 | [FiniteDataReading](RTS/Cost/Subsampling/FiniteDataReading.lean) | Reading a finite data set (paper: `prop:f-finite-data`) | `CostFinite` |
 | [SingleGradientSamplers](RTS/Cost/Subsampling/SingleGradientSamplers.lean) | Samplers that evaluate gradients of single data (paper: `prop:f-finite-data`) | `CostGrad` |
@@ -949,24 +844,21 @@ Information bounds for noisy scores and the cost of an effective sample.
 | file | content | former name |
 |---|---|---|
 | [EstimatedCovarianceExcess](RTS/Cost/CostLaw/EstimatedCovarianceExcess.lean) | The excess of the midpoint step with an estimated covariance (paper: text after `thm:midpoint`(iii)) | `MidpointOrder` |
-| [UnbiasedSquaredCovariance](RTS/Cost/CostLaw/UnbiasedSquaredCovariance.lean) | The unbiased estimate of the squared covariance (paper: `eq:factors`) | `FactorUnbiased` |
-| [UnbiasedSquaredCovGaussian](RTS/Cost/CostLaw/UnbiasedSquaredCovGaussian.lean) | The unbiased estimate for Gaussian scores (paper: `eq:factors`) | `FactorGauss` |
 | [RandomRecursionMoments](RTS/Cost/CostLaw/RandomRecursionMoments.lean) | Second moments of a random linear recursion (paper: `thm:control`) | `CostDecay` |
 | [RandomRecursionAverages](RTS/Cost/CostLaw/RandomRecursionAverages.lean) | Averages along a random linear recursion (paper: `prop:recursion`) | `CostLinear` |
 | [BatchDampingCost](RTS/Cost/CostLaw/BatchDampingCost.lean) | The cost of an average for a damping from the batch (paper: `thm:cost-law`) | `CostStep` |
-| [CostUnderStepRule](RTS/Cost/CostLaw/CostUnderStepRule.lean) | The cost law under the step rule of the algorithm (paper: `thm:cost-law`) | `CostRule` |
+| [CostUnderStepRule](RTS/Cost/CostLaw/CostUnderStepRule.lean) | Two lemmas for the cost law under the step rule of the algorithm (paper: `thm:cost-law`) | `CostRule` |
 | [CostTwoHalves](RTS/Cost/CostLaw/CostTwoHalves.lean) | The cost law of the algorithm with the damping from two halves of the batch (paper: `thm:cost-law`) | `CostHalves` |
 | [EffectiveSampleCost](RTS/Cost/CostLaw/EffectiveSampleCost.lean) | The cost of one effective sample in datum-gradients (paper: the cost `c(w)` of `thm:price`) | `CostLaw` |
 | [LeverageRegression](RTS/Cost/CostLaw/LeverageRegression.lean) | Effective dimension and control variates in linear regression (paper: `prop:deff`) | `CostRegression` |
-| [CostLawNumbers](RTS/Cost/CostLaw/CostLawNumbers.lean) | Numbers and special cases in the text on the cost law (paper: the text after `thm:cost-law` and `prop:deff`) | `CostText` |
+| [CostLawNumbers](RTS/Cost/CostLaw/CostLawNumbers.lean) | Special cases in the text on the cost law (paper: the text after `thm:cost-law` and `prop:deff`) | `CostText` |
 | [CurvatureOfBatchChain](RTS/Cost/CostLaw/CurvatureOfBatchChain.lean) | The mini-batch chain with the curvature of the batch (paper: `thm:control`) | `CostChain` |
 | [ControlVariateCost](RTS/Cost/CostLaw/ControlVariateCost.lean) | The cost of an average with a control variate (paper: `thm:control`) | `CostControl` |
-| [StateDependentNoiseCost](RTS/Cost/CostLaw/StateDependentNoiseCost.lean) | The cost of an average when the noise depends on the state (paper: `thm:control`(v)) | `CostState` |
+| [StateDependentNoiseCost](RTS/Cost/CostLaw/StateDependentNoiseCost.lean) | The setting of a noise that depends on the state (paper: `thm:control`(v)) | `CostState` |
 | [ReferencePointRegression](RTS/Cost/CostLaw/ReferencePointRegression.lean) | Linear regression with reference points, from end to end (paper: `prop:reference-points`) | `CostReference` |
 | [KickErrorCovariance](RTS/Cost/CostLaw/KickErrorCovariance.lean) | The covariance of the kick error in the invariant state (paper: `thm:control`(i)) | `RevCCov` |
-| [RecursionOneRate](RTS/Cost/CostLaw/RecursionOneRate.lean) | One rate for all starts (paper: `prop:recursion`(i)) | `RevCRate` |
 | [SecondMomentBoundedError](RTS/Cost/CostLaw/SecondMomentBoundedError.lean) | The second moment of a sum along a random linear recursion with a bounded error (paper: `prop:recursion`(ii)) | `RvDRate` |
-| [ProjectionRemarks](RTS/Cost/CostLaw/ProjectionRemarks.lean) | Steps, projections and control variates (paper: Sections 7.4, 8.3 and 9.5, running text) | `TextDirPlane` |
+| [ProjectionRemarks](RTS/Cost/CostLaw/ProjectionRemarks.lean) | Control variates (paper: running text) | `TextDirPlane` |
 | [ScalarFrictionRemark](RTS/Cost/CostLaw/ScalarFrictionRemark.lean) | SGHMC with a scalar friction under anisotropic noise (paper: Sections 7 and 10, running text) | `TextDirScalar` |
 
 ### Sghmc: the average of a run of SGHMC for every distribution of the errors
@@ -985,11 +877,8 @@ Exact gradients in high dimension.
 
 | file | content | former name |
 |---|---|---|
-| [NoisyRadiusExpansions](RTS/HighDim/ExactGradients/NoisyRadiusExpansions.lean) | Two expansions of the noisy radius (paper: `res:finiteD`(ii), `res:tempering`(ii)) | `RadiusOrders` |
-| [TemperingHighDim](RTS/HighDim/ExactGradients/TemperingHighDim.lean) | Noise at a fixed variance and full refreshes, `D → ∞` (paper: `res:tempering`(ii)) | `RadiusTemper` |
-| [CleanLimitStability](RTS/HighDim/ExactGradients/CleanLimitStability.lean) | The limit map as the limit of the DKD step, and its stability (paper: `thm:limit-chain`(i)) | `LimitStability` |
-| [PeriodDoubling](RTS/HighDim/ExactGradients/PeriodDoubling.lean) | Period doubling of the limit map at `h = 2` (paper: `thm:limit-chain`(i)) | `LimitDoubling` |
-| [PeriodTwoCycle](RTS/HighDim/ExactGradients/PeriodTwoCycle.lean) | A cycle of period two of the limit map for `h > 2` (paper: `thm:limit-chain`(i)) | `LimitTwoCycle` |
+| [TemperingHighDim](RTS/HighDim/ExactGradients/TemperingHighDim.lean) | The limit map for noise at a fixed variance and full refreshes (paper: `res:tempering`(ii)) | `RadiusTemper` |
+| [CleanLimitStability](RTS/HighDim/ExactGradients/CleanLimitStability.lean) | The derivative of the limit map at its fixed point (paper: `thm:limit-chain`(i)) | `LimitStability` |
 | [ReducedFlowNoReturn](RTS/HighDim/ExactGradients/ReducedFlowNoReturn.lean) | The reduced flow does not return to `Q = 0` up to time `π/√2` (paper: `hyp:L`, first step) | `RadiusFlow` |
 | [LimitMapFollowsFlow](RTS/HighDim/ExactGradients/LimitMapFollowsFlow.lean) | Trajectories of the limit map follow the limit flow (paper: `hyp:L`) | `RadiusMap` |
 | [LimitMapAllNoise](RTS/HighDim/ExactGradients/LimitMapAllNoise.lean) | One step of the limit map for all noise levels `σ ≥ 0` (paper: `hyp:L`, `ass:C`) | `RadiusStep` |
@@ -999,9 +888,9 @@ Exact gradients in high dimension.
 | [StatisticConcentration](RTS/HighDim/ExactGradients/StatisticConcentration.lean) | Concentration of a one-dimensional statistic from attraction and a drift (paper: `hyp:L`, `ass:C`) | `RadiusRate` |
 | [CleanRadiusChain](RTS/HighDim/ExactGradients/CleanRadiusChain.lean) | The refreshed chain with exact gradients: concentration of the radius (paper: `hyp:L`) | `RadiusChain` |
 | [CleanRadiusConcentration](RTS/HighDim/ExactGradients/CleanRadiusConcentration.lean) | Radius concentration for the refreshed chain with exact gradients (paper: `hyp:L`) | `RadiusExact` |
-| [CleanStationaryLaws](RTS/HighDim/ExactGradients/CleanStationaryLaws.lean) | Stationary laws of the refreshed chain with exact gradients (paper: `hyp:L`) | `RadiusMean` |
+| [CleanStationaryLaws](RTS/HighDim/ExactGradients/CleanStationaryLaws.lean) | Stationary laws of the refreshed chain with exact gradients | `RadiusMean` |
 | [CleanRadiusStatement](RTS/HighDim/ExactGradients/CleanRadiusStatement.lean) | Radius concentration with exact gradients (paper: `hyp:L`, `ass:C`(i)) | `RadiusHyp` |
-| [HighDimBias](RTS/HighDim/ExactGradients/HighDimBias.lean) | The bias of the refreshed chain at large `D` (paper: `res:largeD-bias`) | `RadiusBias` |
+| [HighDimBias](RTS/HighDim/ExactGradients/HighDimBias.lean) | The refreshed chain as the clean chain of `BiasGauss` (paper: `res:largeD-bias`) | `RadiusBias` |
 | [SmallArcBiasEveryDimension](RTS/HighDim/ExactGradients/SmallArcBiasEveryDimension.lean) | The bias of the refreshed chain on `N(0, I_D)` at small arcs in every dimension `D ≥ 2` (paper: `res:largeD-bias`(ii)) | `RevJDim` |
 | [LimitScalars](RTS/HighDim/ExactGradients/LimitScalars.lean) | Scalars of the refreshed chain in high dimension (paper: `ass:C`(i), `thm:limit-chain`) | `RadiusLimit` |
 | [PolarLaws](RTS/HighDim/ExactGradients/PolarLaws.lean) | Rotation-invariant laws and the refreshed chain (paper: `hyp:L`, `thm:limit-chain`) | `RadiusPolar` |
@@ -1011,23 +900,13 @@ Exact gradients in high dimension.
 | [LinearProcesses](RTS/HighDim/ExactGradients/LinearProcesses.lean) | Processes that are asymptotically linear with independent noise (paper: `res:radial`, `thm:limit-chain`, `thm:unadjusted`) | `RadiusProcess` |
 | [RefreshedCoordinates](RTS/HighDim/ExactGradients/RefreshedCoordinates.lean) | The coordinate process of the refreshed chain in high dimension (paper: `thm:limit-chain`(ii), (iii)) | `RadiusCoord` |
 | [CorrelationLimits](RTS/HighDim/ExactGradients/CorrelationLimits.lean) | Correlations under convergence in law (paper: `thm:limit-chain`(iii), `thm:unadjusted`) | `RadiusCorr` |
-| [ObservableAutocorrelations](RTS/HighDim/ExactGradients/ObservableAutocorrelations.lean) | Autocorrelations of scalar observables (paper: `thm:limit-chain`(iii), `thm:unadjusted`) | `RadiusPair` |
+| [ObservableAutocorrelations](RTS/HighDim/ExactGradients/ObservableAutocorrelations.lean) | Scalar autoregressions with normal noise (paper: `thm:limit-chain`(iii), `thm:unadjusted`) | `RadiusPair` |
 | [LimitMapDerivative](RTS/HighDim/ExactGradients/LimitMapDerivative.lean) | The derivative of the limit map, jointly in the step and the state (paper: `thm:limit-chain`(i), `thm:unadjusted`) | `RadiusJac` |
 | [RefreshedRadiusFluctuations](RTS/HighDim/ExactGradients/RefreshedRadiusFluctuations.lean) | Fluctuations of the radius of the refreshed chain (paper: `thm:limit-chain`(iv), `thm:unadjusted`) | `RadiusFluct` |
 | [RefreshedAutocorrelations](RTS/HighDim/ExactGradients/RefreshedAutocorrelations.lean) | Autocorrelations of the refreshed chain in high dimension (paper: `thm:limit-chain`, `thm:unadjusted`) | `RadiusLag` |
-| [LimitChainRange](RTS/HighDim/ExactGradients/LimitChainRange.lean) | The limit chain over the range of trajectories (paper: `thm:limit-chain`(ii)-(iv), `thm:unadjusted`, `ass:C`(i)) | `RadiusRange` |
-| [UnadjustedTrajectoryLength](RTS/HighDim/ExactGradients/UnadjustedTrajectoryLength.lean) | The trajectory length of the unadjusted limit chain (paper: `thm:unadjusted`) | `RadiusUnadjusted` |
-| [UnadjustedHmc](RTS/HighDim/ExactGradients/UnadjustedHmc.lean) | Autocorrelations of autoregressions and of unadjusted HMC (paper: `thm:unadjusted`) | `RadiusHmc` |
+| [LimitChainRange](RTS/HighDim/ExactGradients/LimitChainRange.lean) | The limit chain over the range of trajectories (paper: `thm:limit-chain`(ii)-(iv), `ass:C`(i)) | `RadiusRange` |
+| [UnadjustedHmc](RTS/HighDim/ExactGradients/UnadjustedHmc.lean) | Moments of a standard normal momentum (paper: `thm:unadjusted`) | `RadiusHmc` |
 | [VarianceAtFixedStep](RTS/HighDim/ExactGradients/VarianceAtFixedStep.lean) | The variance on a standard normal target at a fixed step | namespace `RTS.FixedStepVariance` |
-
-### EnergyVariance: the energy variance in high dimension (radial autocorrelation)
-
-| file | content | former name |
-|---|---|---|
-| [RadialCorrelators](RTS/HighDim/EnergyVariance/RadialCorrelators.lean) | Correlators of the radial motion on the Gaussian (paper: `res:VarW-limit`) | `LargeCorr` |
-| [RadialHierarchy](RTS/HighDim/EnergyVariance/RadialHierarchy.lean) | A linear hierarchy and its expansion (paper: `res:VarW-limit`) | `LargeHier` |
-| [RadialAutocorrelation](RTS/HighDim/EnergyVariance/RadialAutocorrelation.lean) | The autocorrelation of `m` at large `D` (paper: `res:VarW-limit`) | `LargeVarW` |
-| [EnergyVarianceLimit](RTS/HighDim/EnergyVariance/EnergyVarianceLimit.lean) | The variance of the energy error at small steps and large dimension (paper: `res:VarW-limit`) | `LargeVarLimit` |
 
 ### MeanField: the collective mode of a product target
 
@@ -1040,51 +919,21 @@ Exact gradients in high dimension.
 | [DuhamelIdentity](RTS/HighDim/MeanField/DuhamelIdentity.lean) | The ray in coordinates and the Duhamel identity (paper: `res:mean-field`) | `MeanDuhamel` |
 | [RayCovariances](RTS/HighDim/MeanField/RayCovariances.lean) | Covariances along the ray for product targets (paper: `res:mean-field`) | `MeanCorrelation` |
 | [CollectiveMode](RTS/HighDim/MeanField/CollectiveMode.lean) | The collective mode of a product target (paper: `res:mean-field`) | `MeanField` |
-| [CollectiveModeExamples](RTS/HighDim/MeanField/CollectiveModeExamples.lean) | The collective mode: the Gaussian target and the quartic target (paper: `res:mean-field`) | `MeanGauss` |
+| [CollectiveModeExamples](RTS/HighDim/MeanField/CollectiveModeExamples.lean) | The collective mode: the quartic target (paper: `res:mean-field`) | `MeanGauss` |
 
 ### ProductQuartic: the product quartic in high dimension
 
 | file | content | former name |
 |---|---|---|
-| [AnharmonicityProduct](RTS/HighDim/ProductQuartic/AnharmonicityProduct.lean) | The anharmonicity ratio of product targets (paper: Section 2.4, after `thm:omega-L`) | `TextCleanProduct` |
-| [AnharmonicityRadialQuartic](RTS/HighDim/ProductQuartic/AnharmonicityRadialQuartic.lean) | The anharmonicity ratio of the radial quartic (paper: Section 2.4, after `thm:omega-L`) | `TextCleanRadial` |
 | [ProductShadowModifier](RTS/HighDim/ProductQuartic/ProductShadowModifier.lean) | The shadow modifier of a product target (paper: `res:product-quartic`) | `MeanPhi` |
 | [ProductEnergySmallStep](RTS/HighDim/ProductQuartic/ProductEnergySmallStep.lean) | The energy error of a product target as the step goes to zero (paper: `res:product-quartic`) | `MeanSmall` |
 | [ProductEnergyHighDim](RTS/HighDim/ProductQuartic/ProductEnergyHighDim.lean) | The energy error of a product target at large dimension (paper: `res:product-quartic`) | `MeanShadow` |
 | [ProductEnergyVariance](RTS/HighDim/ProductQuartic/ProductEnergyVariance.lean) | The variance of the energy error of a product target (paper: `res:product-quartic`(i)) | `MeanVar` |
 | [ProductVarianceLowerBound](RTS/HighDim/ProductQuartic/ProductVarianceLowerBound.lean) | Lower bound of the limiting variance (paper: `res:product-quartic`(i)) | `MeanPositive` |
 | [QuarticVariancePositive](RTS/HighDim/ProductQuartic/QuarticVariancePositive.lean) | Positivity of the limiting variance for the product quartic (paper: `res:product-quartic`(i)) | `MeanAmplitude` |
-| [CoordinateIntegrationByParts](RTS/HighDim/ProductQuartic/CoordinateIntegrationByParts.lean) | Integration by parts for one coordinate and the limiting bias coefficient (paper: `res:product-quartic`(ii)) | `MeanIbp` |
-| [ProductBiasEquation](RTS/HighDim/ProductQuartic/ProductBiasEquation.lean) | The equation behind the bias coefficient of a product target (paper: `res:product-quartic`(ii), `thm:clean-general`) | `MeanLang` |
-| [ProductBiasSolution](RTS/HighDim/ProductQuartic/ProductBiasSolution.lean) | The one-coordinate equation has a solution (paper: `res:product-quartic`(ii)) | `MeanSol` |
-| [ProductBiasClosedForm](RTS/HighDim/ProductQuartic/ProductBiasClosedForm.lean) | The solution of the one-coordinate equation in closed form (paper: `res:product-quartic`(ii)) | `MeanPsi` |
-| [ProductBiasSmallAngle](RTS/HighDim/ProductQuartic/ProductBiasSmallAngle.lean) | The clean potential bias at small angle for many coordinates (paper: `res:product-quartic`(ii)) | `MeanCoef` |
-| [QuarticCertifiedValues](RTS/HighDim/ProductQuartic/QuarticCertifiedValues.lean) | Certified values for the product quartic (paper: `res:product-quartic`(ii)) | `MeanMoment` |
 | [ProductJumpAngle](RTS/HighDim/ProductQuartic/ProductJumpAngle.lean) | The expected squared jump and the choice of the angle (paper: `res:product-quartic`(iii)) | `MeanJump` |
 | [QuarticBestAngle](RTS/HighDim/ProductQuartic/QuarticBestAngle.lean) | The best angle of the adjusted sampler for the product quartic (paper: `res:product-quartic`(iii)) | `MeanTune` |
 | [QuarticStatements](RTS/HighDim/ProductQuartic/QuarticStatements.lean) | The product quartic at large `D` (paper: `res:product-quartic`) | `MeanQuartic` |
-| [QuarticVolterraPrinted](RTS/HighDim/ProductQuartic/QuarticVolterraPrinted.lean) | The equation of `res:product-quartic`(i) as it is printed | `RevDVolterra` |
-
-### Recurrence: recurrence of the potential along rays of radial targets
-
-| file | content | former name |
-|---|---|---|
-| [RadialMotionPeriodic](RTS/HighDim/Recurrence/RadialMotionPeriodic.lean) | The radial motion on a radial target is periodic (paper: `res:recurrence`) | `LargePeriod` |
-| [PeriodicObservable](RTS/HighDim/Recurrence/PeriodicObservable.lean) | Recurrence of an observable with periodic orbits (paper: `res:recurrence`) | `LargeOrbit` |
-| [LeastPeriod](RTS/HighDim/Recurrence/LeastPeriod.lean) | The least period and the shares of the harmonics (paper: `res:recurrence`(i)) | `LargeLeast` |
-| [RadialRecurrence](RTS/HighDim/Recurrence/RadialRecurrence.lean) | Recurrence on radial targets (paper: `res:recurrence`) | `LargeRecurrence` |
-| [HalfWaves](RTS/HighDim/Recurrence/HalfWaves.lean) | Half waves of the radial motion (paper: `res:recurrence`) | `LargeWave` |
-| [RadialWavePeriod](RTS/HighDim/Recurrence/RadialWavePeriod.lean) | The radial motion as a wave, and its period near the circular orbit (paper: `res:recurrence`) | `LargeSwing` |
-| [PerturbedOscillatorZeros](RTS/HighDim/Recurrence/PerturbedOscillatorZeros.lean) | Zeros of a perturbed oscillator (paper: `res:recurrence`) | `LargeHill` |
-| [NearCircularSecondOrder](RTS/HighDim/Recurrence/NearCircularSecondOrder.lean) | Second-order perturbation near the circular orbit (paper: `res:recurrence`) | `LargeCenter` |
-| [ReturnAfterPeriod](RTS/HighDim/Recurrence/ReturnAfterPeriod.lean) | The return after the linear period (paper: `res:recurrence`) | `LargeReturn` |
-| [RadialOrbitalUnits](RTS/HighDim/Recurrence/RadialOrbitalUnits.lean) | The radial motion in orbital units (paper: `res:recurrence`) | `LargeRadialLocal` |
-| [RadialShell](RTS/HighDim/Recurrence/RadialShell.lean) | The shell of a radial target in high dimension (paper: `res:recurrence`) | `LargeShell` |
-| [RadialAgainstGaussian](RTS/HighDim/Recurrence/RadialAgainstGaussian.lean) | A radial target against the Gaussian (paper: `res:recurrence`) | `LargeTilt` |
-| [PeriodDispersion](RTS/HighDim/Recurrence/PeriodDispersion.lean) | The dispersion of the period in high dimension (paper: `res:recurrence`) | `LargeSpread` |
-| [FirstRecurrenceDeficit](RTS/HighDim/Recurrence/FirstRecurrenceDeficit.lean) | The deficit at the first recurrence in high dimension (paper: `res:recurrence`) | `LargeFirst` |
-| [RadialQuarticExample](RTS/HighDim/Recurrence/RadialQuarticExample.lean) | The radial quartic and the Gaussian (paper: `res:recurrence`) | `LargeQuartic` |
-| [RecurrenceStatements](RTS/HighDim/Recurrence/RecurrenceStatements.lean) | `res:recurrence` with the hypotheses of the paper | `LargePaper` |
 
 ## Collapse
 
@@ -1095,7 +944,6 @@ Noise of low rank: the small-step limit and the collapse.
 | file | content | former name |
 |---|---|---|
 | [GeneratorCovarianceForm](RTS/Collapse/LimitProcess/GeneratorCovarianceForm.lean) | The generator in terms of the covariance (paper: `thm:aniso`, eq. (sphsde)) | `AnisoForm` |
-| [GeneratorFieldForm](RTS/Collapse/LimitProcess/GeneratorFieldForm.lean) | The noise operator in the words `V_i V_j` and `u_i V_j` (paper: `thm:aniso`, `prop:directional`) | `ExAnisoForm` |
 | [EulerSchemes](RTS/Collapse/LimitProcess/EulerSchemes.lean) | Euler schemes with bounded Lipschitz coefficients (tool for `thm:aniso`) | `AnisoEuler` |
 | [PhaseSpaceSchemes](RTS/Collapse/LimitProcess/PhaseSpaceSchemes.lean) | Chains on phase space and Euler schemes (tool for `thm:aniso`) | `AnisoScheme` |
 | [NoisyStepScheme](RTS/Collapse/LimitProcess/NoisyStepScheme.lean) | The noisy step is a scheme with locally Lipschitz coefficients (paper: `thm:aniso`, `prop:directional`) | `AnisoPlain` |
@@ -1107,38 +955,29 @@ Noise of low rank: the small-step limit and the collapse.
 | [LimitSemigroupKernels](RTS/Collapse/LimitProcess/LimitSemigroupKernels.lean) | The limit semigroup as Markov kernels (paper: `thm:aniso`) | `AnisoKernel` |
 | [SemigroupGenerator](RTS/Collapse/LimitProcess/SemigroupGenerator.lean) | The generator of the limit semigroup (paper: `thm:aniso`) | `AnisoGenEq` |
 | [NoisyChainSemigroup](RTS/Collapse/LimitProcess/NoisyChainSemigroup.lean) | The noisy chain and its limit semigroup (paper: `thm:aniso`, `prop:directional`) | `AnisoProcess` |
-| [LimitInvariantLaws](RTS/Collapse/LimitProcess/LimitInvariantLaws.lean) | Which laws the limit semigroup keeps (paper: `thm:aniso`(iv), `prop:directional`(ii)) | `AnisoLimitLaw` |
+| [LimitInvariantLaws](RTS/Collapse/LimitProcess/LimitInvariantLaws.lean) | Which laws the limit semigroup keeps (paper: `thm:aniso`(iv)) | `AnisoLimitLaw` |
 | [UniformPreservingKick](RTS/Collapse/LimitProcess/UniformPreservingKick.lean) | A kick that preserves the uniform law (tool for `thm:aniso`(iii)) | `AnisoMetro` |
 | [ExactDirectionalScheme](RTS/Collapse/LimitProcess/ExactDirectionalScheme.lean) | A scheme that preserves `π ⊗ Unif` exactly (paper: `thm:aniso`(iii), `prop:directional`(ii)) | `AnisoBalance` |
-| [DirectionalThermostatLimit](RTS/Collapse/LimitProcess/DirectionalThermostatLimit.lean) | The directional thermostat in the small-step limit (paper: `prop:directional`) | `AnisoDirectional` |
-| [DirectionalOneLaw](RTS/Collapse/LimitProcess/DirectionalOneLaw.lean) | The directional thermostat has one invariant law with a `C²` density (`prop:directional`) | `RevUUnique` |
-| [ThermostatOnCollapsedSet](RTS/Collapse/LimitProcess/ThermostatOnCollapsedSet.lean) | The collapsed set under the directional thermostat (`prop:directional`, `prop:collapse`) | `RevUFriction` |
 
-### IsotropicNoise: isotropic noise: one invariant law
+### IsotropicNoise: isotropic noise: covariance and normalized law
 
 | file | content | former name |
 |---|---|---|
-| [StateNoiseFriction](RTS/Collapse/IsotropicNoise/StateNoiseFriction.lean) | Isotropic score noise whose level depends on the position: one step, and the friction limit (paper: `res:state-noise`(i)) | `BiasFriction`, namespace `RTS.BiasNoise` |
-| [SphericalDiffusion](RTS/Collapse/IsotropicNoise/SphericalDiffusion.lean) | Spherical diffusion, friction and forcing (paper: running text of `ss:noise`, `ss:mechanism`, `ss:friction`, | `TextNoiseSphere` |
-| [IsotropicGenerator](RTS/Collapse/IsotropicNoise/IsotropicGenerator.lean) | Isotropic noise and the restricted dynamics (paper: `prop:collapse`(ii), (iii)) | `AnisoIso` |
-| [IsotropicUniqueLaw](RTS/Collapse/IsotropicNoise/IsotropicUniqueLaw.lean) | Uniqueness of the invariant law for isotropic noise (paper: `prop:collapse`(iii)) | `AnisoUnique` |
-| [DensityLawUnique](RTS/Collapse/IsotropicNoise/DensityLawUnique.lean) | The invariant law with a density is unique (paper: `prop:collapse`(iii)) | `AnisoLaw` |
-| [DensityUniqueness](RTS/Collapse/IsotropicNoise/DensityUniqueness.lean) | Uniqueness among laws with a density (paper: `prop:collapse`(iii)) | `AnisoDensity` |
-| [AnnihilatedDensityConstant](RTS/Collapse/IsotropicNoise/AnnihilatedDensityConstant.lean) | An annihilated density is constant (paper: `prop:collapse`(iii)) | `AnisoOnly` |
-| [ManifoldUniqueness](RTS/Collapse/IsotropicNoise/ManifoldUniqueness.lean) | Uniqueness for the dynamics on `𝓜` (paper: `prop:collapse`(iii)) | `AnisoRestrict` |
+| [StateNoiseFriction](RTS/Collapse/IsotropicNoise/StateNoiseFriction.lean) | The noise matrix of isotropic score noise whose level depends on the position (paper: `res:state-noise`(i)) | `BiasFriction`, namespace `RTS.BiasNoise` |
+| [IsotropicGenerator](RTS/Collapse/IsotropicNoise/IsotropicGenerator.lean) | The covariance of isotropic noise and the normalized law (paper: `prop:collapse`(ii), (iii)) | `AnisoIso` |
+| [ManifoldUniqueness](RTS/Collapse/IsotropicNoise/ManifoldUniqueness.lean) | The trace of a projection and the total mass of `ρ` (paper: `prop:collapse`(iii)) | `AnisoRestrict` |
 
-### LowRankNoise: the invariant manifold under noise of low rank, uniqueness for isotropic noise
+### LowRankNoise: the invariant manifold under noise of low rank
 
 | file | content | former name |
 |---|---|---|
 | [RankKCollapse](RTS/Collapse/LowRankNoise/RankKCollapse.lean) | Collapse under rank-`k` noise (paper: `prop:collapse`) | `AnisoCollapse` |
 | [CollapseLimitSemigroup](RTS/Collapse/LowRankNoise/CollapseLimitSemigroup.lean) | The low-rank manifold under the limit semigroup (paper: `prop:collapse`, `res:collapse`) | `AnisoLimitCollapse` |
-| [CollapseLimitAdditions](RTS/Collapse/LowRankNoise/CollapseLimitAdditions.lean) | Small additions to `AnisoLimitCollapse` for the paper text (paper: `res:collapse`(i)) | `ExAnisoLimit` |
-| [CollapsedLaw](RTS/Collapse/LowRankNoise/CollapsedLaw.lean) | The law on `𝓜`, and an example (paper: `prop:collapse`, `res:collapse`) | `AnisoCollapsed` |
+| [CollapseLimitAdditions](RTS/Collapse/LowRankNoise/CollapseLimitAdditions.lean) | Weak limits of stationary laws of the chain (paper: `res:collapse`(i)) | `ExAnisoLimit` |
+| [CollapsedLaw](RTS/Collapse/LowRankNoise/CollapsedLaw.lean) | The law on `𝓜`, and the factors of an example (paper: `prop:collapse`, `res:collapse`) | `AnisoCollapsed` |
 | [StationaryOnManifold](RTS/Collapse/LowRankNoise/StationaryOnManifold.lean) | Every stationary law of the limit is carried by `𝓜` (paper: `res:collapse`) | `AnisoCarried` |
-| [TransverseCollapse](RTS/Collapse/LowRankNoise/TransverseCollapse.lean) | Collapse of the stationary laws onto `𝓜` (paper: `res:collapse`) | `AnisoTransverse` |
+| [TransverseCollapse](RTS/Collapse/LowRankNoise/TransverseCollapse.lean) | The weight for the collapse of the stationary laws onto `𝓜` (paper: `res:collapse`) | `AnisoTransverse` |
 | [TransverseModes](RTS/Collapse/LowRankNoise/TransverseModes.lean) | The generator on transverse modes (paper: `res:collapse`) | `AnisoModes` |
-| [TransverseMoments](RTS/Collapse/LowRankNoise/TransverseMoments.lean) | Second moments of one transverse mode (paper: `res:collapse`) | `AnisoMoments` |
 
 ### RankTwoThree: collapse at rank two, rank three and for unbounded scores
 
@@ -1166,28 +1005,9 @@ Noise of low rank: the small-step limit and the collapse.
 | [StrongScoreCollapse](RTS/Collapse/RankTwoThree/StrongScoreCollapse.lean) | Collapse for noise of rank `k ≥ 3` and an unbounded data score (paper: `res:collapse-three`) | `RankStrongCollapse` |
 | [StrongScoreSemigroup](RTS/Collapse/RankTwoThree/StrongScoreSemigroup.lean) | Collapse for noise of rank `k ≥ 3` and an unbounded data score, limit semigroup (paper: `res:collapse-three`) | `RankStrongSemigroup` |
 | [RankTwoInequalities](RTS/Collapse/RankTwoThree/RankTwoInequalities.lean) | Real inequalities for noise of rank two, weak noise and a small data score (paper: `res:collapse-two`) | `RankTwoReal` |
-| [RankTwoQuadratics](RTS/Collapse/RankTwoThree/RankTwoQuadratics.lean) | Powers of quadratic functions for noise of rank two (paper: `lem:rank-two`) | `RankTwoQuad` |
 | [RankTwoTestFunction](RTS/Collapse/RankTwoThree/RankTwoTestFunction.lean) | The test function for noise of rank two (paper: `res:collapse-two`) | `RankTwoTest` |
 | [CollapseRankTwo](RTS/Collapse/RankTwoThree/CollapseRankTwo.lean) | Collapse for noise of rank two, weak noise and a small data score (paper: `res:collapse-two`) | `RankTwoCollapse` |
 | [CollapseRankTwoSemigroup](RTS/Collapse/RankTwoThree/CollapseRankTwoSemigroup.lean) | Collapse for noise of rank two, limit semigroup, and examples at fixed `c` and `τ` (paper: `res:collapse-two`, `res:collapse-three`) | `RankTwoSemigroup` |
-
-### UnitSpeed: the directional thermostat with constant speed at finite steps
-
-| file | content | former name |
-|---|---|---|
-| [UnitSpeedThermostat](RTS/Collapse/UnitSpeed/UnitSpeedThermostat.lean) | The unit-speed directional thermostat at a finite step (`thm:unit-speed`) | `SphereDirectional` |
-| [UnitSpeedMatrixStep](RTS/Collapse/UnitSpeed/UnitSpeedMatrixStep.lean) | The unit-speed step with a matrix damping, and the size of its speed (finite step, `thm:unit-speed`) | `SphereDirectionalStep` |
-| [UnitSpeedLinearPart](RTS/Collapse/UnitSpeed/UnitSpeedLinearPart.lean) | The linear part of the unit-speed step contracts (finite step, `thm:unit-speed`) | `SphereDirectionalLinear` |
-| [RefreshDensity](RTS/Collapse/UnitSpeed/RefreshDensity.lean) | A refresh that starts from a unit direction has a bounded density with respect to the Gaussian law | `SphereDirectionalMehler` |
-| [RefreshDomination](RTS/Collapse/UnitSpeed/RefreshDomination.lean) | Domination of the refresh, and exponential moments of the speed (finite-step unit-speed thermostat, `thm:unit-speed`) | `SphereDirectionalDom` |
-| [UnitSpeedPair](RTS/Collapse/UnitSpeed/UnitSpeedPair.lean) | Coupling the unit-speed step with the step that keeps the Gaussian law (finite step, `thm:unit-speed`) | `SphereDirectionalPair` |
-| [UnitSpeedSingleDirections](RTS/Collapse/UnitSpeed/UnitSpeedSingleDirections.lean) | Single directions of the coupled difference (finite step, `thm:unit-speed`) | `SphereDirectionalSingle` |
-| [UnitSpeedCoupling](RTS/Collapse/UnitSpeed/UnitSpeedCoupling.lean) | The coupling in mean square and in single directions (finite step, `thm:unit-speed`) | `SphereDirectionalCoupling` |
-| [UnitSpeedExistence](RTS/Collapse/UnitSpeed/UnitSpeedExistence.lean) | Existence of a stationary law of the unit-speed step (finite step, `thm:unit-speed`) | `SphereDirectionalExist` |
-| [UnitSpeedDensity](RTS/Collapse/UnitSpeed/UnitSpeedDensity.lean) | Stationary laws of the unit-speed step have a density and second moments (finite step, `thm:unit-speed`) | `SphereDirectionalAC` |
-| [EntropyAverageBound](RTS/Collapse/UnitSpeed/EntropyAverageBound.lean) | An average under every stationary law from an exponential bound under a reference law | `SphereDirectionalEntropy` |
-| [UnitSpeedFieldNoise](RTS/Collapse/UnitSpeed/UnitSpeedFieldNoise.lean) | The unit-speed step with a noise covariance that depends on the position (`thm:unit-speed`(i)) | `SphereDirectionalField` |
-| [EntropyArbitraryKernel](RTS/Collapse/UnitSpeed/EntropyArbitraryKernel.lean) | Means under a stationary law, for an arbitrary Markov kernel (`lem:entropy`) | `RevUEntropy` |
 
 ## Accuracy
 
@@ -1200,7 +1020,7 @@ How fast and how accurate the mini-batch chain is.
 | [StronglyLogConcave](RTS/Accuracy/Contraction/StronglyLogConcave.lean) | Strongly log-concave targets (paper: `thm:contraction`) | `RateTarget` |
 | [TwistedDistance](RTS/Accuracy/Contraction/TwistedDistance.lean) | The twisted distance of two coupled copies (paper: `thm:contraction`) | `RateForm` |
 | [CoupledMiniBatchStep](RTS/Accuracy/Contraction/CoupledMiniBatchStep.lean) | One coupled step of the mini-batch chain (paper: `thm:contraction`) | `RatePair` |
-| [ChainAsRandomMap](RTS/Accuracy/Contraction/ChainAsRandomMap.lean) | The chain of the paper as a random map (paper: `thm:contraction`) | `RateKernel` |
+| [ChainAsRandomMap](RTS/Accuracy/Contraction/ChainAsRandomMap.lean) | The random map of the chain (paper: `thm:contraction`) | `RateKernel` |
 | [DriftTowardsMode](RTS/Accuracy/Contraction/DriftTowardsMode.lean) | The drift towards the mode (paper: `thm:contraction`) | `RateDrift` |
 | [EnergyExponentialMoment](RTS/Accuracy/Contraction/EnergyExponentialMoment.lean) | An exponential moment of the energy (paper: `thm:contraction`) | `RateEnergy` |
 | [OneStationaryLawReached](RTS/Accuracy/Contraction/OneStationaryLawReached.lean) | One stationary law, reached from every start (paper: `thm:contraction`) | `RateStationary` |
@@ -1211,20 +1031,9 @@ How fast and how accurate the mini-batch chain is.
 | [TwoHalvesContraction](RTS/Accuracy/Contraction/TwoHalvesContraction.lean) | The damping from two halves of the batch satisfies the conditions of the contraction (paper: `thm:contraction`, `alg:directional`) | `RateCut` |
 | [AlgorithmContracts](RTS/Accuracy/Contraction/AlgorithmContracts.lean) | The mini-batch algorithm contracts (paper: `thm:contraction`, `alg:directional`) | `RateAlgo` |
 | [PositionDependentErrors](RTS/Accuracy/Contraction/PositionDependentErrors.lean) | The mini-batch algorithm with errors that depend on the position (paper: `thm:contraction`, `alg:directional`) | `RateGeneral` |
-| [CleanContractionFactor](RTS/Accuracy/Contraction/CleanContractionFactor.lean) | The exact contraction factor of the clean step (paper: `thm:contraction`) | `RateSharp` |
-| [CleanRateOrder](RTS/Accuracy/Contraction/CleanRateOrder.lean) | The order of the rate (paper: `prop:contraction-limits`) | `RateClean` |
-| [ExactStepCondition](RTS/Accuracy/Contraction/ExactStepCondition.lean) | The exact step condition for noise that depends on the position (paper: `prop:contraction-limits`(iii)) | `RateThreshold` |
+| [CleanContractionFactor](RTS/Accuracy/Contraction/CleanContractionFactor.lean) | An inequality for the contraction factor (paper: `thm:contraction`) | `RateSharp` |
 | [ContractionAutocorrelation](RTS/Accuracy/Contraction/ContractionAutocorrelation.lean) | The autocorrelation time of the mini-batch chain (paper: `thm:contraction`(ii)) | `RateEss` |
-| [AutocorrelationTimeOrder](RTS/Accuracy/Contraction/AutocorrelationTimeOrder.lean) | The autocorrelation time of the algorithm, and the order of the rate (paper: `thm:contraction`) | `RateTime` |
 | [LogisticContraction](RTS/Accuracy/Contraction/LogisticContraction.lean) | Logistic regression satisfies the conditions of the mixing theorems (paper: `thm:contraction`) | `RateExample` |
-| [SegmentCurvature](RTS/Accuracy/Contraction/SegmentCurvature.lean) | Curvature bounds along one segment (paper: `prop:visited`) | `RateSegment` |
-| [VisitedCurvatureSteps](RTS/Accuracy/Contraction/VisitedCurvatureSteps.lean) | Curvature at the visited states: the steps of the proof (paper: `prop:visited`) | `RateVisit` |
-| [VisitedCurvature](RTS/Accuracy/Contraction/VisitedCurvature.lean) | Curvature at the visited states (paper: `prop:visited`) | `RateVisited` |
-| [StayInRegion](RTS/Accuracy/Contraction/StayInRegion.lean) | How long the chain stays in a region (paper: `prop:visited`) | `RateStay` |
-| [VisitedCurvatureExamples](RTS/Accuracy/Contraction/VisitedCurvatureExamples.lean) | Two examples for the curvature at visited states (paper: `prop:visited`) | `RateQuartic` |
-| [LocationModelExample](RTS/Accuracy/Contraction/LocationModelExample.lean) | Gaussian observations are an example for both parts (paper: the location model in the text after `thm:contraction`) | `RevELocation` |
-| [AutocorrelationBoundInstance](RTS/Accuracy/Contraction/AutocorrelationBoundInstance.lean) | The bound for the autocorrelation time has an instance (paper: `thm:contraction`(ii)) | `RevETime` |
-| [SameRefreshCopies](RTS/Accuracy/Contraction/SameRefreshCopies.lean) | Two copies with the same refresh vectors (paper: `prop:contraction-limits`(i) and `prop:low-friction`(ii)) | `RevPTwin` |
 
 ### LowFriction: speed of convergence at low friction
 
@@ -1234,34 +1043,30 @@ How fast and how accurate the mini-batch chain is.
 | [LowFrictionNumbers](RTS/Accuracy/LowFriction/LowFrictionNumbers.lean) | The numbers at low friction (paper: `prop:low-friction`) | `ExplNum` |
 | [LowFrictionStep](RTS/Accuracy/LowFriction/LowFrictionStep.lean) | One step at low friction with a batch (paper: `prop:low-friction`) | `ExplStep` |
 | [LowFrictionChain](RTS/Accuracy/LowFriction/LowFrictionChain.lean) | The chain at low friction (paper: `prop:low-friction`) | `ExplLow` |
-| [LowFrictionAlgorithm](RTS/Accuracy/LowFriction/LowFrictionAlgorithm.lean) | The mini-batch algorithm at low friction (paper: `prop:low-friction`, `alg:directional`) | `ExplLowAlgo` |
+| [LowFrictionAlgorithm](RTS/Accuracy/LowFriction/LowFrictionAlgorithm.lean) | The batch of the algorithm at low friction (paper: `prop:low-friction`, `alg:directional`) | `ExplLowAlgo` |
 | [LowFrictionErrorsGeneral](RTS/Accuracy/LowFriction/LowFrictionErrorsGeneral.lean) | Errors that depend on the position, at low friction (paper: `prop:low-friction`) | `ExplLowGen` |
 | [LowFrictionAlgorithmGeneral](RTS/Accuracy/LowFriction/LowFrictionAlgorithmGeneral.lean) | The mini-batch algorithm at low friction with errors that depend on the position (paper: `prop:low-friction`) | `ExplLowFull` |
-| [LowFrictionExamples](RTS/Accuracy/LowFriction/LowFrictionExamples.lean) | Examples at low friction (paper: `prop:low-friction`) | `ExplLowEx` |
 | [SquaredDistanceMixing](RTS/Accuracy/LowFriction/SquaredDistanceMixing.lean) | Mixing in a squared distance (paper: `prop:low-friction`) | `ExplMix` |
-| [LowFrictionClean](RTS/Accuracy/LowFriction/LowFrictionClean.lean) | Exact gradients at low friction (paper: `prop:low-friction`) | `ExplClean` |
-| [LowFrictionSharp](RTS/Accuracy/LowFriction/LowFrictionSharp.lean) | The range of the friction is sharp for quadratic forms (paper: `prop:low-friction`) | `ExplSharp` |
-| [NoQuadraticForm](RTS/Accuracy/LowFriction/NoQuadraticForm.lean) | No quadratic form works at frictions up to `√M - √m` (paper: `prop:low-friction`(v) and the text after it) | `RevPNoForm` |
+| [LowFrictionClean](RTS/Accuracy/LowFriction/LowFrictionClean.lean) | Bounds for the form and for the rate at low friction (paper: `prop:low-friction`) | `ExplClean` |
 
 ### BiasSize: explicit bounds for the bias coefficient
 
 | file | content | former name |
 |---|---|---|
-| [PoissonVelocityGradient](RTS/Accuracy/BiasSize/PoissonVelocityGradient.lean) | The velocity gradient of the solution of the Poisson equation (paper: `prop:bias-size`) | `ExplGrad` |
+| [PoissonVelocityGradient](RTS/Accuracy/BiasSize/PoissonVelocityGradient.lean) | The gradients of a function and the mean of the generator (paper: `prop:bias-size`) | `ExplGrad` |
 | [NoiseTermGradient](RTS/Accuracy/BiasSize/NoiseTermGradient.lean) | The noise term as a velocity gradient (paper: `prop:bias-size`) | `ExplNoise` |
 | [FullGradientTermGradient](RTS/Accuracy/BiasSize/FullGradientTermGradient.lean) | The full-gradient term as a velocity gradient (paper: `prop:bias-size`) | `ExplFull` |
 | [IndependentDrawsField](RTS/Accuracy/BiasSize/IndependentDrawsField.lean) | The field of the noise term for independent draws (paper: `prop:bias-size`) | `ExplThird` |
 | [AlgorithmNoiseField](RTS/Accuracy/BiasSize/AlgorithmNoiseField.lean) | The field of the noise term for Algorithm 2 (paper: `prop:bias-size`) | `ExplAlgo` |
-| [BiasCoefficientBound](RTS/Accuracy/BiasSize/BiasCoefficientBound.lean) | An explicit bound for the bias coefficient on strongly log-concave targets (paper: `prop:bias-size`) | `ExplBound` |
-| [BiasCoefficientAlgorithm](RTS/Accuracy/BiasSize/BiasCoefficientAlgorithm.lean) | The bias coefficient of Algorithm 2 on strongly log-concave targets (paper: `prop:bias-size`) | `ExplSize` |
+| [BiasCoefficientBound](RTS/Accuracy/BiasSize/BiasCoefficientBound.lean) | The second moment of the field of the bias coefficient (paper: `prop:bias-size`) | `ExplBound` |
+| [BiasCoefficientAlgorithm](RTS/Accuracy/BiasSize/BiasCoefficientAlgorithm.lean) | Test functions for the bias coefficient on strongly log-concave targets (paper: `prop:bias-size`) | `ExplSize` |
 | [BochnerPoincare](RTS/Accuracy/BiasSize/BochnerPoincare.lean) | The overdamped generator, Bochner's formula and the Poincaré inequality (paper: `prop:bias-size`) | `HypoBoch` |
 | [PoissonGradientEveryFriction](RTS/Accuracy/BiasSize/PoissonGradientEveryFriction.lean) | The velocity gradient of the solution of the Poisson equation at every friction (paper: `prop:bias-size`) | `HypoGrad` |
 | [BiasSizeEveryFriction](RTS/Accuracy/BiasSize/BiasSizeEveryFriction.lean) | The size of the bias coefficient at every friction (paper: `prop:bias-size`) | `HypoSize` |
-| [PoissonUniqueGaussian](RTS/Accuracy/BiasSize/PoissonUniqueGaussian.lean) | Uniqueness of the solution and equality on Gaussian targets (paper: `prop:bias-size`) | `HypoEq` |
+| [PoissonUniqueGaussian](RTS/Accuracy/BiasSize/PoissonUniqueGaussian.lean) | Uniqueness of the solution, and Gaussian targets satisfy the hypotheses (paper: `prop:bias-size`) | `HypoEq` |
 | [PerturbedPoincare](RTS/Accuracy/BiasSize/PerturbedPoincare.lean) | Targets that are not log-concave (paper: text after `prop:bias-size`) | `HypoFlip` |
 | [PoissonGradientBetter](RTS/Accuracy/BiasSize/PoissonGradientBetter.lean) | The velocity gradient of the solution of the Poisson equation with a better constant (paper: `prop:bias-size`) | `DuoConst` |
 | [BiasSizeBetter](RTS/Accuracy/BiasSize/BiasSizeBetter.lean) | The size of the bias coefficient with the better constant (paper: `prop:bias-size`) | `DuoSize` |
-| [NotLogConcaveTarget](RTS/Accuracy/BiasSize/NotLogConcaveTarget.lean) | A target that is not log-concave (paper: `prop:two-sided`, `prop:bias-size` and the text after it) | `DuoFlip` |
 
 ### ExplicitBias: the distance to the target at a given step
 
@@ -1284,12 +1089,10 @@ How fast and how accurate the mini-batch chain is.
 | [StationaryBiasExplicit](RTS/Accuracy/ExplicitBias/StationaryBiasExplicit.lean) | From one step to the stationary law (paper: `thm:explicit-bias`) | `NearBias` |
 | [ExplicitBiasAdditive](RTS/Accuracy/ExplicitBias/ExplicitBiasAdditive.lean) | The bias of the algorithm when the errors do not depend on the position (paper: `thm:explicit-bias`, setting of `thm:contraction`(i)) | `NearAdd` |
 | [ExplicitBiasPosition](RTS/Accuracy/ExplicitBias/ExplicitBiasPosition.lean) | The bias of the algorithm when the errors depend on the position (paper: `thm:explicit-bias`, setting of `thm:contraction`(iii)) | `NearWtd` |
-| [ExplicitBiasLowFriction](RTS/Accuracy/ExplicitBias/ExplicitBiasLowFriction.lean) | The bias of the algorithm at lower frictions (paper: `thm:explicit-bias`, settings of `prop:low-friction`(iii) and (iv)) | `NearLow` |
+| [ExplicitBiasLowFriction](RTS/Accuracy/ExplicitBias/ExplicitBiasLowFriction.lean) | The bias of the algorithm at lower frictions (paper: `thm:explicit-bias`, setting of `prop:low-friction`(iv)) | `NearLow` |
 | [ExplicitBiasSharp](RTS/Accuracy/ExplicitBias/ExplicitBiasSharp.lean) | The order of the bias cannot be improved (paper: `thm:explicit-bias`(iii)) | `NearSharp` |
 | [StepsForAccuracy](RTS/Accuracy/ExplicitBias/StepsForAccuracy.lean) | The number of steps for a given accuracy (paper: `thm:explicit-bias`) | `NearSteps` |
 | [ExplicitBiasLogistic](RTS/Accuracy/ExplicitBias/ExplicitBiasLogistic.lean) | The bias for logistic regression (paper: `thm:explicit-bias`) | `NearEx` |
-| [SumOverSteps](RTS/Accuracy/ExplicitBias/SumOverSteps.lean) | The sum over the steps for any bound on the error of one step (paper: `lem:eb-sum`) | `RvCSum` |
-| [ExplicitBiasCases](RTS/Accuracy/ExplicitBias/ExplicitBiasCases.lean) | The bias at a given step in concrete cases (paper: `thm:explicit-bias`, parts (i) and (ii)) | `RvCInst` |
 | [BiasAtGivenStep](RTS/Accuracy/ExplicitBias/BiasAtGivenStep.lean) | Speed of convergence and bias at a given step, under the printed conditions | namespace `RTS.BiasAtGivenStep` |
 | [LogisticAtGivenStep](RTS/Accuracy/ExplicitBias/LogisticAtGivenStep.lean) | Examples for the speed of convergence and the bias at a given step | namespace `RTS.LogisticAtGivenStep` |
 
@@ -1317,10 +1120,9 @@ How fast and how accurate the mini-batch chain is.
 | [ScoresToConditions](RTS/Accuracy/GrowingNoise/ScoresToConditions.lean) | From the scores of the single data points to the conditions of the bias theorem (paper: `thm:minibatch`) | `GrowData` |
 | [ClippedScores](RTS/Accuracy/GrowingNoise/ClippedScores.lean) | Clipped scores of single-index models (paper: `thm:minibatch`) | `GrowClip` |
 | [SlowGrowthNoise](RTS/Accuracy/GrowingNoise/SlowGrowthNoise.lean) | Score noise that grows more slowly than the force (paper: `thm:minibatch`) | `GrowSlow` |
-| [CutClipRare](RTS/Accuracy/GrowingNoise/CutClipRare.lean) | The cut and the clip act rarely (paper: `thm:minibatch`) | `GrowRare` |
+| [CutClipRare](RTS/Accuracy/GrowingNoise/CutClipRare.lean) | The cut acts rarely (paper: `thm:minibatch`) | `GrowRare` |
 | [SmallBatchRuns](RTS/Accuracy/GrowingNoise/SmallBatchRuns.lean) | Runs of the algorithm with small batches (paper: `thm:growth`) | `GrowRuns` |
 | [BayesianRegression](RTS/Accuracy/GrowingNoise/BayesianRegression.lean) | Bayesian linear regression (paper: `thm:minibatch`) | `GrowRegression` |
-| [GrowthLogistic](RTS/Accuracy/GrowingNoise/GrowthLogistic.lean) | Logistic regression in the bias theorem for growing noise (paper: `thm:minibatch`) | `GrowLogistic` |
 | [ClippedGlm](RTS/Accuracy/GrowingNoise/ClippedGlm.lean) | Generalized linear models with clipped scores (paper: `thm:minibatch`) | `GrowGlm` |
 | [ClippedGlmBias](RTS/Accuracy/GrowingNoise/ClippedGlmBias.lean) | The bias of the algorithm for generalized linear models (paper: `thm:minibatch`) | `GrowGlmBias` |
 
@@ -1383,26 +1185,20 @@ How fast and how accurate the mini-batch chain is.
 | [HeatLeftBound](RTS/Accuracy/Epochs/HeatLeftBound.lean) | The heat that shuffling leaves, at every step size (paper: `prop:epochs`) | `EpoHeatBound` |
 | [SameCoefficientInside](RTS/Accuracy/Epochs/SameCoefficientInside.lean) | The same coefficient of `h²` after every step of an epoch (paper: `thm:s-epochs`) | `EpoSame` |
 
-### Blocks: functions of a few parameters and local interactions
+### Blocks: functions of a few parameters and weakly interacting blocks
 
 | file | content | former name |
 |---|---|---|
-| [BlockGeometry](RTS/Accuracy/Blocks/BlockGeometry.lean) | A block of a product target (paper: `cor:blocks`) | `BlkGeom` |
-| [BlockBiasField](RTS/Accuracy/Blocks/BlockBiasField.lean) | The field of the bias, restricted to a block (paper: `cor:blocks`) | `BlkField` |
-| [BlockPoisson](RTS/Accuracy/Blocks/BlockPoisson.lean) | The Poisson equation and the field of Algorithm 2 for one block (paper: `cor:blocks`) | `BlkAlgo` |
-| [BlockBiasSize](RTS/Accuracy/Blocks/BlockBiasSize.lean) | The bias of Algorithm 2 for a function of one block (paper: `cor:blocks`) | `BlkSize` |
-| [BlockOwnErrors](RTS/Accuracy/Blocks/BlockOwnErrors.lean) | Errors in the block that are uncorrelated with the others (paper: `cor:blocks`) | `BlkOwn` |
-| [BlockAverages](RTS/Accuracy/Blocks/BlockAverages.lean) | Averages of a function of one block (paper: `cor:blocks`) | `BlkAvg` |
-| [BlockSharpConstant](RTS/Accuracy/Blocks/BlockSharpConstant.lean) | Functions of one block with the constant of `prop:bias-size` (paper: `cor:blocks`) | `BlkSharp` |
-| [BlockExample](RTS/Accuracy/Blocks/BlockExample.lean) | Two groups of parameters with their own data (an example for `cor:blocks`) | `BlkEx` |
+| [BlockGeometry](RTS/Accuracy/Blocks/BlockGeometry.lean) | The hypotheses on a factor of a product target (paper: `cor:blocks`) | `BlkGeom` |
+| [BlockPoisson](RTS/Accuracy/Blocks/BlockPoisson.lean) | The bias coefficient and the velocity gradient (paper: `cor:blocks`) | `BlkAlgo` |
+| [BlockOwnErrors](RTS/Accuracy/Blocks/BlockOwnErrors.lean) | The errors of uniform draws from finitely many data (paper: `cor:blocks`) | `BlkOwn` |
+| [BlockExample](RTS/Accuracy/Blocks/BlockExample.lean) | Bounded scores and a Gaussian prior (for `cor:blocks`) | `BlkEx` |
 | [WeaklyInteractingBlocks](RTS/Accuracy/Blocks/WeaklyInteractingBlocks.lean) | Weakly interacting blocks (paper: `thm:delocal`) | `BlkWeight` |
 | [SeminormCoupling](RTS/Accuracy/Blocks/SeminormCoupling.lean) | Two copies of the chain in a seminorm (paper: `thm:delocal`) | `BlkCouple` |
 | [SeminormGradient](RTS/Accuracy/Blocks/SeminormGradient.lean) | The velocity gradient of a solution in a seminorm (paper: `thm:delocal`) | `BlkGrad` |
-| [LocalInteractions](RTS/Accuracy/Blocks/LocalInteractions.lean) | Local interactions of any strength (paper: `thm:delocal`) | `BlkLocal` |
 | [DelocalizedBias](RTS/Accuracy/Blocks/DelocalizedBias.lean) | The leading bias in terms of the blocks (paper: `thm:delocal`) | `BlkDeloc` |
-| [DelocalizedAverages](RTS/Accuracy/Blocks/DelocalizedAverages.lean) | Averages in terms of the blocks (paper: `thm:delocal`) | `BlkDelocAvg` |
 | [DelocalizedEntries](RTS/Accuracy/Blocks/DelocalizedEntries.lean) | Blocks of one coordinate: explicit constants (paper: `thm:delocal`) | `BlkEntry` |
-| [SparseLogisticChain](RTS/Accuracy/Blocks/SparseLogisticChain.lean) | Sparse logistic regression and a chain (paper: text after `thm:delocal`) | `BlkChain` |
+| [SparseLogisticChain](RTS/Accuracy/Blocks/SparseLogisticChain.lean) | Sparse logistic regression (paper: text after `thm:delocal`) | `BlkChain` |
 | [SparseRegression](RTS/Accuracy/Blocks/SparseRegression.lean) | Sparse regression: the conditions for every dimension (paper: text after `thm:delocal`) | `BlkSparse` |
 
 ### ErrorOfAverages: the error of an average along the mini-batch chain
@@ -1416,25 +1212,20 @@ How fast and how accurate the mini-batch chain is.
 | [AverageErrorAnyStart](RTS/Accuracy/ErrorOfAverages/AverageErrorAnyStart.lean) | The error of an average for a stationary start and for every start (paper: `thm:averages`) | `TavgMain` |
 | [AverageSetting](RTS/Accuracy/ErrorOfAverages/AverageSetting.lean) | The setting of the mini-batch theorem along a chain (paper: `thm:averages`) | `TavgPack` |
 | [MiniBatchAverages](RTS/Accuracy/ErrorOfAverages/MiniBatchAverages.lean) | The error of averages of the mini-batch chain (paper: `thm:averages`) | `TavgSpace` |
-| [AlgorithmAverages](RTS/Accuracy/ErrorOfAverages/AlgorithmAverages.lean) | The error of averages of the algorithm (paper: `thm:averages`) | `TavgAlgo` |
-| [AverageStatements](RTS/Accuracy/ErrorOfAverages/AverageStatements.lean) | The statement in the paper, part by part (paper: `thm:averages`) | `TavgPart` |
-| [AverageConstants](RTS/Accuracy/ErrorOfAverages/AverageConstants.lean) | Explicit constants in the error of averages (paper: `thm:averages`) | `TavgCor` |
-| [AverageConstantsBetter](RTS/Accuracy/ErrorOfAverages/AverageConstantsBetter.lean) | The error of averages with the better constant (paper: `thm:averages`) | `DuoAvg` |
+| [AlgorithmAverages](RTS/Accuracy/ErrorOfAverages/AlgorithmAverages.lean) | Runs of the algorithm (paper: `thm:averages`) | `TavgAlgo` |
+| [AverageConstants](RTS/Accuracy/ErrorOfAverages/AverageConstants.lean) | The likelihood of logistic regression (paper: `thm:averages`) | `TavgCor` |
 | [AverageErrorLowerOrder](RTS/Accuracy/ErrorOfAverages/AverageErrorLowerOrder.lean) | The error of an average is at least its leading term, up to terms of lower order (paper: `thm:averages`) | `DuoChain` |
-| [AverageErrorTwoSided](RTS/Accuracy/ErrorOfAverages/AverageErrorTwoSided.lean) | The error of averages between two bounds with the same leading term (paper: `thm:averages`, `prop:two-sided`) | `DuoLower` |
-| [AverageFrictionChoice](RTS/Accuracy/ErrorOfAverages/AverageFrictionChoice.lean) | The friction and the error of averages (paper: `thm:averages`, `prop:two-sided`) | `DuoChoice` |
 
-### TwoSided: the statistical error between two bounds at every friction
+### TwoSided: identities for the Poisson equation, a bound at every friction, and the variance of a Gaussian target
 
 | file | content | former name |
 |---|---|---|
 | [PoissonThreeTests](RTS/Accuracy/TwoSided/PoissonThreeTests.lean) | The Poisson equation of kinetic Langevin dynamics against three test functions (paper: `prop:two-sided`) | `DuoForm` |
-| [TwoSidedEveryFriction](RTS/Accuracy/TwoSided/TwoSidedEveryFriction.lean) | The statistical error of kinetic Langevin dynamics between two bounds at every friction (paper: `prop:two-sided`) | `DuoBound` |
-| [TwoSidedWholeSpace](RTS/Accuracy/TwoSided/TwoSidedWholeSpace.lean) | The two-sided bound on the whole space (paper: `prop:two-sided`) | `DuoSpace` |
-| [TwoSidedValue](RTS/Accuracy/TwoSided/TwoSidedValue.lean) | The two-sided bound for every test function (paper: `prop:two-sided`) | `DuoValue` |
-| [TwoSidedGaussian](RTS/Accuracy/TwoSided/TwoSidedGaussian.lean) | Gaussian targets attain the bounds (paper: `prop:two-sided`, `prop:bias-size`) | `DuoGauss` |
-| [TwoSidedMeanVariance](RTS/Accuracy/TwoSided/TwoSidedMeanVariance.lean) | The mean and the variance of a Gaussian target (paper: `prop:two-sided` and the text after it) | `DuoEx` |
-| [TwoSidedFrictionMatrix](RTS/Accuracy/TwoSided/TwoSidedFrictionMatrix.lean) | The two-sided bound for a friction matrix that depends on the position (paper: `prop:two-sided`) | `DuoFric` |
+| [TwoSidedEveryFriction](RTS/Accuracy/TwoSided/TwoSidedEveryFriction.lean) | The velocity gradient at every friction (paper: `prop:two-sided`) | `DuoBound` |
+| [TwoSidedWholeSpace](RTS/Accuracy/TwoSided/TwoSidedWholeSpace.lean) | The lower bound of the two-sided bound as a maximum (paper: `prop:two-sided`) | `DuoSpace` |
+| [TwoSidedValue](RTS/Accuracy/TwoSided/TwoSidedValue.lean) | The lower bound `V(f)` for every test function (paper: `prop:two-sided`) | `DuoValue` |
+| [TwoSidedGaussian](RTS/Accuracy/TwoSided/TwoSidedGaussian.lean) | The square of a coordinate of a Gaussian target (paper: `prop:two-sided`, `prop:bias-size`) | `DuoGauss` |
+| [TwoSidedMeanVariance](RTS/Accuracy/TwoSided/TwoSidedMeanVariance.lean) | The variance of a Gaussian target (paper: `prop:two-sided` and the text after it) | `DuoEx` |
 | [FrictionMatrixDynamics](RTS/Accuracy/TwoSided/FrictionMatrixDynamics.lean) | Kinetic Langevin dynamics with a friction matrix that depends on the position (paper: `prop:two-sided`) | `DuoMatrix` |
 
 ## Models
@@ -1452,15 +1243,13 @@ Regression, networks and hierarchical models.
 | [FamilyLogDensityMoments](RTS/Models/PoissonModels/FamilyLogDensityMoments.lean) | Moments of the derivatives of the log-density at `w = 0` (paper: `lem:poisson`) | `MdlDrvLam` |
 | [FamilyMovedStart](RTS/Models/PoissonModels/FamilyMovedStart.lean) | Derivatives of the expectation from a moved start, for a family (paper: `lem:poisson`) | `MdlDrvDiff` |
 | [FamilySemigroupDerivatives](RTS/Models/PoissonModels/FamilySemigroupDerivatives.lean) | Derivatives of the semigroup, uniformly over a family of kinetic chains (paper: `lem:poisson`) | `MdlDrv` |
-| [FamilyBoundedForces](RTS/Models/PoissonModels/FamilyBoundedForces.lean) | Forces with bounded derivatives are members of a family (paper: `lem:poisson`) | `MdlDrvMem` |
 | [FamilyFosterDrift](RTS/Models/PoissonModels/FamilyFosterDrift.lean) | Moments and the semigroup of the chain for a drift in the form of Foster (first part of `MdlDec`) | `MdlDecFoster` |
 | [FamilyOverlap](RTS/Models/PoissonModels/FamilyOverlap.lean) | Overlap of the laws after unit time, uniform over a family (second part of `MdlDec`) | `MdlDecOver` |
 | [FamilyHarris](RTS/Models/PoissonModels/FamilyHarris.lean) | Geometric decay, uniform over a family (third part of `MdlDec`) | `MdlDecHarris` |
 | [FamilyDecaySums](RTS/Models/PoissonModels/FamilyDecaySums.lean) | Derivatives of the normalized sums, uniform over a family (fourth part of `MdlDec`) | `MdlDecPot` |
 | [FamilyOneStep](RTS/Models/PoissonModels/FamilyOneStep.lean) | One step against the generator at a fixed state (fifth part of `MdlDec`) | `MdlDecGen` |
 | [SmoothLimits](RTS/Models/PoissonModels/SmoothLimits.lean) | Limits of smooth functions and of Poisson equations (sixth part of `MdlDec`) | `MdlDecLim` |
-| [FamilyPoisson](RTS/Models/PoissonModels/FamilyPoisson.lean) | Decay and the Poisson equation for a family of kinetic chains (steps for `thm:minibatch` and `thm:averages` on general models) | `MdlDec` |
-| [FamilyPoissonExamples](RTS/Models/PoissonModels/FamilyPoissonExamples.lean) | The theorems of `MdlDec` for single potentials (example) | `MdlDecEx` |
+| [FamilyPoisson](RTS/Models/PoissonModels/FamilyPoisson.lean) | The Poisson equation for a family of kinetic chains (steps for `thm:minibatch` and `thm:averages` on general models) | `MdlDec` |
 | [SmoothTruncation](RTS/Models/PoissonModels/SmoothTruncation.lean) | Growth relative to a potential, and a smooth truncation (first module of the family `MdlCut*`) | `MdlCutTrunc` |
 | [TruncatedPotentials](RTS/Models/PoissonModels/TruncatedPotentials.lean) | Truncated potentials (family `MdlCut*`, see `MdlCutTrunc`) | `MdlCutPot` |
 | [PotentialFamilies](RTS/Models/PoissonModels/PotentialFamilies.lean) | Families of potentials (family `MdlCut*`, see `MdlCutTrunc`) | `MdlCutMem` |
@@ -1468,7 +1257,6 @@ Regression, networks and hierarchical models.
 | [ModelTargetIntegrals](RTS/Models/PoissonModels/ModelTargetIntegrals.lean) | Integrals under the target of a model (family `MdlCut*`, see `MdlCutTrunc`) | `MdlCutLaw` |
 | [PoissonUnboundedDerivatives](RTS/Models/PoissonModels/PoissonUnboundedDerivatives.lean) | The Poisson equation for models (paper: `thm:minibatch`, potentials whose derivatives need not be bounded) | `MdlCut` |
 | [PoissonEveryModel](RTS/Models/PoissonModels/PoissonEveryModel.lean) | The Poisson equation for models without a further hypothesis (last module of the family `MdlCut*`, see `MdlCutTrunc`) | `MdlCutAll` |
-| [PoissonModelsExamples](RTS/Models/PoissonModels/PoissonModelsExamples.lean) | Examples for `MdlCut.poisson` (family `MdlCut*`, see `MdlCutTrunc`) | `MdlCutEx` |
 
 ### ModelAlgorithm: the algorithm on general models, with and without a check
 
@@ -1490,7 +1278,6 @@ Regression, networks and hierarchical models.
 | [BiasAnyPoisson](RTS/Models/ModelAlgorithm/BiasAnyPoisson.lean) | The bias of a stationary law for any Poisson equation (paper: `thm:models`) | `MdlRunBias` |
 | [CheckedAverages](RTS/Models/ModelAlgorithm/CheckedAverages.lean) | Averages along the second chain (paper: `thm:models`) | `MdlRunAve` |
 | [CheckedAgainstUnchecked](RTS/Models/ModelAlgorithm/CheckedAgainstUnchecked.lean) | The algorithm with and without the check, with the same random numbers (paper: `thm:models`) | `MdlRunSame` |
-| [TwoStepSizes](RTS/Models/ModelAlgorithm/TwoStepSizes.lean) | Two step sizes instead of one (paper: `thm:minibatch` and `thm:models`) | `MdlRunRich` |
 | [CheckedAlgorithm](RTS/Models/ModelAlgorithm/CheckedAlgorithm.lean) | The algorithm with a check on general models (paper: `thm:models`) | `MdlRunMain` |
 | [RadiusCheck](RTS/Models/ModelAlgorithm/RadiusCheck.lean) | An explicit check (paper: `thm:models`) | `MdlRunRadius` |
 | [ModelsTheorem](RTS/Models/ModelAlgorithm/ModelsTheorem.lean) | Algorithm 2 on general models (paper: `thm:models`) | `MdlRun` |
@@ -1498,8 +1285,8 @@ Regression, networks and hierarchical models.
 | [UncheckedAverages](RTS/Models/ModelAlgorithm/UncheckedAverages.lean) | Averages of the algorithm without a check (paper: `thm:models`) | `MdlRunCor` |
 | [LinearGrowthModels](RTS/Models/ModelAlgorithm/LinearGrowthModels.lean) | Scores of linear growth (paper: `thm:models`) | `MdlRunLin` |
 | [ExponentialGrowthPosteriors](RTS/Models/ModelAlgorithm/ExponentialGrowthPosteriors.lean) | Posteriors with exponential growth (paper: `thm:models`) | `MdlRunGrow` |
-| [AlgorithmModelExamples](RTS/Models/ModelAlgorithm/AlgorithmModelExamples.lean) | Algorithm 2 for networks and hierarchical models (paper: `thm:models`) | `MdlRunEx` |
-| [AlgorithmUnknownNoise](RTS/Models/ModelAlgorithm/AlgorithmUnknownNoise.lean) | Algorithm 2 for models with unknown noise levels (paper: `thm:models`) | `MdlRunNoise` |
+| [AlgorithmModelExamples](RTS/Models/ModelAlgorithm/AlgorithmModelExamples.lean) | Growth of predictors and losses (paper: `thm:models`) | `MdlRunEx` |
+| [AlgorithmUnknownNoise](RTS/Models/ModelAlgorithm/AlgorithmUnknownNoise.lean) | Growth of the loss with an unknown noise level (paper: `thm:models`) | `MdlRunNoise` |
 | [ModelBiasField](RTS/Models/ModelAlgorithm/ModelBiasField.lean) | The coefficient of the bias as the mean of a field, for general models (paper: `thm:bias`, `thm:coefficient`) | `MdlRunField` |
 
 ### Posteriors: regression, networks and hierarchical models as instances
@@ -1514,27 +1301,25 @@ Regression, networks and hierarchical models.
 | [LossFunctions](RTS/Models/Posteriors/LossFunctions.lean) | Loss functions | `MdlNetLoss` |
 | [ClassificationRobustLosses](RTS/Models/Posteriors/ClassificationRobustLosses.lean) | More loss functions: classification with several classes, and robust regression | `MdlNetMore` |
 | [ActivationFunctions](RTS/Models/Posteriors/ActivationFunctions.lean) | Activation functions of networks | `MdlNetAct` |
-| [ConvexAndGlmModels](RTS/Models/Posteriors/ConvexAndGlmModels.lean) | Convex potentials and generalized linear models are models (paper: `prop:models`) | `MdlNetConvex` |
 | [NetworkLayers](RTS/Models/Posteriors/NetworkLayers.lean) | Feed-forward networks: the derivative along one layer of weights | `MdlNetLayer` |
 | [LayeredPosteriors](RTS/Models/Posteriors/LayeredPosteriors.lean) | Posteriors of layered models | `MdlNetData` |
 | [NeuralNetworks](RTS/Models/Posteriors/NeuralNetworks.lean) | Bayesian neural networks are models (paper: `prop:models`) | `MdlNet` |
-| [SharedWeights](RTS/Models/Posteriors/SharedWeights.lean) | Networks with shared weights, for example convolutional networks (paper: `prop:models`) | `MdlNetShare` |
+| [SharedWeights](RTS/Models/Posteriors/SharedWeights.lean) | Networks with shared weights (paper: `prop:models`) | `MdlNetShare` |
 | [UnknownNoiseModels](RTS/Models/Posteriors/UnknownNoiseModels.lean) | Unknown noise levels (paper: `prop:models`) | `MdlNetSigma` |
 | [UnknownNoiseField](RTS/Models/Posteriors/UnknownNoiseField.lean) | A descent field for unknown noise levels | `MdlNetSigmaField` |
 | [UnknownNoiseRegression](RTS/Models/Posteriors/UnknownNoiseRegression.lean) | Regression with unknown noise levels: linear models and networks (paper: `prop:models`) | `MdlNetNoise` |
 | [RescaledModels](RTS/Models/Posteriors/RescaledModels.lean) | Models in other coordinates (paper: `prop:models`) | `MdlNetScale` |
 | [PosteriorScores](RTS/Models/Posteriors/PosteriorScores.lean) | The scores of the data points of a posterior (paper: `prop:models`, used in `thm:models`) | `MdlNetScore` |
-| [PosteriorAlgorithm](RTS/Models/Posteriors/PosteriorAlgorithm.lean) | Algorithm 2 for all posteriors of the proposition on models (paper: `prop:models`, `cor:models-examples`) | `MdlNetRun` |
+| [PosteriorAlgorithm](RTS/Models/Posteriors/PosteriorAlgorithm.lean) | Algorithm 2 for posteriors of the proposition on models (paper: `prop:models`, `cor:models-examples`) | `MdlNetRun` |
 | [HierarchicalField](RTS/Models/Posteriors/HierarchicalField.lean) | The descent field of hierarchical models | `MdlHierField` |
 | [HierarchicalNonCentered](RTS/Models/Posteriors/HierarchicalNonCentered.lean) | Hierarchical models in non-centered form are models (paper: `prop:models`) | `MdlHier` |
-| [HierarchicalHalfNormal](RTS/Models/Posteriors/HierarchicalHalfNormal.lean) | Hierarchical models with half-normal priors on the scales (paper: `prop:models`) | `MdlHierHalf` |
 | [HierarchicalCentered](RTS/Models/Posteriors/HierarchicalCentered.lean) | The hierarchical linear model in centered form is a model (paper: `prop:models`) | `MdlHierCentered` |
-| [HierarchicalUnknownNoise](RTS/Models/Posteriors/HierarchicalUnknownNoise.lean) | Hierarchical linear models with unknown noise levels are models (paper: `prop:models`) | `MdlHierScatter` |
+| [HierarchicalUnknownNoise](RTS/Models/Posteriors/HierarchicalUnknownNoise.lean) | Hierarchical linear models with unknown noise levels (paper: `prop:models`) | `MdlHierScatter` |
 | [LogScaleHalfNormal](RTS/Models/Posteriors/LogScaleHalfNormal.lean) | Half-normal priors on a scale, with the logarithm of the scale as coordinate (paper: `prop:funnel`) | `MdlHierLog` |
 | [FunnelNotCovered](RTS/Models/Posteriors/FunnelNotCovered.lean) | The centered funnel without observations is not covered (paper: `prop:funnel`) | `MdlHierFunnel` |
 | [FunnelLaw](RTS/Models/Posteriors/FunnelLaw.lean) | The law of the funnel (for `MdlHierFunnel`) | `MdlHierFunnelLaw` |
 | [TwoSidedAveragesExamples](RTS/Models/Posteriors/TwoSidedAveragesExamples.lean) | Examples for the two-sided error of averages (paper: `cor:models-examples`) | `MdlRunTwoEx` |
-| [ModelsAveragesBlocksExamples](RTS/Models/Posteriors/ModelsAveragesBlocksExamples.lean) | Examples for the present form of three statements (paper: `cor:models`, `thm:averages`, `cor:blocks`) | `RvBEx` |
+| [ModelsAveragesBlocksExamples](RTS/Models/Posteriors/ModelsAveragesBlocksExamples.lean) | Networks with the Poisson likelihood (paper: `cor:models`) | `RvBEx` |
 | [ModelsWithDescentField](RTS/Models/Posteriors/ModelsWithDescentField.lean) | Models with a descent field, for predictors with any number of values | namespace `RTS.ModelsWithDescentField` |
 
 ## Langevin
@@ -1545,12 +1330,8 @@ Strong noise and small steps: the Langevin limit.
 
 | file | content | former name |
 |---|---|---|
-| [NoiseFrictionCost](RTS/Langevin/GaussianLangevin/NoiseFrictionCost.lean) | Noise friction, temperature error and datum-gradient cost (paper: running text of `sec:weak`, `sec:strong`, `app:cost-table`) | `TextNoiseCost` |
-| [SghmcSquaredCost](RTS/Langevin/GaussianLangevin/SghmcSquaredCost.lean) | SGHMC with matched friction: exact cost of the squared record (paper: `app:cost-table`, `tab:costs`, `sec:cost`) | `TextNoiseSghmc` |
-| [LimitUnitSpeed](RTS/Langevin/GaussianLangevin/LimitUnitSpeed.lean) | Unit speed in the limit chain (paper: the text after `e:limitchain`) | `LimitSpeed` |
-| [LangevinLimitInstance](RTS/Langevin/GaussianLangevin/LangevinLimitInstance.lean) | The hypotheses of the Langevin limit can hold (paper: `thm:limit`) | `LimitInstance` |
-| [LangevinLimitStatement](RTS/Langevin/GaussianLangevin/LangevinLimitStatement.lean) | The Langevin limit of the limit chain in one statement (paper: `thm:limit`(ii),(iii)) | `LimitTheorem` |
-| [LangevinLimitWhole](RTS/Langevin/GaussianLangevin/LangevinLimitWhole.lean) | The Langevin limit in one statement (paper: `thm:limit`) | `LimitWhole` |
+| [NoiseFrictionCost](RTS/Langevin/GaussianLangevin/NoiseFrictionCost.lean) | Noise friction and temperature error (paper: running text of `sec:weak`, `sec:strong`) | `TextNoiseCost` |
+| [LangevinLimitWhole](RTS/Langevin/GaussianLangevin/LangevinLimitWhole.lean) | The only stationary law of the limit linear chain (paper: `thm:limit`) | `LimitWhole` |
 | [OptimalDamping](RTS/Langevin/GaussianLangevin/OptimalDamping.lean) | The choice of the damping (paper: `prop:damping`) | `DampingChoice` |
 | [TunerRegimes](RTS/Langevin/GaussianLangevin/TunerRegimes.lean) | The step rule and its three regimes (paper: `e:tuner` and Section 8.2, running text) | `TextDirTuner` |
 | [CostOfFriction](RTS/Langevin/GaussianLangevin/CostOfFriction.lean) | The larger cost as a function of the total friction (paper on constant-speed samplers, online appendix, `thm:s-refreshes`(i)) | namespace `RTS.CostOfFriction` |
@@ -1562,14 +1343,13 @@ Strong noise and small steps: the Langevin limit.
 | [FixedDirectionStep](RTS/Langevin/CoordinateTimes/FixedDirectionStep.lean) | One step of a fixed direction (paper: `thm:chain-times`) | `IatNear` |
 | [MeanPositionDecay](RTS/Langevin/CoordinateTimes/MeanPositionDecay.lean) | Decay of the mean of the position (paper: `thm:chain-times`) | `IatDecay` |
 | [MeanPositionFromState](RTS/Langevin/CoordinateTimes/MeanPositionFromState.lean) | The mean of the position from a fixed state (paper: `thm:chain-times`) | `IatSpan` |
-| [FixedLagCovariances](RTS/Langevin/CoordinateTimes/FixedLagCovariances.lean) | Covariances of the position at a fixed lag (paper: `thm:chain-times`) | `IatLag` |
+| [FixedLagCovariances](RTS/Langevin/CoordinateTimes/FixedLagCovariances.lean) | The chain for small steps and its step in one direction (paper: `thm:chain-times`) | `IatLag` |
 | [AutocorrelationSums](RTS/Langevin/CoordinateTimes/AutocorrelationSums.lean) | Sums of autocorrelations (paper: `thm:chain-times`) | `IatMean` |
-| [CoordinateAutocorrelation](RTS/Langevin/CoordinateTimes/CoordinateAutocorrelation.lean) | Autocorrelations of a coordinate under a rotation-invariant stationary law (paper: `thm:chain-times`) | `IatCorr` |
-| [AutocorrelationTime](RTS/Langevin/CoordinateTimes/AutocorrelationTime.lean) | Autocorrelation time of the noisy chain in high dimension (paper: `thm:chain-times`) | `IatMain` |
+| [CoordinateAutocorrelation](RTS/Langevin/CoordinateTimes/CoordinateAutocorrelation.lean) | Covariances of a coordinate under a rotation-invariant stationary law (paper: `thm:chain-times`) | `IatCorr` |
 | [GeneralStart](RTS/Langevin/CoordinateTimes/GeneralStart.lean) | The noisy chain from a general start (paper: `thm:chain-times`) | `IatStart` |
 | [GeneralStartStaysNear](RTS/Langevin/CoordinateTimes/GeneralStartStaysNear.lean) | The chain from a general start stays near the fixed point (paper: `thm:chain-times`) | `IatFar` |
 | [RunAverageVariance](RTS/Langevin/CoordinateTimes/RunAverageVariance.lean) | The variance of the average from a general start (paper: `thm:chain-times`(v)) | `IatRun` |
-| [RunAverageCost](RTS/Langevin/CoordinateTimes/RunAverageCost.lean) | The cost of the average over a run (paper: `thm:chain-times`(v)) | `IatAttain` |
+| [RunAverageCost](RTS/Langevin/CoordinateTimes/RunAverageCost.lean) | The variance of the average over a run (paper: `thm:chain-times`(v)) | `IatAttain` |
 | [RunAverageAnyCenter](RTS/Langevin/CoordinateTimes/RunAverageAnyCenter.lean) | The average over a run for a target with any center (paper: `cor:attained`) | `RevFCenter` |
 | [LimitChainAutocorrelationTime](RTS/Langevin/CoordinateTimes/LimitChainAutocorrelationTime.lean) | The autocorrelation time of the limit linear chain at every step (addition to `thm:chain-times`(iv) and `cor:attained`) | `RevFExact` |
 
@@ -1613,10 +1393,7 @@ Strong noise and small steps: the Langevin limit.
 | [RadialLimitFixedStep](RTS/Langevin/RadialOscillator/RadialLimitFixedStep.lean) | The limit chain of the radial fluctuations at fixed step (paper: `res:radial`) | `RadiusOscLaw` |
 | [RadialFluctuationsHighDim](RTS/Langevin/RadialOscillator/RadialFluctuationsHighDim.lean) | The radial fluctuations for `D → ∞` at fixed step (paper: `res:radial`) | `RadiusOscDim` |
 | [RadialLimitSmallSteps](RTS/Langevin/RadialOscillator/RadialLimitSmallSteps.lean) | The limit chain of the radial fluctuations for small steps (paper: `res:radial`) | `RadiusOscSmall` |
-| [RadialChainToOscillator](RTS/Langevin/RadialOscillator/RadialChainToOscillator.lean) | From the limit chain of the radial fluctuations to the damped oscillator (paper: `res:radial`) | `RadiusOscFdd` |
-| [DampedOscillator](RTS/Langevin/RadialOscillator/DampedOscillator.lean) | The damped oscillator of the radial fluctuations (paper: `res:radial`) | `RadiusOscEq` |
-| [OscillatorAutocorrelation](RTS/Langevin/RadialOscillator/OscillatorAutocorrelation.lean) | Autocorrelation time of the damped oscillator (paper: `res:radial`) | `RadiusOscTimes` |
-| [RadialLangevinLimit](RTS/Langevin/RadialOscillator/RadialLangevinLimit.lean) | The radial fluctuations in the Langevin limit (paper: `res:radial`) | `RadiusRadial` |
+| [RadialLangevinLimit](RTS/Langevin/RadialOscillator/RadialLangevinLimit.lean) | Parameters and chains for the radial fluctuations in the Langevin limit (paper: `res:radial`) | `RadiusRadial` |
 
 ### FixedDimension: the stationary variance at fixed dimension
 
@@ -1650,7 +1427,6 @@ Strong noise and small steps: the Langevin limit.
 | [TemperedLaw](RTS/Langevin/FixedDimension/TemperedLaw.lean) | The tempered law and its defect (tool for `res:finiteD`(i)) | `FinDLaw` |
 | [TemperedDefectOneKick](RTS/Langevin/FixedDimension/TemperedDefectOneKick.lean) | The defect of the tempered law, one kick (tool for `res:finiteD`(i)) | `FinDDefect` |
 | [TemperedDefect](RTS/Langevin/FixedDimension/TemperedDefect.lean) | The defect of the tempered law in weighted norm (`res:finiteD`(i)) | `FinDTemper` |
-| [TemperedDefectPrinted](RTS/Langevin/FixedDimension/TemperedDefectPrinted.lean) | One step from the printed tempered law (`lem:fd-defect`) | `RevHTemper` |
 | [SmallStepFamilyBias](RTS/Langevin/FixedDimension/SmallStepFamilyBias.lean) | Bias of a family of chains with step size `h` (tool for `res:finiteD`(i)) | `FinDErg` |
 | [StationaryVariance](RTS/Langevin/FixedDimension/StationaryVariance.lean) | The stationary variance at fixed dimension (`res:finiteD`(i)) | `FinDMain` |
 | [FixedDimensionSampler](RTS/Langevin/FixedDimension/FixedDimensionSampler.lean) | `res:finiteD`(i) in the coordinates of the sampler | `FinDSampler` |
@@ -1672,7 +1448,7 @@ Strong noise and small steps: the Langevin limit.
 | [RayTracerFollowsReference](RTS/Langevin/GeneralTargets/RayTracerFollowsReference.lean) | The ray tracer follows Langevin dynamics on every target with a Lipschitz score (paper: `thm:langevin-general`) | `GelMain` |
 | [RayTracerAndReference](RTS/Langevin/GeneralTargets/RayTracerAndReference.lean) | The ray tracer next to the reference chain (paper: `thm:langevin-general`) | `GelRay` |
 | [SymmetricCoordinate](RTS/Langevin/GeneralTargets/SymmetricCoordinate.lean) | One coordinate of a symmetric target (paper: `thm:langevin-general`) | `GelProd` |
-| [ProductCoordinates](RTS/Langevin/GeneralTargets/ProductCoordinates.lean) | Product targets: each coordinate follows one-dimensional Langevin dynamics (paper: `thm:langevin-general`) | `GelCoord` |
+| [ProductCoordinates](RTS/Langevin/GeneralTargets/ProductCoordinates.lean) | Product targets: the coordinates of the reference chain (paper: `thm:langevin-general`) | `GelCoord` |
 | [LangevinAlongPath](RTS/Langevin/GeneralTargets/LangevinAlongPath.lean) | The Langevin equation along a continuous path (paper: `thm:langevin-general`) | `GelOde` |
 | [ReferenceAgainstLangevin](RTS/Langevin/GeneralTargets/ReferenceAgainstLangevin.lean) | The reference chain and the Langevin equation along one path (paper: `thm:langevin-general`) | `GelPath` |
 | [ReferencePathError](RTS/Langevin/GeneralTargets/ReferencePathError.lean) | The error of the reference chain along one path (paper: `thm:langevin-general`) | `GelErr` |
@@ -1681,8 +1457,8 @@ Strong noise and small steps: the Langevin limit.
 | [LangevinComparisonExamples](RTS/Langevin/GeneralTargets/LangevinComparisonExamples.lean) | The comparison with the Langevin equation on examples (paper: `thm:langevin-general`) | `GelLangEx` |
 | [LangevinInvariantLaw](RTS/Langevin/GeneralTargets/LangevinInvariantLaw.lean) | The invariant law of the Langevin equation (paper: `thm:langevin-general`) | `GelStat` |
 | [LangevinIndependentCoordinates](RTS/Langevin/GeneralTargets/LangevinIndependentCoordinates.lean) | The coordinates of the Langevin equation on a product target are independent copies (paper: `thm:langevin-general`) | `GelIndep` |
-| [LangevinEachCoordinate](RTS/Langevin/GeneralTargets/LangevinEachCoordinate.lean) | Each coordinate follows its own Langevin equation on a product target (paper: `thm:langevin-general`) | `GelMany` |
-| [LangevinBatchExamples](RTS/Langevin/GeneralTargets/LangevinBatchExamples.lean) | Batches, a Gaussian target and logistic regression (paper: `thm:langevin-general`) | `GelEx` |
+| [LangevinEachCoordinate](RTS/Langevin/GeneralTargets/LangevinEachCoordinate.lean) | Each coordinate has its own Langevin equation on a product target (paper: `thm:langevin-general`) | `GelMany` |
+| [LangevinBatchExamples](RTS/Langevin/GeneralTargets/LangevinBatchExamples.lean) | A Gaussian target and logistic regression (paper: `thm:langevin-general`) | `GelEx` |
 | [PartialRefreshOne](RTS/Langevin/GeneralTargets/PartialRefreshOne.lean) | One partial refresh (paper: `thm:langevin-general`) | `GelPrKick` |
 | [PartialRefreshMean](RTS/Langevin/GeneralTargets/PartialRefreshMean.lean) | The mean over the normal vector of a partial refresh (paper: `thm:langevin-general`) | `GelPrMean` |
 | [PartialRefreshVelocity](RTS/Langevin/GeneralTargets/PartialRefreshVelocity.lean) | The kick against a reference step with a larger friction (paper: `thm:langevin-general`) | `GelPrVel` |
@@ -1693,7 +1469,6 @@ Strong noise and small steps: the Langevin limit.
 | [PartialRefreshProduct](RTS/Langevin/GeneralTargets/PartialRefreshProduct.lean) | Partial refreshes, every single coordinate of a product target (paper: `thm:langevin-general`) | `GelPrProd` |
 | [PartialRefreshLangevin](RTS/Langevin/GeneralTargets/PartialRefreshLangevin.lean) | The ray tracer with partial refreshes follows the Langevin equation (paper: `thm:langevin-general`) | `GelPrLang` |
 | [PartialRefreshExamples](RTS/Langevin/GeneralTargets/PartialRefreshExamples.lean) | Partial refreshes in equilibrium (paper: `thm:langevin-general`) | `GelPrEx` |
-| [ProductTargetHypotheses](RTS/Langevin/GeneralTargets/ProductTargetHypotheses.lean) | The hypotheses of `thm:langevin-general`(ii) on the product target | `RvAProd` |
 | [QuadraticPartMoments](RTS/Langevin/GeneralTargets/QuadraticPartMoments.lean) | The expansions of the turn and of the refresh, and the means of their quadratic parts | namespace `RTS.QuadraticPartMoments` |
 
 ## Adjusted
@@ -1704,28 +1479,21 @@ Metropolis tests, trees, acceptance.
 
 | file | content | former name |
 |---|---|---|
-| [ReversalOfSteps](RTS/Adjusted/Exactness/ReversalOfSteps.lean) | The printed forms of `lem:reversal` and `thm:refresh` | `AdjChain` |
 | [AdjustedKernel](RTS/Adjusted/Exactness/AdjustedKernel.lean) | The adjusted chain as a Markov kernel (paper: `thm:exactness`, `thm:general`(i)) | `ExactChain` |
-| [ExactnessInstances](RTS/Adjusted/Exactness/ExactnessInstances.lean) | Two instances of the general theorem (paper: `lem:words`, last claim of `thm:general`) | `Leapfrog`, namespace `RTS` |
+| [ExactnessInstances](RTS/Adjusted/Exactness/ExactnessInstances.lean) | An instance of the general theorem (paper: `lem:words`, last claim of `thm:general`) | `Leapfrog`, namespace `RTS` |
 | [FullPartialRefresh](RTS/Adjusted/Exactness/FullPartialRefresh.lean) | The full and the partial refresh (paper: `thm:refresh`) | `Refreshes` |
 | [TestedPathWithRefreshes](RTS/Adjusted/Exactness/TestedPathWithRefreshes.lean) | A path with refreshes inside and one test, as a Markov kernel (paper: `thm:general`(iii), `thm:refresh`(ii)) | `TestedPath` |
-| [BlockPasses](RTS/Adjusted/Exactness/BlockPasses.lean) | Passes over the data blocks in random order (paper: batch schedules after `thm:general`) | `BatchPasses` |
-| [BatchSchedules](RTS/Adjusted/Exactness/BatchSchedules.lean) | Batch schedules and condition (N) (paper: text after `thm:exactness`) | `BatchSchedules` |
-| [WindowsAndTrees](RTS/Adjusted/Exactness/WindowsAndTrees.lean) | Multinomial windows and doubling trees (paper: `prop:tree-exactness`) | `Windows`, namespace `RTS` |
-| [DoublingAlgorithm](RTS/Adjusted/Exactness/DoublingAlgorithm.lean) | The doubling algorithm (paper: `prop:tree-exactness`(ii), `thm:general`(iv)) | `TreeAlgorithm` |
-| [WindowTreeKernels](RTS/Adjusted/Exactness/WindowTreeKernels.lean) | Multinomial windows and doubling trees as Markov kernels (paper: `thm:general`(iv), `prop:tree-exactness`) | `OrbitChain` |
+| [WindowsAndTrees](RTS/Adjusted/Exactness/WindowsAndTrees.lean) | Orbits and doubling trees (paper: `prop:tree-exactness`) | `Windows`, namespace `RTS` |
+| [DoublingAlgorithm](RTS/Adjusted/Exactness/DoublingAlgorithm.lean) | The open blocks of the doubling algorithm (paper: `prop:tree-exactness`(ii), `thm:general`(iv)) | `TreeAlgorithm` |
 | [MeanOverDependentInputs](RTS/Adjusted/Exactness/MeanOverDependentInputs.lean) | One test after a list of operations with random inputs (paper on constant-speed samplers, online appendix, `prop:f-warm`(i)) | namespace `RTS.DependentInputs` |
 | [ReversedInputs](RTS/Adjusted/Exactness/ReversedInputs.lean) | Exactness for general random inputs (paper on constant-speed samplers, online appendix, `thm:s-test`(i)) | namespace `RTS.ReversedInputs` |
 | [TestedPathDependentErrors](RTS/Adjusted/Exactness/TestedPathDependentErrors.lean) | Trajectories with refreshes inside, one test and dependent errors (paper on constant-speed samplers, online appendix, `prop:f-warm`(i)) | namespace `RTS.DependentErrors` |
 
-### Jitter: random trajectory lengths of the adjusted chain
+### Jitter: the autocorrelation of `x²` under random trajectory angles
 
 | file | content | former name |
 |---|---|---|
-| [TrajectoryJitter](RTS/Adjusted/Jitter/TrajectoryJitter.lean) | Trajectory jitter (paper: `prop:jitter`, `eq:jitter-discrete`) | `Jitter`, namespace `RTS` |
-| [JitterAutocorrelation](RTS/Adjusted/Jitter/JitterAutocorrelation.lean) | Autocorrelations under random trajectory angles (paper: `prop:jitter`(ii)) | `JitterLaw` |
-| [RandomStepNumbers](RTS/Adjusted/Jitter/RandomStepNumbers.lean) | Random numbers of steps (paper: `prop:jitter`(i)) | `JitterMixture` |
-| [RandomLengthEndpoints](RTS/Adjusted/Jitter/RandomLengthEndpoints.lean) | Endpoints under random trajectory lengths (paper: `thm:records`) | `RecordsLaw` |
+| [JitterAutocorrelation](RTS/Adjusted/Jitter/JitterAutocorrelation.lean) | The autocorrelation of `x²` under random trajectory angles (paper: `prop:jitter`(ii)) | `JitterLaw` |
 
 ### RadialLimit: the limit chain of the radius for the adjusted samplers
 
@@ -1734,10 +1502,8 @@ Metropolis tests, trees, acceptance.
 | [RadialStepNoise](RTS/Adjusted/RadialLimit/RadialStepNoise.lean) | The noise of one step in high dimension (paper: `res:radial-chain`) | `LargeNoise` |
 | [TaggedCoordinate](RTS/Adjusted/RadialLimit/TaggedCoordinate.lean) | A tagged coordinate along a trajectory (paper: `res:radial-chain`) | `LargeTag` |
 | [AdjustedLimitKernel](RTS/Adjusted/RadialLimit/AdjustedLimitKernel.lean) | The limit chain (paper: `res:radial-chain`) | `LargeLimitChain` |
-| [AdjustedLimitConvergence](RTS/Adjusted/RadialLimit/AdjustedLimitConvergence.lean) | Convergence of the adjusted ray tracer to the limit chain (paper: `res:radial-chain`) | `LargeRadialLimit` |
-| [AdjustedLimitChain](RTS/Adjusted/RadialLimit/AdjustedLimitChain.lean) | The limit chain of the adjusted ray tracer (paper: `res:radial-chain`) | `LargeRadialChain` |
-| [AdjustedLimitStationary](RTS/Adjusted/RadialLimit/AdjustedLimitStationary.lean) | The stationary limit chains (paper: `res:radial-chain`) | `LargeRadialStat` |
-| [HmcLimitChain](RTS/Adjusted/RadialLimit/HmcLimitChain.lean) | The limit chain of adjusted HMC (paper: `res:radial-chain`) | `LargeHmcChain` |
+| [AdjustedLimitConvergence](RTS/Adjusted/RadialLimit/AdjustedLimitConvergence.lean) | Convergence of one step to the limit chain (paper: `res:radial-chain`) | `LargeRadialLimit` |
+| [AdjustedLimitChain](RTS/Adjusted/RadialLimit/AdjustedLimitChain.lean) | The pair of a position in the limit of large `D` (paper: `res:radial-chain`) | `LargeRadialChain` |
 | [JointLimitOfEnergyError](RTS/Adjusted/RadialLimit/JointLimitOfEnergyError.lean) | The start, the energy error and the proposal together (paper on constant-speed samplers, online appendix, `thm:f-tested`) | namespace `RTS.JointLimit` |
 | [LimitOfTheTestedChain](RTS/Adjusted/RadialLimit/LimitOfTheTestedChain.lean) | The limit of the tested chain (paper on constant-speed samplers, online appendix, `thm:f-tested`) | namespace `RTS.TestedLimit` |
 | [TrajectoryWithAnyLength](RTS/Adjusted/RadialLimit/TrajectoryWithAnyLength.lean) | A trajectory in high dimensions with any number of steps (paper on constant-speed samplers, online appendix, `thm:f-tested`) | namespace `RTS.AnyLength` |
@@ -1751,40 +1517,36 @@ Metropolis tests, trees, acceptance.
 | [FarListRuns](RTS/Adjusted/FarStarts/FarListRuns.lean) | Trajectories from states far from the mode (paper: `prop:f-far`) | `FarRun` |
 | [FarRandomLists](RTS/Adjusted/FarStarts/FarRandomLists.lean) | Starts far from the mode: random lists of steps (paper: `prop:f-far`) | `FarMix` |
 | [FarAdjustedChain](RTS/Adjusted/FarStarts/FarAdjustedChain.lean) | The adjusted chain far from the mode (paper: `prop:f-far`) | `FarChain` |
-| [FarStartStatements](RTS/Adjusted/FarStarts/FarStartStatements.lean) | Starts far from the mode, main statements (paper: `prop:f-far`) | `FarMain` |
+| [FarStartStatements](RTS/Adjusted/FarStarts/FarStartStatements.lean) | Starts far from the mode, fixed lists of steps (paper: `prop:f-far`) | `FarMain` |
 | [FarAcceptanceRates](RTS/Adjusted/FarStarts/FarAcceptanceRates.lean) | Acceptance rates far from the mode (paper: `prop:f-far`) | `FarRate` |
 | [KdkDriftMinorization](RTS/Adjusted/FarStarts/KdkDriftMinorization.lean) | Drift and minorization of an adjusted chain (paper: `prop:kdk-ergodic`) | `KergAcc` |
-| [KdkErgodicCases](RTS/Adjusted/FarStarts/KdkErgodicCases.lean) | The cases in which the adjusted chain is geometrically ergodic (paper: `prop:kdk-ergodic`) | `KergCase` |
+| [KdkErgodicCases](RTS/Adjusted/FarStarts/KdkErgodicCases.lean) | A case in which the adjusted chain is geometrically ergodic (paper: `prop:kdk-ergodic`) | `KergCase` |
 | [KdkAdjustedErgodic](RTS/Adjusted/FarStarts/KdkAdjustedErgodic.lean) | Geometric ergodicity of the adjusted chain, from a common part of the unadjusted chain (paper: `prop:kdk-ergodic`) | `KergErg` |
 | [KdkFarTrajectories](RTS/Adjusted/FarStarts/KdkFarTrajectories.lean) | Trajectories that start far from the mode with a kick (paper: `prop:kdk-ergodic`) | `KergFar` |
 | [KdkErgodicity](RTS/Adjusted/FarStarts/KdkErgodicity.lean) | The adjusted chain with DKD and KDK steps (paper: `prop:kdk-ergodic`) | `KergMain` |
 | [CommonPartEveryLength](RTS/Adjusted/FarStarts/CommonPartEveryLength.lean) | A common part of a few steps at every trajectory length, any lists of sub-moves (paper: `prop:kdk-ergodic`, `thm:every-length`) | `KergPair` |
-| [CommonPartRadial](RTS/Adjusted/FarStarts/CommonPartRadial.lean) | A common part of a few steps for radial targets and one palindromic list (paper: `prop:kdk-ergodic`) | `KergRad` |
 | [RandomListInvariance](RTS/Adjusted/FarStarts/RandomListInvariance.lean) | The target is stationary for the adjusted chain with a random list of steps (paper: `prop:kdk-ergodic`, `thm:exactness`) | `KergRev` |
-| [CommonPartShort](RTS/Adjusted/FarStarts/CommonPartShort.lean) | A common part of a few steps for short trajectories, any list of sub-moves (paper: `prop:kdk-ergodic`, `prop:short`, | `KergShort` |
+| [CommonPartShort](RTS/Adjusted/FarStarts/CommonPartShort.lean) | Lists of sub-moves with exact scores (paper: `prop:kdk-ergodic`) | `KergShort` |
 
-### OffShell: starts off the typical shell, the block KDK DKD KDK
+### OffShell: starts off the typical shell, and the noise constant of random splittings
 
 | file | content | former name |
 |---|---|---|
 | [OffShellPlane](RTS/Adjusted/OffShell/OffShellPlane.lean) | Trajectories on the Gaussian and the plane (paper: `prop:off-shell`(i)) | `ShelPlane` |
-| [OffShellEnergy](RTS/Adjusted/OffShell/OffShellEnergy.lean) | The energy error off the shell in high dimension (paper: `prop:off-shell`(i)) | `ShelLim` |
+| [OffShellEnergy](RTS/Adjusted/OffShell/OffShellEnergy.lean) | The energy error in the plane, and the acceptance rate (paper: `prop:off-shell`(i)) | `ShelLim` |
 | [TurningPointFlow](RTS/Adjusted/OffShell/TurningPointFlow.lean) | The flow in the plane from a turning point (paper: `prop:off-shell`(ii), `lem:plane-flow`) | `ShelFlow` |
-| [OffShellSign](RTS/Adjusted/OffShell/OffShellSign.lean) | The sign of the energy error in the plane (paper: `prop:off-shell`(ii)) | `ShelSign` |
-| [OffShellSmallSteps](RTS/Adjusted/OffShell/OffShellSmallSteps.lean) | Off the shell with small steps in high dimension (paper: `prop:off-shell`(iv)) | `ShelScale` |
-| [OffShellJointLimit](RTS/Adjusted/OffShell/OffShellJointLimit.lean) | The joint limit of small steps and high dimension (paper: `prop:off-shell`(iii)) | `ShelJoint` |
+| [OffShellSign](RTS/Adjusted/OffShell/OffShellSign.lean) | The energy error in the plane for small steps (paper: `prop:off-shell`(ii)) | `ShelSign` |
+| [OffShellJointLimit](RTS/Adjusted/OffShell/OffShellJointLimit.lean) | The acceptance rate if `W/h²` is close to a constant (paper: `prop:off-shell`(iii)) | `ShelJoint` |
 | [OffShellCompositions](RTS/Adjusted/OffShell/OffShellCompositions.lean) | Small steps in high dimension for every list of compositions (paper: `prop:off-shell`(iii)) | `ShelList` |
-| [OffShellRandomSteps](RTS/Adjusted/OffShell/OffShellRandomSteps.lean) | Independent choices of the steps, off the shell (paper: `prop:off-shell`(iii)) | `ShelRand` |
+| [OffShellRandomSteps](RTS/Adjusted/OffShell/OffShellRandomSteps.lean) | The mean constant of independent choices of the steps (paper: `prop:off-shell`(iii)) | `ShelRand` |
 | [OffShellAdjustedChain](RTS/Adjusted/OffShell/OffShellAdjustedChain.lean) | The adjusted chain with a random choice of the scheme (paper: `prop:off-shell`(iii), (v)) | `ShelChain` |
-| [FollowLimitUntilRejection](RTS/Adjusted/OffShell/FollowLimitUntilRejection.lean) | The chain follows the limit map until it is rejected (paper: `prop:off-shell`(v)) | `ShelNext` |
+| [FollowLimitUntilRejection](RTS/Adjusted/OffShell/FollowLimitUntilRejection.lean) | The end of a trajectory and the rejections off the shell (paper: `prop:off-shell`(v)) | `ShelNext` |
 | [OffShellLimitPath](RTS/Adjusted/OffShell/OffShellLimitPath.lean) | The chain follows the limit map until it is rejected (paper: `prop:off-shell`(v)) | `ShelPath` |
-| [AdjustedChainFromMode](RTS/Adjusted/OffShell/AdjustedChainFromMode.lean) | The adjusted chain from the mode (paper: `prop:off-shell`(v)) | `ShelMode` |
+| [AdjustedChainFromMode](RTS/Adjusted/OffShell/AdjustedChainFromMode.lean) | The first trajectory from the mode (paper: `prop:off-shell`(v)) | `ShelMode` |
 | [QuarterTurnsFromMode](RTS/Adjusted/OffShell/QuarterTurnsFromMode.lean) | Quarter turns from the mode (paper: `prop:off-shell`(v)) | `ShelQuarter` |
 | [UntestedReachShell](RTS/Adjusted/OffShell/UntestedReachShell.lean) | Trajectories without the test bring the chain to the shell (paper: `prop:off-shell`(vi)) | `ShelWarm` |
-| [OffShellSchemes](RTS/Adjusted/OffShell/OffShellSchemes.lean) | The schemes of the paper away from the shell (paper: `prop:off-shell`, `cor:block`) | `ShelMain` |
-| [BlockKdkDkdKdk](RTS/Adjusted/OffShell/BlockKdkDkdKdk.lean) | The block KDK, DKD, KDK (paper: `cor:block`) | `ShelBlock` |
-| [BlockConstants](RTS/Adjusted/OffShell/BlockConstants.lean) | Constants of the block and of random splittings (paper: `cor:block`, `tab:integrators`) | `ShelConst` |
-| [BlockEveryDimension](RTS/Adjusted/OffShell/BlockEveryDimension.lean) | The block of three steps in every dimension `D ≥ 2` (paper: `cor:block`(ii), (iii), (v)) | `RevKBlock` |
+| [OffShellSchemes](RTS/Adjusted/OffShell/OffShellSchemes.lean) | The mean constant of DKD and KDK, and the sign of `r² - m(θ)` (paper: `prop:off-shell`) | `ShelMain` |
+| [BlockConstants](RTS/Adjusted/OffShell/BlockConstants.lean) | The noise constant of random splittings (paper: `tab:integrators`) | `ShelConst` |
 
 ### NoisyTests: accept tests on a noisy log ratio
 
@@ -1794,7 +1556,7 @@ Metropolis tests, trees, acceptance.
 | [PenaltyTest](RTS/Adjusted/NoisyTests/PenaltyTest.lean) | Penalty tests (paper: `prop:f-batch-tests`, part (ii)) | `Penalty` |
 | [PenaltyEveryProposal](RTS/Adjusted/NoisyTests/PenaltyEveryProposal.lean) | Noisy accept tests for every proposal kernel and every target | `AnyProposal` |
 | [AnyNoisyRule](RTS/Adjusted/NoisyTests/AnyNoisyRule.lean) | Any acceptance rule that uses a noisy log ratio (paper: `prop:s-batch-test`, part (i)) | `AnyRule` |
-| [PenaltyExample](RTS/Adjusted/NoisyTests/PenaltyExample.lean) | An example for `prop:f-batch-tests`(ii), where the constant of the penalty test is attained | `ExPenalty` |
+| [PenaltyExample](RTS/Adjusted/NoisyTests/PenaltyExample.lean) | An example for `prop:f-batch-tests`(ii) | `ExPenalty` |
 | [SequentialInformation](RTS/Adjusted/NoisyTests/SequentialInformation.lean) | The information bound for sequential rules (paper: `prop:f-batch-tests`, first step) | `SeqInfo` |
 | [SequentialPair](RTS/Adjusted/NoisyTests/SequentialPair.lean) | One pair and its swap for sequential rules (paper: `prop:f-batch-tests`, second step) | `SeqPair` |
 | [SequentialBound](RTS/Adjusted/NoisyTests/SequentialBound.lean) | Rules that choose their batch size: the information bound (paper: `prop:f-batch-tests`) | `SeqRule` |
@@ -1811,22 +1573,16 @@ Metropolis tests, trees, acceptance.
 | [WhitenedEither](RTS/Adjusted/NoisyTests/WhitenedEither.lean) | Either a transition or an effective sample is expensive (paper: `prop:f-batch-tests`, part (ii)) | `WhiteEither` |
 | [WhitenedExample](RTS/Adjusted/NoisyTests/WhitenedExample.lean) | The bound for noisy tests on two points (paper: `prop:s-batch-test`) | `WhiteExample` |
 | [NoisyTreesFloor](RTS/Adjusted/NoisyTests/NoisyTreesFloor.lean) | Windows and doubling trees with noisy weights (paper: text of `sec:f-batch-tests`) | `TextAdjFloor` |
-| [PenaltyGaussianRemarks](RTS/Adjusted/NoisyTests/PenaltyGaussianRemarks.lean) | Penalty tests on the Gaussian and the exponent of the penalty (paper: remarks on `prop:f-batch-tests` and `prop:s-batch-test`) | `TextAdjPenalty` |
 | [PenaltyAnisotropicNoise](RTS/Adjusted/NoisyTests/PenaltyAnisotropicNoise.lean) | Penalty tests under anisotropic gradient noise (paper: `prop:f-batch-tests`, part (ii), for noise of any covariance) | `TextCleanPenalty` |
 | [CostBoundExamples](RTS/Adjusted/NoisyTests/CostBoundExamples.lean) | Examples for the cost bounds (paper: text around `prop:cramer-rao` and `prop:f-batch-tests`) | `OracleExamples` |
-| [EfficiencyBoundExample](RTS/Adjusted/NoisyTests/EfficiencyBoundExample.lean) | An example for `cor:efficiency` | `ExEfficiency` |
 | [PenaltyConstant](RTS/Adjusted/NoisyTests/PenaltyConstant.lean) | Numbers of the penalty test (paper: `prop:f-batch-tests`) | `PenaltyConst` |
 
-### AdjustedRemarks: claims of the running text on tests, trees and efficiency
+### AdjustedRemarks: a coordinate along the flow, resonances, and the mean acceptance rate
 
 | file | content | former name |
 |---|---|---|
-| [ExactnessRemarks](RTS/Adjusted/AdjustedRemarks/ExactnessRemarks.lean) | Sentences around the exactness theorem and the energy error (paper: running text of section 4 and appendix D) | `TextAdjBasic` |
-| [QuarterTurnRemarks](RTS/Adjusted/AdjustedRemarks/QuarterTurnRemarks.lean) | The Gaussian shell at the quarter turn, the half turn and the radial period (paper: running text of section 4) | `TextAdjGauss` |
-| [FixedHorizonResonance](RTS/Adjusted/AdjustedRemarks/FixedHorizonResonance.lean) | Resonances of a fixed horizon and discrete jitter (paper: running text of section 4 before `prop:jitter`) | `TextAdjJitter` |
-| [ProductEfficiencyRemarks](RTS/Adjusted/AdjustedRemarks/ProductEfficiencyRemarks.lean) | The efficiency on the Gaussian and two product targets (paper: running text of `sec:adjusted-energy`) | `TextAdjProduct` |
-| [EfficiencyProfiles](RTS/Adjusted/AdjustedRemarks/EfficiencyProfiles.lean) | The efficiency of one coordinate as a function of the trajectory angle (paper: running text after `prop:tuning`) | `TextAdjProfiles` |
-| [TreeStoppingRemarks](RTS/Adjusted/AdjustedRemarks/TreeStoppingRemarks.lean) | Stopping rules and selection probabilities (paper: running text of section 4 after `prop:tree-exactness`) | `TextAdjTree` |
+| [QuarterTurnRemarks](RTS/Adjusted/AdjustedRemarks/QuarterTurnRemarks.lean) | One coordinate along the flow on the Gaussian (paper: running text of section 4) | `TextAdjGauss` |
+| [FixedHorizonResonance](RTS/Adjusted/AdjustedRemarks/FixedHorizonResonance.lean) | Resonances of a fixed horizon (paper: running text of section 4 before `prop:jitter`) | `TextAdjJitter` |
 | [MeanAcceptanceRemark](RTS/Adjusted/AdjustedRemarks/MeanAcceptanceRemark.lean) | The mean acceptance rate and the mean of `\|W\|` (paper: text after `alg:tuner`) | `AcceptMean` |
 
 ### GeneralAcceptance: the acceptance rate on general targets
@@ -1834,8 +1590,7 @@ Metropolis tests, trees, acceptance.
 | file | content | former name |
 |---|---|---|
 | [AcceptanceDefs](RTS/Adjusted/GeneralAcceptance/AcceptanceDefs.lean) | The acceptance rate of the ray tracer on general targets: definitions | `AccDefs` |
-| [AcceptanceTargetFamilies](RTS/Adjusted/GeneralAcceptance/AcceptanceTargetFamilies.lean) | Three families of targets in the class of the acceptance theorem (paper: `cor:acceptance-examples`) | `AccExClass` |
-| [AcceptanceMixture](RTS/Adjusted/GeneralAcceptance/AcceptanceMixture.lean) | A target with two modes in the class of the acceptance theorem (paper: text after `thm:acceptance`) | `AccExMix` |
+| [AcceptanceTargetFamilies](RTS/Adjusted/GeneralAcceptance/AcceptanceTargetFamilies.lean) | Normal laws and logistic regression in the class of the acceptance theorem (paper: `cor:acceptance-examples`) | `AccExClass` |
 | [AcceptanceRidge](RTS/Adjusted/GeneralAcceptance/AcceptanceRidge.lean) | Ridge functions: a class of targets for the acceptance theorem (paper: `thm:acceptance`) | `AccExRidge` |
 | [FrobeniusNorm](RTS/Adjusted/GeneralAcceptance/FrobeniusNorm.lean) | The Frobenius norm of linear maps (paper: `thm:acceptance`) | `AccFro` |
 | [KickDerivative](RTS/Adjusted/GeneralAcceptance/KickDerivative.lean) | The derivative of the kick on the unit sphere (paper: `thm:acceptance`) | `AccKick` |
@@ -1850,22 +1605,19 @@ Metropolis tests, trees, acceptance.
 | [MidpointKeyEstimate](RTS/Adjusted/GeneralAcceptance/MidpointKeyEstimate.lean) | The key estimate at a midpoint (paper: `thm:acceptance`) | `AccPointKey` |
 | [ScoreSecondDifference](RTS/Adjusted/GeneralAcceptance/ScoreSecondDifference.lean) | The second difference of the score at a midpoint (paper: `thm:acceptance`) | `AccPointSeg` |
 | [SphereCalculus](RTS/Adjusted/GeneralAcceptance/SphereCalculus.lean) | Calculus on the unit sphere (paper: `thm:acceptance`) | `AccSphere` |
-| [SphereCalculusExamples](RTS/Adjusted/GeneralAcceptance/SphereCalculusExamples.lean) | Examples for the calculus on the sphere (paper: `thm:acceptance`) | `AccSphereEx` |
 | [SphereExtension](RTS/Adjusted/GeneralAcceptance/SphereExtension.lean) | Extension of a function from the unit sphere to the whole space (paper: `thm:acceptance`) | `AccSphereExt`, namespace `RTS.AccSphere` |
 | [GaussianPoincare](RTS/Adjusted/GeneralAcceptance/GaussianPoincare.lean) | The Gaussian Poincaré inequality for `C¹` functions (paper: `thm:acceptance`) | `AccSphereGauss`, namespace `RTS.AccSphere` |
 | [RejectionTelescoping](RTS/Adjusted/GeneralAcceptance/RejectionTelescoping.lean) | A trajectory is rejected at most `K` times as often as one step | `AccTele` |
 | [WarmStartRayTracer](RTS/Adjusted/GeneralAcceptance/WarmStartRayTracer.lean) | Warm starts and refreshes for the ray tracer | `AccTeleChain` |
-| [RejectionExamples](RTS/Adjusted/GeneralAcceptance/RejectionExamples.lean) | Partial refreshes inside a trajectory, noisy gradients, and an example | `AccTeleEx` |
+| [RejectionExamples](RTS/Adjusted/GeneralAcceptance/RejectionExamples.lean) | Partial refreshes inside a trajectory, and an example | `AccTeleEx` |
 | [WarmStartUntested](RTS/Adjusted/GeneralAcceptance/WarmStartUntested.lean) | Warm starts: the chain without the test, and the summary | `AccTeleFree` |
 | [RejectionOverSegments](RTS/Adjusted/GeneralAcceptance/RejectionOverSegments.lean) | The rejection rate of a tested path is at most the sum over its segments | `AccTelePath` |
 | [WarmStartRejections](RTS/Adjusted/GeneralAcceptance/WarmStartRejections.lean) | Rejections of a chain from a start with a bounded density | `AccTeleWarm` |
-| [AcceptanceGeneralTargets](RTS/Adjusted/GeneralAcceptance/AcceptanceGeneralTargets.lean) | The acceptance rate of the exact sampler on general targets (paper: `thm:acceptance`, `cor:acceptance-warm`) | `AccMain` |
-| [AcceptanceFromPotential](RTS/Adjusted/GeneralAcceptance/AcceptanceFromPotential.lean) | The acceptance theorem in terms of the potential (paper: `thm:acceptance`) | `AccMainClass` |
-| [AcceptanceCorollaries](RTS/Adjusted/GeneralAcceptance/AcceptanceCorollaries.lean) | The acceptance theorem on families of targets (paper: `cor:acceptance-examples` and the text after `thm:acceptance`) | `AccEx` |
+| [AcceptanceGeneralTargets](RTS/Adjusted/GeneralAcceptance/AcceptanceGeneralTargets.lean) | The acceptance rate of the exact sampler on general targets (paper: `thm:acceptance`) | `AccMain` |
+| [AcceptanceFromPotential](RTS/Adjusted/GeneralAcceptance/AcceptanceFromPotential.lean) | The assumptions of the acceptance theorem in terms of the potential (paper: `thm:acceptance`) | `AccMainClass` |
+| [AcceptanceCorollaries](RTS/Adjusted/GeneralAcceptance/AcceptanceCorollaries.lean) | The acceptance theorem for logistic regression (paper: `cor:acceptance-examples` and the text after `thm:acceptance`) | `AccEx` |
 | [AcceptanceNormalLimit](RTS/Adjusted/GeneralAcceptance/AcceptanceNormalLimit.lean) | How far the constant of the acceptance theorem is from the limit on the normal law (paper: text after `thm:acceptance`) | `AccExLimit` |
-| [AcceptanceManyData](RTS/Adjusted/GeneralAcceptance/AcceptanceManyData.lean) | Many data: rows of equal length (paper: `cor:acceptance-examples`, part (iii)) | `AccExMany` |
-| [AcceptanceChangeOfUnits](RTS/Adjusted/GeneralAcceptance/AcceptanceChangeOfUnits.lean) | Change of units for the class of the acceptance theorem (paper: `thm:acceptance`) | `AccExScale` |
-| [RejectionAtMidpointNormal](RTS/Adjusted/GeneralAcceptance/RejectionAtMidpointNormal.lean) | The estimate at a midpoint for the standard normal law (paper: `thm:acceptance`) | `AccPointEx` |
+| [RejectionAtMidpointNormal](RTS/Adjusted/GeneralAcceptance/RejectionAtMidpointNormal.lean) | The standard normal law in the class of targets (paper: `thm:acceptance`) | `AccPointEx` |
 | [AcceptanceWarmStart](RTS/Adjusted/GeneralAcceptance/AcceptanceWarmStart.lean) | Refreshes and warm starts with the bound of `thm:acceptance` | `AccTeleMain` |
 | [AcceptanceWarmRefreshed](RTS/Adjusted/GeneralAcceptance/AcceptanceWarmRefreshed.lean) | Refreshes and warm starts with either bound of `thm:acceptance` | `RvAWarm` |
 | [RidgeLinearTerm](RTS/Adjusted/GeneralAcceptance/RidgeLinearTerm.lean) | Ridge functions with a linear term (paper on constant-speed samplers, online appendix, `thm:s-test`(iii)) | namespace `RTS.RidgeLinearTerm` |
@@ -1918,10 +1670,8 @@ The lower bound for averages on every target, and that Algorithm 2 attains it.
 | [StrongNoiseWeightAverages](RTS/Optimality/StrongBatchNoise/StrongNoiseWeightAverages.lean) | Averages along a chain whose energy has only a weight as a moment (paper: `thm:strong-general`) | `StrnMean` |
 | [StrongNoiseAverages](RTS/Optimality/StrongBatchNoise/StrongNoiseAverages.lean) | The order of the error with score noise of order `h ^ (-1/2)` (paper: `thm:strong-general`) | `StrnSpace` |
 | [StrongNoiseLeadingBias](RTS/Optimality/StrongBatchNoise/StrongNoiseLeadingBias.lean) | The leading term of the bias with strong noise (paper: `thm:strong-general`) | `StrnLead` |
-| [StrongNoiseAlgorithm](RTS/Optimality/StrongBatchNoise/StrongNoiseAlgorithm.lean) | Averages of Algorithm 2 with score noise of order `h ^ (-1/2)` (paper: `thm:strong-general`) | `StrnAlgo` |
-| [StrongNoiseOrderSharp](RTS/Optimality/StrongBatchNoise/StrongNoiseOrderSharp.lean) | The order `√h` of the bias is attained (paper: `thm:strong-general`) | `StrnSharp` |
-| [StrongNoiseLogisticLaw](RTS/Optimality/StrongBatchNoise/StrongNoiseLogisticLaw.lean) | The unique stationary law for logistic regression with strong noise (paper: `thm:strong-general`) | `StrnInst` |
-| [StrongNoiseLogistic](RTS/Optimality/StrongBatchNoise/StrongNoiseLogistic.lean) | An example with strong noise: logistic regression (paper: `thm:strong-general`, `cor:strong-cost`) | `StrnCase` |
+| [StrongNoiseAlgorithm](RTS/Optimality/StrongBatchNoise/StrongNoiseAlgorithm.lean) | Score noise of order `h ^ (-1/2)` for Algorithm 2 (paper: `thm:strong-general`) | `StrnAlgo` |
+| [StrongNoiseLogistic](RTS/Optimality/StrongBatchNoise/StrongNoiseLogistic.lean) | Data for the examples with strong noise (paper: `thm:strong-general`, `cor:strong-cost`) | `StrnCase` |
 | [StrongNoiseCost](RTS/Optimality/StrongBatchNoise/StrongNoiseCost.lean) | The cost in gradients of single data points (paper: `cor:strong-cost`) | `StrnCost` |
 
 ### PositionCovariance: the same for errors whose covariance depends on the position
@@ -1940,7 +1690,6 @@ The lower bound for averages on every target, and that Algorithm 2 attains it.
 | [PositionCovCost](RTS/Optimality/PositionCovariance/PositionCovCost.lean) | The cost of Algorithm 2 when the covariance of the errors depends on the position (paper: `cor:strong-cost`, `thm:optimal`) | `CovaCost` |
 | [PositionCovInstances](RTS/Optimality/PositionCovariance/PositionCovInstances.lean) | Instances of the theorem for errors with a covariance that depends on the position (paper: `thm:strong-general`, `cor:strong-cost`) | `CovaInst` |
 | [PositionCovStatements](RTS/Optimality/PositionCovariance/PositionCovStatements.lean) | Friction from the batches: the final statements (paper: `thm:strong-general`, `cor:strong-cost`) | `CovaMain` |
-| [IsotropicErrors](RTS/Optimality/PositionCovariance/IsotropicErrors.lean) | Errors with the covariance `I` (paper: `thm:strong-general`, `cor:strong-cost`) | `IsotropicErrors`, namespace `RTS.CovaInst` |
 
 ### LowerBound: the information bound for averages on every target
 
@@ -1953,23 +1702,19 @@ The lower bound for averages on every target, and that Algorithm 2 attains it.
 | [WholeRunBound](RTS/Optimality/LowerBound/WholeRunBound.lean) | The information bound for a whole run (paper: `thm:info`) | `InfoRun`, namespace `RTS.InfoOracle` |
 | [InformationBudget](RTS/Optimality/LowerBound/InformationBudget.lean) | A method with an information budget (paper: `thm:info`) | `InfoStop`, namespace `RTS.InfoOracle` |
 | [LocalMinimax](RTS/Optimality/LowerBound/LocalMinimax.lean) | The local minimax bound for one direction (paper: `thm:info`) | `InfoMinimax`, namespace `RTS.InfoOracle` |
-| [BoundOnePerturbation](RTS/Optimality/LowerBound/BoundOnePerturbation.lean) | The information bound for a posterior average along one perturbation of the target (paper: `thm:info`) | `InfoDirection` |
-| [BoundEveryTarget](RTS/Optimality/LowerBound/BoundEveryTarget.lean) | The information bound for posterior averages on every target (paper: `thm:info`) | `InfoMain` |
+| [BoundOnePerturbation](RTS/Optimality/LowerBound/BoundOnePerturbation.lean) | Noisy scores along one perturbation of the target, and their information (paper: `thm:info`) | `InfoDirection` |
+| [BoundEveryTarget](RTS/Optimality/LowerBound/BoundEveryTarget.lean) | The constant of the information bound for posterior averages on every target (paper: `thm:info`) | `InfoMain` |
 | [BoundTypicalInformation](RTS/Optimality/LowerBound/BoundTypicalInformation.lean) | The information bound with a condition at the target itself (paper: `thm:info`) | `InfoTypical`, namespace `RTS.InfoMain` |
 | [NonCompactPerturbations](RTS/Optimality/LowerBound/NonCompactPerturbations.lean) | Perturbations without compact support (paper: `thm:info`) | `InfoCutoff` |
 | [BoundValue](RTS/Optimality/LowerBound/BoundValue.lean) | The value of the information bound (paper: `thm:info`) | `InfoValue` |
-| [BoundValueClass](RTS/Optimality/LowerBound/BoundValueClass.lean) | The value of the information bound for every function in the class (paper: `thm:info`(i), `prop:two-sided`) | `InfoClass`, namespace `RTS.InfoValue.Target` |
 | [BoundGaussianLinear](RTS/Optimality/LowerBound/BoundGaussianLinear.lean) | The information bound for linear functions on Gaussian targets (paper: `thm:info`, `thm:cost-law`(iv)) | `InfoGauss` |
-| [BoundSequences](RTS/Optimality/LowerBound/BoundSequences.lean) | The information bound for sequences of methods (paper: `thm:info`) | `InfoLimit` |
-| [BoundStatement](RTS/Optimality/LowerBound/BoundStatement.lean) | The information bound for averages on targets of class (b), for each large number of data (paper: `thm:info`) | `InfoTheorem` |
+| [BoundSequences](RTS/Optimality/LowerBound/BoundSequences.lean) | The largest error for sequences of methods (paper: `thm:info`) | `InfoLimit` |
 | [IndependentPoints](RTS/Optimality/LowerBound/IndependentPoints.lean) | Methods with independent points (paper: `thm:info`, the text after it) | `InfoDesign` |
 | [IndependentPointsAttain](RTS/Optimality/LowerBound/IndependentPointsAttain.lean) | The information bound is attained, and other points can do better (paper: the text after `thm:info`) | `InfoSharp` |
-| [BestPointsOnLine](RTS/Optimality/LowerBound/BestPointsOnLine.lean) | The bound for every method, and the best points on the line (paper: `thm:info`(iii) and the text after it) | `InfoFree` |
 | [BoundSmallestNoise](RTS/Optimality/LowerBound/BoundSmallestNoise.lean) | The value of the information bound is the smallest noise along a field (paper: `thm:optimal`) | `OptField` |
 | [BoundMatchesCost](RTS/Optimality/LowerBound/BoundMatchesCost.lean) | The cost of Algorithm 2 and the lower bound contain the same number (paper: `thm:optimal`) | `OptAll` |
 | [BoundConstantFriction](RTS/Optimality/LowerBound/BoundConstantFriction.lean) | The constant of the lower bound at every friction (paper: `prop:optimal-constant`(ii)) | `OptConst` |
 | [BoundEveryNoiseLevel](RTS/Optimality/LowerBound/BoundEveryNoiseLevel.lean) | A lower bound that holds at every level of the noise (paper: `thm:optimal`(iii)) | `OptUnif` |
-| [InformationGaussianFunctions](RTS/Optimality/LowerBound/InformationGaussianFunctions.lean) | The value of the information bound on Gaussian targets for every linear function (paper: `prop:info-general`(iii)) | `RvCInfo` |
 
 ### BoundAttained: the algorithm attains the information bound
 
@@ -1989,7 +1734,6 @@ The lower bound for averages on every target, and that Algorithm 2 attains it.
 | [NearTargetsSums](RTS/Optimality/BoundAttained/NearTargetsSums.lean) | Sums along a chain at all targets near a given one (paper: `thm:optimal`) | `LamKitSum` |
 | [NearTargetsMean](RTS/Optimality/BoundAttained/NearTargetsMean.lean) | The mean at a target near a given one (paper: `thm:optimal`) | `LamLocal` |
 | [RandomKickConditions](RTS/Optimality/BoundAttained/RandomKickConditions.lean) | The conditions of the averages theorem for a step with random kicks (paper: `thm:optimal`) | `LamGo` |
-| [RandomKickInstance](RTS/Optimality/BoundAttained/RandomKickInstance.lean) | An instance of `LamGo.kit`: the step with the exact score and normal noise (paper: `thm:optimal`) | `LamGoEx` |
 | [NormalErrorKicks](RTS/Optimality/BoundAttained/NormalErrorKicks.lean) | The kicks of the algorithm with normal errors (paper: `thm:optimal`) | `LamNorm` |
 | [NormalErrorKickFunction](RTS/Optimality/BoundAttained/NormalErrorKickFunction.lean) | The kick of the algorithm as a function of the normal errors (paper: `thm:optimal`) | `LamNormCut` |
 | [NormalErrorLaw](RTS/Optimality/BoundAttained/NormalErrorLaw.lean) | The law of the normal errors of one step (paper: `thm:optimal`) | `LamNormLaw` |
@@ -2022,8 +1766,8 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [GaussianStationaryLaw](RTS/LargeData/GaussianRates/GaussianStationaryLaw.lean) | The stationary law on a Gaussian target (paper: `prop:gauss-rate`) | `GsrLaw` |
 | [LaggedAutocorrelation](RTS/LargeData/GaussianRates/LaggedAutocorrelation.lean) | Autocorrelations from a bound after `k` steps (paper: `prop:gauss-rate`) | `GsrEss` |
 | [AlgorithmRateHypotheses](RTS/LargeData/GaussianRates/AlgorithmRateHypotheses.lean) | The algorithm satisfies the hypotheses of the rate (paper: `prop:gauss-rate`, `alg:directional`) | `GsrStep` |
-| [GaussianRate](RTS/LargeData/GaussianRates/GaussianRate.lean) | The rate of the algorithm on Gaussian targets at every friction (paper: `prop:gauss-rate`) | `GsrMain` |
-| [GaussianRateExample](RTS/LargeData/GaussianRates/GaussianRateExample.lean) | An example for `prop:gauss-rate` | `GsrEx` |
+| [GaussianRate](RTS/LargeData/GaussianRates/GaussianRate.lean) | The kernels of the algorithm on Gaussian targets (paper: `prop:gauss-rate`) | `GsrMain` |
+| [GaussianRateExample](RTS/LargeData/GaussianRates/GaussianRateExample.lean) | The step rule in an example for `prop:gauss-rate` | `GsrEx` |
 | [StateBatchRefreshLaw](RTS/LargeData/GaussianRates/StateBatchRefreshLaw.lean) | The law of a state, a batch and a refresh vector (paper: `prop:near-gauss`) | `GsrStat` |
 | [EnergyOneStep](RTS/LargeData/GaussianRates/EnergyOneStep.lean) | One step of the energy (paper: `prop:near-gauss`) | `GsrWork` |
 | [EnergyMeanStep](RTS/LargeData/GaussianRates/EnergyMeanStep.lean) | The mean energy after one step (paper: `prop:near-gauss`) | `GsrMean` |
@@ -2073,10 +1817,10 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [WarmUpTails](RTS/LargeData/WarmUp/WarmUpTails.lean) | Averages of independent nonnegative variables (paper: `thm:warm-up`) | `WarmTail` |
 | [WarmUpStep](RTS/LargeData/WarmUp/WarmUpStep.lean) | The step that the warm-up picks (paper: `thm:warm-up`, `alg:directional`) | `WarmRule` |
 | [WarmUpRuleBounds](RTS/LargeData/WarmUp/WarmUpRuleBounds.lean) | The bounds of the step rule for any curvature and any thresholds (paper: `thm:warm-up`) | `WarmBounds` |
-| [WarmUpTheorem](RTS/LargeData/WarmUp/WarmUpTheorem.lean) | From the random numbers of the warm-up to the posterior variances (paper: `thm:warm-up`) | `WarmUp` |
+| [WarmUpTheorem](RTS/LargeData/WarmUp/WarmUpTheorem.lean) | The random numbers of the warm-up and the step that it picks (paper: `thm:warm-up`) | `WarmUp` |
 | [WarmUpExample](RTS/LargeData/WarmUp/WarmUpExample.lean) | An example for `thm:warm-up` | `WarmEx` |
-| [WarmUpSampleCost](RTS/LargeData/WarmUp/WarmUpSampleCost.lean) | The cost of an effective sample at the step of the warm-up (paper: `thm:warm-up`(iii)) | `RevTCost` |
-| [WarmUpOneDirection](RTS/LargeData/WarmUp/WarmUpOneDirection.lean) | The number `κ` of `thm:warm-up` for errors along one direction | `RevTSpread` |
+| [WarmUpSampleCost](RTS/LargeData/WarmUp/WarmUpSampleCost.lean) | The cost of an effective sample for two halves (paper: `thm:warm-up`(iii)) | `RevTCost` |
+| [WarmUpOneDirection](RTS/LargeData/WarmUp/WarmUpOneDirection.lean) | The moments of the largest eigenvalue for errors along one direction (paper: `thm:warm-up`) | `RevTSpread` |
 | [HeatAboveCap](RTS/LargeData/WarmUp/HeatAboveCap.lean) | The heat above the cap has the eigenvectors of the friction | namespace `RTS.SafeStep` |
 | [SafeStepExample](RTS/LargeData/WarmUp/SafeStepExample.lean) | Two opposite errors: the largest eigenvalues of the estimates | namespace `RTS.SafeStep` |
 | [WarmUpFailure](RTS/LargeData/WarmUp/WarmUpFailure.lean) | How often the automatic step is too long | namespace `RTS.SafeStep` |
@@ -2092,11 +1836,9 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [CorrectedPosition](RTS/LargeData/ReferencePath/CorrectedPosition.lean) | The corrected position (paper: `thm:large-data`) | `BigCorr` |
 | [FourthMomentStep](RTS/LargeData/ReferencePath/FourthMomentStep.lean) | Fourth moments in one step (paper: `thm:large-data`) | `BigMomStep` |
 | [FourthMomentsRun](RTS/LargeData/ReferencePath/FourthMomentsRun.lean) | Fourth moments along a run (paper: `thm:large-data`) | `BigMom` |
-| [ComparisonAssumptionsExample](RTS/LargeData/ReferencePath/ComparisonAssumptionsExample.lean) | An example for the assumptions of the comparison (paper: `thm:large-data`) | `BigMomEx` |
 | [PairOneStep](RTS/LargeData/ReferencePath/PairOneStep.lean) | The pair of chains: one step (paper: `thm:large-data`) | `BigPairStep` |
 | [PairVelocity](RTS/LargeData/ReferencePath/PairVelocity.lean) | The pair of chains: averages and the velocity (paper: `thm:large-data`) | `BigPairVel` |
 | [PairCorrectedPosition](RTS/LargeData/ReferencePath/PairCorrectedPosition.lean) | The pair of chains: the corrected position (paper: `thm:large-data`) | `BigPairPos` |
-| [PairExample](RTS/LargeData/ReferencePath/PairExample.lean) | An example for the comparison of the two chains (paper: `thm:large-data`) | `BigPairEx` |
 | [StaysCloseToReference](RTS/LargeData/ReferencePath/StaysCloseToReference.lean) | The chain stays close to its reference chain (paper: `thm:large-data`) | `BigPath` |
 | [ChainsCloseAlongPath](RTS/LargeData/ReferencePath/ChainsCloseAlongPath.lean) | The two chains stay close along the whole path (paper: `thm:large-data`) | `BigAlgoCore` |
 | [RunMaximum](RTS/LargeData/ReferencePath/RunMaximum.lean) | The largest value of a function along a run (paper: `thm:large-data`) | `BigAlgoMax` |
@@ -2106,14 +1848,12 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 
 | file | content | former name |
 |---|---|---|
-| [LossesGiveAssumptions](RTS/LargeData/DataSets/LossesGiveAssumptions.lean) | Losses with three derivatives give the assumptions on the data set (paper: `thm:large-data`) | `BigData` |
 | [DataNearMode](RTS/LargeData/DataSets/DataNearMode.lean) | A data set near the mode (paper: `thm:large-data`) | `BigDataBall` |
 | [DataToComparison](RTS/LargeData/DataSets/DataToComparison.lean) | From the data set to the comparison of the chains (paper: `thm:large-data`) | `BigDataCmp` |
 | [MeanDampingShare](RTS/LargeData/DataSets/MeanDampingShare.lean) | The mean damping removes a fixed share of the velocity (paper: `thm:large-data`, `alg:directional`) | `BigDataGap` |
 | [ReferenceStepsNeeded](RTS/LargeData/DataSets/ReferenceStepsNeeded.lean) | The number of steps that the reference chain needs (paper: the text after `thm:large-data`) | `BigDataRate` |
-| [WarmUpHessianAtStart](RTS/LargeData/DataSets/WarmUpHessianAtStart.lean) | The warm-up with the Hessian of the loss at the start (paper: `thm:large-data`, part (iii), `alg:directional`) | `BigDataHess` |
 | [CauchyLocationModel](RTS/LargeData/DataSets/CauchyLocationModel.lean) | A data set with a loss that is not convex (paper: `thm:large-data`) | `BigDataEx` |
-| [CauchyLocationWarmUp](RTS/LargeData/DataSets/CauchyLocationWarmUp.lean) | The algorithm with its warm-up on data sets with a loss that is not convex (paper: `thm:large-data`) | `BigDataHessEx` |
+| [CauchyLocationWarmUp](RTS/LargeData/DataSets/CauchyLocationWarmUp.lean) | The derivatives of the loss of the Cauchy location model (paper: `thm:large-data`) | `BigDataHessEx` |
 
 ### Window: the algorithm samples a law close to the posterior
 
@@ -2133,7 +1873,7 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [MeasuredRuleExcess](RTS/LargeData/Window/MeasuredRuleExcess.lean) | The measured rule and a fixed bound of the mean excess (paper: `thm:large-data`, `thm:warm-up`) | `BigWarmRule` |
 | [PickedStepManyData](RTS/LargeData/Window/PickedStepManyData.lean) | The picked step for many data (paper: `thm:large-data`, `thm:warm-up`) | `BigWarmStep` |
 | [WarmUpAndWindow](RTS/LargeData/Window/WarmUpAndWindow.lean) | The warm-up and the window theorem (paper: `thm:large-data`, `thm:warm-up`) | `BigWarmOf` |
-| [WarmUpWindowExample](RTS/LargeData/Window/WarmUpWindowExample.lean) | The window and the warm-up for a loss that is not convex (paper: `thm:large-data`) | `BigWarmEx` |
+| [WarmUpWindowExample](RTS/LargeData/Window/WarmUpWindowExample.lean) | The window for a loss that is not convex (paper: `thm:large-data`) | `BigWarmEx` |
 | [CloseDensitiesMeans](RTS/LargeData/Window/CloseDensitiesMeans.lean) | Means under two laws with close densities (paper: `thm:large-data`, the posterior) | `BigPostLaw` |
 | [PotentialNearMinimum](RTS/LargeData/Window/PotentialNearMinimum.lean) | A potential near its minimum and its quadratic approximation (paper: `thm:large-data`, the posterior) | `BigPostPot` |
 | [PosteriorNearNormal](RTS/LargeData/Window/PosteriorNearNormal.lean) | The posterior for large data sets is close to a normal law (paper: `thm:large-data`(iv)) | `BigPost` |
@@ -2149,9 +1889,8 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [LogisticLargeData](RTS/LargeData/Logistic/LogisticLargeData.lean) | Logistic regression with many data (paper: `thm:large-data`, examples) | `BigLogit` |
 | [GlmLargeData](RTS/LargeData/Logistic/GlmLargeData.lean) | Generalized linear models with many data (paper: `thm:large-data`, examples) | `BigLogitGlm` |
 | [LogisticIndependentData](RTS/LargeData/Logistic/LogisticIndependentData.lean) | Logistic regression with independent data (paper: `thm:large-data`, examples) | `BigLogitIid` |
-| [LogisticWarmUp](RTS/LargeData/Logistic/LogisticWarmUp.lean) | The step from the warm-up for a convex loss and for logistic regression (paper: `thm:large-data`(iii), `prop:ld-logistic`) | `BigLogitWarm`, namespace `RTS.BigLogit` |
-| [ConvexLossStatements](RTS/LargeData/Logistic/ConvexLossStatements.lean) | Large data sets with a convex loss, and logistic regression (paper: `thm:large-data`, `prop:ld-logistic`) | `BigLogitMain`, namespace `RTS.BigLogit` |
-| [LogisticExample](RTS/LargeData/Logistic/LogisticExample.lean) | An example for the theorems on logistic regression (paper: `prop:ld-logistic`) | `BigLogitEx` |
+| [LogisticWarmUp](RTS/LargeData/Logistic/LogisticWarmUp.lean) | The Hessian for the warm-up in logistic regression (paper: `thm:large-data`(iii), `prop:ld-logistic`) | `BigLogitWarm`, namespace `RTS.BigLogit` |
+| [LogisticExample](RTS/LargeData/Logistic/LogisticExample.lean) | An example of data sets for logistic regression (paper: `prop:ld-logistic`) | `BigLogitEx` |
 | [LogisticRegularData](RTS/LargeData/Logistic/LogisticRegularData.lean) | Logistic regression satisfies the condition for many data | namespace `RTS.LogisticRegularData` |
 
 ### LongRuns: long runs with a safeguard
@@ -2190,16 +1929,12 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [CostLargeDataTheorem](RTS/LargeData/CostLargeData/CostLargeDataTheorem.lean) | The cost of averages on large data sets (paper: `cor:ld-cost`) | `BigCost` |
 | [CostPosteriorMean](RTS/LargeData/CostLargeData/CostPosteriorMean.lean) | The cost of averages in units of the posterior (paper: `cor:ld-cost`) | `BigCostPost` |
 | [CostInPasses](RTS/LargeData/CostLargeData/CostInPasses.lean) | The cost of an effective sample in passes through the data (paper: `cor:ld-cost`) | `BigCostPass` |
-| [CostWarmUpStep](RTS/LargeData/CostLargeData/CostWarmUpStep.lean) | The cost of averages with the step of the warm-up (paper: `cor:ld-cost`, `thm:warm-up`) | `BigCostWarm` |
+| [CostWarmUpStep](RTS/LargeData/CostLargeData/CostWarmUpStep.lean) | The step of the warm-up for many data (paper: `cor:ld-cost`, `thm:warm-up`) | `BigCostWarm` |
 | [CostWarmUpAllParts](RTS/LargeData/CostLargeData/CostWarmUpAllParts.lean) | All parts for the step of the warm-up (paper: `cor:ld-cost`) | `BigCostWarmAll` |
-| [CostLogisticRegression](RTS/LargeData/CostLargeData/CostLogisticRegression.lean) | The cost of averages for a convex loss and for logistic regression (paper: `cor:ld-cost`, `prop:ld-logistic`) | `BigCostLogit` |
-| [CostLargeDataExamples](RTS/LargeData/CostLargeData/CostLargeDataExamples.lean) | Examples for the cost of averages on large data sets (paper: `cor:ld-cost`) | `BigCostEx` |
-| [CostInPassesExamples](RTS/LargeData/CostLargeData/CostInPassesExamples.lean) | Examples for the number of passes through the data (paper: `cor:ld-cost`) | `BigCostPassEx` |
-| [CostFinitelyManyPositions](RTS/LargeData/CostLargeData/CostFinitelyManyPositions.lean) | The cost of finitely many positions in the setting of the cost law (paper: `cor:ld-cost`, a sharper rate for `thm:cost-law`(i)) | `BigCostSharp` |
+| [CostInPassesExamples](RTS/LargeData/CostLargeData/CostInPassesExamples.lean) | Logistic regression with the step of the warm-up (paper: `cor:ld-cost`) | `BigCostPassEx` |
 | [AverageCostRate](RTS/LargeData/CostLargeData/AverageCostRate.lean) | The cost of an average with an error of `C / k`: general lemmas | `BigCostAny` |
-| [CostLawRate](RTS/LargeData/CostLargeData/CostLawRate.lean) | The cost law with an error of `C / k` for every step (paper: `thm:cost-law`(i) and `thm:warm-up`(iii)) | `BigCostAnyLaw` |
+| [CostLawRate](RTS/LargeData/CostLargeData/CostLawRate.lean) | The cost law with an error of `C / k` for every step (paper: `thm:cost-law`(i)) | `BigCostAnyLaw` |
 | [ControlVariateCostRate](RTS/LargeData/CostLargeData/ControlVariateCostRate.lean) | The rate `C / k` of the cost with control variates (paper: `thm:control`(ii) and `prop:reference-points`) | `BigCostAnyRef` |
-| [CostRateExample](RTS/LargeData/CostLargeData/CostRateExample.lean) | An example for the rate `C / k` at a step outside `h² H ≤ 0.16` | `BigCostAnyEx` |
 | [AnyErrorCost](RTS/LargeData/CostLargeData/AnyErrorCost.lean) | The cost of an average when the errors have any law (paper: `thm:cost`(i)) | `AnyErrorCost`, namespace `RTS.AnyError` |
 
 ### AllTimes: long runs on strongly log-concave targets
@@ -2236,18 +1971,3 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [OneStepAllStarts](RTS/LargeData/AllTimes/OneStepAllStarts.lean) | One step of the ray tracer and of the comparison chain, for every start | namespace `RTS.OneStepAllStarts` |
 | [PrintedCoefficients](RTS/LargeData/AllTimes/PrintedCoefficients.lean) | Strong noise with the printed coefficients of the Lyapunov function | namespace `RTS.PrintedCoefficients` |
 | [LongLangevinHighFriction](RTS/LargeData/AllTimes/LongLangevinHighFriction.lean) | The drift of the Lyapunov function for a large friction (paper: `thm:long-langevin`) | `LngHigh` |
-
-## Extras
-
-What no statement of the paper uses.
-
-### Extras: modules that no statement of the paper uses
-
-| file | content | former name |
-|---|---|---|
-| [EnergyErrorMean](RTS/Extras/EnergyErrorMean.lean) | Mean energy error of a bijection (paper: `thm:jacobian`(iii)) | `EnergyMean` |
-| [SplittingAlgebra](RTS/Extras/SplittingAlgebra.lean) | The splitting lemma (paper: `lem:splitting`, `prop:palindromic`) | `Splitting`, namespace `RTS` |
-| [RankKCollapseAlgebra](RTS/Extras/RankKCollapseAlgebra.lean) | Collapse under rank-`k` noise (paper: `prop:collapse`) | `Collapse` |
-| [BracketCondition](RTS/Extras/BracketCondition.lean) | The bracket condition for the isotropic limit in every dimension (paper: remark after `prop:collapse`) | `AnisoBracket` |
-| [CostNoiseFriction](RTS/Extras/CostNoiseFriction.lean) | The cost of Algorithm 2 on every target when the batch noise supplies the friction (paper: `thm:optimal`) | `OptMain` |
-

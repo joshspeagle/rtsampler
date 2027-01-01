@@ -1,7 +1,3 @@
-import RTS.Bias.Shadow.ShadowCommutator
-import RTS.Bias.Shadow.PalindromicBrackets
-import RTS.Bias.Shadow.SplittingOnManifold
-import RTS.Bias.Shadow.ModifiedField
 import RTS.Bias.Shadow.FlowCompositionsThirdOrder
 import RTS.Bias.Shadow.UniformTaylorExpansions
 import RTS.Bias.Shadow.CompositionSmoothness
@@ -53,15 +49,7 @@ import RTS.Bias.ShortTrajectories.ShortFlow
 import RTS.Bias.ShortTrajectories.ShortLengthsFromOne
 import RTS.Bias.ShortTrajectories.FlowContractsL2
 import RTS.Bias.ShortTrajectories.ShortExpansions
-import RTS.Bias.ShortTrajectories.ExponentialGrowth
-import RTS.Bias.ShortTrajectories.ShortPoisson
-import RTS.Bias.ShortTrajectories.ShortPoissonLimit
-import RTS.Bias.ShortTrajectories.ShortStationaryBias
-import RTS.Bias.ShortTrajectories.ShortCleanBias
-import RTS.Bias.ShortTrajectories.ShortCleanGaussian
 import RTS.Bias.ShortTrajectories.SplittingStepBound
-import RTS.Bias.ShortTrajectories.PoissonRefreshedChain
-import RTS.Bias.ShortTrajectories.RecordLaws
 import RTS.Bias.ShortTrajectories.ShortNoisyChains
 import RTS.Bias.ShortTrajectories.ShortNoisyDoeblin
 import RTS.Bias.ShortTrajectories.ShortNoisyTrajectories
@@ -77,7 +65,6 @@ import RTS.Bias.EveryLength.ErgodicEveryLength
 import RTS.Bias.EveryLength.UniformErgodicEveryLength
 import RTS.Bias.EveryLength.BiasEveryLength
 import RTS.Bias.EveryLength.EveryLengthStatements
-import RTS.Bias.EveryLength.MinorizationPrintedForm
 import RTS.Bias.EveryLength.LeastEnergyPolygons
 import RTS.Bias.EveryLength.PolygonEdgeAgainstFlow
 import RTS.Bias.EveryLength.RayLeavesBall
@@ -90,7 +77,6 @@ import RTS.Bias.RandomLength.RandomNumberTrajectories
 import RTS.Bias.RandomLength.RandomLengthErgodic
 import RTS.Bias.RandomLength.LengthMeans
 import RTS.Bias.RandomLength.RandomLengthBias
-import RTS.Bias.RandomLength.RandomLengthTempering
 import RTS.Bias.RandomLength.RefreshAsReversal
 import RTS.Bias.RandomLength.TrajectorySecondDifferences
 import RTS.Bias.RandomLength.OppositeDirections
@@ -100,11 +86,8 @@ import RTS.Bias.RandomLength.RandomLengthBiasGeneral
 import RTS.Bias.RandomLength.JitterWindowTempering
 import RTS.Bias.RandomLength.UniformIntegerLengths
 import RTS.Bias.RandomLength.MixedSchemeTrajectories
-import RTS.Bias.RandomLength.MixedSchemeDrift
-import RTS.Bias.RandomLength.MixedSchemeErgodic
 import RTS.Bias.RandomLength.MixedSchemeEnergy
 import RTS.Bias.RandomLength.MixedSchemeBias
-import RTS.Bias.RandomLength.RandomScheme
 import RTS.Bias.RandomLength.RandomSchemeEveryTarget
 import RTS.Bias.Overdamped.OverdampedEulerChain
 import RTS.Bias.Overdamped.OverdampedMoments
@@ -115,11 +98,6 @@ import RTS.Bias.Overdamped.OverdampedDerivativesAllTimes
 import RTS.Bias.Overdamped.OverdampedOneStep
 import RTS.Bias.Overdamped.OverdampedDecaySum
 import RTS.Bias.Overdamped.OverdampedPoisson
-import RTS.Bias.Overdamped.SmoothConfinedTargets
-import RTS.Bias.Overdamped.SmoothConfinedExamples
-import RTS.Bias.Overdamped.ShortCleanBiasSmooth
-import RTS.Bias.Overdamped.SmoothConfinedIsRegular
-import RTS.Bias.Overdamped.OverdampedStepExponent
 import RTS.Bias.AveragedStep.KickRapidityVector
 import RTS.Bias.AveragedStep.KickRapidityExpansion
 import RTS.Bias.AveragedStep.TaylorChains
@@ -130,7 +108,6 @@ import RTS.Bias.AveragedStep.NoisyKickExpansions
 import RTS.Bias.AveragedStep.NoisyKickOnDensities
 import RTS.Bias.AveragedStep.AveragedSplittingNoise
 import RTS.Bias.AveragedStep.AveragedStepLaw
-import RTS.Bias.AveragedStep.AveragedStepAdjoint
 import RTS.Bias.AveragedStep.GaussianLaplacian
 import RTS.Bias.AveragedStep.SphericalLaplacian
 import RTS.Bias.AveragedStep.AveragedStepOnFunctions
@@ -142,7 +119,6 @@ import RTS.Bias.AveragedStep.ShadowNoiseTerm
 import RTS.Bias.AveragedStep.TemperedOneStep
 import RTS.Bias.AveragedStep.TemperedLeadingOrder
 import RTS.Bias.AveragedStep.SchemeNoiseConstants
-import RTS.Bias.AveragedStep.CoinScheme
 import RTS.Bias.AveragedStep.AveragedStepGaussian
 import RTS.Bias.AveragedStep.AveragedStepExamples
 import RTS.Bias.NoisyChain.NoisyStepUniform
@@ -155,25 +131,13 @@ import RTS.Bias.NoisyChain.NoisyBiasSource
 import RTS.Bias.NoisyChain.NoisyChainDensity
 import RTS.Bias.NoisyChain.NoisyChainBias
 import RTS.Bias.NoisyChain.NoiseTempers
-import RTS.Bias.NoisyChain.StateDependentNoise
 import RTS.Bias.NoisyChain.EveryStepRecords
 import RTS.Bias.NoisyChain.TemperingEveryRecord
 import RTS.Bias.NoisyChain.NoiseTheoremWording
 import RTS.Bias.NoisyChain.NoiseStatements
-import RTS.Bias.NoisyChain.TemperingBelowSturm
 import RTS.Bias.NoisyChain.NoRefreshChain
 import RTS.Bias.NoisyChain.KickedDirectionNullSets
-import RTS.Bias.GaussianRemainder.ReducedFlowGronwall
-import RTS.Bias.GaussianRemainder.EndRadius
-import RTS.Bias.GaussianRemainder.AngleSmoothing
-import RTS.Bias.GaussianRemainder.RadialSolutionRegularity
 import RTS.Bias.GaussianRemainder.BiasDensityRegularity
-import RTS.Bias.GaussianRemainder.CleanBiasRemainder
-import RTS.Bias.GaussianRemainder.KickDifferences
-import RTS.Bias.GaussianRemainder.NoisyStepAgainstFlow
-import RTS.Bias.GaussianRemainder.NoisyWeightGaussian
-import RTS.Bias.GaussianRemainder.TemperingRemainder
-import RTS.Bias.GaussianRemainder.TemperingRemainderRecords
 import RTS.Bias.NoisySchemes.NoisyWords
 import RTS.Bias.NoisySchemes.NoisyWordsNearFlow
 import RTS.Bias.NoisySchemes.NoisyWordWeight
@@ -185,7 +149,6 @@ import RTS.Bias.NoisySchemes.NoisyRandomStepChain
 import RTS.Bias.NoisySchemes.NoisyRandomStepDensity
 import RTS.Bias.NoisySchemes.NoisyRandomStepMinorization
 import RTS.Bias.NoisySchemes.NoisyRandomStepErgodic
-import RTS.Bias.NoisySchemes.NoiseShiftKdkRdkd
 import RTS.Bias.NoisySchemes.NoiseShiftSplittings
 import RTS.Bias.NoisySchemes.NoiseShiftRecords
 import RTS.Bias.NoisySchemes.RecordsInsideTrajectory
@@ -193,7 +156,6 @@ import RTS.Bias.NoisySchemes.ScoreEvaluationMean
 import RTS.Bias.NoisySchemes.NoiseShiftWithRecords
 import RTS.Bias.NoisySchemes.NoisyTrajectoryDifferences
 import RTS.Bias.NoisySchemes.NoisyErgodicEveryTarget
-import RTS.Bias.NoisySchemes.ScoreEvaluationMeanEveryTarget
 import RTS.Bias.NoisySchemes.NoiseShiftEveryTarget
 import RTS.Bias.ReferenceSamplers.NoisyUla
 import RTS.Bias.ReferenceSamplers.SghmcStationaryLaw
@@ -208,18 +170,12 @@ import RTS.Bias.ReferenceSamplers.FastGrowingNoise
 import RTS.Bias.ReferenceSamplers.StrongNoiseDirection
 import RTS.Bias.ReferenceSamplers.ExponentialNoiseOneDirection
 import RTS.Bias.ReferenceSamplers.GaussianGrowthNoise
-import RTS.Bias.BiasRemarks.ChordRule
 import RTS.Bias.BiasRemarks.OneStepDefect
 import RTS.Bias.BiasRemarks.FlowRemarks
-import RTS.Bias.BiasRemarks.GaussianRemarks
 import RTS.Bias.BiasRemarks.IntroductionClaims
 import RTS.Bias.BiasRemarks.KickRemarks
-import RTS.Bias.BiasRemarks.RefreshedChainRemarks
 import RTS.Bias.BiasRemarks.UnrefreshedStayInPlane
-import RTS.Bias.BiasRemarks.RadialQuarticMoments
-import RTS.Bias.BiasRemarks.EnergyErrorAsDefects
 import RTS.Bias.BiasRemarks.DiscreteAutocorrelation
-import RTS.Bias.BiasRemarks.BulkFlow
 import RTS.Bias.BiasRemarks.NoisyHmcEnergy
 import RTS.Bias.BiasRemarks.TemperingFirstOrder
 import RTS.Bias.AveragedStep.NoisePartUniformBound
@@ -233,17 +189,17 @@ import RTS.Bias.ReferenceSamplers.SghmcUnboundedNoise
 /-!
 # Bias: the stationary law of the ray tracer with exact gradients and with weak noise
 
-* `Shadow`: the density that one step preserves to leading order (14 files)
+* `Shadow`: the density that one step preserves to leading order (10 files)
 * `RadialTargets`: one stationary law and its first-order bias for radial targets (21 files)
 * `SmallArcs`: the series of the clean bias at small trajectory length on the Gaussian (10 files)
-* `ShortTrajectories`: regular targets, short trajectories, with exact and noisy gradients (22 files)
-* `EveryLength`: regular targets, every trajectory length (20 files)
-* `RandomLength`: random trajectory lengths and random schemes (22 files)
-* `Overdamped`: the Poisson equation of the overdamped Langevin generator (14 files)
-* `AveragedStep`: one step with noisy gradients, averaged over the noise (27 files)
-* `NoisyChain`: the stationary law with weak gradient noise (tempering) (18 files)
-* `GaussianRemainder`: explicit remainders of the bias on the Gaussian, with exact and noisy gradients (11 files)
-* `NoisySchemes`: the noise shift of KDK, RDKD and random splittings (22 files)
+* `ShortTrajectories`: regular targets, short trajectories, with exact and noisy gradients (14 files)
+* `EveryLength`: regular targets, every trajectory length (19 files)
+* `RandomLength`: random trajectory lengths and random schemes (18 files)
+* `Overdamped`: the Poisson equation of the overdamped Langevin generator (9 files)
+* `AveragedStep`: one step with noisy gradients, averaged over the noise (25 files)
+* `NoisyChain`: the stationary law with weak gradient noise (tempering) (16 files)
+* `GaussianRemainder`: the flow on the Gaussian in two variables (1 file)
+* `NoisySchemes`: the noise shift of KDK, RDKD and random splittings (20 files)
 * `ReferenceSamplers`: noisy ULA, HMC and SGHMC on the Gaussian, and noise that grows too fast (16 files)
-* `BiasRemarks`: claims of the running text on the step, the flow, the bias and the noise (14 files)
+* `BiasRemarks`: claims of the running text on the step, the flow, tempering and the noise of HMC and SGHMC (8 files)
 -/

@@ -8,7 +8,7 @@ point `s` is a function `η s x` of the parameters. `model` applies the block th
 * The derivative of the output along the last block is the output itself. This holds if the output is linear in the last block.
 * The derivative of the output along a block `k < l` is a nonnegative multiple of the output, up to a bounded multiple of the product of
   `1 + |P j x|` over the later blocks `j`.
-The networks of `MdlNet` and the hierarchical models of `MdlHierHalf` satisfy both.
+The networks of `MdlNet` satisfy both.
 -/
 
 open Real Finset Filter Topology

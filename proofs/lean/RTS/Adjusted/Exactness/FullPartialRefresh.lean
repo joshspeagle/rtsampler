@@ -83,13 +83,6 @@ theorem lift_invariant [IsProbabilityMeasure (rho L)] {O : Kernel (Dir E) (Dir E
   have : IsMarkovKernel (lift O) := by unfold lift; infer_instance
   exact refresh_invariant (lift_symm h)
 
-/-- A refresh is a self-dual segment of a tested path. -/
-theorem lift_selfDual [IsProbabilityMeasure (rho L)] {O : Kernel (Dir E) (Dir E)}
-    [IsMarkovKernel O] (h : IsRefresh O) : SelfDual (rho L) Sampler.flip (refreshK (lift O)) := by
-  have : IsMarkovKernel (lift O) := by unfold lift; infer_instance
-  exact selfDual_refresh (measurable_fst.prodMk (measurable_neg_dir.comp measurable_snd))
-    (lift_symm h) (lift_flip h)
-
 /-! ### Full refresh -/
 
 theorem full_isRefresh [Nontrivial E] : IsRefresh (Kernel.const (Dir E) (unif E)) where
@@ -261,36 +254,5 @@ theorem partial_isRefresh {ν : ℝ} (hν : ν ≠ 0) : IsRefresh (partialO E ν
     refine lintegral_congr_ae ?_
     filter_upwards [ae_ne_zero (E := E)] with y hy
     rw [gd_neg, toDir_neg hy, neg_neg]
-
-/-! ### A noisy trajectory with refreshes inside -/
-
-/-- `thm:refresh`(ii): `n` rounds of refresh, random segment, refresh, with one test at the end.
-Each segment draws fresh batches. The adjusted Langevin samplers have this form. -/
-theorem rounds_invariant [IsProbabilityMeasure (rho L)] {B : Type*} [MeasurableSpace B]
-    {Ξ : Measure B} [IsProbabilityMeasure Ξ] {Ψ : B → Phase E → Phase E} {ι : B → B}
-    {V : B → Phase E → ℝ} (h : Paired (rho L) Ξ Ψ Sampler.flip ι V) {O : Kernel (Dir E) (Dir E)}
-    [IsMarkovKernel O] (hO : IsRefresh O) (n : ℕ) {f : Phase E → ℝ≥0∞} (hf : Measurable f) :
-    let l := (List.replicate n [refreshK (lift O), batchK Ξ Ψ V, refreshK (lift O)]).flatten
-    ∫⁻ y, neg01 y * (run l (fun y => neg01 y * f y.1) y +
-      run l (fun y => if y.2 < 0 then 0 else 1) y * f (Sampler.flip y.1))
-      ∂((rho L).prod expMeasure) = ∫⁻ z, f z ∂rho L := by
-  intro l
-  have m1 : IsMarkovKernel (lift O) := by unfold lift; infer_instance
-  have m2 : IsMarkovKernel (refreshK (lift O)) := by unfold refreshK; infer_instance
-  have m3 : IsMarkovKernel (batchK Ξ Ψ V) := isMarkov_batchK h.measΨ h.measW
-  have mem : ∀ κ ∈ l, κ = refreshK (lift O) ∨ κ = batchK Ξ Ψ V := by
-    intro κ hκ
-    simp only [l, List.mem_flatten, List.mem_replicate] at hκ
-    obtain ⟨a, ⟨-, rfl⟩, ha⟩ := hκ
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-    tauto
-  refine tested_path_invariant Sampler.flip_flip flip_rho ?_ ?_ ?_ hf
-  · simp [l, List.reverse_flatten]
-  · intro κ hκ
-    rcases mem κ hκ with rfl | rfl
-    · exact lift_selfDual hO
-    · exact selfDual_batch h
-  · intro κ hκ
-    rcases mem κ hκ with rfl | rfl <;> assumption
 
 end RTS.Refreshes

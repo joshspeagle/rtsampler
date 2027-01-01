@@ -9,7 +9,7 @@ largest element is one. The leading term of a price is `symLead K ε = 2 (K / (4
 
 * `symPrice_limit`: over all durations, `ε^(1/5) symPrice` converges to `2 (K/45)^(1/5)` with `K = min (κ³ + κ²) κ⁵`, for every `κ ≥ 1`.
 * `symPrice_limit_wide`: for `κ ≥ 4/3` this limit is `2 κ^(3/5) (1 + 1/κ)^(1/5) / 45^(1/5)`.
-* `shortPrice_bounds`, `shortPrice_limit`: among the designs with `T ≤ 1/2` the limit has `K = κ³ + κ²` for every `κ ≥ 1`, and the relative error is
+* `shortPrice_bounds`: among the designs with `T ≤ 1/2` the leading term has `K = κ³ + κ²` for every `κ ≥ 1`, and the relative error is
   at most `η` for every `ε ≤ ((η²/1024)⁶/192)⁵`, uniformly in `κ`.
 
 The number `κ³ + κ²` belongs to the friction `1/√κ`, and `κ⁵` to a very large friction. The lower bounds distinguish short epochs (`sym_design_ge`),
@@ -197,13 +197,6 @@ theorem limit_of_bounds (K0 : 0 < K) {P : ℝ → ℝ}
   rw [mul_left_comm, sc] at h3 h4
   rw [Real.dist_eq]
   exact (abs_le.mpr ⟨by linarith, by linarith⟩ : |ε ^ (1 / 5 : ℝ) * P ε - L| ≤ η * L).trans_lt ηr
-
-/-- The limit of the price among the designs with short epochs, `T ≤ 1/2`, for every condition number `κ ≥ 1`. -/
-theorem shortPrice_limit {s : Set ℝ} (hκ : 1 ≤ κ) (hs : s ⊆ Ioc 0 1) (h1 : 1 ∈ s) :
-    Tendsto (fun ε => ε ^ (1 / 5 : ℝ) * symPrice (Ioc 0 (1 / 2)) s κ ε) (𝓝[>] 0) (𝓝 (2 * ((κ ^ 3 + κ ^ 2) / 45) ^ (1 / 5 : ℝ))) :=
-  limit_of_bounds (by positivity) fun η η0 η1 => by
-    filter_upwards [Ioo_mem_nhdsGT (show 0 < ((η ^ 2 / 1024) ^ 6 / 192) ^ 5 by positivity)] with ε hε
-    exact shortPrice_bounds hκ hs h1 η0 η1 hε.1 hε.2.le
 
 /-- **The price of symmetric epochs** over all frictions and all durations: for every condition number `κ ≥ 1` the product of `ε^(1/5)` and the price
 converges to `2 (K/45)^(1/5)` with `K = min (κ³ + κ²) κ⁵` when `ε → 0`. -/

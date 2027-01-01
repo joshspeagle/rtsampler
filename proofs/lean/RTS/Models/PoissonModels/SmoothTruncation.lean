@@ -11,7 +11,7 @@ need not be bounded). They build on each other in this order.
 * `MdlCutDrift`: the energy after one step.
 * `MdlCutMem`: a family of potentials with common growth is a family in the sense of `MdlDefs.Mem`.
 * `MdlCutLaw`: integrals under the target.
-* `MdlCut`: the theorem, with the statement `MdlDefs.Limit E` as a hypothesis. `MdlCutEx`: an example.
+* `MdlCut`: the theorem, with the statement `MdlDefs.Limit E` as a hypothesis.
 * `MdlCutAll`: the theorem without this hypothesis.
 -/
 

@@ -7,7 +7,6 @@ import RTS.Optimality.LowerBound.BoundTypicalInformation
 `InfoOracle.Method` is any procedure that asks for noisy scores at points of its choice and returns an estimate. The information bound holds for all of them.
 `alg` is Algorithm 2 in this form. Its start is the first state together with the refresh noise. Step `i` has `B = card (J ⊕ J)` questions with one datum each,
 all at the midpoint of the step, which the method computes from the earlier answers. After `n` steps it asks nothing more. Its estimate is the average of `f`.
-* `gmove_cont`: one step is a continuous function of the state and the random numbers.
 * `state_eq`: the states that the method computes from its answers are the `states` of the recursion `gmove`.
 * `run`: on the probability space of the method these states are a run `RunG` of the algorithm.
 * `mse_eq`, `used_eq`: the mean squared error of the method and its sums `∑ b_k g(x_k)` are those of the run.
@@ -67,17 +66,6 @@ theorem algo2_cont (h γ κ : ℝ) : Continuous fun q : ((J → E) × (J → E))
 /-- The step uses the scores at the midpoint only. -/
 theorem gmove_mid (h γ κ σ t : ℝ) (z : E × E) (w : ((J → E) × (J → E)) × E) : gmove h γ κ σ s p A t z w =
     algo2 h γ κ (fun _ => half s p A σ t w.1.1 (mid h z)) (fun _ => half s p A σ t w.1.2 (mid h z)) z.1 z.2 w.2 := rfl
-
-/-- **One step of the algorithm with normal errors is continuous** in the state and the random numbers. -/
-theorem gmove_cont (hs : Continuous s) (hp : Continuous p) (hA : Continuous A) (h γ κ σ t : ℝ) :
-    Continuous fun q : (E × E) × (((J → E) × (J → E)) × E) => gmove h γ κ σ s p A t q.1 q.2 := by
-  have m : Continuous fun q : (E × E) × (((J → E) × (J → E)) × E) => mid h q.1 := by unfold mid; fun_prop
-  have e : ∀ w : (E × E) × (((J → E) × (J → E)) × E) → J → E, Continuous w →
-      Continuous fun q => half s p A σ t (w q) (mid h q.1) := fun w hw => by
-    refine continuous_pi fun j => ?_
-    exact ((hs.comp m).sub ((hp.comp m).const_smul t)).add (((hA.comp m).clm_apply ((continuous_apply j).comp hw)).const_smul σ)
-  exact (algo2_cont h γ κ).comp (((e (fun q => q.2.1.1) (by fun_prop)).prodMk (e (fun q => q.2.1.2) (by fun_prop))).prodMk
-    (by fun_prop : Continuous fun q : (E × E) × (((J → E) × (J → E)) × E) => (q.1, q.2.2)))
 
 /-! ### The states as functions of the answers -/
 

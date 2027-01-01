@@ -86,9 +86,6 @@ theorem integral_next {𝓧 : Type*} [MeasurableSpace 𝓧] {n : ℕ} {X : (ℕ 
 /-- The density of a shift of the standard Gaussian. -/
 noncomputable def dens (η ζ : E) : ℝ := exp (-⟪ζ, η⟫ - ‖η‖ ^ 2 / 2)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem dens_pos (η ζ : E) : 0 < dens η ζ := exp_pos _
-
 theorem lintegral_shift (η : E) {f : E → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ζ, ENNReal.ofReal (dens η ζ) * f (ζ + η) ∂stdGaussian E = ∫⁻ ζ, f ζ ∂stdGaussian E := by
   have m := measurable_L0 (E := E)
@@ -100,21 +97,6 @@ theorem lintegral_shift (η : E) {f : E → ℝ≥0∞} (hf : Measurable f) :
   simp only [Pi.mul_apply]
   rw [← mul_assoc, ← ENNReal.ofReal_mul (exp_pos _).le, dens, ← exp_add]
   congr 3
-  unfold L0
-  rw [norm_add_sq_real]; ring
-
-theorem integral_shift (η : E) (f : E → ℝ) :
-    ∫ ζ, dens η ζ * f (ζ + η) ∂stdGaussian E = ∫ ζ, f ζ ∂stdGaussian E := by
-  have m := measurable_L0 (E := E)
-  rw [← withDensity_L0, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall fun _ => ENNReal.ofReal_lt_top),
-    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-      (.of_forall fun _ => ENNReal.ofReal_lt_top)]
-  conv_rhs => rw [← integral_add_right_eq_self _ η]
-  refine integral_congr_ae (.of_forall fun ζ => ?_)
-  simp only [smul_eq_mul, ENNReal.toReal_ofReal (exp_pos _).le]
-  rw [← mul_assoc, dens, ← exp_add]
-  congr 2
   unfold L0
   rw [norm_add_sq_real]; ring
 

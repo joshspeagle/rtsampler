@@ -5,9 +5,9 @@ import RTS.Bias.RadialTargets.RefreshedChainKernel
 
 `Erg.solve`: for a kernel `P` with geometric decay of means and stationary law `pr`, the equation `a - P a = q` with `∫ q = 0` has exactly one
 solution with mean zero that is bounded by a multiple of `V`. `continuous_solution`: the solution is continuous when `P` maps continuous
-functions to continuous functions. `limit`: if the kernels `T K` decay uniformly, their densities satisfy `w K = 1 + κ K q + o(κ K)` in
-`L¹(V pr)`, and the adjoints of `T K` converge to `P` on `a`, then `μ K f = pr f + κ K ∫ a f + o(κ K)`, uniformly over all measurable `f` with
-`|f| ≤ V`.
+functions to continuous functions. `limit_var`: if the kernels `T K` decay uniformly, their densities satisfy `w K = 1 + κ K q K + o(κ K)` in
+`L¹(V pr)`, and the adjoints of `T K` on `a K` approach `P (a K)`, then `μ K f = pr f + κ K ∫ a K f + o(κ K)`, uniformly over all measurable
+`f` with `|f| ≤ V`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology
@@ -156,7 +156,7 @@ theorem continuous_solution [TopologicalSpace X] (E : Erg P V C ρ M pr) (cV : C
     gcongr
   exact co.continuousAt (U.mem_nhds (by simp))
 
-/-- **First-order bias, with sources that may depend on the step.** As in `limit`, but `q K` and `a K` may vary with `K`. -/
+/-- **First-order bias, with sources that may depend on the step.** The functions `q K` and `a K` may vary with `K`. -/
 theorem limit_var {q a : ℕ → X → ℝ} [IsProbabilityMeasure pr] (iV : Integrable V pr) (ma : ∀ K, Measurable (a K))
     (ha : ∀ K z, a K z - ∫ y, a K y ∂P z = q K z) (a0 : ∀ K, ∫ z, a K z ∂pr = 0) (ia : ∀ K, Integrable (fun z => |a K z| * V z) pr)
     {T : ℕ → Kernel X X} [∀ K, IsMarkovKernel (T K)] {μ : ℕ → Measure X} {κ : ℕ → ℝ} {w a' : ℕ → X → ℝ} {lam' K₁ C' ρ' M' : ℝ}
@@ -185,22 +185,5 @@ theorem limit_var {q a : ℕ → X → ℝ} [IsProbabilityMeasure pr] (iV : Inte
     field_simp
   rw [e]
   exact mul_le_mul_of_nonneg_right hK.le k0.le
-
-/-- **First-order bias** (paper: `thm:gauss-clean`(iii)). -/
-theorem limit (D₀ : Drift P V lam K₀) [IsProbabilityMeasure pr] (iV : Integrable V pr) {q a : X → ℝ} (ma : Measurable a)
-    (ha : ∀ z, a z - ∫ y, a y ∂P z = q z) (a0 : ∫ z, a z ∂pr = 0) (ia : Integrable (fun z => |a z| * V z) pr)
-    {T : ℕ → Kernel X X} [∀ K, IsMarkovKernel (T K)] {μ : ℕ → Measure X} {κ : ℕ → ℝ} {w a' : ℕ → X → ℝ} {lam' K₁ C' ρ' M' : ℝ}
-    (mw : ∀ K, Measurable (w K)) (ma' : ∀ K, Measurable (a' K))
-    (h : ∀ᶠ K in atTop, 0 < κ K ∧ Drift (T K) V lam' K₁ ∧ Erg (T K) V C' ρ' M' (μ K) ∧
-      (∀ G : X → ℝ, Measurable G → (∃ B, ∀ z, |G z| ≤ B * V z) → Integrable (fun z => w K z * G z) pr ∧
-        ∫ z, ∫ y, G y ∂T K z ∂pr = ∫ z, w K z * G z ∂pr) ∧
-      (∀ G : X → ℝ, Measurable G → (∃ B, ∀ z, |G z| ≤ B * V z) → Integrable (fun z => a z * ∫ y, G y ∂T K z) pr ∧
-        Integrable (fun z => a' K z * G z) pr ∧ ∫ z, a z * ∫ y, G y ∂T K z ∂pr = ∫ z, a' K z * G z ∂pr) ∧
-      Integrable (fun z => |w K z - 1 - κ K * q z| * V z) pr ∧ Integrable (fun z => |a' K z - ∫ y, a y ∂P z| * V z) pr)
-    (h1 : Tendsto (fun K => (∫ z, |w K z - 1 - κ K * q z| * V z ∂pr) / κ K) atTop (𝓝 0))
-    (h2 : Tendsto (fun K => ∫ z, |a' K z - ∫ y, a y ∂P z| * V z ∂pr) atTop (𝓝 0)) {ε : ℝ} (ε0 : 0 < ε) :
-    ∀ᶠ K in atTop, ∀ f : X → ℝ, Measurable f → (∀ z, |f z| ≤ V z) →
-      |∫ y, f y ∂μ K - ∫ y, f y ∂pr - κ K * ∫ z, a z * f z ∂pr| ≤ ε * κ K := by
-  exact limit_var (P := P) iV (a := fun _ => a) (q := fun _ => q) (fun _ => ma) (fun _ => ha) (fun _ => a0) (fun _ => ia) mw ma' h h1 h2 ε0
 
 end RTS.BiasLimit

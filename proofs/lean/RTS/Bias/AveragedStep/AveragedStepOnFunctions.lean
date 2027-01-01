@@ -8,7 +8,7 @@ import RTS.Bias.AveragedStep.NoiseSourceFourthOrder
 `L1 c s h f z = ½ ∑ᵢ ∂²_{ξᵢ} f(Ψ_ξ z)` at `ξ = 0`, where `Ψ_ξ` is the step with the field `c (s + ξ)`.
 
 * `averaged_i`: `F_σ f = F f + σ² L₁ f + O(σ⁴ h⁴)`, uniformly on compact sets and for `σ h ≤ T`.
-* `L1_leading`: `L₁ f = ½ c² h² Δ_S f + O(h³)`, and `lapS_eq`: `Δ_S = ∑ᵢ Vᵢ²` with `Vᵢ = (P_u eᵢ)·∇_u`.
+* `L1_leading`: `L₁ f = ½ c² h² Δ_S f + O(h³)`, where `Δ_S f` is `lapS f`.
 * `friction_ii`: `F_σ f - f = h (𝒜 + ℬ) f + ½ σ² c² h² Δ_S f + O(h²)`, uniformly for `σ² h ≤ Γ`.
 -/
 
@@ -27,9 +27,6 @@ noncomputable def L1 (c : ℝ) (s : E → E) (h : ℝ) (f : E × E → ℝ) (z :
 
 /-- `Δ_S f`, the sum of the second derivatives along the kicks in the directions of an orthonormal basis. -/
 noncomputable def lapS (f : E × E → ℝ) (z : Phase E) : ℝ := lap (fun w => f (z.1, (KK w z.2 : E))) 0
-
-/-- The derivative along `V_e = (P_u e)·∇_u`. -/
-noncomputable def V (e : E) (f : E × E → ℝ) (p : E × E) : ℝ := fderiv ℝ f p (0, e - ⟪p.2, e⟫ • p.2)
 
 /-- `𝒜 f = u·∇_x f`. -/
 noncomputable def opA (f : E × E → ℝ) (p : E × E) : ℝ := fderiv ℝ f p (p.2, 0)
@@ -76,29 +73,6 @@ theorem L1_eq (c : ℝ) (s : E → E) (h : ℝ) {f : E × E → ℝ} (hf : ContD
   congr 2
   funext ξ
   exact step_eq c s h f ξ z
-
-/-! ### The spherical Laplacian -/
-
-theorem der_V {f : E × E → ℝ} (hf : Differentiable ℝ f) (x : E) (u : Dir E) (e : E) (t : ℝ) :
-    HasDerivAt (fun t : ℝ => f (x, (KK (t • e) u : E))) (V e f (x, (KK (t • e) u : E))) t := by
-  have h1 := (hasDerivAt_const t x).prodMk (hasDerivAt_KK e u t)
-  exact (hf (x, (KK (t • e) u : E))).hasFDerivAt.comp_hasDerivAt t h1
-
-theorem cd_V {k : ℕ} {f : E × E → ℝ} (hf : ContDiff ℝ (k + 1 : ℕ) f) (e : E) : ContDiff ℝ k (V e f) := by
-  have h1 : ContDiff ℝ k (fderiv ℝ f) := hf.fderiv_right (by norm_cast)
-  have h2 : ContDiff ℝ k fun p : E × E => ((0 : E), e - ⟪p.2, e⟫ • p.2) :=
-    contDiff_const.prodMk (contDiff_const.sub ((contDiff_snd.inner ℝ contDiff_const).smul contDiff_snd))
-  exact h1.clm_apply h2
-
-/-- `Δ_S f = ∑ᵢ Vᵢ (Vᵢ f)`. -/
-theorem lapS_eq {f : E × E → ℝ} (hf : ContDiff ℝ 2 f) (z : Phase E) :
-    lapS f z = ∑ i, V (stdOrthonormalBasis ℝ E i) (V (stdOrthonormalBasis ℝ E i) f) (z.1, (z.2 : E)) := by
-  refine lap_of (f1 := fun i t => V (stdOrthonormalBasis ℝ E i) f (z.1, (KK (t • stdOrthonormalBasis ℝ E i) z.2 : E)))
-    (fun i t => ?_) fun i => ?_
-  · simpa only [zero_add] using der_V (hf.differentiable (by norm_num)) z.1 z.2 (stdOrthonormalBasis ℝ E i) t
-  · have c1 : ContDiff ℝ (1 : ℕ) (V (stdOrthonormalBasis ℝ E i) f) := cd_V (by exact_mod_cast hf) _
-    have := der_V (c1.differentiable (by norm_num)) z.1 z.2 (stdOrthonormalBasis ℝ E i) 0
-    simpa only [zero_smul, KK_zero] using this
 
 /-! ### Expansion in the noise level -/
 

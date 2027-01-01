@@ -9,7 +9,6 @@ import RTS.Langevin.CoordinateTimes.RunAverageCost
 * `prun_eq`: the chain from `c + √D X` is `c + √D X_k`, where `X_k` is the scaled chain for the center zero.
 * `pstart_eq`: the start `x ~ N(c, I_D)` with a uniform direction is the image of the scaled start `gstart`.
 * `moments`: the average of the first `n` positions along `e` has the mean `⟪e, c⟫` and the variance of the chain for the center zero.
-* `attained`: `cor:attained` as printed, for every center `c`, with `h = 2 γₙ B/σ₁²` and `σ = σ₁/√B`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory
@@ -183,29 +182,5 @@ theorem level {γn h B σ1 : ℝ} (hγ : 0 < γn) (h0 : 0 < h) (hB : 0 < B) (hσ
   have a : (σ1 / √B) ^ 2 = √(2 * γn / h) ^ 2 := by
     rw [div_pow, sq_sqrt hB.le, sq_sqrt (by positivity), hh]; field_simp
   exact (pow_left_inj₀ (by positivity) (sqrt_nonneg _) two_ne_zero).mp a
-
-/-- **`cor:attained`** as printed. The average `xbar` of the first `n` positions along the unit vector `e` has the mean `⟪e, c⟫`
-at every center `c`, and `n B Var(xbar)` is within `ε σ₁²` of `σ₁²`. -/
-theorem attained {γn : ℝ} (hγ : 0 < γn) {ε : ℝ} (hε : 0 < ε) : ∃ h1, 0 < h1 ∧ ∀ h, 0 < h → h ≤ h1 →
-    ∃ N₀ n₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → ∀ n : ℕ, n₀ ≤ n → ∀ e c : EuclideanSpace ℝ (Fin N), ‖e‖ = 1 →
-    ∀ B σ1 : ℝ, 0 < B → 0 < σ1 → h = 2 * γn * B / σ1 ^ 2 →
-      let P := (pstart (EuclideanSpace ℝ (Fin N)) c).prod (seqL (NL (EuclideanSpace ℝ (Fin N))))
-      let xbar := fun p : (EuclideanSpace ℝ (Fin N) × Dir (EuclideanSpace ℝ (Fin N))) ×
-          (ℕ → EuclideanSpace ℝ (Fin N) × EuclideanSpace ℝ (Fin N)) =>
-        (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, ⟪e, (prun (√(N : ℝ) * h) (σ1 / √B) N c p.1 p.2 i).1⟫
-      ∫ p, xbar p ∂P = ⟪e, c⟫ ∧ |n * B * Var[xbar; P] - σ1 ^ 2| ≤ ε * σ1 ^ 2 := by
-  obtain ⟨h1, h10, H⟩ := IatAttain.attained hγ hε
-  refine ⟨h1, h10, fun h h0 hle => ?_⟩
-  have s2 : √(2 * γn / h) ^ 2 = 2 * γn / h := sq_sqrt (by positivity)
-  obtain ⟨N₀, n₀, K⟩ := H h √(2 * γn / h) h0 hle (by positivity) (by rw [s2]; field_simp)
-  refine ⟨max N₀ 16, max n₀ 1, fun N hN n hn e c he B σ1 hB hσ1 hh => ?_⟩
-  have sB := level hγ h0 hB hσ1 hh
-  have n1 : 1 ≤ n := le_of_max_le_right hn
-  obtain ⟨m1, m2⟩ := moments h0 √(2 * γn / h) (le_of_max_le_right hN) (by omega : n ≠ 0) e c
-  have k2 := (K N (le_of_max_le_left hN) n (le_of_max_le_left hn) e he B σ1 hB (by rw [← sB, div_pow, sq_sqrt hB.le])).2
-  rw [sB]
-  refine ⟨m1, ?_⟩
-  rw [m2, mul_comm]
-  exact k2
 
 end RTS.RevFCenter

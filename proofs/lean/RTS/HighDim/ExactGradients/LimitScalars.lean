@@ -7,7 +7,7 @@ import RTS.Dynamics.ProductTargets.ProductStartLaw
 # Scalars of the refreshed chain in high dimension (paper: `ass:C`(i), `thm:limit-chain`)
 
 `μ i` are laws in dimension `D_i → ∞` with `|x|²/D_i → R` in probability (`Conc`). For stationary laws of the refreshed chain
-this is `hyp:L` (`Conc.of_hypL`), and `R = R_c = δ/sinh δ` is a fixed point of the limit map at every step (`fix_Rc`).
+this is `hyp:L`, and `R = R_c = δ/sinh δ` is a fixed point of the limit map at every step (`fix_Rc`).
 
 * `orbit_small`: at every step of a trajectory `(|x|²/s, x·u/√s)` with `s = D - 1` converges to `(R, 0)` in probability.
 * `midpoint` is `ass:C`(i): the midpoint scalars `(|y|²/D, y·u/√D)` converge to `(R + h²/4, h/2)` in probability.
@@ -183,25 +183,6 @@ structure Conc (μ : ∀ i, Measure (E i)) (R : ℝ) : Prop where
 theorem dim_pos (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] :
     (1 : ℝ) ≤ Module.finrank ℝ E := by
   exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Module.finrank_pos (R := ℝ) (M := E)).ne'
-
-omit [∀ i, FiniteDimensional ℝ (E i)] [∀ i, BorelSpace (E i)] [∀ i, Nontrivial (E i)] [∀ i, IsProbabilityMeasure (μ i)] in
-/-- `hyp:L` gives the hypothesis for every sequence of stationary laws. -/
-theorem Conc.of_hypL [∀ i, FiniteDimensional ℝ (E i)] [∀ i, BorelSpace (E i)] [∀ i, IsProbabilityMeasure (μ i)] {K : ℕ}
-    (H : HypL h K R) (dim : Tendsto (fun i => Module.finrank ℝ (E i)) atTop atTop)
-    (inv : ∀ i, (ends (ray (E i) (√(Module.finrank ℝ (E i)) * h) K)).Invariant (μ i)) : Conc μ R := by
-  refine ⟨tendsto_natCast_atTop_atTop.comp dim, fun ε hε => ?_⟩
-  rw [ENNReal.tendsto_nhds_zero]
-  intro η hη
-  obtain ⟨r, r0, hr⟩ : ∃ r : ℝ, 0 < r ∧ ENNReal.ofReal r ≤ η := by
-    rcases eq_or_ne η ∞ with rfl | h
-    · exact ⟨1, one_pos, le_top⟩
-    · exact ⟨η.toReal, ENNReal.toReal_pos hη.ne' h, by rw [ENNReal.ofReal_toReal h]⟩
-  obtain ⟨D₀, hD⟩ := H (min ε r) (lt_min hε r0)
-  filter_upwards [dim.eventually_ge_atTop D₀] with i hi
-  refine le_trans (measure_mono fun x hx => ?_) ((hD (E i) hi (μ i) (inv i)).2.1.trans
-    ((ENNReal.ofReal_le_ofReal (min_le_right _ _)).trans hr))
-  have hx' : ε ≤ ‖‖x‖ ^ 2 / (Module.finrank ℝ (E i) : ℝ) - R‖ := hx
-  exact (min_le_left ε r).trans hx'
 
 /-- The scaled step of the exact reduction. -/
 noncomputable def hs (D h : ℝ) : ℝ := √D * h / √(D - 1)

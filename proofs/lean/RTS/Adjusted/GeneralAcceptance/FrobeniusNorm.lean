@@ -7,9 +7,8 @@ import RTS.Adjusted.GeneralAcceptance.AcceptanceDefs
 module collects its general properties. Nothing here is special to the sampler, except the two lemmas at the end on the class `Smo`.
 
 * Every orthonormal basis gives the same number (`fro_eq`), and `A` and its adjoint have the same number (`fro_adj`).
-* The root `√(fro A)` is the norm of the vector `vec A = (A bᵢ)ᵢ` (`norm_vec`). So it satisfies the triangle inequality (`root_add_le`,
-  `root_sub_le`), and `fro` is continuous (`fro_cont`).
-* The Cauchy-Schwarz inequality `|∑ᵢ ⟪A bᵢ, B bᵢ⟫| ≤ √(fro A) √(fro B)` (`inner_le`), and its version for traces (`trace_le`).
+* The root `√(fro A)` is the norm of the vector `vec A = (A bᵢ)ᵢ` (`norm_vec`).
+* The Cauchy-Schwarz inequality `|∑ᵢ ⟪A bᵢ, B bᵢ⟫| ≤ √(fro A) √(fro B)` (`inner_le`).
 * Composition with a map `J` that satisfies `|J x| ≤ κ |x|` costs the factor `κ²` on either side (`fro_comp_le`, `fro_left_le`).
 * A family of linear maps with the Lipschitz constant `N` in the Frobenius norm has directional derivatives of Frobenius norm at most `N`
   (`deriv_le`). For a target of the class `Smo` this bounds the third derivative of the potential (`third_le`).
@@ -54,9 +53,6 @@ noncomputable def vec : (E →L[ℝ] E) →L[ℝ] PiLp 2 fun _ : Fin (Module.fin
       map_add' := fun A B => by ext i; simp
       map_smul' := fun c A => by ext i; simp }
 
-/-- The entry `i` of `vec A` is `A bᵢ`. -/
-theorem vec_apply (A : E →L[ℝ] E) (i : Fin (Module.finrank ℝ E)) : vec A i = A (stdOrthonormalBasis ℝ E i) := rfl
-
 /-- The squared norm of `vec A` is `fro A`. -/
 theorem sq_norm_vec (A : E →L[ℝ] E) : ‖vec A‖ ^ 2 = fro A := by
   rw [PiLp.norm_sq_eq_of_L2]; rfl
@@ -65,45 +61,11 @@ theorem sq_norm_vec (A : E →L[ℝ] E) : ‖vec A‖ ^ 2 = fro A := by
 theorem norm_vec (A : E →L[ℝ] E) : ‖vec A‖ = √(fro A) := by
   rw [← sq_norm_vec, Real.sqrt_sq (norm_nonneg _)]
 
-/-- The Frobenius norm is a continuous function of the linear map. -/
-theorem fro_cont : Continuous (fro : (E →L[ℝ] E) → ℝ) := by
-  have : (fro : (E →L[ℝ] E) → ℝ) = fun A => ‖vec A‖ ^ 2 := funext fun A => (sq_norm_vec A).symm
-  rw [this]; fun_prop
-
-/-- The zero map has the Frobenius norm zero. -/
-theorem fro_zero : fro (0 : E →L[ℝ] E) = 0 := by simp [fro]
-
 /-- `A` and `-A` have the same Frobenius norm. -/
 theorem fro_neg (A : E →L[ℝ] E) : fro (-A) = fro A := by simp [fro]
 
-/-- A factor `c` multiplies the squared Frobenius norm by `c²`. -/
-theorem fro_smul (c : ℝ) (A : E →L[ℝ] E) : fro (c • A) = c ^ 2 * fro A := by
-  simp [fro, norm_smul, mul_pow, mul_sum]
-
 /-- The Frobenius distance of two maps is symmetric. -/
 theorem fro_sub_comm (A B : E →L[ℝ] E) : fro (A - B) = fro (B - A) := by rw [← fro_neg, neg_sub]
-
-/-- A factor `c` multiplies the Frobenius norm by `|c|`. -/
-theorem root_smul (c : ℝ) (A : E →L[ℝ] E) : √(fro (c • A)) = |c| * √(fro A) := by
-  rw [fro_smul, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs]
-
-/-- **The triangle inequality** for the Frobenius norm. -/
-theorem root_add_le (A B : E →L[ℝ] E) : √(fro (A + B)) ≤ √(fro A) + √(fro B) := by
-  simp only [← norm_vec, map_add]; exact norm_add_le _ _
-
-/-- The triangle inequality for a difference. -/
-theorem root_sub_le (A B : E →L[ℝ] E) : √(fro (A - B)) ≤ √(fro A) + √(fro B) := by
-  simp only [← norm_vec, map_sub]; exact norm_sub_le _ _
-
-/-- The triangle inequality for squares: `fro (A + B) ≤ 2 fro A + 2 fro B`. -/
-theorem fro_add_le (A B : E →L[ℝ] E) : fro (A + B) ≤ 2 * fro A + 2 * fro B := by
-  simp only [← sq_norm_vec, map_add]
-  nlinarith [norm_add_le (vec A) (vec B), norm_nonneg (vec A + vec B), sq_nonneg (‖vec A‖ - ‖vec B‖)]
-
-/-- The operator norm is at most the Frobenius norm. -/
-theorem apply_le (A : E →L[ℝ] E) (x : E) : ‖A x‖ ≤ √(fro A) * ‖x‖ := by
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [mul_pow, Real.sq_sqrt (fro_nonneg A)]; exact sq_le_fro A x
 
 /-- A bound `c²` for `fro A` gives the bound `c` for the Frobenius norm. -/
 theorem root_le {A : E →L[ℝ] E} {c : ℝ} (c0 : 0 ≤ c) (h : fro A ≤ c ^ 2) : √(fro A) ≤ c :=
@@ -117,12 +79,6 @@ theorem inner_le (A B : E →L[ℝ] E) (b : OrthonormalBasis ι ℝ E) : |∑ i,
   calc |∑ i, ⟪A (b i), B (b i)⟫| ≤ ∑ i, |⟪A (b i), B (b i)⟫| := abs_sum_le_sum_abs _ _
     _ ≤ ∑ i, ‖A (b i)‖ * ‖B (b i)‖ := sum_le_sum fun i _ => abs_real_inner_le_norm _ _
     _ ≤ _ := Real.sum_mul_le_sqrt_mul_sqrt _ _ _
-
-/-- The trace of a composition: `|∑ᵢ ⟪bᵢ, A (B bᵢ)⟫| ≤ √(fro A) √(fro B)`. -/
-theorem trace_le (A B : E →L[ℝ] E) (b : OrthonormalBasis ι ℝ E) : |∑ i, ⟪b i, A (B (b i))⟫| ≤ √(fro A) * √(fro B) := by
-  have h := inner_le (A†) B b
-  simp only [ContinuousLinearMap.adjoint_inner_left] at h
-  rwa [fro_adj] at h
 
 /-! ### Compositions -/
 
@@ -139,19 +95,6 @@ theorem fro_comp_le {J : E →L[ℝ] E} {κ : ℝ} (κ0 : 0 ≤ κ) (hJ : ∀ x,
   refine fro_left_le (fun x => ?_) _
   have h : ‖J†‖ ≤ κ := by rw [LinearIsometryEquiv.norm_map]; exact J.opNorm_le_bound κ0 hJ
   exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right h (norm_nonneg _))
-
-/-- The bound of `fro_comp_le` for the Frobenius norm itself: composition with `J` costs the factor `κ`. -/
-theorem root_comp_le {J : E →L[ℝ] E} {κ : ℝ} (κ0 : 0 ≤ κ) (hJ : ∀ x, ‖J x‖ ≤ κ * ‖x‖) (A : E →L[ℝ] E) :
-    √(fro (A ∘L J)) ≤ κ * √(fro A) := by
-  refine (Real.sqrt_le_sqrt (fro_comp_le κ0 hJ A)).trans_eq ?_
-  rw [Real.sqrt_mul (sq_nonneg κ), Real.sqrt_sq κ0]
-
-/-- The identity has the squared Frobenius norm `D`. -/
-theorem fro_id : fro (ContinuousLinearMap.id ℝ E) = Module.finrank ℝ E := by simp [fro]
-
-/-- A map with `|J x| ≤ κ |x|` has `fro J ≤ κ² D`. -/
-theorem fro_le_dim {J : E →L[ℝ] E} {κ : ℝ} (hJ : ∀ x, ‖J x‖ ≤ κ * ‖x‖) : fro J ≤ κ ^ 2 * Module.finrank ℝ E := by
-  simpa [fro_id] using fro_left_le hJ (ContinuousLinearMap.id ℝ E)
 
 /-! ### The tangent space of the unit sphere -/
 

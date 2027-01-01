@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Exact laws of noisy ULA, HMC and SGHMC (paper: `thm:ula`, `thm:hmc`, `prop:sghmc`)
+# Exact laws of noisy ULA and HMC, and the stability of SGHMC (paper: `thm:ula`, `thm:hmc`, `prop:sghmc`)
 
 `stdGaussian E` is `N(0, I)` on a finite-dimensional inner product space `E`, so that every law
 below holds in all dimensions at once.
@@ -26,10 +26,6 @@ theorem charFun_gauss (c : ℝ) (t : E) :
     charFun (gauss E c) t = Complex.exp ((-(c ^ 2 * ‖t‖ ^ 2) / 2 : ℝ)) := by
   rw [gauss, charFun_map_smul, charFun_stdGaussian, norm_smul, Real.norm_eq_abs, ← sq_abs c]
   congr 1; push_cast; ring
-
-theorem gauss_congr {a b : ℝ} (h : a ^ 2 = b ^ 2) : gauss E a = gauss E b := by
-  refine Measure.ext_of_charFun (funext fun t => ?_)
-  rw [charFun_gauss, charFun_gauss, h]
 
 /-- Two independent Gaussian terms merge into one. -/
 theorem gauss_add {a b c : ℝ} (h : c ^ 2 = a ^ 2 + b ^ 2) :
@@ -138,17 +134,6 @@ theorem arStep_eq_iff {a c s : ℝ} (ha : |a| < 1) (h : (1 - a ^ 2) * s ^ 2 = c 
     exact arStep_gauss (by linarith)
 
 /-! ### Noisy ULA -/
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- Raising a density to the power `1/θ` divides its score by `θ`. -/
-theorem tempered_score {p : E → ℝ} (hp : ∀ x, 0 < p x) {s : E → E} {x : E}
-    (h : HasGradientAt (fun x => log (p x)) (s x) x) (θ : ℝ) :
-    HasGradientAt (fun x => log (p x ^ θ⁻¹)) (θ⁻¹ • s x) x := by
-  have e : (fun x => log (p x ^ θ⁻¹)) = fun x => θ⁻¹ • log (p x) := by
-    funext y; rw [log_rpow (hp y), smul_eq_mul]
-  rw [e, hasGradientAt_iff_hasFDerivAt] at *
-  convert h.const_smul θ⁻¹ using 1
-  simp
 
 /-- `thm:ula`: noisy ULA is exact-score ULA on `π^{1/θ}` at step `θ h² / 2`, from every `x`. -/
 theorem ula_tempering (h σ : ℝ) {θ : ℝ} (hθ : θ = 1 + σ ^ 2 * h ^ 2 / 4) (x s : E) :
@@ -370,35 +355,6 @@ theorem hmc_angle {h : ℝ} (h0 : 0 < h) (h2 : h < 2) :
   refine ⟨sin_arcsin (by linarith) (by linarith), ?_, sqrt_pos.mpr (by nlinarith)⟩
   rw [cos_arcsin]; congr 1; ring
 
-/-- `thm:hmc`, resonance: if `sin Θ = 0`, each trajectory adds `σ² h² K / 2` to the variance. -/
-theorem hmc_resonance (hs : sin (φ / 2) = h / 2) (hc : cos (φ / 2) = χ) (hφ : sin φ ≠ 0) (σ : ℝ)
-    (K : ℕ) (hΘ : sin (K * φ) = 0) (s : ℝ) (n : ℕ) :
-    (hmcStep h σ K)^[n] (gauss E s) = gauss E √(s ^ 2 + n * (σ ^ 2 * h ^ 2 * K / 2)) := by
-  have hS : ∑ k ∈ range K, sin ((K - k - 1 / 2 : ℝ) * φ) ^ 2 = K / 2 := by
-    have := sum_sin_sq φ K
-    rw [sin_two_mul, hΘ] at this
-    refine mul_left_cancel₀ (mul_ne_zero four_ne_zero hφ) ?_
-    linarith
-  have hcos : cos (K * φ) ^ 2 = 1 := by nlinarith [sin_sq_add_cos_sq (K * φ)]
-  induction n with
-  | zero => exact gauss_congr (by rw [sq_sqrt (by positivity)]; simp)
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih,
-      hmcStep_eq hs hc σ K (c := √((σ * h) ^ 2 * (K / 2))) (by
-        rw [sq_sqrt (by positivity), hS, hΘ]; ring)]
-    refine arStep_gauss ?_
-    rw [sq_sqrt (by positivity), sq_sqrt (by positivity), sq_sqrt (by positivity), hcos]
-    push_cast; ring
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- `thm:hmc`: at `Θ = π` the noiseless `K`-step map is `-I`. -/
-theorem hmc_half_turn (hs : sin (φ / 2) = h / 2) (hc : cos (φ / 2) = χ) (hχ : χ ≠ 0) {K : ℕ}
-    (hΘ : K * φ = π) (x p : E) (ζ : ℕ → E) : leap h 0 x p ζ K = (-x, -p) := by
-  obtain ⟨h1, h2⟩ := leap_eq hs hc 0 x p ζ K
-  rw [hΘ] at h1 h2
-  refine Prod.ext (by simpa using h1) (smul_right_injective E hχ ?_)
-  simpa using h2
-
 /-! ### SGHMC -/
 
 /-- `prop:sghmc`(ii), stability: both eigenvalues of the transition matrix, whose trace is
@@ -456,29 +412,5 @@ theorem sghmc_stable_iff {h γ : ℝ} (h0 : 0 < h) (hγ : 0 < γ) :
         · exact absurd h' hb
         · linarith
       nlinarith
-
-/-- `prop:sghmc`(ii), variant (V3): with `p = √θ p̃` and `θ = 1 + σ² h / (2 γ)`, the momentum
-update with noisy scores on `π` is the update with exact scores on `π^{1/θ}` at step `√θ h` and
-friction `γ / √θ`. The position updates agree because `h p = (√θ h) p̃`. -/
-theorem sghmc_tempering {h γ : ℝ} (h0 : 0 < h) (hγ : 0 < γ) (σ : ℝ) {θ : ℝ}
-    (hθ : θ = 1 + σ ^ 2 * h / (2 * γ)) (q s : E) :
-    ((stdGaussian E).prod (stdGaussian E)).map
-        (fun w => (1 - γ * h) • (√θ • q) + h • (s + σ • w.1) + √(2 * γ * h) • w.2) =
-      (stdGaussian E).map fun ξ => √θ • ((1 - γ / √θ * (√θ * h)) • q + (√θ * h) • (θ⁻¹ • s) +
-        √(2 * (γ / √θ) * (√θ * h)) • ξ) := by
-  have hθ0 : 0 < θ := by rw [hθ]; positivity
-  have hr : √θ ≠ 0 := (sqrt_pos.mpr hθ0).ne'
-  have hrr : √θ * √θ = θ := mul_self_sqrt hθ0.le
-  have e1 : γ / √θ * (√θ * h) = γ * h := by field_simp
-  have e2 : 2 * (γ / √θ) * (√θ * h) = 2 * γ * h := by field_simp
-  have key := gauss_shift (E := E) (a := h * σ) (b := √(2 * γ * h)) (c := √θ * √(2 * γ * h))
-    (by rw [mul_pow, sq_sqrt hθ0.le, sq_sqrt (by positivity), hθ]; field_simp; ring)
-    ((1 - γ * h) • (√θ • q) + h • s)
-  convert key using 2
-  · funext w; module
-  · funext ξ
-    rw [e1, e2, smul_add, smul_add, smul_smul, smul_smul, smul_smul, smul_smul, smul_smul,
-      show √θ * (√θ * h) * θ⁻¹ = h by rw [← mul_assoc, hrr]; field_simp,
-      mul_comm √θ (1 - γ * h)]
 
 end RTS.Reference

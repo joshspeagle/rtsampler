@@ -3,17 +3,17 @@ import RTS.Bias.RadialTargets.RadialTargetSymmetry
 import RTS.Adjusted.FarStarts.FarAdjustedChain
 
 /-!
-# The adjusted chain from the mode (paper: `prop:off-shell`(v))
+# The first trajectory from the mode (paper: `prop:off-shell`(v))
 
 * `en_ray`, `step_ray`: along a ray through the origin every palindromic composition with unit sums has energy error zero.
 * `from_mode`: a trajectory of `K` steps from the mode ends at distance `K h` with `W = 0`, for every dimension.
-* `draw_stay`, `draw_accept`, `stay_in`: a chain with a test stays at a point for `n` iterations with probability at least `(1 - a)ⁿ`, where `a` is the
-  acceptance rate there.
-* `pos`: one iteration of the adjusted ray tracer with a full refresh, seen in the position. `ShelChain.pos_fixed` and `ShelChain.position`
-  identify it with the position part of the chain of `thm:exactness`.
-* `high`: the acceptance rate for `β (r² - m(θ)) < 0` is close to one if `h/√D` is small. For `β (r² - m(θ)) > 0` the bound is
-  `ShelNext.reject_rate`, and the chain that stays is in `ShelChain.stuck` and in `RTS/Paper/RayTracer/StartAtMode.lean`.
+* `draw_stay`, `draw_accept`: a chain with a test stays at a point for `n` iterations with probability at least `(1 - a)ⁿ`, where `a` is the
+  acceptance rate there, and it moves with probability one if it accepts every move.
+* `accept_mode`: the trajectory from the mode is accepted.
 * `sign_mode`: after the first trajectory from the mode `β (θ² - m(θ)) > 0` if `β > 0` and `θ > 1` or `β < 0` and `θ < 1`.
+
+For `β (r² - m(θ)) > 0` the bound for the acceptance rate is `ShelNext.reject_rate`, and the chain that stays is in
+`RTS/Paper/RayTracer/StartAtMode.lean`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -21,7 +21,7 @@ open scoped RealInnerProductSpace ENNReal
 
 namespace RTS.ShelMode
 
-open Sampler FlowSteps ShadowThm ShadowDensity ShadowGauss MixtWord MixtLimit ShelPlane ShelLim ShelFlow ShelSign ShelScale ShelJoint
+open Sampler FlowSteps ShadowThm ShadowDensity ShadowGauss MixtWord MixtLimit ShelPlane ShelLim ShelFlow ShelSign ShelJoint
 open ShadowWord (path path_append path_reverse)
 open ShadowMain (path_sums)
 open GaussianStart (L0)
@@ -109,7 +109,7 @@ theorem from_mode (hn : 0 < (cod E : ℝ)) (hl : ∀ j, Comp (l j)) {K : ℕ} (�
 
 end ray
 
-/-! ### Chains with a test -/
+/-! ### The sign after the first trajectory -/
 
 section draw
 
@@ -150,52 +150,11 @@ theorem draw_accept (ha : Measurable a) (hf : Measurable f) {S : Set Z} (mS : Me
   simp only [pt]
   simp
 
-/-- A chain that leaves a point with a probability of at most `δ` stays there for `n` iterations with probability at least `1 - ε`. -/
-theorem pow_close (n : ℕ) {ε : ℝ} (ε0 : 0 < ε) : ∃ δ : ℝ, 0 < δ ∧ ∀ p : ℝ≥0∞, p ≤ ENNReal.ofReal δ → 1 - ENNReal.ofReal ε ≤ (1 - p) ^ n := by
-  obtain ⟨δ, δ0, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧ n * δ ≤ min ε 1 := ⟨min ε 1 / (n + 1), by positivity, by
-    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]; nlinarith [lt_min ε0 one_pos]⟩
-  refine ⟨δ, δ0, fun p a => ?_⟩
-  refine le_trans ?_ (pow_le_pow_left' (tsub_le_tsub_left a 1) n)
-  rcases le_or_gt δ 1 with h' | h'
-  · rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ δ0.le, ← ENNReal.ofReal_sub _ ε0.le, ← ENNReal.ofReal_pow (by linarith)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -δ by linarith) n
-    have e := hδ.trans (min_le_left _ _)
-    rw [← sub_eq_add_neg] at this
-    linarith
-  · have n0 : n = 0 := by
-      by_contra hn
-      have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
-      have := hδ.trans (min_le_right _ _)
-      nlinarith
-    rw [n0, pow_zero]; exact tsub_le_self
-
-/-- A chain that moves from `z` into `S` and then stays at each point of `S` for `n` iterations with probability at least `p` is in `S` after `n + 1`
-iterations with probability at least `p`. -/
-theorem stay_in {Q : Kernel Z Z} [IsMarkovKernel Q] {S : Set Z} (mS : MeasurableSet S) {z : Z} {p : ℝ≥0∞} {n : ℕ} (a : Q z S = 1)
-    (b : ∀ x ∈ S, p ≤ (Q ^ n) x {x}) : p ≤ (Q ^ (n + 1)) z S := by
-  rw [add_comm n 1, Kernel.pow_add_apply_eq_lintegral _ 1 n z mS, pow_one]
-  calc p = ∫⁻ x in S, p ∂Q z := by rw [setLIntegral_const, a, mul_one]
-    _ ≤ ∫⁻ x in S, (Q ^ n) x S ∂Q z :=
-        setLIntegral_mono' mS fun x hx => (b x hx).trans (measure_mono (singleton_subset_iff.mpr hx))
-    _ ≤ _ := setLIntegral_le_lintegral _ _
-
 end draw
 
 section chain
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-theorem meas_acc (T : List Sub) (h : ℝ) : Measurable (ShelLim.acc (E := E) (T.map (scale h))) :=
-  (measurable_const.min ((cont_en T continuous_const continuous_id).measurable.neg.exp)).ennreal_ofReal
-
-theorem meas_end (T : List Sub) (h : ℝ) : Measurable fun z : Phase E => (st (fld (scr (L0 : E → ℝ))) (T.map (scale h)) z).1 :=
-  (continuous_fst.comp (cont_word T continuous_const continuous_id).1).measurable
-
-/-- One iteration of the adjusted ray tracer with a full refresh, seen in the position: the sub-moves are `T` times `h`. -/
-noncomputable def pos (T : List Sub) (h : ℝ) : Kernel E E :=
-  ExactChain.draw (unif E) (ShelLim.acc (T.map (scale h))) (fun z => (st (fld (scr (L0 : E → ℝ))) (T.map (scale h)) z).1) Prod.fst
-    (meas_acc T h) (meas_end T h) measurable_fst
 
 /-- The trajectory from the mode is accepted, and it ends at distance `K h`. -/
 theorem accept_mode {J : Type*} {l : J → List Sub} (hn : 0 < (cod E : ℝ)) (hl : ∀ j, Comp (l j)) {K : ℕ} (ω : Fin K → J) {h : ℝ} (h0 : 0 ≤ h) (u : Dir E) :
@@ -207,18 +166,6 @@ theorem accept_mode {J : Type*} {l : J → List Sub} (hn : 0 < (cod E : ℝ)) (h
 end chain
 
 variable {J : Type*} [Fintype J] {l : J → List Sub}
-
-/-- **Acceptance.** If `κ = β (r² - m(θ)) < 0`, the acceptance rate is at least `1 - ε` as soon as `h/√D` is small. -/
-theorem high (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ : ℝ}
-    (hκ : β * (r ^ 2 - ShelFlow.mt r θ) < 0) {ε : ℝ} (ε0 : 0 < ε) : ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (x : E) (h : ℝ), 0 < h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
-        |‖x‖ / √(Module.finrank ℝ E : ℝ) - r| ≤ d → |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
-          1 - ENNReal.ofReal ε ≤ rate ((steps l ω).map (scale h)) x := by
-  obtain ⟨d, d0, D₀, hD₀, H⟩ := formula hl hβ hκ.ne ε0
-  refine ⟨d, d0, D₀, hD₀, fun E _ _ _ _ _ hD K ω x h h0 h1 hx hK => ?_⟩
-  have := FarRate.nontriv (hD₀.trans hD)
-  exact accept_of hκ ε0 (rate_le _ x) (H E hD K ω x h h0 h1 hx hK)
 
 /-- The sign of `β (θ² - m(θ))` for a start at `r = θ`. -/
 theorem sign_mode {β θ : ℝ} (θ0 : 0 < θ) (hs : 0 < β ∧ 1 < θ ∨ β < 0 ∧ θ < 1) : 0 < β * (θ ^ 2 - ShelFlow.mt θ θ) := by

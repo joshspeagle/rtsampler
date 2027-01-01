@@ -2,15 +2,15 @@ import RTS.Basics.Metropolis.RefreshInsideTrajectory
 import RTS.Basics.Metropolis.ReversalPairedMaps
 
 /-!
-# Exactness for any reversible dynamics with a flip (paper: `thm:general`)
+# Elementary moves, and random segments in a tested path (paper: `thm:general`)
 
 `Paired` (in `Batches`) collects the conditions on a random map `Ψ ω` with energy error `V ω`. This
-file adds what the general theorem needs beyond `Batches`, `Refresh` and `Windows`:
+file adds to `Batches` and `Refresh`:
 
-* palindromic words in elementary moves satisfy `Paired`, with one batch per move (`word_paired`);
+* the conditions on elementary moves, with one batch per move (`Elem`), and palindromic words in them satisfy `Paired`
+  (`word_paired`);
 * a random segment is self-dual, so that a tested path may contain noisy segments
-  (`selfDual_batch`);
-* the reversible kernel that stays on rejection, the mean energy error, and its equality case.
+  (`selfDual_batch`).
 -/
 
 open MeasureTheory Real ProbabilityTheory
@@ -18,7 +18,7 @@ open scoped ENNReal
 
 namespace RTS
 
-/-! ### Words in elementary moves -/
+/-! ### Elementary moves -/
 
 section Word
 
@@ -236,95 +236,5 @@ theorem selfDual_batch (h : Paired ρ Ξ Ψ R ι V) : SelfDual ρ R (batchK Ξ �
   exact key
 
 end Segment
-
-/-! ### The reversible kernel and the mean energy error -/
-
-section Mean
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {F : Ω → Ω} {W : Ω → ℝ}
-
-/-- The kernel that moves to `F z = R Ψ z` with the acceptance probability and stays at `z`
-otherwise is reversible. -/
-theorem stay_reversible (h : FlipSymmetric P F W) {H : Ω × Ω → ℝ≥0∞} (hH : Measurable H) :
-    ∫⁻ z, (acc W z * H (z, F z) + (1 - acc W z) * H (z, z)) ∂P =
-      ∫⁻ z, (acc W z * H (F z, z) + (1 - acc W z) * H (z, z)) ∂P := by
-  have ha := measurable_acc h.measW
-  have m1 : Measurable fun z => acc W z * H (z, F z) :=
-    ha.mul (hH.comp (measurable_id.prodMk h.measF))
-  have m2 : Measurable fun z => acc W z * H (F z, z) :=
-    ha.mul (hH.comp (h.measF.prodMk measurable_id))
-  rw [lintegral_add_left m1, lintegral_add_left m2, lintegral_acc_pair h hH]
-
-theorem batch_stay_reversible {Z B : Type*} [MeasurableSpace Z] [MeasurableSpace B]
-    {ρ : Measure Z} {Ξ : Measure B} [IsProbabilityMeasure ρ] [IsProbabilityMeasure Ξ]
-    {Ψ : B → Z → Z} {R : Z → Z} {ι : B → B} {V : B → Z → ℝ} (h : Paired ρ Ξ Ψ R ι V)
-    {H : Z × Z → ℝ≥0∞} (hH : Measurable H) :
-    let a := acc fun p : Z × B => V p.2 p.1
-    ∫⁻ p, (a p * H (p.1, R (Ψ p.2 p.1)) + (1 - a p) * H (p.1, p.1)) ∂(ρ.prod Ξ) =
-      ∫⁻ p, (a p * H (R (Ψ p.2 p.1), p.1) + (1 - a p) * H (p.1, p.1)) ∂(ρ.prod Ξ) :=
-  stay_reversible h.flipSymmetric (H := fun q => H (q.1.1, q.2.1)) (hH.comp (by fun_prop))
-
-/-- `F` carries `e^{-W} P` to `P`. -/
-theorem map_withDensity (h : FlipSymmetric P F W) :
-    (P.withDensity fun z => ENNReal.ofReal (exp (-W z))).map F = P := by
-  have he : Measurable fun z => ENNReal.ofReal (exp (-W z)) :=
-    (measurable_exp.comp h.measW.neg).ennreal_ofReal
-  refine Measure.ext_of_lintegral _ fun f hf => ?_
-  have mf : Measurable fun z => f (F z) := hf.comp h.measF
-  rw [lintegral_map hf h.measF, lintegral_withDensity_eq_lintegral_mul _ he mf,
-    ← h.cov f hf]
-  exact lintegral_congr fun z => mul_comm _ _
-
-/-- `E W = E[W (1 - e^{-W})] / 2`. -/
-theorem mean_energy (h : FlipSymmetric P F W) (hW : Integrable W P) :
-    ∫ z, W z ∂P = (∫ z, W z * (1 - exp (-W z)) ∂P) / 2 := by
-  have he : Measurable fun z => exp (-W z) := measurable_exp.comp h.measW.neg
-  have hi : Integrable (fun z => W z * exp (-W z)) P := by
-    have h1 : Integrable W ((P.withDensity fun z => ENNReal.ofReal (exp (-W z))).map F) := by
-      rw [map_withDensity h]; exact hW
-    rw [integrable_map_measure h.measW.aestronglyMeasurable h.measF.aemeasurable,
-      integrable_withDensity_iff_integrable_smul' he.ennreal_ofReal
-        (.of_forall fun _ => ENNReal.ofReal_lt_top)] at h1
-    refine h1.neg.congr (.of_forall fun z => ?_)
-    simp [h.odd, ENNReal.toReal_ofReal (exp_pos _).le, mul_comm]
-  have h2 : ∫ z, W z ∂P = -∫ z, W z * exp (-W z) ∂P := by
-    conv_lhs => rw [← map_withDensity h]
-    rw [integral_map h.measF.aemeasurable h.measW.aestronglyMeasurable,
-      integral_withDensity_eq_integral_toReal_smul he.ennreal_ofReal
-        (.of_forall fun _ => ENNReal.ofReal_lt_top), ← integral_neg]
-    refine integral_congr_ae (.of_forall fun z => ?_)
-    simp [h.odd, ENNReal.toReal_ofReal (exp_pos _).le, mul_comm]
-  simp only [mul_sub, mul_one]
-  rw [integral_sub hW hi]; linarith
-
-/-- `E W ≥ 0`, with equality only when `W = 0` almost everywhere. Only `E e^{-W} = 1` is used, so no
-flip is needed. -/
-theorem mean_energy_nonneg [IsProbabilityMeasure P] (hm : Measurable W)
-    (h1 : ∫⁻ z, ENNReal.ofReal (exp (-W z)) ∂P = 1) (hW : Integrable W P) :
-    0 ≤ ∫ z, W z ∂P ∧ (∫ z, W z ∂P = 0 ↔ W =ᵐ[P] 0) := by
-  have he : Measurable fun z => exp (-W z) := measurable_exp.comp hm.neg
-  have hi : Integrable (fun z => exp (-W z)) P := by
-    refine ⟨he.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_ofReal (.of_forall fun _ => (exp_pos _).le), h1]
-    exact ENNReal.one_lt_top
-  have e1 : ∫ z, exp (-W z) ∂P = 1 := by
-    rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ => (exp_pos _).le)
-      he.aestronglyMeasurable, h1]; simp
-  have h0 : ∀ z, 0 ≤ exp (-W z) - 1 + W z := fun z => by linarith [add_one_le_exp (-W z)]
-  have hs : Integrable (fun z => exp (-W z) - 1 + W z) P := (hi.sub (integrable_const _)).add hW
-  have e2 : ∫ z, (exp (-W z) - 1 + W z) ∂P = ∫ z, W z ∂P := by
-    have hj : Integrable (fun z => exp (-W z) - 1) P := hi.sub (integrable_const _)
-    rw [integral_add hj hW, integral_sub hi (integrable_const _), e1]
-    simp
-  refine ⟨e2 ▸ integral_nonneg h0, ?_⟩
-  rw [← e2, integral_eq_zero_iff_of_nonneg h0 hs]
-  constructor <;> intro h <;> filter_upwards [h] with z hz
-  · by_contra hne
-    have := add_one_lt_exp (neg_ne_zero.mpr hne)
-    simp only [Pi.zero_apply] at hz
-    linarith
-  · simp only [Pi.zero_apply] at hz ⊢; simp [hz]
-
-end Mean
 
 end RTS

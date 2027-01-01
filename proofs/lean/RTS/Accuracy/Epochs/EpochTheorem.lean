@@ -5,8 +5,8 @@ import RTS.Directional.MiniBatchBias.MiniBatchOnePoisson
 # The stationary law of a sampler that passes through the data in epochs (paper: `thm:epochs`)
 
 `Bat` has the conditions of `thm:minibatch` on the batches without those on the means, which concern the law of a batch. An
-epoch uses a random word of `m` batches. `epochs` is the theorem for a target on the whole space (`target_space`) or on a torus
-(`target_torus`): for small steps the chain of epochs has one stationary law, and the mean of a function `f(x)` under it is
+epoch uses a random word of `m` batches. `epochs` is the theorem for a target as in `Target`, for example on the whole space
+(`target_space`): for small steps the chain of epochs has one stationary law, and the mean of a function `f(x)` under it is
 `E f + h c + h² b + O(h³)` with explicit coefficients.
 
 The other modules are cases of this theorem. `EpoCases` has zero-sum epochs, `EpoData` the blocks of a list of the data and the
@@ -181,8 +181,8 @@ theorem epochsS (T : Space Γ r μ₀ U s g W S γ a κ K L C) (B : Bat Γ n Sh 
   calc (m : ℝ) * h ≤ m * ((m : ℝ)⁻¹ * min h₀ 1) := by gcongr; exact h1.trans (min_le_right _ _)
     _ = _ := by field_simp
 
-/-- **The setting**: `pr` is the target, `s` its score, `N` measures growth and `Γ` holds the translations. The cases are
-`target_space` and `target_torus`. -/
+/-- **The setting**: `pr` is the target, `s` its score, `N` measures growth and `Γ` holds the translations.
+`target_space` is the case of the whole space. -/
 def Target (N : E × E → ℝ) (Γ : Set E) (pr : Measure E) (s : E → E) (γ : ℝ) : Prop :=
   ∃ r μ₀ U, Good N Γ r μ₀ U s γ ∧ μ₀.tilted (fun x => -U x) = pr
 
@@ -192,12 +192,6 @@ theorem target_space (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (gr : ∀ x w, fde
     Target (fun z : E × E => ‖z‖ ^ 2) {0} (volume.tilted fun x => -U x) s γ := by
   obtain ⟨c, G⟩ := good_space hγ hU gr hs α0 inw
   exact ⟨_, _, _, G, tilt_const _ _ _⟩
-
-/-- **A torus.** -/
-theorem target_torus {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ E) (hγ : 0 < γ) (hU : ContDiff ℝ ∞ U) (hs : ContDiff ℝ ∞ s)
-    (gr : ∀ x w, fderiv ℝ U x w = -⟪s x, w⟫) (pU : ∀ g ∈ lat b, ∀ x, U (x + g) = U x) :
-    Target (fun z : E × E => ‖z.2‖ ^ 2) (lat b) ((volume.restrict (ZSpan.fundamentalDomain b)).tilted fun x => -U x) s γ :=
-  ⟨_, _, _, good_torus b hγ hU hs gr pU, rfl⟩
 
 /-- **The statement on the chain of epochs.** For every small step size it has exactly one stationary law. The Poisson equation
 for a function `f(x)` has a solution, and every solution `φ` gives the mean `E f + h c + h² b + O(h³)` of `f` under the

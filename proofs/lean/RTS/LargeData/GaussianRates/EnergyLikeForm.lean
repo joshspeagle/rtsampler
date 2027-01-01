@@ -165,8 +165,6 @@ theorem loss (z : E × E) : rl h c α m * Gs J V z + (2 * ⟪ee h c z - A (ee h 
   simp only [Gs] at a1 ⊢
   linarith
 
-theorem loss_nonneg (z : E × E) : 0 ≤ Gs J V z := D.st.Gs_nonneg z
-
 /-- One step makes the form smaller by a fixed factor. -/
 theorem shrink (z : E × E) : Op p K H h c (Gb A J V h c α m) z ≤ (1 - rl h c α m / 1.7) * Gb A J V h c α m z := by
   have a := loss D z

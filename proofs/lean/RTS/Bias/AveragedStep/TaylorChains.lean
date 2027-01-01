@@ -5,7 +5,7 @@ import Mathlib
 
 * `chain`: Taylor's formula for a chain `f 0, f 1, …` in which `f (i+1)` is the derivative of `f i`.
 * `line`: the expansion of a `C^k` function along lines, with one constant for a whole ball.
-* `sd2`, `sd3`, `sd4`: bounds on the second difference `F (z + d) + F (z - d) - 2 F z`.
+* `sd2`, `sd4`: bounds on the second difference `F (z + d) + F (z - d) - 2 F z`.
 * `landau`: a small function with a bounded fifth-order remainder has small second differences.
 -/
 
@@ -172,27 +172,6 @@ theorem der2_lip (hF : ContDiff ℝ 3 F) (R : ℝ) : ∃ B, 0 ≤ B ∧ ∀ z z'
   refine le_trans (le_of_eq ?_) (this.trans ?_)
   · rfl
   · gcongr
-
-theorem sd3 (hF : ContDiff ℝ 3 F) (R T : ℝ) : ∃ B, 0 ≤ B ∧ ∀ z z' d : Z, ‖z‖ ≤ R → ‖z'‖ ≤ R → ‖d‖ ≤ T →
-    |SD F z d - der F 2 z' d| ≤ B * (‖z - z'‖ + ‖d‖) * ‖d‖ ^ 2 := by
-  obtain ⟨B, B0, hB⟩ := line (k := 3) hF R T
-  obtain ⟨A, A0, hA⟩ := der2_lip hF R
-  refine ⟨2 * B + A, by positivity, fun z z' d hz hz' hd => ?_⟩
-  have h1 := abs_le.mp (hB z d hz 1 (by simpa using hd))
-  have h2 := abs_le.mp (hB z d hz (-1) (by simpa using hd))
-  have h3 := hA z z' d hz hz'
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, der_zero, abs_one, abs_neg, one_mul] at h1 h2
-  norm_num [Nat.factorial] at h1 h2
-  have h4 : |SD F z d - der F 2 z d| ≤ 2 * B * ‖d‖ ^ 3 := by
-    rw [SD, sub_eq_add_neg z d]
-    exact abs_le.mpr ⟨by linarith [h1.1, h2.1], by linarith [h1.2, h2.2]⟩
-  calc |SD F z d - der F 2 z' d| ≤ |SD F z d - der F 2 z d| + |der F 2 z d - der F 2 z' d| :=
-        abs_sub_le _ _ _
-    _ ≤ 2 * B * ‖d‖ ^ 3 + A * ‖z - z'‖ * ‖d‖ ^ 2 := add_le_add h4 h3
-    _ ≤ _ := by
-        have a1 : 0 ≤ B * ‖z - z'‖ * ‖d‖ ^ 2 := by positivity
-        have a2 : 0 ≤ A * ‖d‖ * ‖d‖ ^ 2 := by positivity
-        nlinarith
 
 end line
 

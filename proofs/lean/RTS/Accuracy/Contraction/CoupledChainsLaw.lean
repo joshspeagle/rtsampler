@@ -4,8 +4,7 @@ import RTS.Directional.MiniBatchStep.RandomFieldSteps
 # Coupled chains and the stationary law (paper: `thm:contraction`)
 
 `twin F` drives two copies of a chain with the same randomness. If a cost `G` of the pair shrinks by the
-factor `ρ` in one step, the optimal transport cost shrinks by `ρ` in one step. With a function `V` that keeps
-the chain in bounded sets there is exactly one stationary law, and every start converges to it.
+factor `ρ` in one step, its mean over a coupling of two laws shrinks by `ρ ^ n` in `n` steps (`cost_cpl_pow`).
 -/
 
 open MeasureTheory Measure ProbabilityTheory Filter Topology
@@ -72,12 +71,6 @@ theorem cost_pow {G : Z × Z → ℝ≥0∞} (mG : Measurable G) {ρ : ℝ≥0�
 /-- The couplings of two laws. -/
 def Cpl (a b : Measure Z) : Set (Measure (Z × Z)) := {Q | Q.map Prod.fst = a ∧ Q.map Prod.snd = b}
 
-/-- The optimal transport cost. With `G (x, y) = ‖x - y‖²` it is the square of the Wasserstein distance. -/
-noncomputable def Wc (G : Z × Z → ℝ≥0∞) (a b : Measure Z) : ℝ≥0∞ := ⨅ Q ∈ Cpl a b, ∫⁻ p, G p ∂Q
-
-theorem Wc_le {G : Z × Z → ℝ≥0∞} {a b : Measure Z} {Q : Measure (Z × Z)} (h : Q ∈ Cpl a b) :
-    Wc G a b ≤ ∫⁻ p, G p ∂Q := iInf₂_le Q h
-
 theorem lint_fst {a b : Measure Z} {Q : Measure (Z × Z)} (h : Q ∈ Cpl a b) {f : Z → ℝ≥0∞} (mf : Measurable f) :
     ∫⁻ p, f p.1 ∂Q = ∫⁻ y, f y ∂a := by rw [← h.1, lintegral_map mf measurable_fst]
 
@@ -106,17 +99,6 @@ theorem cost_cpl_pow {G : Z × Z → ℝ≥0∞} (mG : Measurable G) {ρ : ℝ�
     ∫⁻ p, G p ∂((rk μ (twin F) ^ n : Kernel (Z × Z) (Z × Z)) ∘ₘ Q) ≤ ρ ^ n * ∫⁻ p, G p ∂Q := by
   rw [lint_comp _ _ mG, ← lintegral_const_mul _ mG]
   exact lintegral_mono fun p => cost_pow mG h n p
-
-/-- **Contraction of the transport cost.** -/
-theorem Wc_pow (hF : Measurable F) {G : Z × Z → ℝ≥0∞} (mG : Measurable G) {ρ : ℝ≥0∞} (ρ0 : ρ ≠ 0) (ρ1 : ρ ≠ ⊤)
-    (h : ∀ p, ∫⁻ q, G q ∂rk μ (twin F) p ≤ ρ * G p) (n : ℕ) (a b : Measure Z) :
-    Wc G ((rk μ F ^ n : Kernel Z Z) ∘ₘ a) ((rk μ F ^ n : Kernel Z Z) ∘ₘ b) ≤ ρ ^ n * Wc G a b := by
-  have k0 : ρ ^ n ≠ 0 := pow_ne_zero _ ρ0
-  have k1 : ρ ^ n ≠ ⊤ := ENNReal.pow_ne_top ρ1
-  rw [mul_comm, ← ENNReal.div_le_iff k0 k1]
-  refine le_iInf₂ fun Q hQ => ?_
-  rw [ENNReal.div_le_iff k0 k1, mul_comm]
-  exact (Wc_le (cpl_pow hF hQ n)).trans (cost_cpl_pow mG h n Q)
 
 section lipschitz
 
@@ -153,22 +135,6 @@ theorem lip_cpl1 {a b : Measure Z} {Q : Measure (Z × Z)} (h : Q ∈ Cpl a b) {f
     _ = ENNReal.ofReal L * ∫⁻ p, ‖p.1 - p.2‖ₑ ∂Q := lintegral_const_mul _ m
     _ ≤ ENNReal.ofReal L * ENNReal.ofReal R := by gcongr
     _ = _ := (ENNReal.ofReal_mul L0).symm
-
-/-- The same with the mean square distance. -/
-theorem lip_cpl {a b : Measure Z} [IsProbabilityMeasure a] {Q : Measure (Z × Z)} (h : Q ∈ Cpl a b) {f : Z → ℝ} {L : ℝ}
-    (L0 : 0 ≤ L) (Lf : ∀ x y, |f x - f y| ≤ L * ‖x - y‖) (cf : Continuous f) (ia : Integrable f a) (ib : Integrable f b)
-    {R : ℝ} (R0 : 0 ≤ R) (hR : ∫⁻ p, ‖p.1 - p.2‖ₑ ^ 2 ∂Q ≤ ENNReal.ofReal (R ^ 2)) :
-    |∫ y, f y ∂a - ∫ y, f y ∂b| ≤ L * R := by
-  have pQ := cpl_prob h
-  have m : Measurable fun p : Z × Z => ‖p.1 - p.2‖ₑ := by fun_prop
-  refine lip_cpl1 h L0 Lf cf ia ib R0 ?_
-  have := ENNReal.lintegral_mul_le_Lp_mul_Lq Q Real.HolderConjugate.two_two m.aemeasurable
-    (g := fun _ => 1) aemeasurable_const
-  simp only [Pi.mul_apply, mul_one, ENNReal.one_rpow, lintegral_const, measure_univ, ENNReal.rpow_two, one_pow] at this
-  refine this.trans ?_
-  calc _ ≤ ENNReal.ofReal (R ^ 2) ^ (1 / 2 : ℝ) := ENNReal.rpow_le_rpow hR (by norm_num)
-    _ = _ := by
-      rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.sqrt_eq_rpow, Real.sqrt_sq R0]
 
 /-- Two laws with the same means of bounded Lipschitz functions agree. -/
 theorem eq_of_lip {a b : Measure Z} [IsProbabilityMeasure a] [IsProbabilityMeasure b]

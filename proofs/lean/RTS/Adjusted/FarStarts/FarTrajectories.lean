@@ -65,8 +65,6 @@ theorem kick_eq (n0 : 0 < n) (a0 : 0 < a) (hσ : σ ≠ 0) (u : Dir E) : ∃ δ 
       rw [inner_smul_right]; field_simp
     rw [this, hk, inner_kick _ he]; rfl
 
-theorem kk_zero : kk n a (0 : E) u = u := by simp [kk, KK_zero]
-
 theorem lk_zero : lk n a (0 : E) u = 0 := by simp [lk, ZK, Z]
 
 /-- `n log Z ≤ a |σ|`. -/

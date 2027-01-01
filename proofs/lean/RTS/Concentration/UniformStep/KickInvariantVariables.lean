@@ -63,8 +63,6 @@ theorem mom_of_exp {Y : E → ℝ} (mY : Measurable Y) {B : ℝ} (B0 : 0 ≤ B)
 
 noncomputable def MM (j : ℕ) : ℝ := (2 * j)! * (2 * exp 4)
 
-theorem MM_nonneg (j : ℕ) : 0 ≤ MM j := by unfold MM; positivity
-
 theorem inner_pow (h16 : 16 ≤ Module.finrank ℝ E) {v : E} (hv : ‖v‖ ≤ 1) (j : ℕ) :
     Integrable (fun ζ => ⟪v, ζ⟫ ^ (2 * j)) (stdGaussian E) ∧ ∫ ζ, ⟪v, ζ⟫ ^ (2 * j) ∂stdGaussian E ≤ MM j := by
   refine mom_of_exp (by fun_prop) (by positivity) ?_ j

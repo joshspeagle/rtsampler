@@ -113,8 +113,6 @@ theorem accAt_disjoint : Pairwise (Function.onFun Disjoint R.accAt) := by
   rcases lt_or_gt_of_ne hij with h | h
   exacts [key i j h, (key j i h).symm]
 
-/-! ### What is known after `n` terms -/
-
 end Rule
 
 /-- The events that the randomization and the first `n` terms determine. -/
@@ -148,9 +146,6 @@ theorem past_reach (n : ℕ) : MeasurableSet[past n] (R.reach n) := by
 theorem past_accAt (n : ℕ) : MeasurableSet[past n] (R.accAt n) := (R.past_reach n).inter (R.past_act n _)
 
 theorem past_rejAt (n : ℕ) : MeasurableSet[past n] (R.rejAt n) := (R.past_reach n).inter (R.past_act n _)
-
-theorem measurableSet_accepts : MeasurableSet R.accepts := by
-  rw [accepts_eq]; exact MeasurableSet.iUnion fun n => past_le n _ (R.past_accAt n)
 
 /-- The number of terms is the number of times that the rule goes on. -/
 theorem N_eq_tsum (ω : U × (ℕ → Y)) : (R.N ω : ℝ≥0∞) = ∑' n, (R.reach (n + 1)).indicator 1 ω := by

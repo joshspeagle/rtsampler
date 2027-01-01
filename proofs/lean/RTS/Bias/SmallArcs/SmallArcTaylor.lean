@@ -56,8 +56,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- The polynomial at a phase point. -/
 noncomputable def ev (l : List (ℝ × ℕ × ℕ)) (z : Phase E) : ℝ := evL l (‖z.1‖ ^ 2) ⟪z.1, (z.2 : E)⟫
 
-theorem ev_append (l l' : List (ℝ × ℕ × ℕ)) (z : Phase E) : ev (l ++ l') z = ev l z + ev l' z := evL_append _ _ _ _
-
 theorem ev_cont (l : List (ℝ × ℕ × ℕ)) : Continuous (ev l : Phase E → ℝ) := by
   induction l with
   | nil => exact continuous_const

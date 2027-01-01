@@ -6,6 +6,9 @@ import RTS.Directional.Midpoint.MidpointFriction
 # Gradient noise as a refresh (paper: `thm:midpoint`)
 
 The kick solves `(1 + Z/4) v' = (1 - Z/4) v + h (s + n)`. `P = (1 + Z/4)⁻¹` and `d = 2 P - 1`.
+
+`step_law`, `invariant`: the kick is a half kick, a partial refresh and a half kick, and the chain has a stationary law.
+`average_limit`, `cost`: the variance of the average of a long run, and the cost of a linear function.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology
@@ -46,16 +49,6 @@ theorem Damp.inv' (D : Damp Z P) (x : E) : P x + (1 / 4 : ℝ) • Z (P x) = x :
   obtain ⟨y, rfl⟩ := hf x
   have : f y = y + (1 / 4 : ℝ) • Z y := by simp [f]
   rw [this, D.inv]
-
-theorem Damp.comm (D : Damp Z P) (x : E) : P (Z x) = Z (P x) := by
-  have h1 := D.inv' (Z x)
-  have h2 : Z (P x) + (1 / 4 : ℝ) • Z (Z (P x)) = Z x := by
-    rw [← map_smul, ← map_add, D.inv']
-  have h3 : P (Z x) - Z (P x) = 0 := D.inj (by
-    rw [map_sub, smul_sub]
-    calc _ = (P (Z x) + (1 / 4 : ℝ) • Z (P (Z x))) - (Z (P x) + (1 / 4 : ℝ) • Z (Z (P x))) := by abel
-      _ = 0 := by rw [h1, h2, sub_self])
-  exact sub_eq_zero.mp h3
 
 theorem Damp.symP (D : Damp Z P) (x y : E) : ⟪P x, y⟫ = ⟪x, P y⟫ := by
   conv_lhs => rw [← D.inv' y]
@@ -117,23 +110,6 @@ theorem kick_law (D : Damp Z P) {h : ℝ} (h0 : h ≠ 0) {κ : Measure E}
     rw [r, map_smul, real_inner_smul_left, real_inner_smul_right]
     field_simp
     linarith
-
-/-- The square root in `kick_law` exists. -/
-theorem Damp.exists_root (D : Damp Z P) : ∃ R : E →L[ℝ] E, (∀ x y, ⟪R x, y⟫ = ⟪x, R y⟫) ∧
-    ∀ x, R (R x) = x - ((2 : ℝ) • P ((2 : ℝ) • P x - x) - ((2 : ℝ) • P x - x)) := by
-  have sy : ∀ x y, ⟪(2 : ℝ) • P x - x, y⟫ = ⟪x, (2 : ℝ) • P y - y⟫ := fun x y => by
-    rw [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right, D.symP]
-  let d : E →L[ℝ] E := (2 : ℝ) • P - ContinuousLinearMap.id ℝ E
-  have hd : ∀ x, d x = (2 : ℝ) • P x - x := fun x => rfl
-  have hD : ∀ x, (ContinuousLinearMap.id ℝ E - d ∘L d) x = x - d (d x) := fun x => rfl
-  have sd : ∀ x y, ⟪d x, y⟫ = ⟪x, d y⟫ := fun x y => by rw [hd, hd, sy]
-  obtain ⟨R, h1, h2⟩ := exists_sqrt (ContinuousLinearMap.id ℝ E - d ∘L d) (fun x y => by
-      rw [hD, hD, inner_sub_left, inner_sub_right, sd, sd]) fun x => by
-      have b := D.balance x
-      have p := D.pos (P x)
-      rw [hD, inner_sub_left, sd, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hd]
-      linarith
-  exact ⟨R, h1, fun x => by rw [h2]; rfl⟩
 
 /-- `thm:midpoint`(iii) at a fixed midpoint: with an estimate `Ẑ` in place of `Z`, the refreshed
 velocity `w' = d̂ w + h P̂ n` has `E⟪a, w'⟫² = ‖a‖² + E[h² ⟪P̂ a, n⟫² - ⟪Ẑ P̂ a, P̂ a⟫]`.

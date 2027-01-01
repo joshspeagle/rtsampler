@@ -17,7 +17,7 @@ Parts (iii) and (iv) are in `Paper/Thermostat/WarmUpRisk.lean`.
 
 open MeasureTheory ProbabilityTheory Finset Real Filter Topology
 open RTS.CutSharp RTS.AlgoTwo RTS.BatchVar RTS.NoiseLimit RTS.NfxForm RTS.WarmRule RTS.WarmBounds RTS.WarmPower
-open RTS.WarmUp (draws draws_batches draws_start batch)
+open RTS.WarmUp (draws draws_batches draws_start)
 open scoped RealInnerProductSpace
 
 namespace RTS.SafeStep

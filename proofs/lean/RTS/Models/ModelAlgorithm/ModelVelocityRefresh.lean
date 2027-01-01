@@ -14,11 +14,10 @@ The modules `MdlRun*` prove `thm:models` for Algorithm 2 with a check, which goe
 * `MdlRunLevel`, `MdlRunRegion`, `MdlRunRadius` (the region of the check and its level);
 * `MdlRunReset`, `MdlRunChain`, `MdlRunExpand` (the chain with the check and the expansion of one step);
 * `MdlRunWeight`, `MdlRunDrift`, `MdlRunFall`, `MdlRunLaw` (energy, drift, stationary law);
-* `MdlRunBias`, `MdlRunKit`, `MdlRunAve`, `MdlRunRich` (bias, averages, two step sizes);
+* `MdlRunBias`, `MdlRunKit`, `MdlRunAve` (bias, averages);
 * `MdlRunSame` (runs with and without the check), `MdlRunMain` (statement and proof for a general check), `MdlRun` (the theorem);
 * `MdlRunCor` (the algorithm without the check);
-* `MdlRunGrow` (scores of exponential growth), with the instances `MdlRunLin` (scores of linear growth), `MdlRunEx` (networks,
-  hierarchical models, Poisson regression) and `MdlRunNoise` (unknown noise levels, half-normal scales).
+* `MdlRunGrow` (scores of exponential growth), with the growth of losses in `MdlRunEx` and, for unknown noise levels, in `MdlRunNoise`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology

@@ -8,10 +8,9 @@ Samplers often use rescaled or standardized parameters, and the algorithm depend
 other modules stay models.
 * `affine`: if `L` is a model with the field `F`, then `x ↦ L (A x + b)` is a model with the field `x ↦ A⁻¹ F (A x + b)`, under a condition on `A` and `F`
   that involves the inner product. `sm_affine` is the corresponding statement for the losses.
-* `linear_map`: for `F x = x`, as for convex potentials and generalized linear models, every invertible linear map `A` is allowed.
-* `rescale`: for fields that multiply every coordinate by a nonnegative number, every rescaling of the coordinates is allowed. The fields of networks and of
-  hierarchical models are of this kind (`diag_net`, `diag_hier`). `rescale_noise` is the same for the models of `MdlNetSigma` with unknown noise levels.
-* `logistic_standard`: hierarchical logistic regression where all parameters have standard normal priors.
+* `Diag`: fields that multiply every coordinate by a nonnegative number. The fields of networks and of hierarchical models are of this kind (`diag_net`,
+  `diag_hier`).
+* `rescale_noise`: for these fields every rescaling of the coordinates is allowed in the models of `MdlNetSigma` with unknown noise levels.
 -/
 
 open Real Finset Filter Topology WithLp
@@ -119,18 +118,6 @@ theorem affine [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] (h : Model L
     rw [h7]
     linarith [hc y]
 
-/-- **Every invertible linear map is allowed for the field** `F x = x`, for example the whitening of a generalized linear model. -/
-theorem linear_map [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] (h : Model L fun y => y) (A : E ≃L[ℝ] E') (b : E') :
-    ∃ F' : E → E, Model (fun x => L (A x + b)) F' := by
-  have a0 : 0 < 1 + ‖(A : E →L[ℝ] E')‖ := by positivity
-  refine ⟨_, affine h A b (c := 1 / (1 + ‖(A : E →L[ℝ] E')‖) ^ 2) (by positivity) fun y => ?_⟩
-  rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity), ← mul_pow]
-  refine pow_le_pow_left₀ (norm_nonneg y) ?_ 2
-  have h1 := (A : E →L[ℝ] E').le_opNorm (A.symm y)
-  have h2 : (A : E →L[ℝ] E') (A.symm y) = y := A.apply_symm_apply y
-  rw [h2] at h1
-  nlinarith [norm_nonneg (A.symm y)]
-
 end affine
 
 section diagonal
@@ -163,17 +150,6 @@ theorem mulq_inner {q : J → ℝ} (q0 : ∀ j, 0 < q j) {a : J → ℝ} (a0 : �
   calc _ = 1 / (1 + ∑ j, q j ^ 2) * (a j * y j ^ 2) := by ring
     _ ≤ 1 / q j ^ 2 * (a j * y j ^ 2) := h3
     _ = _ := by rw [one_div, ← inv_pow]; ring
-
-/-- **Rescaled parameters.** If the field multiplies every coordinate by a nonnegative number, the potential is still a model in the coordinates `x`
-with `y j = q j * x j + b j`, for all numbers `q j > 0` and `b j`. Slow functions stay slow. -/
-theorem rescale (h : Model L F) (hF : Diag F) {q : J → ℝ} (q0 : ∀ j, 0 < q j) (b : J → ℝ) :
-    (∃ F', Model (fun x : EuclideanSpace ℝ J => L (toLp 2 fun j => q j * x j + b j)) F') ∧ ∀ f : EuclideanSpace ℝ J → ℝ, Sm L f →
-      Sm (fun x : EuclideanSpace ℝ J => L (toLp 2 fun j => q j * x j + b j)) fun x => f (toLp 2 fun j => q j * x j + b j) := by
-  have Q0 : 0 ≤ ∑ j, q j ^ 2 := sum_nonneg fun j _ => sq_nonneg _
-  refine ⟨⟨_, affine h (mulq q q0) (toLp 2 b) (c := 1 / (1 + ∑ j, q j ^ 2)) (by positivity) fun y => ?_⟩,
-    fun f hf => sm_affine h hf (mulq q q0) (toLp 2 b)⟩
-  obtain ⟨a, a0, ha⟩ := hF y
-  exact mulq_inner q0 a0 ha
 
 /-- The field `F x = x` of convex potentials and generalized linear models is of this kind. -/
 theorem diag_id : Diag fun y : EuclideanSpace ℝ J => y := fun _ => ⟨fun _ => 1, fun _ => zero_le_one, fun _ => (one_mul _).symm⟩
@@ -247,27 +223,5 @@ theorem rescale_noise {L : WithLp 2 (EuclideanSpace ℝ J × EuclideanSpace ℝ 
 end noise
 
 end diagonal
-
-/-- **Hierarchical logistic regression in standardized parameters.** The coefficient of the covariate `k` in the group `j` is
-`μ k + exp (t + r τ k) z (j, k)`, and all parameters `μ k`, `z (j, k)` and `τ k` have the prior `N(0, 1)`. So the logarithms of the scales have the
-prior `N(t, r²)`. -/
-theorem logistic_standard {S K J : Type*} [Fintype S] [Fintype K] [Fintype J] (a : S → K → ℝ) (g : S → J) (y : S → ℝ) (t : ℝ) {r : ℝ}
-    (r0 : 0 < r) : ∃ F, Model (fun x : Par K (J × K) K =>
-      1 + ∑ s, log (1 + exp (-(y s * ∑ k, a s k * (mu x k + exp (r * ta x k + t) * ze x (g s, k))))) + ‖x‖ ^ 2 / 2) F := by
-  obtain ⟨ε₀, h0, h⟩ := MdlHier.logistic_groups a g y t (w := r ^ 2) (by positivity)
-  have h1 := h (min ε₀ 1) (lt_min h0 one_pos) (min_le_left _ _)
-  obtain ⟨⟨F, hF⟩, -⟩ := rescale h1 (diag_hier (lt_min h0 one_pos) (min_le_right _ _) zero_le_one)
-    (q := Sum.elim (fun _ => 1) (Sum.elim (fun _ => 1) fun _ => r)) (by rintro (k | j | k); exacts [one_pos, one_pos, r0])
-    (Sum.elim (fun _ => 0) (Sum.elim (fun _ => 0) fun _ => t))
-  refine ⟨F, (congrArg (fun L => Model L F) ?_).mp hF⟩
-  funext x
-  have e1 : ‖x‖ ^ 2 / 2 = ∑ k, mu x k ^ 2 / 2 + ∑ j, ze x j ^ 2 / 2 + ∑ k, ta x k ^ 2 / 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq]
-    simp only [Fintype.sum_sum_type, mu, ze, ta, ← sum_div]
-    ring
-  rw [e1]
-  simp only [mu, ze, ta, Sum.elim_inl, Sum.elim_inr, one_mul, add_zero, add_sub_cancel_right]
-  have e2 : ∀ k : K, (r * x.ofLp (.inr (.inr k))) ^ 2 / (2 * r ^ 2) = x.ofLp (.inr (.inr k)) ^ 2 / 2 := fun k => by field_simp
-  simp only [e2]
 
 end RTS.MdlNetScale

@@ -48,21 +48,17 @@ import RTS.LargeData.ReferencePath.TwoRunMeans
 import RTS.LargeData.ReferencePath.CorrectedPosition
 import RTS.LargeData.ReferencePath.FourthMomentStep
 import RTS.LargeData.ReferencePath.FourthMomentsRun
-import RTS.LargeData.ReferencePath.ComparisonAssumptionsExample
 import RTS.LargeData.ReferencePath.PairOneStep
 import RTS.LargeData.ReferencePath.PairVelocity
 import RTS.LargeData.ReferencePath.PairCorrectedPosition
-import RTS.LargeData.ReferencePath.PairExample
 import RTS.LargeData.ReferencePath.StaysCloseToReference
 import RTS.LargeData.ReferencePath.ChainsCloseAlongPath
 import RTS.LargeData.ReferencePath.RunMaximum
 import RTS.LargeData.ReferencePath.AlgorithmLargeData
-import RTS.LargeData.DataSets.LossesGiveAssumptions
 import RTS.LargeData.DataSets.DataNearMode
 import RTS.LargeData.DataSets.DataToComparison
 import RTS.LargeData.DataSets.MeanDampingShare
 import RTS.LargeData.DataSets.ReferenceStepsNeeded
-import RTS.LargeData.DataSets.WarmUpHessianAtStart
 import RTS.LargeData.DataSets.CauchyLocationModel
 import RTS.LargeData.DataSets.CauchyLocationWarmUp
 import RTS.LargeData.Window.WindowDefs
@@ -90,7 +86,6 @@ import RTS.LargeData.Logistic.LogisticLargeData
 import RTS.LargeData.Logistic.GlmLargeData
 import RTS.LargeData.Logistic.LogisticIndependentData
 import RTS.LargeData.Logistic.LogisticWarmUp
-import RTS.LargeData.Logistic.ConvexLossStatements
 import RTS.LargeData.Logistic.LogisticExample
 import RTS.LargeData.LongRuns.LongRunTheorem
 import RTS.LargeData.LongRuns.LongRunsEveryNumber
@@ -121,14 +116,10 @@ import RTS.LargeData.CostLargeData.CostPosteriorMean
 import RTS.LargeData.CostLargeData.CostInPasses
 import RTS.LargeData.CostLargeData.CostWarmUpStep
 import RTS.LargeData.CostLargeData.CostWarmUpAllParts
-import RTS.LargeData.CostLargeData.CostLogisticRegression
-import RTS.LargeData.CostLargeData.CostLargeDataExamples
 import RTS.LargeData.CostLargeData.CostInPassesExamples
-import RTS.LargeData.CostLargeData.CostFinitelyManyPositions
 import RTS.LargeData.CostLargeData.AverageCostRate
 import RTS.LargeData.CostLargeData.CostLawRate
 import RTS.LargeData.CostLargeData.ControlVariateCostRate
-import RTS.LargeData.CostLargeData.CostRateExample
 import RTS.LargeData.CostLargeData.AnyErrorCost
 import RTS.LargeData.AllTimes.LongLangevinDefinitions
 import RTS.LargeData.AllTimes.EquilibriumSmallTerms
@@ -181,11 +172,11 @@ import RTS.LargeData.Window.PosteriorRelativeRate
 * `GaussianRates`: rates at every friction on and near Gaussian targets (38 files)
 * `NearMode`: conditions that hold only near the mode (6 files)
 * `WarmUp`: the step that the warm-up picks (13 files)
-* `ReferencePath`: the algorithm stays close to a Gaussian reference chain (14 files)
-* `DataSets`: assumptions on the data and on the loss (8 files)
+* `ReferencePath`: the algorithm stays close to a Gaussian reference chain (12 files)
+* `DataSets`: assumptions on the data and on the loss (6 files)
 * `Window`: the algorithm samples a law close to the posterior (22 files)
-* `Logistic`: convex losses and logistic regression (7 files)
+* `Logistic`: convex losses and logistic regression (6 files)
 * `LongRuns`: long runs with a safeguard (15 files)
-* `CostLargeData`: the cost law for large data sets (23 files)
+* `CostLargeData`: the cost law for large data sets (19 files)
 * `AllTimes`: long runs on strongly log-concave targets (30 files)
 -/

@@ -9,7 +9,6 @@ Let `gen φ = f - c` with `f` a function of the position, `Hess L ≥ η`, and l
 * `main`: `E |∇_v φ|² ≤ C² Var_π f`, and `E φ² ≤ (1 + γ² C²) C² Var_π f` if `E φ = 0`. The mean `r(x)` of `φ` over the velocity satisfies
   `|E_π [r Λu]| ≤ (E |∇_v φ|²)^(1/2) (γ² E_π |∇u|² + E_π |∇²u|²)^(1/2)` by `DuoBound.high_bound`, and duality bounds its variance.
 * `space_grad` is the same on the whole space, and `space_low` has `C = max (1 / γ) (1 / √m)` for `Hess L ≥ m > 0`.
-* `Cd_le`: the constant is at most the constant `HypoGrad.Cg`, where `2` stands in the place of `1` and `2 η` in the place of `η`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset Filter Topology
@@ -179,14 +178,6 @@ theorem Cd_low {m γ : ℝ} (m0 : 0 < m) (γ0 : 0 < γ) : Cd m m γ = max (1 / �
     rw [Cd, e, max_eq_right k]; field_simp
   · have k : 1 / √m ≤ 1 / γ := one_div_le_one_div_of_le γ0 (le_sqrt_of_sq_le a)
     rw [Cd, max_eq_right (by linarith : γ ^ 2 - m ≤ 0), max_eq_left k]; simp
-
-/-- The constant is at most `HypoGrad.Cg` when the Poincaré constant is at least the lower bound of the Hessian. -/
-theorem Cd_le {η lam γ : ℝ} (l0 : 0 < lam) (hl : η ≤ lam) (γ0 : 0 < γ) : Cd η lam γ ≤ Cg η lam γ := by
-  refine div_le_div_of_nonneg_right (sqrt_le_sqrt ?_) γ0.le
-  have a : max (γ ^ 2 - η) 0 ≤ max (γ ^ 2 - 2 * η) 0 + lam :=
-    max_le (by linarith [le_max_left (γ ^ 2 - 2 * η) 0]) (by linarith [le_max_right (γ ^ 2 - 2 * η) 0])
-  calc 1 + max (γ ^ 2 - η) 0 / lam ≤ 1 + (max (γ ^ 2 - 2 * η) 0 + lam) / lam := by gcongr
-    _ = _ := by field_simp; ring
 
 /-! ### The whole space -/
 

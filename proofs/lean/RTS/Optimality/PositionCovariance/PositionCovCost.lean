@@ -1,6 +1,6 @@
 import RTS.Optimality.PositionCovariance.PositionCovAlgorithm
 import RTS.Optimality.StrongBatchNoise.StrongNoiseCost
-import RTS.Accuracy.TwoSided.TwoSidedFrictionMatrix
+import RTS.Accuracy.TwoSided.TwoSidedGaussian
 import RTS.Accuracy.BiasSize.BiasCoefficientAlgorithm
 import RTS.Accuracy.GrowingNoise.GrowthTheorem
 

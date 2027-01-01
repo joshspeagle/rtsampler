@@ -8,10 +8,9 @@ import RTS.Directional.StepRule.TwoHalvesDamping
 `halves_law` is the law for two independent halves with a cut. `Law` is the statement for `CutSharp.algo2`, the algorithm as it
 is run, with the refresh, from every start with finite second moments, for the average of the recorded positions and for the
 average of the midpoints. In datum-gradients for one effective sample along `u`, the cost lies between
-`unit C u + 0.707 λ unit 1 u` and `f unit C u + λ unit 1 u`, where `C` is the covariance of the score of one datum and `λ` is
-the part of the refresh. `algo2_step_rule` has `f = 1.361` under the condition of the step rule, `algo2_moments` has a smaller
-`f` from the fourth moments of the scores, and `algo2_small` has `f = 1 + ρ h²`. `Law` contains the sum over uncorrelated
-coordinates and the worst direction. The lower bounds are `CostLaw.needed` and `CostLaw.needed_unit`. -/
+`unit C u + l₀ λ unit 1 u` and `f unit C u + λ unit 1 u`, where `C` is the covariance of the score of one datum and `λ` is
+the part of the refresh. `algo2_gen` proves `Law` if the kick noise has eigenvalues of at most `0.4`, and `algo2_small` has `f = 1 + ρ h²` for
+small steps. `Law` contains the sum over uncorrelated coordinates and the worst direction. -/
 
 open Real Finset Filter Topology MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace
@@ -327,40 +326,6 @@ theorem lam_eq (h0 : 0 < h) (γ0 : 0 ≤ γ) :
   rw [lam, t, ← hc, e2, div_pow, mul_pow, sq_sqrt d]
   field_simp; ring
 
-/-- The second moments of the estimate from one half. The largest eigenvalue averages at most `z`, and `κ` bounds the fourth
-moments. -/
-theorem half_sq (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (κ0 : 0 ≤ κ) (z0 : 0 < z) (l : (J → ι) → ℝ) (l0 : ∀ β, 0 ≤ l β) (hl : ∀ β x, ⟪Rb ξ h β x, x⟫ ≤ l β * ‖x‖ ^ 2)
-    (hz : ∑ β : J → ι, pr w β * l β ≤ z) (hκ : ∀ e, ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ κ * tr w ξ * ⟪Cv w ξ e, e⟫) (e : E) :
-    ∑ β : J → ι, pr w β * ‖Rb ξ h β e‖ ^ 2 ≤ (z + StepRule.zeta J κ z) * ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫ := by
-  have T := half_batch (h := h) w0 w1 hξ hN
-  have re : ∀ (β : J → ι) x, Zh ξ h β x = (2 : ℝ) • Rb ξ h β x := fun β x => by
-    change _ = (2 : ℝ) • ((1 / 2 : ℝ) • Zh ξ h β x); rw [smul_smul]; norm_num
-  obtain ⟨r1, r2⟩ := BatchVar.rule (J := J) (h := h) (z := 2 * z) w0 w1 hξ hN κ0 (by linarith) (fun β => 2 * l β)
-      (fun β => by linarith [l0 β])
-    (fun β x => by rw [re, real_inner_smul_left]; linarith [hl β x]) (by
-      have : ∑ β : J → ι, pr w β * (2 * l β) = 2 * ∑ β : J → ι, pr w β * l β := by
-        rw [mul_sum]; exact sum_congr rfl fun β _ => by ring
-      rw [this]; linarith) hκ
-  have Z0 : ∀ e, 0 ≤ ⟪((h ^ 2 / Fintype.card J : ℝ) • Cv w ξ) e, e⟫ := fun e => by
-    change 0 ≤ ⟪(h ^ 2 / Fintype.card J : ℝ) • Cv w ξ e, e⟫
-    rw [cov w1 hξ (by omega)]; exact sum_nonneg fun b _ => mul_nonneg (pr_nonneg w0 b) (sq_nonneg _)
-  have k1 := StepRule.mean_sq (K := fun β : J → ι => Zh ξ h β) (Z := (h ^ 2 / Fintype.card J : ℝ) • Cv w ξ) (pr_nonneg w0)
-      (pr_sum w1)
-    (mean w1 hξ hN h) (Zh_sym h) Z0 (by linarith : 0 < 2 * z) r1 r2 e
-  have k2 : ∑ β : J → ι, pr w β * ‖Zh ξ h β e‖ ^ 2 = 4 * ∑ β : J → ι, pr w β * ‖Rb ξ h β e‖ ^ 2 := by
-    rw [mul_sum]
-    refine sum_congr rfl fun β _ => ?_
-    rw [re, norm_smul, mul_pow]; norm_num; ring
-  have k3 : ⟪((h ^ 2 / Fintype.card J : ℝ) • Cv w ξ) e, e⟫ = 2 * ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫ := by
-    change ⟪(h ^ 2 / Fintype.card J : ℝ) • Cv w ξ e, e⟫ = _
-    rw [T.unb, ← cov w1 hξ (by omega) h e]; ring
-  rw [k2, k3] at k1
-  have k4 : (κ * (1 - 1 / (Fintype.card J : ℝ)) + 1 / (Fintype.card J - 1)) * (2 * z) = 2 * StepRule.zeta J κ z :=
-      by unfold StepRule.zeta; ring
-  rw [k4] at k1
-  linarith
-
 /-- **`thm:cost-law` for the algorithm, general form.** The damping compensates the noise of the score up to the factor `t` and
 the amount `L`, `σ` bounds the spread of the estimate, and `z` bounds the mean estimate after the cut. The cost of one effective
 sample tends to `κ u` from every start. -/
@@ -565,120 +530,6 @@ theorem Limit.unique {I : E →L[ℝ] E} {κ₁ κ₂ : Bool → E → ℝ} (h�
     exact tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
   exact tendsto_nhds_unique (lim h₁) (lim h₂)
 
-/-- **`thm:cost-law`, the cost of the algorithm from the second moments of the estimate.** With `σ` from the second moments the
-factor of the noise is `1 + 0.241 min (σ, 3/2) / (1 - σ/6)`. Without refresh (`γ = 0`) the noise has to reach every direction.
--/
-theorem algo2_sq (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (γ0 : 0 ≤ γ)
-    (hd : 0 < γ ∨ ∀ e, e ≠ 0 → 0 < ⟪Cv w ξ e, e⟫)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) (hz : ∀ e, ⟪(h ^ 2 / (2 * Fintype.card J) : ℝ) • Cv w ξ e, e⟫ ≤ 0.4 * ‖e‖ ^ 2)
-    (sq : ∀ e, ∑ β : J → ι, pr w β * ‖Rb ξ h β e‖ ^ 2 ≤ σ * ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫) (σ0 : 0 < σ) (hs : σ < 6) :
-    Law J w ξ H m h γ (1 + 0.241 * ((1 - σ / 6)⁻¹ * min σ (3 / 2))) 0.707 := by
-  have T := half_batch (J := J) (h := h) w0 w1 hξ hN
-  have sh := T.share (ω := 3 / 2) (by norm_num) sq (by linarith)
-  rw [show σ / (4 * (3 / 2)) = σ / 6 by ring] at sh
-  obtain ⟨t, ht⟩ : ∃ t, t = (1 - σ / 6)⁻¹ := ⟨_, rfl⟩
-  have d0 : 0 < 1 - σ / 6 := by linarith
-  have t1 : 1 ≤ t := by rw [ht]; exact (one_le_inv₀ d0).mpr (by linarith)
-  rw [← ht] at sh ⊢
-  have N0 : ∀ e, 0 ≤ ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫ := fun e => sum_nonneg fun β _ => mul_nonneg (T.p0 β) (T.nn β e)
-  have σ1 : 0 ≤ min σ (3 / 2) := le_min σ0.le (by norm_num)
-  have c1 : 0 ≤ 1 - exp (-γ * h) := by
-    have : exp (-γ * h) ≤ 1 := by rw [exp_le_one_iff]; nlinarith [mul_nonneg γ0 h0.le]
-    linarith
-  have main := algo2_gen (J := J) (m := m) (t := t) (L := 0) (a := 1.146 * t) (σ := min σ (3 / 2)) w0 w1 hξ hN sH posH h0 γ0
-    (hd.imp id fun k e he => by
-      have k1 := sh e
-      rw [half_cov w0 w1 hξ hN, zero_mul, add_zero, real_inner_smul_left] at k1
-      have k2 := k e he
-      have J0 : (0:ℝ) < Fintype.card J := by exact_mod_cast (by omega : 0 < Fintype.card J)
-      have k3 : 0 < h ^ 2 / (2 * Fintype.card J) * ⟪Cv w ξ e, e⟫ := by positivity
-      exact pos_of_mul_pos_right (k3.trans_le k1) (by linarith)) hH hz sh (by linarith) le_rfl (by linarith) le_rfl
-    (by rw [mul_zero, zero_mul]; exact mul_nonneg c1 (by linarith)) σ1 fun e => by
-      rcases le_total σ (3 / 2) with k | k
-      · rw [min_eq_left k]; exact spread T (by norm_num) sq e
-      · rw [min_eq_right k]; exact spread_cut T (by norm_num) e
-  obtain ⟨I, HI, κ', h1, h2⟩ := main
-  refine Law.of sH posH ⟨I, HI, κ', fun mid u hu => ⟨(h1 mid u hu).1, (h1 mid u hu).2.trans ?_⟩, h2⟩
-  have C0 : 0 ≤ ⟪Cv w ξ (I u), I u⟫ := by
-    rw [Cv_apply, sum_inner]
-    exact sum_nonneg fun x _ => by
-      rw [real_inner_smul_left, real_inner_smul_left]; exact mul_nonneg (w0 x) (mul_self_nonneg _)
-  have u0 : 0 ≤ unit I (Cv w ξ) u := div_nonneg C0 (CostLaw.posJ posH HI hu).le
-  refine add_le_add (mul_le_mul_of_nonneg_right ?_ u0) le_rfl
-  have : 0 ≤ t * min σ (3 / 2) := by positivity
-  linarith
-
-/-- The law with the fourth moments of the scores: the largest eigenvalue of the estimate from one half averages at most `z`,
-`κ` bounds the fourth moments, and `σ = z + zeta J κ z`. -/
-theorem algo2_law (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (γ0 : 0 ≤ γ)
-    (hd : 0 < γ ∨ ∀ e, e ≠ 0 → 0 < ⟪Cv w ξ e, e⟫)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) (hz : ∀ e, ⟪(h ^ 2 / (2 * Fintype.card J) : ℝ) • Cv w ξ e, e⟫ ≤ 0.4 * ‖e‖ ^ 2)
-    (κ0 : 0 ≤ κ) (z0 : 0 < z) (l : (J → ι) → ℝ) (l0 : ∀ β, 0 ≤ l β) (hl : ∀ β x, ⟪Rb ξ h β x, x⟫ ≤ l β * ‖x‖ ^ 2)
-    (hl' : ∑ β : J → ι, pr w β * l β ≤ z) (hκ : ∀ e, ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ κ * tr w ξ * ⟪Cv w ξ e, e⟫)
-    (hσ : σ = z + StepRule.zeta J κ z) (hs : σ < 6) : Law J w ξ H m h γ (1 + 0.241 * ((1 - σ / 6)⁻¹ * min σ (3 / 2))) 0.707 :=
-  algo2_sq w0 w1 hξ hN sH posH h0 γ0 hd hH hz (by rw [hσ]; exact half_sq (h := h) w0 w1 hξ hN κ0 z0 l l0 hl hl' hκ)
-    (by rw [hσ]; linarith [StepRule.zeta_nonneg hN κ0 z0]) hs
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The second moments of the estimate from one half, when the largest eigenvalue of the mean of the two estimates averages at
-most `z`. -/
-theorem rule_sq (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J) (κ0 : 0 ≤ κ)
-    (z0 : 0 < z)
-    (hr : ∑ b : (J → ι) × (J → ι), pp (pr w) b * lmax (pool (fun β : J → ι => Rb ξ h β) b) ≤ z)
-    (hκ : ∀ e, ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ κ * tr w ξ * ⟪Cv w ξ e, e⟫) (e : E) :
-    ∑ β : J → ι, pr w β * ‖Rb ξ h β e‖ ^ 2 ≤ (z + StepRule.zeta J κ (2 * z)) * ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫ := by
-  have T := half_batch (h := h) w0 w1 hξ hN
-  obtain ⟨l, l0, hl, lz⟩ := T.rule_half hr
-  have re : ∀ (β : J → ι) x, Zh ξ h β x = (2 : ℝ) • Rb ξ h β x := fun β x => by
-    change _ = (2 : ℝ) • ((1 / 2 : ℝ) • Zh ξ h β x); rw [smul_smul]; norm_num
-  obtain ⟨-, r2⟩ := BatchVar.rule (J := J) (h := h) (z := 2 * (2 * z)) w0 w1 hξ hN κ0 (by linarith) (fun β => 2 * l β)
-      (fun β => by linarith [l0 β])
-    (fun β x => by rw [re, real_inner_smul_left]; linarith [hl β x]) (by
-      have : ∑ β : J → ι, pr w β * (2 * l β) = 2 * ∑ β : J → ι, pr w β * l β := by
-        rw [mul_sum]; exact sum_congr rfl fun β _ => by ring
-      rw [this]; linarith) hκ
-  let Z : E →L[ℝ] E := (1 / 2 : ℝ) • ((h ^ 2 / Fintype.card J : ℝ) • Cv w ξ)
-  have Ze : ∀ e, Z e = (1 / 2 : ℝ) • ((h ^ 2 / Fintype.card J : ℝ) • Cv w ξ e) := fun e => rfl
-  have hZ : ∀ e, ∑ β : J → ι, pr w β • Rb ξ h β e = Z e := fun e => by
-    rw [Ze, ← mean (J := J) w1 hξ hN h e, smul_sum]
-    refine sum_congr rfl fun β _ => ?_
-    change pr w β • ((1 / 2 : ℝ) • Zh ξ h β e) = _
-    rw [smul_comm]
-  have f : ∀ e, ⟪Z e, e⟫ = ∑ β : J → ι, pr w β * ⟪Rb ξ h β e, e⟫ := fun e => by
-    rw [← hZ, sum_inner]; exact sum_congr rfl fun a _ => by rw [real_inner_smul_left]
-  rw [← f]
-  refine StepRule.mean_sq T.p0 T.p1 hZ T.sym (fun e => by rw [f]; exact sum_nonneg fun a _ => mul_nonneg (T.p0 a) (T.nn a e)) z0
-    (fun e => by rw [f]; exact T.rule_mean hr e) (fun e => ?_) e
-  have k : ∀ β : J → ι, ‖Rb ξ h β e - Z e‖ ^ 2 = 1 / 4 * ‖Zh ξ h β e - (h ^ 2 / Fintype.card J : ℝ) • Cv w ξ e‖ ^ 2 := fun β =>
-      by
-    rw [Ze]
-    change ‖(1 / 2 : ℝ) • Zh ξ h β e - _‖ ^ 2 = _
-    rw [← smul_sub, norm_smul, mul_pow]; norm_num
-  simp only [k, mul_left_comm _ (1 / 4 : ℝ), ← mul_sum]
-  rw [Ze, real_inner_smul_left]
-  have := r2 e
-  unfold StepRule.zeta
-  linarith
-
-/-- **`thm:cost-law` with the fourth moments of the scores.** The largest eigenvalue of the mean of the two half estimates
-averages at most `z ≤ 0.4`, and `κ` bounds the fourth moments. -/
-theorem algo2_moments (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (γ0 : 0 ≤ γ)
-    (hd : 0 < γ ∨ ∀ e, e ≠ 0 → 0 < ⟪Cv w ξ e, e⟫) (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) (κ0 : 0 ≤ κ) (z0 : 0 < z)
-        (z1 : z ≤ 0.4)
-    (hr : ∑ b : (J → ι) × (J → ι), pp (pr w) b * lmax (pool (fun β : J → ι => Rb ξ h β) b) ≤ z)
-    (hκ : ∀ e, ∑ x, w x * (‖ξ x‖ ^ 2 * ⟪ξ x, e⟫ ^ 2) ≤ κ * tr w ξ * ⟪Cv w ξ e, e⟫) (hσ : σ = z + StepRule.zeta J κ (2 * z))
-        (hs : σ < 6) :
-    Law J w ξ H m h γ (1 + 0.241 * ((1 - σ / 6)⁻¹ * min σ (3 / 2))) 0.707 :=
-  algo2_sq w0 w1 hξ hN sH posH h0 γ0 hd hH
-    (fun e => by
-      rw [← half_cov w0 w1 hξ hN]
-      exact ((half_batch (h := h) w0 w1 hξ hN).rule_mean hr e).trans (mul_le_mul_of_nonneg_right z1 (sq_nonneg _)))
-    (by rw [hσ]; exact rule_sq w0 w1 hξ hN κ0 z0 hr hκ) (by rw [hσ]; linarith [StepRule.zeta_nonneg hN κ0 (by linarith : 0 < 2 *
-        z)]) hs
-
 /-- `tanh (γ h / 2)` in terms of the factor of the refresh. -/
 theorem tanh_half (γ h : ℝ) : tanh (γ * h / 2) = (1 - exp (-γ * h)) / (1 + exp (-γ * h)) := by
   have a : exp (-γ * h) = exp (-(γ * h / 2)) * exp (-(γ * h / 2)) := by rw [← exp_add]; ring_nf
@@ -687,71 +538,6 @@ theorem tanh_half (γ h : ℝ) : tanh (γ * h / 2) = (1 - exp (-γ * h)) / (1 + 
   have p' := exp_pos (γ * h / 2)
   rw [tanh_eq, a, div_eq_div_iff (by positivity) (by positivity)]
   linear_combination (2 * exp (-(γ * h / 2))) * b
-
-/-- **The cost of the algorithm without a condition on the moments.** `l β` is the amount by which the largest eigenvalue of a
-half estimate exceeds the cut. The refresh has to be on. -/
-theorem algo2_excess (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (γ0 : 0 < γ)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2) (hz : ∀ e, ⟪(h ^ 2 / (2 * Fintype.card J) : ℝ) • Cv w ξ e, e⟫ ≤ 0.4 * ‖e‖ ^ 2)
-    {l : (J → ι) → ℝ} (l0 : ∀ β, 0 ≤ l β) (hl : ∀ β x, ⟪Rb ξ h β x, x⟫ ≤ (3 / 2 + l β) * ‖x‖ ^ 2) :
-    Law J w ξ H m h γ (1 + 0.315 * max 1.146 (1 + 0.354 * ((∑ β : J → ι, pr w β * l β) / tanh (γ * h / 2)))) 0.707 := by
-  have T := half_batch (J := J) (h := h) w0 w1 hξ hN
-  obtain ⟨L, hL⟩ : ∃ L, L = ∑ β : J → ι, pr w β * l β := ⟨_, rfl⟩
-  have L0 : 0 ≤ L := by rw [hL]; exact sum_nonneg fun β _ => mul_nonneg (T.p0 β) (l0 β)
-  have c1 : 0 < 1 - exp (-γ * h) := by
-    have : exp (-γ * h) < 1 := by rw [exp_lt_one_iff]; nlinarith [mul_pos γ0 h0]
-    linarith
-  obtain ⟨a, ha⟩ : ∃ a, a = max 1.146 (1 + 0.354 * (L / tanh (γ * h / 2))) := ⟨_, rfl⟩
-  have a1 : 1.146 ≤ a := by rw [ha]; exact le_max_left _ _
-  have a2 : 1 + 0.354 * (L / tanh (γ * h / 2)) ≤ a := by rw [ha]; exact le_max_right _ _
-  rw [← hL, ← ha]
-  have main := algo2_gen (J := J) (m := m) (t := 1) (L := L) (a := a) (σ := 3 / 2) w0 w1 hξ hN sH posH h0 γ0.le (Or.inl γ0) hH hz
-    (fun e => by rw [hL]; exact T.missed l0 hl e) one_pos L0 (by linarith) (by linarith) (by
-      calc _ = (1 - exp (-γ * h)) * (0.354 * (L / tanh (γ * h / 2))) := by
-            have := c1.ne'
-            rw [tanh_half]
-            generalize exp (-γ * h) = c at this ⊢
-            field_simp
-        _ ≤ _ := mul_le_mul_of_nonneg_left (by linarith) c1.le) (by norm_num) fun e => spread_cut T (by norm_num) e
-  obtain ⟨I, HI, κ', h1, h2⟩ := main
-  exact Law.of sH posH ⟨I, HI, κ', fun mid u hu => ⟨(h1 mid u hu).1, (h1 mid u hu).2.trans (le_of_eq (by ring))⟩, h2⟩
-
-/-- **The cost of the algorithm for every noise.** The noise of one kick may be large. -/
-theorem algo2_every (w0 : ∀ i, 0 ≤ w i) (w1 : ∑ i, w i = 1) (hξ : ∑ x, w x • ξ x = 0) (hN : 2 ≤ Fintype.card J)
-    (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (h0 : 0 < h) (γ0 : 0 < γ)
-    (hH : ∀ x, h ^ 2 * ⟪H x, x⟫ ≤ 0.16 * ‖x‖ ^ 2)
-    {l : (J → ι) → ℝ} (l0 : ∀ β, 0 ≤ l β) (hl : ∀ β x, ⟪Rb ξ h β x, x⟫ ≤ (3 / 2 + l β) * ‖x‖ ^ 2) :
-    Law J w ξ H m h γ (1 + 0.514 * max 1.485 (1 + 0.944 * ((∑ β : J → ι, pr w β * l β) / tanh (γ * h / 2)))) 0.264 := by
-  have T := half_batch (J := J) (h := h) w0 w1 hξ hN
-  obtain ⟨L, hL⟩ : ∃ L, L = ∑ β : J → ι, pr w β * l β := ⟨_, rfl⟩
-  have L0 : 0 ≤ L := by rw [hL]; exact sum_nonneg fun β _ => mul_nonneg (T.p0 β) (l0 β)
-  have c1 : 0 < 1 - exp (-γ * h) := by
-    have : exp (-γ * h) < 1 := by rw [exp_lt_one_iff]; nlinarith [mul_pos γ0 h0]
-    linarith
-  have th : 0 < tanh (γ * h / 2) := by rw [tanh_half]; positivity
-  obtain ⟨a, ha⟩ : ∃ a, a = max 1.485 (1 + 0.944 * (L / tanh (γ * h / 2))) := ⟨_, rfl⟩
-  have a1 : 1.485 ≤ a := by rw [ha]; exact le_max_left _ _
-  have a2 : 1 + 0.944 * (L / tanh (γ * h / 2)) ≤ a := by rw [ha]; exact le_max_right _ _
-  rw [← hL, ← ha]
-  have g1 : Gu (3 / 2) 1.94125 ≤ 1.73984 := by unfold Gu; norm_num
-  have main := algo2_core (J := J) (m := m) (t := 1) (L := L) (a := a) (σ := 3 / 2) (z := 3 / 2) (q := 1.94125) (l₀ := 0.264)
-      (b := 0.34249)
-    w0 w1 hξ hN sH posH h0 γ0.le (Or.inl γ0) hH (Half.top T.p0 T.p1) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-        (by linarith)
-    (fun e => by rw [hL]; exact T.missed l0 hl e) one_pos L0 (by linarith) (by nlinarith) (by
-      have k : L * (1 + exp (-γ * h)) = (1 - exp (-γ * h)) * (L / tanh (γ * h / 2)) := by
-        have := c1.ne'
-        rw [tanh_half]
-        generalize exp (-γ * h) = c at this ⊢
-        field_simp
-      have p : 0 ≤ L / tanh (γ * h / 2) := div_nonneg L0 th.le
-      rw [k]
-      calc _ ≤ (1 - exp (-γ * h)) * (4 * (1 - 1.94125 / 4) ^ 2 * (a - 1)) := by
-            refine mul_le_mul_of_nonneg_left ?_ c1.le
-            norm_num
-            linarith
-        _ = _ := by ring) (by norm_num) fun e => spread_cut T (by norm_num) e
-  exact Law.mono w0 sH posH (by linarith) (Law.of sH posH main)
 
 omit [MeasurableSpace E] [BorelSpace E] in
 theorem Rb_scale (h : ℝ) (β : J → ι) (x : E) : Rb ξ h β x = h ^ 2 • Rb ξ 1 β x := by

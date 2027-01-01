@@ -2,14 +2,11 @@ import RTS.Accuracy.TwoSided.TwoSidedWholeSpace
 import RTS.Accuracy.BiasSize.PoissonUniqueGaussian
 
 /-!
-# Gaussian targets attain the bounds (paper: `prop:two-sided`, `prop:bias-size`)
+# The square of a coordinate of a Gaussian target (paper: `prop:two-sided`, `prop:bias-size`)
 
 The target is `N(0, I / m)` with the score `s(x) = - m x`, and `e` is a vector.
 * `gauss_quad`: for `f(x) = ⟨e, x⟩²` both Poisson equations have explicit solutions, and
-  `E |∇_v φ|² = E_π |∇ψ|² + E_π |∇²ψ|² / γ²` at every friction. The upper bound of `DuoSpace.two_sided` is an equality.
-* `gauss_linear`: for `f(x) = ⟨e, x⟩` one has `E |∇_v φ|² = E_π |∇ψ|²` at every friction. The lower bound is an equality.
-* `gauss_eq`: for `f(x) = ⟨e, x⟩` and `γ² ≥ m` the two bounds of `DuoConst.space_low` with the constant `max (1 / γ) (1 / √m)` are
-  equalities, for every solution.
+  `E |∇_v φ|² = E_π |∇ψ|² + E_π |∇²ψ|² / γ²` at every friction. So the upper bound of the proposition is an equality.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Finset
@@ -184,60 +181,5 @@ theorem gauss_quad (m0 : 0 < m) (γ0 : 0 < γ) (e : E) : ∃ (φ : E × E → �
   have := split_high (ψ := fun x : E => -(1 / (2 * m)) * ⟪e, x⟫ ^ 2) quadN P scs ps γ0 tφ (f := fun x => ⟪e, x⟫ ^ 2) g t l
   rw [this, h1, h2]
   simp only [z0, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, integral_zero, sub_zero]
-
-/-- **A linear function of a Gaussian target attains the lower bound** at every friction. -/
-theorem gauss_linear (m0 : 0 < m) (γ : ℝ) (e : E) : ∃ (φ : E × E → ℝ) (ψ : E → ℝ),
-    Test (fun z : E × E => ‖z‖ ^ 2) {0} φ ∧ (∀ z, gen (fun x : E => -(m • x)) γ φ z = ⟪e, z.1⟫) ∧
-    Test (fun z : E × E => ‖z‖ ^ 2) {0} (fun z : E × E => ψ z.1) ∧ (∀ x, OverStep.gen (fun x : E => -(m • x)) ψ x = ⟪e, x⟫) ∧
-    ∫ x, ‖fderiv ℝ ψ x‖ ^ 2 ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)) = ‖e‖ ^ 2 / m ^ 2 ∧
-    ∫ z, ‖gv φ z‖ ^ 2 ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) = ‖e‖ ^ 2 / m ^ 2 := by
-  have T := gauss_target (E := E) m0
-  have := (setting T).1.prob
-  obtain ⟨φ, t, g, -, b, -⟩ := gauss_sol (E := E) m0 γ e
-  have tψ : Test (fun z : E × E => ‖z‖ ^ 2) {0} (fun z : E × E => (fun x : E => -(1 / m) * ⟪e, x⟫) z.1) :=
-    ⟨((ExplSize.mean_fn e).1.1.smul (-(1 / m))), fun g hg z => by rw [Set.mem_singleton_iff.mp hg]; simp⟩
-  have d2 : ∀ a b x, dir a (dir b fun x : E => -(1 / m) * ⟪e, x⟫) x = 0 := fun a b x => by
-    have : dir b (fun x : E => -(1 / m) * ⟪e, x⟫) = fun _ => -(1 / m) * ⟪e, b⟫ := funext fun y => one_dir _ _ _ _
-    rw [this]; simp [dir]
-  refine ⟨φ, fun x : E => -(1 / m) * ⟪e, x⟫, t, g, tψ, fun x => ?_, ?_, by rw [b]; ring⟩
-  · rw [OverStep.gen, lap_dir (smooth_of (u := fun x : E => -(1 / m) * ⟪e, x⟫) tψ.1)]
-    simp only [d2, sum_const_zero, add_zero]
-    have := one_dir (-(1 / m)) e (-(m • x)) x
-    rw [dir] at this
-    rw [this, inner_neg_right, real_inner_smul_right]; field_simp
-  · have n : ∀ x, ‖fderiv ℝ (fun x : E => -(1 / m) * ⟪e, x⟫) x‖ ^ 2 = ‖e‖ ^ 2 / m ^ 2 := fun x => by
-      rw [← norm_d]
-      simp only [one_dir, mul_pow]
-      rw [← mul_sum, basis_sq]; field_simp
-    simp only [n]; simp
-
-/-- The constant for `γ² ≥ m`. -/
-theorem low_sq (m0 : 0 < m) (γ0 : 0 < γ) (g1 : m ≤ γ ^ 2) : max (1 / γ) (1 / √m) ^ 2 = 1 / m := by
-  rw [← Cd_low m0 γ0, Cd_sq m0, max_eq_left (by linarith)]; field_simp; ring
-
-/-- **Both bounds are equalities** for `N(0, I / m)`, `f = ⟨e, x⟩` and `γ² ≥ m`, for every solution in the class. -/
-theorem gauss_eq (m0 : 0 < m) (γ0 : 0 < γ) (g1 : m ≤ γ ^ 2) (e : E) {φ : E × E → ℝ}
-    (h : Test (fun z : E × E => ‖z‖ ^ 2) {0} φ) {c : ℝ} (hφ : ∀ z, gen (fun x : E => -(m • x)) γ φ z = ⟪e, z.1⟫ - c) :
-    ∫ z, ‖gv φ z‖ ^ 2 ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) =
-        max (1 / γ) (1 / √m) ^ 2 * ∫ x, (⟪e, x⟫ - ∫ y, ⟪e, y⟫ ∂volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)) ^ 2
-          ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)) ∧
-      (∫ z, φ z ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) = 0 →
-        ∫ z, φ z ^ 2 ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)).prod (stdGaussian E) =
-          (1 + γ ^ 2 * max (1 / γ) (1 / √m) ^ 2) * max (1 / γ) (1 / √m) ^ 2 *
-            ∫ x, (⟪e, x⟫ - ∫ y, ⟪e, y⟫ ∂volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2)) ^ 2
-              ∂(volume.tilted fun x : E => -(m / 2 * ‖x‖ ^ 2))) := by
-  obtain ⟨ψ, t, a, z0, b1, b2⟩ := gauss_sol m0 γ e
-  obtain ⟨m1, m2⟩ := gauss_mom (E := E) m0 e
-  have u := HypoEq.unique (gauss_target (E := E) m0) γ0 h t (f := fun x => ⟪e, x⟫) (c' := 0) hφ (fun z => by rw [a, sub_zero])
-  rw [z0, sub_zero] at u
-  simp only [m1, sub_zero, m2, low_sq m0 γ0 g1]
-  constructor
-  · have g : ∀ z, gv φ z = gv ψ z := fun z => by
-      refine ext_inner_right ℝ fun w => ?_
-      rw [gv_inner, gv_inner, funext u, fderiv_add_const]
-    simp only [g, b1]; field_simp
-  · intro z1
-    rw [z1] at u
-    simp only [u, add_zero, b2]; field_simp; ring
 
 end RTS.DuoGauss

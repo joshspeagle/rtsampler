@@ -9,7 +9,7 @@ import RTS.Accuracy.ErrorOfAverages.AverageErrorLowerOrder
 * `Low`, `low`: the leading term is at most the error of the average, up to the bias and terms of lower order (from `DuoChain.kit_low`).
 * `two`: both directions together.
 * `WorksTwo`: the statement `MdlRunMain.Works` together with `Two`, with one `h₁` and one kernel. `models` proves it for Algorithm 2 with
-  the check `|x|² + |v|² ≤ K log (1 / h) ^ (3 / 2)`, `models_check` and `models_level` for other checks, and `posterior` for every
+  the check `|x|² + |v|² ≤ K log (1 / h) ^ (3 / 2)`, `models_check` for other checks, and `posterior` for every
   posterior in `MdlNetRun.Post`.
 -/
 
@@ -214,12 +214,6 @@ def WorksTwo (L M : E → ℝ) (w : ι → ℝ) (g : ι → E → E) (ν : Measu
       (draws (ν.prod (stdGaussian E))).real
         {u | ∃ k ≤ n, run (move h γ κ g) z u k ≠ run (checked M l z₀ h γ κ g) z u k} ≤ C * n * h ^ q * exp (θ * Nm L z)
 
-/-- The statement contains the one with upper bounds. -/
-theorem WorksTwo.works {L M : E → ℝ} {w : ι → ℝ} {g : ι → E → E} {ν : Measure ((J → ι) × (J → ι))} [IsProbabilityMeasure ν] {γ κ : ℝ}
-    {l : ℝ → ℝ} {z₀ : E × E} (H : WorksTwo.{w} L M w g ν γ κ l z₀) : Works.{w} L M w g ν γ κ l z₀ := by
-  obtain ⟨h₁, k, h0, hk, one, rare, ave, same⟩ := H
-  exact ⟨h₁, k, h0, hk, one, rare, fun f hf => ⟨(ave f hf).1, fun φ t e => ⟨((ave f hf).2 φ t e).1, ((ave f hf).2 φ t e).2.1⟩⟩, same⟩
-
 variable [MeasurableSingletonClass ((J → ι) × (J → ι))] {ν : Measure ((J → ι) × (J → ι))} [IsProbabilityMeasure ν]
   {L M : E → ℝ} {F : E → E} {w : ι → ℝ} {g : ι → E → E} {κ γ : ℝ} {l : ℝ → ℝ}
 
@@ -275,7 +269,7 @@ theorem models_check (P : Split L F w g) (U : Gauge L M) (κ0 : 0 < κ) (γ0 : 0
   · obtain ⟨C, C0, R⟩ := same q θ θ0
     exact ⟨C, C0, fun h a b => R h a (b.trans l1)⟩
 
-/-- **Algorithm 2 on general models, with two-sided averages.** The hypotheses are those of `MdlRun.models`: the potential `L` is a model
+/-- **Algorithm 2 on general models, with two-sided averages.** The potential `L` is a model
 that grows at least quadratically, its score is the mean of the scores `g i` with the weights `w i`, and the `g i` and their first
 derivatives are at most `G e^{G |x|}`. The algorithm goes back to `z₀` before a step from a state with
 `|x|² + |v|² > K log (1 / h) ^ (3 / 2)`. -/
@@ -287,13 +281,6 @@ theorem models (P : Split L F w g) {c C G : ℝ} (c0 : 0 < c) (low : ∀ x, c * 
   exact models_check P (gauge_sq c0 P.model.one low) κ0 γ0 hN hν
     (check_radius D0 hD (radius_top K0) (radius_small K)) z₀
 
-/-- **A check with the potential**, for every model. -/
-theorem models_level (P : Split L F w g) (hN : 2 ≤ Fintype.card J) (hν : ∀ b, ν.real {b} = pp (pr w) b) (γ0 : 0 < γ)
-    (κ0 : 0 < κ) : ∃ l : ℝ → ℝ, Tendsto (fun h => l h / log (1 / h)) (𝓝[>] 0) atTop ∧
-      ∀ z₀ : E × E, WorksTwo.{w} L L w g ν γ κ l z₀ := by
-  obtain ⟨l, T⟩ := check_self (data P (Gauge.self P.model) hN hν κ0)
-  exact ⟨l, T.top, fun z₀ => models_check P (Gauge.self P.model) κ0 γ0 hN hν T z₀⟩
-
 end statement
 
 section instances
@@ -303,7 +290,7 @@ open DerivNorm MdlNetBase MdlRunGrow MdlNetRun
 variable {S : Type*} [Fintype S] {F : E → E} {c : ℝ} {ℓ : S → E → ℝ} {R : E → ℝ} {J : Type*} [Fintype J] [DecidableEq J]
   [MeasurableSpace (J → S)] [MeasurableSingletonClass ((J → S) × (J → S))] {ν : Measure ((J → S) × (J → S))} [IsProbabilityMeasure ν]
 
-/-- **The theorem for every posterior of `prop:models`.** The structure `MdlNetRun.Post` is proved there for generalized linear models,
+/-- **The theorem for every posterior of `prop:models`.** The structure `MdlNetRun.Post` is proved there for
 networks, hierarchical models and unknown noise levels. The datum `s` is drawn with the probability `p s > 0`. -/
 theorem posterior {p : S → ℝ} (P : Post F c ℓ R) (p0 : ∀ s, 0 < p s) (p1 : ∑ s, p s = 1) (hN : 2 ≤ Fintype.card J)
     (hν : ∀ b, ν.real {b} = pp (pr p) b) {γ κ K : ℝ} (γ0 : 0 < γ) (κ0 : 0 < κ) (K0 : 0 < K) (z₀ : E × E) :

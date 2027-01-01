@@ -54,10 +54,4 @@ theorem stationary_iff {h : ℝ} (h0 : 0 < h) (h2 : h < 2) (σ : ℝ) (μ : Meas
     step h σ (fun x => -x) μ = μ ↔ μ = gauss E √((4 + σ ^ 2 * h ^ 2) / (4 - h ^ 2)) := by
   rw [step_gaussian]; exact ula_stationary_iff h0 h2 σ μ
 
-/-- The noise bias `σ² h² / (4 - h²)` is `σ² h² / 4` up to `σ² h⁴ / (4 (4 - h²))`. -/
-theorem noise_bias {h : ℝ} (h2 : h ^ 2 < 4) (σ : ℝ) :
-    (4 + σ ^ 2 * h ^ 2) / (4 - h ^ 2) - (4 + 0 ^ 2 * h ^ 2) / (4 - h ^ 2) = σ ^ 2 * h ^ 2 / 4 + σ ^ 2 * h ^ 4 / (4 * (4 - h ^ 2)) := by
-  have : 4 - h ^ 2 ≠ 0 := by linarith
-  field_simp; ring
-
 end RTS.UlaNoise

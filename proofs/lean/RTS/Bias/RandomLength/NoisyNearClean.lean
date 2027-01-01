@@ -8,7 +8,6 @@ import RTS.Bias.RandomLength.OppositeDirections
   the number of steps.
 * `good_steps`: with probability at least `1/4` a noisy trajectory also is close to the clean one, uniformly on a ball. At a fixed start this is the bound `BiasPath.near_end` in mean
   square, and a finite net with the Lipschitz bounds gives the whole ball.
-* `retrace`: the clean trajectory retraces itself after a reversal of the velocity, for every factor of the score.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -123,19 +122,6 @@ structure Reg (F : Phase E → Phase E) (R C : ℝ) : Prop where
   lip : ∀ z z' : Phase E, ‖z.1‖ ≤ R → ‖z'.1‖ ≤ R → ‖(F z).1 - (F z').1‖ + ‖((F z).2 : E) - (F z').2‖ ≤ C * (‖z.1 - z'.1‖ + ‖(z.2 : E) - z'.2‖)
   sd : ∀ lm : ℝ, 0 ≤ lm → ∀ z₀ z₁ z₂ : Phase E, ‖z₀.1‖ ≤ R → ‖z₁.1‖ ≤ R → ‖z₂.1‖ ≤ R → Ph lm (F z₀) (F z₁) (F z₂) ≤ C * Ph lm z₀ z₁ z₂
 
-variable {B : Type*}
-
-/-- **A clean trajectory retraces itself.** -/
-theorem retrace (g : B → E → E) {T : List Sub} (hT : T.reverse = T) (c : B) {k₁ k₂ : ℕ} (hk : k₂ ≤ k₁) (z : Phase E) :
-    run g (moves T fun _ : Fin k₂ => c) (Sampler.flip (run g (moves T fun _ : Fin k₁ => c) z)) = Sampler.flip (run g (moves T fun _ : Fin (k₁ - k₂) => c) z) := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have e : moves T (fun _ : Fin (j + k₂) => c) = moves T (fun _ : Fin j => c) ++ moves T (fun _ : Fin k₂ => c) := by
-    simp only [moves, List.ofFn_const, List.replicate_add, List.flatMap_append]
-  have r : (moves T fun _ : Fin k₂ => c).reverse = moves T fun _ : Fin k₂ => c := (moves_rev hT (fun _ : Fin k₂ => c)).symm
-  rw [Nat.add_sub_cancel, e, run_append]
-  have := run_reverse g (moves T fun _ : Fin k₂ => c) (run g (moves T fun _ : Fin j => c) z)
-  rwa [r] at this
-
 end reg
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
@@ -151,11 +137,6 @@ theorem meas_Fn (h : Tame L m b M Γ γ) {sg : E → ℝ} (mg : Measurable sg) (
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
 theorem darc_one : darc (DKD 1) = 1 ∧ karc (DKD 1) = 1 := by
   constructor <;> simp only [DKD, darc, karc] <;> norm_num
-
-omit [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
-theorem path_Fn (sg : E → ℝ) (a : ℝ) {t : ℝ} (t0 : 0 ≤ t) {k : ℕ} (ω : Fin k → E) (z : Phase E) : ‖(Fn L sg a t ω z).1 - z.1‖ ≤ k * t := by
-  have := run_disp (g := gn (scr L) sg a) (DKD 1) t0 k ω z
-  rwa [darc_one.1, mul_one, ← DKD_scale] at this
 
 omit [Nontrivial E] in
 /-- **Bounds for noisy trajectories that contain the number of steps only through the length.** -/
@@ -292,29 +273,5 @@ theorem good_steps (h : Tame L m b M Γ γ) (hD : 2 ≤ Module.finrank ℝ E) {R
         ‖((Fn L sg a t ω y).2 : E) - (Fn L sg a t (fun _ : Fin k => 0) y).2‖ + ‖((Fn L sg a t (fun _ : Fin k => 0) y).2 : E) - (Fn L sg a t (fun _ : Fin k => 0) z).2‖ := by
       refine le_trans (le_of_eq ?_) norm_add₃_le; congr 1; abel
     linarith [n3.1, n3.2]
-
-/-- **Two noisy trajectories near clean ones** satisfy the hypotheses `Pair`. -/
-theorem noisy_pair (h : Tame L m b M Γ γ) {R S C e a t : ℝ} {sg : E → ℝ} (mg : Measurable sg) (S0 : 0 ≤ S) (t0 : 0 ≤ t) {k₁ k₂ : ℕ} (hk : k₂ ≤ k₁) (h1 : k₁ * t ≤ S) {ω₁ : Fin k₁ → E} {ω₂ : Fin k₂ → E}
-    (r1 : Reg (Fn L sg a t ω₁) (R + S) C) (r2 : Reg (Fn L sg a t ω₂) (R + S) C) (c2 : Reg (Fn L sg a t fun _ : Fin k₂ => 0) (R + S) C)
-    (c3 : Reg (Fn L sg a t fun _ : Fin (k₁ - k₂) => 0) (R + S) C)
-    (n1 : ∀ z : Phase E, ‖z.1‖ ≤ R + S → ‖(Fn L sg a t ω₁ z).1 - (Fn L sg a t (fun _ : Fin k₁ => 0) z).1‖ +
-      ‖((Fn L sg a t ω₁ z).2 : E) - (Fn L sg a t (fun _ : Fin k₁ => 0) z).2‖ ≤ e)
-    (n2 : ∀ z : Phase E, ‖z.1‖ ≤ R + S → ‖(Fn L sg a t ω₂ z).1 - (Fn L sg a t (fun _ : Fin k₂ => 0) z).1‖ +
-      ‖((Fn L sg a t ω₂ z).2 : E) - (Fn L sg a t (fun _ : Fin k₂ => 0) z).2‖ ≤ e) :
-    Pair (Fn L sg a t ω₁) (Fn L sg a t ω₂) (Fn L sg a t fun _ : Fin k₁ => 0) (Fn L sg a t fun _ : Fin k₂ => 0) (Fn L sg a t fun _ : Fin (k₁ - k₂) => 0) R S C e where
-  m1 := (meas_Fn h mg a t k₁).comp (f := fun z : Phase E => (z, ω₁)) (by fun_prop)
-  m2 := (meas_Fn h mg a t k₂).comp (f := fun z : Phase E => (z, ω₂)) (by fun_prop)
-  path1 z := (path_Fn sg a t0 ω₁ z).trans h1
-  path2 z := (path_Fn sg a t0 _ z).trans h1
-  sd1 lm l0 z₀ z₁ z₂ q0 q1 q2 := r1.sd lm l0 z₀ z₁ z₂ (by linarith) (by linarith) (by linarith)
-  sd2 := r2.sd
-  sd3 lm l0 z₀ z₁ z₂ q0 q1 q2 := c3.sd lm l0 z₀ z₁ z₂ (by linarith) (by linarith) (by linarith)
-  lip z z' q0 q1 := (le_add_of_nonneg_right (norm_nonneg _)).trans (c2.lip z z' q0 q1)
-  near1 z hz := n1 z (by linarith)
-  near2 z hz := (le_add_of_nonneg_right (norm_nonneg _)).trans (n2 z hz)
-  back z := by
-    have := retrace (gn (scr L) sg a) (T := DKD t) rfl 0 hk z
-    have e := congrArg Prod.fst this
-    exact e
 
 end RTS.ZigNoise
