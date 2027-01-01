@@ -26,15 +26,16 @@ Let $\bar x_n$ be the average of the first $n$ positions of \cref{alg:thermostat
 c_{\gamma_r}(w) = \frac{4B}{h^2}\tanh\Bigl(\frac{\gamma_r h}{2}\Bigr)\,\frac{\abs{H^{-1} w}^2}{w^\top H^{-1} w}.
 \end{equation}
 \begin{enumerate}[label=(\roman*)]
-\item Under the setting and step-size rule \eqref{eq:rule} of \cref{thm:rule}, with errors that take finitely many values, $nB\,\E[(w \cdot (\bar x_n - x_\star))^2] / (w^\top H^{-1} w)$ converges as $n \to \infty$ from every finite-second-moment start to a limit $\cost(w)$ satisfying
+\item Under the setting and either step-size rule \eqref{eq:rule} or \eqref{eq:rule-joint} of \cref{thm:rule}, every $w \ne 0$ admits $\cost(w)$ satisfying
 \begin{equation}\label{eq:cost-band}
-c(w) + 0.707\,c_{\gamma_r}(w) \le \cost(w) \le 1.361\,c(w) + c_{\gamma_r}(w).
+c(w) + 0.707\,c_{\gamma_r}(w) \le \cost(w) \le 1.361\,c(w) + c_{\gamma_r}(w)
 \end{equation}
-\item Under the large-sample setting of \cref{thm:many} with the automatic step size $h$ and $c(w)$ at $x_\star$, fix $\delta \in (0, 1)$ and $M_{\max} > 0$. There exist constants $c_0, C, M_0, N_1 > 0$ depending on the data only through the constants of \cref{thm:many} (with only $N_1$ depending on $M_{\max}$) such that for $N \ge N_1$, outside a warm-up event of probability at most $e^{-c_0 R}$, every $w \ne 0$ admits $\cost(w)$ satisfying
+such that $nB\,\E[(w \cdot (\bar x_n - x_\star))^2] / (w^\top H^{-1} w) = \cost(w) + O(1/n)$ from every start with finite second moments.
+\item Under the large-sample setting of \cref{thm:many} with the automatic step size $h$ and $c(w)$ at $x_\star$, there exist $c_0, C > 0$, for every $\delta > 0$ a number $M_0 > 0$, and for every $M_{\max}$ a threshold $N_1$, all depending on the data only through the constants of \cref{thm:many}, such that for $N \ge N_1$, outside a warm-up event of probability at most $e^{-c_0 R}$, every $w \ne 0$ admits $\cost(w)$ satisfying
 \[
 c(w) - C\sqrt{N} \le \cost(w) \le 1.361\,c(w) + C\sqrt{N}.
 \]
-Setting $\sigma_n^2 = \cost(w)\,w^\top H^{-1} w / (nB)$, for $M_0 N \le n \le M_{\max} N$ the average $w \cdot \bar x_n$ lies, with probability at least $1 - \delta$, within $\delta \sigma_n$ of a random variable whose MSE for $w \cdot x_\star$ is at most $(1 + \delta)\sigma_n^2$. If $L$ is convex, the posterior mean and covariance replace $x_\star$ and $H^{-1}$ in this last statement.
+Set $\sigma_n(w)^2 = \cost(w)\,w^\top H^{-1} w / (nB)$. There are random vectors $Y_n$ with two properties. With probability at least $1 - \delta$, $\abs{w \cdot \bar x_n - w \cdot Y_n} \le \delta\,\sigma_n(w)$ for all $1 \le n \le M_{\max} N$ and all $w \ne 0$ simultaneously. For all $n \ge M_0 N$ and $w \ne 0$, the MSE of $w \cdot Y_n$ for $w \cdot x_\star$ lies between $(1 - \delta)\,\sigma_n(w)^2$ and $(1 + \delta)\,\sigma_n(w)^2$. If $L$ is convex, both hold with the posterior mean and covariance in place of $x_\star$ and $H^{-1}$.
 \end{enumerate}
 \end{theorem}
 
@@ -55,7 +56,7 @@ Shuffled epochs cancel gradient noise across a pass (\cref{prop:epochs}) only wh
 \begin{equation}\label{eq:epoch-cost}
 \frac{2\,\kappa^{2/3}}{(24\,\epsilon)^{1/3}}
 \end{equation}
-for undamped shuffling ($\approx 2$ passes at $\kappa = 1$ and $40$ at $\kappa = 100$ for $\epsilon = 0.05$). Forward-backward symmetric shuffling \citep[SMS-UBU,][]{sanzSernaZygalakis_2021,paulin_2025} cancels the leading odd term and improves the exponent from $\kappa^{2/3}$ to $\kappa^{3/5}$ (Online Supplement, \cref{S-sec:f-epochs}).
+for undamped shuffling ($\approx 2$ passes at $\kappa = 1$ and $40$ at $\kappa = 100$ for $\epsilon = 0.05$). At this tolerance the exact optimum is at most $11\%$ smaller for $\kappa = 1$ and at most $1.1\%$ smaller for $\kappa = 100$. Forward-backward symmetric shuffling \citep[SMS-UBU,][]{sanzSernaZygalakis_2021,paulin_2025} cancels the leading odd term and improves the exponent from $\kappa^{2/3}$ to $\kappa^{3/5}$ (Online Supplement, \cref{S-sec:f-epochs}).
 
 Directional friction eliminates the narrow-axis epoch-duration bottleneck. Because batch friction absorbs gradient heating at any epoch length, pass cost stays on a flat $O(1)$-pass plateau as long as wide-axis batch friction $\frac{h}{2B}N\lambda_{\min}(H)$ matches the natural oscillation scale $\lambda_{\min}(H)^{1/2}$. When narrow-axis noise sets $h^2 N\lambda_{\max}(H)/B \approx 0.1$, this plateau extends up to $\kappa \approx N/(40B)$, and up to $\frac{N}{4B}(h^2 N\lambda_{\max}(H)/B)$ in general. Only at very small $N/B$ do shuffled epochs regain their short-epoch advantage: on our $N = 50, D = 200$ simulated linear regression, one epoch spans just \BandsWideEpoch{} narrow-axis SDs and cancels all but \BandsWideHeat{}\% of independent-batch heat.
 

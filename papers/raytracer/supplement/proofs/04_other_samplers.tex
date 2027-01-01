@@ -32,7 +32,11 @@ If $\sin\Theta = 0$ and $\sigma>0$, there is no stationary distribution.
 \end{enumerate}
 \end{theorem}
 
-\Cref{M-prop:others} is the difference relative to $\sigma = 0$. In~(i) this difference is $\sigma^2h^2/(4 - h^2)$. In~(ii) a quarter turn is $\vartheta = \cpi/2$, and $c_{\rm H}(\cpi/2) = \cpi/4$. In~(iii) SGHMC with a fixed friction adds pushes of variance $Q_0 = 2\gamma h$, as if the scores were exact. Then $Q/(2\gamma h) = 1 + \sigma^2h/(2\gamma)$, and at both positions the shift is $\sigma^2h/(2\gamma)$ to leading order. SGHMC with a calibrated friction assumes a noise level $\hat\sigma$ and reduces its own pushes to $Q_0 = 2\gamma h - \hat\sigma^2h^2\ge0$. The variance at the midpoint is then
+\Cref{M-prop:others} is the difference relative to $\sigma = 0$. In~(i) this difference is $\sigma^2h^2/(4 - h^2)\le\frac14\sigma^2h^2(1 + h^2)$ for $h\le1$. In~(ii) a quarter turn is $Kh = \cpi/2$, and the proof shows that for $h\le1$ the factor $c_K$ of $\sigma^2$ in \eqref{eq:s-hmc-exact} satisfies
+\begin{equation}\label{eq:s-quarter-turn}
+\tfrac\cpi4h\le c_K\le\tfrac\cpi4h\,(1 + h^2) .
+\end{equation}
+In~(iii) SGHMC with a fixed friction adds pushes of variance $Q_0 = 2\gamma h$, as if the scores were exact. Then $Q/(2\gamma h) = 1 + \sigma^2h/(2\gamma)$, and the shift at $x$ is $\sigma^2h/(2\gamma)$ times $1 + h^2/(4 - h^2 - 2\gamma h)$, which is at most $1 + h^2$ for $h^2 + 2\gamma h\le3$. SGHMC with a calibrated friction assumes a noise level $\hat\sigma$ and reduces its own pushes to $Q_0 = 2\gamma h - \hat\sigma^2h^2\ge0$. The variance at the midpoint is then
 \begin{equation}\label{eq:s-sghmc-level}
 1 + \frac{\gn - \hat\gamma_n}\gamma,\qquad\hat\gamma_n = \frac{\hat\sigma^2h}2 .
 \end{equation}
@@ -59,6 +63,8 @@ The last two terms are independent of $x_0$, and their variance is
 \chi_h^2\sin^2\Theta + \sigma^2h^2\sum_{j=0}^{K-1}\sin^2\bigl((j + \tfrac12)\phi\bigr) = \chi_h^2\sin^2\Theta + \sigma^2h^2\Bigl(\frac K2 - \frac{\sin\Theta\cos\Theta}{2h\chi_h}\Bigr) .
 \]
 The sum follows from $2\sin\phi\,\cos((2j + 1)\phi) = \sin((2j + 2)\phi) - \sin(2j\phi)$. If $\sin\Theta\ne0$, we divide by $1 - \cos^2\Theta$ and obtain \eqref{eq:s-hmc-exact}. For fixed $\vartheta = Kh$ we have $\Theta = \vartheta + O(h^2)$ and $\chi_h = 1 + O(h^2)$, which proves \eqref{eq:s-hmc-factor}. If $\sin\Theta = 0$ and $\sigma>0$, then $x_K = \pm x_0$ plus an independent Gaussian term of positive variance $\mathsf c^2$. The characteristic function $\phi_\mu$ of a stationary distribution would satisfy $\abs{\phi_\mu(t)} = \abs{\phi_\mu(t)}\,e^{-\mathsf c^2t^2/2}$, so it would vanish for all $t\ne0$. This contradicts its continuity at $\phi_\mu(0) = 1$.
+
+For a quarter turn let $Kh = \frac\cpi2$, $h\le1$ and $e = \Theta - \frac\cpi2$. From $t\le\arcsin t\le t + t^3$ for $0\le t\le\frac12$ we get $0\le e\le\frac14Kh^3 = \frac\cpi8h^2$. Since $\sin\Theta = \cos e$ and $\cos\Theta = -\sin e$, we have $c_K = \frac\cpi4h\bigl(1 + \tan^2e + \frac2{\cpi\chi_h}\tan e\bigr)\ge\frac\cpi4h$. With $\tan e\le1.06\,e\le0.42\,h^2$ and $\chi_h\ge\frac{\sqrt3}2$ the last two terms add up to at most $(0.18 + 0.31)h^2$, which proves \eqref{eq:s-quarter-turn} (\lean{RayOtherSamplers.quarter\_turn}).
 
 (iii) Let $\lambda = 1 - \gamma h$. A step is $x' = x + hp$ and $p' = -hx + (\lambda - h^2)p + Q^{1/2}\xi'$ with a standard Gaussian $\xi'$. The matrix $A$ of this recursion for $(x, p)$ has determinant $\lambda$ and trace $1 + \lambda - h^2$, so its eigenvalues are the zeros of $\mathfrak p(z) = z^2 - (1 + \lambda - h^2)z + \lambda$. The zeros of such a polynomial lie inside the unit circle if and only if $\mathfrak p(1)>0$, $\mathfrak p(-1)>0$ and $\abs\lambda<1$. Here $\mathfrak p(1) = h^2$ and $\mathfrak p(-1) = 4 - 2\gamma h - h^2$. If the second number is positive, then $0<\gamma h<2$ and the third condition holds as well.
 

@@ -192,6 +192,9 @@ import RTS.Accuracy.Epochs.HeatShuffled
 import RTS.Accuracy.Epochs.HeatSmallSteps
 import RTS.Accuracy.Epochs.HeatStationary
 import RTS.Accuracy.Epochs.HeatWindows
+import RTS.Accuracy.Epochs.ExcessBelow
+import RTS.Accuracy.Epochs.HeatLeftBound
+import RTS.Accuracy.Epochs.SameCoefficientInside
 import RTS.Accuracy.ExplicitBias.BiasAtGivenStep
 import RTS.Accuracy.ExplicitBias.LogisticAtGivenStep
 
@@ -203,7 +206,7 @@ import RTS.Accuracy.ExplicitBias.LogisticAtGivenStep
 * `BiasSize`: explicit bounds for the bias coefficient (15 files)
 * `ExplicitBias`: the distance to the target at a given step (25 files)
 * `GrowingNoise`: score noise of linear growth, clipped scores, regression (26 files)
-* `Epochs`: batches from shuffled data (51 files)
+* `Epochs`: batches from shuffled data (54 files)
 * `Blocks`: functions of a few parameters and local interactions (17 files)
 * `ErrorOfAverages`: the error of an average along the mini-batch chain (14 files)
 * `TwoSided`: the statistical error between two bounds at every friction (8 files)

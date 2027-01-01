@@ -62,14 +62,15 @@ theorem cauchy_warm_ever : ∃ (β₀ C₁ C r₀ : ℝ) (R : ℕ), 0 < β₀ �
   exact h.trans (small c0)
 
 /-- **The warm-up and long runs for the data sets with Cauchy errors**, without a safeguard. The setting is that of `cauchy_warm_ever`, for `C log (1 / ε) N ≤ k ≤ N ^ (q + 1)` steps. -/
-theorem cauchy_warm_long : ∃ (β₀ C : ℝ) (R : ℕ), 0 < β₀ ∧ 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ q : ℕ, ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
+theorem cauchy_warm_long : ∃ (β₀ β₁ C : ℝ) (R : ℕ), 0 < β₀ ∧ 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ q : ℕ, ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
     ∃ (ν : Measure ((Fin 2 → Fin n × Bool) × (Fin 2 → Fin n × Bool))) (_ : IsProbabilityMeasure ν), (∀ b, ν.real {b} = pp (pr (unif (Fin n × Bool))) b) ∧
       (WarmUp.draws R ν ℝ).real {ω | ¬ (β₀ ≤ n * 2 * WarmUp.step (fun i => err (grad n) i 0) (((n : ℝ) * 2) • curvC) 0.7 ω ∧
+        n * 2 * WarmUp.step (fun i => err (grad n) i 0) (((n : ℝ) * 2) • curvC) 0.7 ω ≤ β₁ ∧
         ∀ h, β₀ ≤ n * 2 * h → h ≤ WarmUp.step (fun i => err (grad n) i 0) (((n : ℝ) * 2) • curvC) 0.7 ω →
           Win (grad n) 0 curvC 0 ν h 0.7 ((dirac 0).prod (stdGaussian ℝ)) 0.841 1.146 ε (C * log (1 / ε)) (((n : ℝ) * 2) ^ q))} ≤ 0.01 := by
-  obtain ⟨β₀, C, c, β0, C0, c0, main⟩ := BigLongWarm.warm.{0, 0, 0} (E := ℝ) (J := Fin 2) (κ := 2) (l := 24 / 25) (ς := 16 / 25) (r := 1) (γ₀ := 0.7) (γ₁ := 0.7)
+  obtain ⟨β₀, β₁, C, c, β0, C0, c0, main⟩ := BigLongWarm.warm.{0, 0, 0} (E := ℝ) (J := Fin 2) (κ := 2) (l := 24 / 25) (ς := 16 / 25) (r := 1) (γ₀ := 0.7) (γ₁ := 0.7)
     (C₀ := 0) (Λ := 24 / 25) (by simp) (by norm_num)
-  refine ⟨β₀, C, ⌈100 / c⌉₊, β0, C0, fun ε ε0 ε1 q => ?_⟩
+  refine ⟨β₀, β₁, C, ⌈100 / c⌉₊, β0, C0, fun ε ε0 ε1 q => ?_⟩
   obtain ⟨N₀, main⟩ := main ε ε0 ε1 q
   refine ⟨max N₀ 1, fun n hn => ?_⟩
   have hn1 : N₀ ≤ n := (le_max_left _ _).trans hn

@@ -48,15 +48,15 @@ theorem good_bound (G : Good N Γ r μ U s γ) (B : BatchP Γ n Sh ν Kh M' h₀
   obtain ⟨R', l, H, Li, hl⟩ := noiseP T B
   have t := test_swap hc q2 h
   have sym := hess_sym hU gr hs
-  have sX := SC_X Q H
-  have sW := SC_W0 Q (scs T) hs
+  have sX := SC_X (.of_quad Q) H.alg
+  have sW := SC_W0 (.of_quad Q) (scs T) hs
   have := P.prob
   have cs : ∀ {Z : E × E → E}, SC (Vq a W) Z → |∫ z, ⟪gv φ z, Z z⟫ ∂(μ.tilted fun x => -U x).prod (stdGaussian E)| ≤
       A * √(∫ x, ∫ v, ‖Z (x, v)‖ ^ 2 ∂stdGaussian E ∂μ.tilted fun x => -U x) := fun {Z} hZ => by
     rw [← integral_prod (fun z : E × E => ‖Z z‖ ^ 2) (P.int _ (SC_normsq Q.nonneg hZ))]
-    exact (cs_bound Q P (SC_gv Q.nonneg t.1) hZ).trans (mul_le_mul_of_nonneg_right hA (sqrt_nonneg _))
-  refine ⟨by rw [noise_ibp Q P H t.1]; exact cs sX, ?_⟩
-  rw [full_ibp Q P H hs sym t γ, noise_ibp Q P H t.1,
+    exact (cs_bound (.of_quad Q) P (SC_gv Q.nonneg t.1) hZ).trans (mul_le_mul_of_nonneg_right hA (sqrt_nonneg _))
+  refine ⟨by rw [noise_ibp (.of_quad Q) P H.alg t.1]; exact cs sX, ?_⟩
+  rw [full_ibp (.of_quad Q) P H.alg hs sym t γ, noise_ibp (.of_quad Q) P H.alg t.1,
     ← integral_add (P.int _ (SC_inner Q.nonneg (SC_gv Q.nonneg t.1) sW)) (P.int _ (SC_inner Q.nonneg (SC_gv Q.nonneg t.1) sX))]
   simp only [← inner_add_right]
   exact cs (sW.add sX)

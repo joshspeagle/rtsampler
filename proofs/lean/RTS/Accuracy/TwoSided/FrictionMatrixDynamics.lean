@@ -209,7 +209,7 @@ theorem field_form (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × 
       ∫ z, ⟪gv φ z, fderiv ℝ X z.1 z.2⟫ ∂pr.prod (stdGaussian E) := by
     rw [integral_prod _ i1, integral_prod _ i3]
     refine integral_congr_ae (.of_forall fun x => ?_)
-    obtain ⟨-, -, l⟩ := lin_ibp Q h.1 x (fderiv ℝ X x)
+    obtain ⟨-, -, l⟩ := lin_ibp (.of_quad Q) h.1 x (fderiv ℝ X x)
     refine Eq.trans (integral_congr_ae (.of_forall fun v => ?_)) (l.symm.trans (integral_congr_ae (.of_forall fun v => ?_)))
     · simp only; ring
     · simp only [gv_inner]

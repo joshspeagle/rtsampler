@@ -1,4 +1,5 @@
-import RTS.Paper.RayTracer.Process
+import RTS.Paper.RayTracer.PositionLimit
+import RTS.Paper.RayTracer.CollapseTime
 import RTS.Collapse.LowRankNoise.CollapseLimitAdditions
 
 /-!
@@ -6,20 +7,20 @@ import RTS.Collapse.LowRankNoise.CollapseLimitAdditions
 
 The paper (the noisy subspace `𝒮` is `V` in Lean, and below):
 
-> **Theorem 9 (Subspace collapse).** Let `𝒮 ⊂ ℝ^D` be a subspace of dimension `k` with `2 ≤ k < D`, let `x_𝒮` and `x_⊥` denote the
-> orthogonal projections of `x` onto `𝒮` and `𝒮^⊥`, and let `π(x) = π_𝒮(x_𝒮) π_⊥(x_⊥)` with `log π` twice continuously differentiable. Let
-> the gradient errors in (7) be Gaussian with covariance `σ² (D/k) P_𝒮`, where `P_𝒮` is orthogonal projection onto `𝒮`, and run
-> Algorithm 1 with `γ_r = 0` and no full refreshment. Define the collapsed manifold `𝒞 = {(x, v) : v_⊥ = 0, ∇ log π_⊥(x_⊥) = 0}`.
+> **Theorem 9 (Subspace collapse).** Let `𝒮 ⊂ ℝ^D` be a subspace of dimension `k` with `2 ≤ k < D`, let `x_𝒮` and `x_⊥` denote the orthogonal projections of
+> `x` onto `𝒮` and `𝒮^⊥`, and let `π(x) = π_𝒮(x_𝒮) π_⊥(x_⊥)` with `log π` twice continuously differentiable. Let the gradient errors in (7) be Gaussian with
+> covariance `σ² (D/k) P_𝒮`, where `P_𝒮` is orthogonal projection onto `𝒮`, and run Algorithm 1 with `γ_r = 0` and no full refreshment. Define the collapsed
+> manifold `𝒞 = {(x, v) : v_⊥ = 0, ∇ log π_⊥(x_⊥) = 0}`.
 >
 > (i) For every `h > 0`, the set `𝒞` is forward-invariant and `x_⊥` remains constant inside `𝒞`.
 >
-> (ii) As `h → 0` at fixed `D` and `γ_n > 0`, the chain restricted to `𝒞` converges in finite-dimensional distributions to a diffusion
-> preserving the density proportional to `π_𝒮^{(k-1)/(D-1)}` (when integrable) paired with an independent velocity `v_𝒮` uniform on the
-> sphere of radius `√D` in `𝒮`.
+> (ii) As `h → 0` at fixed `D` and `γ_n > 0`, the chain converges from every start in finite-dimensional distributions to a diffusion. On `𝒞` this diffusion
+> preserves the density proportional to `π_𝒮^{(k-1)/(D-1)}` (when integrable) paired with an independent velocity `v_𝒮` uniform on the sphere of radius `√D`
+> in `𝒮`.
 >
-> (iii) Suppose `k ≥ 4`, `log π_⊥` is bounded above with three continuous derivatives, and
-> `(1/√D) sup |∇ log π_𝒮(x_𝒮)| < (D/(D-1)) ((k-3)/k) γ_n`. (25) Then every weak limit of stationary distributions as `h → 0` at fixed `D`
-> and `γ_n` concentrates on `𝒞`.
+> (iii) Suppose `k ≥ 4`, `log π_⊥` is bounded above with three continuous derivatives, and `Δ = (D/(D-1)) ((k-3)/k) γ_n - (1/√D) sup |∇ log π_𝒮(x_𝒮)| > 0`.
+> (27) Then the diffusion in (ii) satisfies from every start `∫₀^∞ E[(π_⊥(x_⊥)/sup π_⊥)^{2/(D-1)} |v_⊥|²/D] dt ≤ (D-1)/(2 D Δ)`, (28) and every weak limit of
+> stationary distributions of the chain as `h → 0` at fixed `D` and `γ_n` concentrates on `𝒞`.
 
 **Where to look.** `productPotential` is the target, `noisyInside` is the score with errors in `V`, `collapsed` is the set `𝒞`, `collapsedLaw` is the
 distribution in the part (ii), and `collapse` is the theorem. Convergence in finite-dimensional distributions is defined in `Process.lean`.
@@ -30,9 +31,12 @@ distribution in the part (ii), and `collapse` is the theorem. Convergence in fin
 
 **Differences from the paper.**
 * That `log π` has two continuous derivatives is stated for `log π_V` and `log π_⊥`.
+* "A diffusion" is written out: a Markov process whose means change at the rate that `diffusionOperator` (`PositionLimit.lean`) gives, with the matrix
+  `subspaceNoise V γ_n` of the errors.
+* In (28) the number `m` is any lower bound of `L_⊥`, and `(π_⊥/sup π_⊥)^{2/(D-1)}` is the case `m = inf L_⊥`. The theorem also says that the integral over
+  all times exists. The condition `k ≥ 4` follows from `Δ > 0` and is not written there.
 * The part (ii) names the stationary point `x₀ = x_⊥`, which does not change by the part (i), and the distribution of the state for this `x₀`.
-* The limit in the part (ii) is a Markov process. That it is a diffusion is proved in the text (`lem:s-small-steps`).
-* The number `M` in the part (iii) is any bound for `|∇ log π_V|`, for example the supremum. The condition `2 ≤ k` is not used there.
+* The number `M` in the part (iii) is any bound for `|∇ log π_V|`, for example the supremum.
 
 **The conditions can hold**, for example for the target of `collapse_example`.
 -/
@@ -64,6 +68,9 @@ noncomputable def noisyInside (V : Submodule ℝ E) (s : E → E) (σ : ℝ) (ζ
 
 /-- **The size `σ` of the errors** for which the noise friction `σ² h/2` is `γ_n`. -/
 noncomputable def errorSize (γn h : ℝ) : ℝ := √(2 * γn / h)
+
+/-- **The matrix** `G = √(2 γ_n D/k) P_V` for which these errors are `h^{-1/2} G ζ` at the noise friction `γ_n`. -/
+noncomputable def subspaceNoise (V : Submodule ℝ E) (γn : ℝ) (_ : E) : E →L[ℝ] E := √(2 * γn * (dim E / dim V)) • V.starProjection
 
 /-- **The set `𝒞`** of the states with `v_⊥ = 0` and `∇ log π_⊥(x_⊥) = 0`. -/
 def collapsed (V : Submodule ℝ E) (Lp : Vᗮ → ℝ) : Set (State E) :=
@@ -202,87 +209,6 @@ theorem collapsed_invariant (hk : 2 ≤ Module.finrank ℝ V) (hD : 2 ≤ Module
   rw [law]
   exact B
 
-theorem ofUnit_closed (hD : 2 ≤ Module.finrank ℝ E) : IsClosedEmbedding (ofUnit : Phase E → State E) :=
-  IsClosedEmbedding.id.prodMap ((Homeomorph.smulOfNeZero √(dim E) (root_pos hD).ne').isClosedEmbedding.comp
-    Metric.isClosed_sphere.isClosedEmbedding_subtypeVal)
-
-/-- **Weak limits of distributions on a closed subset** come from weak limits in this subset. -/
-theorem weak_limit {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [TopologicalSpace Y] [NormalSpace Y] [MeasurableSpace Y]
-    [BorelSpace Y] [HasOuterApproxClosed Y] {J : X → Y} (hJ : IsClosedEmbedding J) {μs : ℕ → ProbabilityMeasure X} {νs : ℕ → ProbabilityMeasure Y}
-    (hs : ∀ i, (νs i : Measure Y) = (μs i : Measure X).map J) {ν : ProbabilityMeasure Y} (h : Tendsto νs atTop (𝓝 ν)) :
-    ∃ μ : ProbabilityMeasure X, (ν : Measure Y) = (μ : Measure X).map J ∧ Tendsto μs atTop (𝓝 μ) := by
-  have mJ := hJ.measurableEmbedding
-  have one : ∀ i, (νs i : Measure Y) (Set.range J) = 1 := fun i => by
-    rw [hs, mJ.map_apply, Set.preimage_range, measure_univ]
-  have full : (ν : Measure Y) (Set.range J) = 1 := by
-    refine le_antisymm prob_le_one ?_
-    have := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h hJ.isClosed_range
-    simpa only [one, limsup_const] using this
-  have back : ((ν : Measure Y).comap J).map J = ν := by
-    rw [mJ.map_comap]
-    exact Measure.restrict_eq_self_of_ae_mem ((prob_compl_eq_zero_iff hJ.isClosed_range.measurableSet).mpr full)
-  have p : IsProbabilityMeasure ((ν : Measure Y).comap J) := by
-    refine (Measure.isProbabilityMeasure_map_iff mJ.measurable.aemeasurable).mp ?_
-    rw [back]; infer_instance
-  refine ⟨(⟨(ν : Measure Y).comap J, p⟩ : ProbabilityMeasure X), back.symm, ?_⟩
-  rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto] at h
-  refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mpr fun f => ?_
-  obtain ⟨g, -, hg⟩ := BoundedContinuousFunction.exists_extension_norm_eq_of_isClosedEmbedding f hJ
-  have e : ∀ x, f x = g (J x) := fun x => (congrFun hg x).symm
-  have k1 : ∀ i, ∫ x, f x ∂(μs i : Measure X) = ∫ y, g y ∂(νs i : Measure Y) := fun i => by
-    rw [hs, mJ.integral_map]; simp only [e]
-  have k2 : ∫ x, f x ∂((ν : Measure Y).comap J) = ∫ y, g y ∂(ν : Measure Y) := by
-    nth_rewrite 2 [← back]
-    rw [mJ.integral_map]; simp only [e]
-  simp only [k1]
-  change Tendsto _ atTop (𝓝 (∫ x, f x ∂((ν : Measure Y).comap J)))
-  rw [k2]
-  exact h g
-
-theorem step_field_meas (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (h0 : 0 < h) {s : E → E} {K : E → E →L[ℝ] E} (hs : LocallyLipschitz s)
-    (hK : LocallyLipschitz K) (τ : ℝ) :
-    Measurable fun p : Phase E × E => stepG KK (fun p => s p.1) (fun p => K p.1) (dim E - 1)⁻¹ τ (h * √(dim E)) p.1 p.2 := by
-  have c : Continuous fun p : E × E => s p.2 + (τ / √(h * √(dim E))) • K p.2 p.1 :=
-    (hs.continuous.comp continuous_snd).add (((hK.continuous.comp continuous_snd).clm_apply continuous_fst).const_smul _)
-  have mF := pass_meas (s := fun ζ y => s y + (τ / √(h * √(dim E))) • K y ζ) h 0 c.measurable
-  refine (ofUnit_emb hD).measurable_comp_iff.mp ?_
-  have e : (ofUnit ∘ fun p : Phase E × E => stepG KK (fun p => s p.1) (fun p => K p.1) (dim E - 1)⁻¹ τ (h * √(dim E)) p.1 p.2) =
-      fun p => pass h 0 (fun ζ y => s y + (τ / √(h * √(dim E))) • K y ζ) (ofUnit p.1) (p.2, 0) :=
-    funext fun p => (pass_field hD h0 s K τ p.1 (p.2, 0)).symm
-  rw [e]
-  have m : Measurable fun p : Phase E × E => ((ofUnit p.1 : State E), (p.2, (0 : E))) :=
-    (ofUnit_meas.comp measurable_fst).prodMk (measurable_snd.prodMk measurable_const)
-  have := mF.comp m
-  exact this
-
-/-- Stationary distributions of the paper as stationary distributions of the archive. -/
-theorem stationary_field (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (h0 : 0 < h) {s : E → E} {K : E → E →L[ℝ] E} (hs : LocallyLipschitz s)
-    (hK : LocallyLipschitz K) (τ : ℝ) {μ : Measure (State E)}
-    (st : StationaryLaw (pass h 0 fun ζ y => s y + (τ / √(h * √(dim E))) • K y ζ) (normalDraws E) μ) :
-    ∃ μ' : Measure (Phase E), IsProbabilityMeasure μ' ∧
-      AnisoKernel.Stationary (stdGaussian E) (stepG KK (fun p => s p.1) (fun p => K p.1) (dim E - 1)⁻¹ τ (h * √(dim E))) μ' ∧ μ = μ'.map ofUnit := by
-  have H := AnisoProcess.plain_reg (measurable_KK (E := E)) AnisoKick.shear_KK (dim E - 1)⁻¹ τ (hs.comp AnisoLimitLaw.lfst)
-    (hK.comp AnisoLimitLaw.lfst)
-  have c : Continuous fun p : E × E => s p.2 + (τ / √(h * √(dim E))) • K p.2 p.1 :=
-    (hs.continuous.comp continuous_snd).add (((hK.continuous.comp continuous_snd).clm_apply continuous_fst).const_smul _)
-  have mF := pass_meas (s := fun ζ y => s y + (τ / √(h * √(dim E))) • K y ζ) h 0 c.measurable
-  have mS : Measurable fun p : Phase E × E => stepG KK (fun p => s p.1) (fun p => K p.1) (dim E - 1)⁻¹ τ (h * √(dim E)) p.1 p.2 := by
-    have := step_field_meas hD h0 hs hK τ
-    exact this
-  have mF' : Measurable fun q : Phase E × (E × E) =>
-      stepG KK (fun p => s p.1) (fun p => K p.1) (dim E - 1)⁻¹ τ (h * √(dim E)) q.1 q.2.1 := by
-    have m : Measurable fun q : Phase E × (E × E) => (q.1, q.2.1) := measurable_fst.prodMk (measurable_fst.comp measurable_snd)
-    exact mS.comp m
-  obtain ⟨μ', p', st', e⟩ := (stationary_iff (F' := fun z (ω : E × E) => stepG KK (fun p => s p.1) (fun p => K p.1) (dim E - 1)⁻¹ τ
-    (h * √(dim E)) z ω.1) (ofUnit_emb hD) speed_ofUnit (fun z hz => range_ofUnit hD hz) mF' mF fun z ω => pass_field hD h0 s K τ z ω).mp st
-  refine ⟨μ', p', ?_, e⟩
-  have q : μ'.prod (stdGaussian E) = (μ'.prod (normalDraws E)).map (Prod.map id Prod.fst) := by
-    have := Measure.map_prod_map μ' (normalDraws E) measurable_id (measurable_fst (α := E) (β := E))
-    rw [Measure.map_id, normalDraws, (measurePreserving_fst (μ := stdGaussian E) (ν := stdGaussian E)).map_eq] at this
-    exact this
-  rw [AnisoKernel.Stationary, q, Measure.map_map mS (measurable_id.prodMap measurable_fst)]
-  exact st'
-
 /-- **The part (iii).** -/
 theorem carried (hD : 2 ≤ Module.finrank ℝ E) {LV : V → ℝ} {Lp : Vᗮ → ℝ} (cV : ContDiff ℝ 2 LV) (hk : 4 ≤ Module.finrank ℝ V)
     (cp : ContDiff ℝ 3 Lp) {m : ℝ} (hm : ∀ x, m ≤ Lp x) {γn M : ℝ} (gn : 0 < γn) (hM : ∀ x, ‖score LV x‖ ≤ M)
@@ -330,6 +256,91 @@ theorem carried (hD : 2 ≤ Module.finrank ℝ E) {LV : V → ℝ} {Lp : Vᗮ �
   refine (ae_map_iff ofUnit_meas.aemeasurable (collapsed_meas cp2)).mpr ?_
   filter_upwards [C] with w hw using (mem_collapsed hD).mpr hw
 
+theorem noisyInside_field (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (h0 : 0 < h) (s : E → E) {γn : ℝ} (gn : 0 ≤ γn) :
+    noisyInside V s (errorSize γn h) = fun ζ y => s y + (√√(dim E) / √(h * √(dim E))) • subspaceNoise V γn y ζ := by
+  have r0 := sqrt_pos.mpr (root_pos hD)
+  have e : errorSize γn h * √(dim E / dim V) = √√(dim E) / √(h * √(dim E)) * √(2 * γn * (dim E / dim V)) := by
+    rw [errorSize, sqrt_mul h0.le, div_mul_cancel_right₀ r0.ne', sqrt_div (by positivity), sqrt_mul (by positivity : 0 ≤ 2 * γn)]
+    ring
+  funext ζ y
+  rw [noisyInside, e, mul_smul]
+  rfl
+
+/-- **The noiseless directions keep a velocity for a bounded time**, in the units of the paper. -/
+theorem velocity_share (hD : 2 ≤ Module.finrank ℝ E) (hk : 0 < Module.finrank ℝ V) (e : Dir E) {LV : V → ℝ} {Lp : Vᗮ → ℝ} (cV : ContDiff ℝ 2 LV)
+    (cp : ContDiff ℝ 3 Lp) {m M γn Δ : ℝ} (gn : 0 ≤ γn) (hm : ∀ x, m ≤ Lp x) (hM : ∀ x, ‖score LV x‖ ≤ M)
+    (hΔ : Δ = dim E / (dim E - 1) * ((dim V - 3) / dim V) * γn - 1 / √(dim E) * M) (Δ0 : 0 < Δ) {z : State E} (hz : ‖z.2‖ = √(dim E)) {g : ℝ → ℝ}
+    (hg : ∀ t, g t = ∫ y, exp (-(2 / (dim E - 1) * (Lp (outside V y.1) - m))) * (‖outside V y.2‖ ^ 2 / dim E)
+      ∂limitProcess e (ll_score (V := V) (score_of cV).lip (score_of (cp.of_le (by norm_num))).lip)
+        (LocallyLipschitz.const (√(2 * γn * (dim E / dim V)) • V.starProjection)) √√(dim E) t.toNNReal z) :
+    IntegrableOn g (Set.Ioi 0) ∧ ∫ t in Set.Ioi 0, g t ≤ (dim E - 1) / (2 * dim E * Δ) := by
+  have r0 := root_pos hD
+  have d0 := dim_pos hD
+  have d1 : 0 < dim E - 1 := by linarith [one_lt_dim hD]
+  have k0 : 0 < dim V := by exact_mod_cast hk
+  have rr : √(dim E) * √(dim E) = dim E := mul_self_sqrt d0.le
+  obtain ⟨w, rfl⟩ := range_ofUnit hD hz
+  have A := fun T : ℝ => occupation (V := V) (c := (dim E - 1)⁻¹) (τ := √√(dim E)) (r := √(2 * γn * (dim E / dim V))) (inv_pos.mpr d1).le (score_of cV).lip cp
+    (score_of (cp.of_le (by norm_num))).lip (fderiv_score Lp) (M := exp (-(2 * (dim E - 1)⁻¹ * m))) (b := (dim E - 1)⁻¹ * M)
+    (fun x => exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_left (hm _) (by positivity)))) (fun x => mul_le_mul_of_nonneg_left (hM x) (inv_pos.mpr d1).le) w
+    (T := T)
+  -- The integrand in both units.
+  obtain ⟨f, hf⟩ : ∃ f : ℝ → ℝ, f = fun t => ∫ x, AnisoTransverse.wt V (dim E - 1)⁻¹ Lp x.1 * ‖Vᗮ.starProjection (x.2 : E)‖ ^ 2
+    ∂PE (score_of cV).lip (score_of (cp.of_le (by norm_num))).lip √(2 * γn * (dim E / dim V)) (dim E - 1)⁻¹ √√(dim E) t.toNNReal w := ⟨_, rfl⟩
+  have on : g = fun t => exp (2 * (dim E - 1)⁻¹ * m) * f (t * √(dim E)) := funext fun t => by
+    have c2 : (t * √(dim E)).toNNReal = t.toNNReal * root E := by
+      rw [Real.toNNReal_mul' (sqrt_nonneg _)]
+      congr 1
+      exact Real.toNNReal_of_nonneg _
+    rw [hg, hf, limitProcess, lift_ofUnit hD, (ofUnit_emb hD).integral_map]
+    beta_reduce
+    rw [c2, ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun x => ?_)
+    have n : ‖outside V (ofUnit x).2‖ ^ 2 / dim E = ‖Vᗮ.starProjection (x.2 : E)‖ ^ 2 := by
+      rw [outside, ofUnit, map_smul, norm_smul, mul_pow, norm_of_nonneg r0.le, sq_sqrt d0.le, mul_div_cancel_left₀ _ d0.ne']
+      rfl
+    beta_reduce
+    rw [n, AnisoTransverse.wt, ← mul_assoc, ← exp_add]
+    congr 2
+    change -(2 / (dim E - 1) * (Lp (outside V x.1) - m)) = 2 * (dim E - 1)⁻¹ * m + -(2 * (dim E - 1)⁻¹ * Lp (outside V x.1))
+    ring
+  have g0 : ∀ t, 0 ≤ g t := fun t => by rw [hg]; exact integral_nonneg fun y => by positivity
+  -- Every finite time.
+  have fin : ∀ T : ℝ, 0 ≤ T → IntervalIntegrable g volume 0 T ∧ ∫ t in (0 : ℝ)..T, g t ≤ (dim E - 1) / (2 * dim E * Δ) := fun T T0 => by
+    obtain ⟨i, A⟩ := A (T * √(dim E)) (mul_nonneg T0 r0.le)
+    rw [← hf] at i
+    have sub : ∫ t in (0 : ℝ)..(T * √(dim E)), f t = √(dim E) * ∫ t in (0 : ℝ)..T, f (t * √(dim E)) := by
+      have k := intervalIntegral.smul_integral_comp_mul_right (f := f) (a := 0) (b := T) √(dim E)
+      rw [zero_mul, smul_eq_mul] at k
+      exact k.symm
+    change _ * (∫ t in (0 : ℝ)..(T * √(dim E)), (fun t : ℝ => ∫ x, AnisoTransverse.wt V (dim E - 1)⁻¹ Lp x.1 * ‖Vᗮ.starProjection (x.2 : E)‖ ^ 2
+      ∂PE (score_of cV).lip (score_of (cp.of_le (by norm_num))).lip √(2 * γn * (dim E / dim V)) (dim E - 1)⁻¹ √√(dim E) t.toNNReal w) t) ≤ _ at A
+    rw [← hf, sub] at A
+    have p := mul_le_mul_of_nonneg_left A (exp_pos (2 * (dim E - 1)⁻¹ * m)).le
+    rw [← exp_add, add_neg_cancel, exp_zero] at p
+    constructor
+    · have := (i.comp_mul_right (c := √(dim E))).const_mul (exp (2 * (dim E - 1)⁻¹ * m))
+      rwa [zero_div, mul_div_cancel_right₀ _ r0.ne', ← on] at this
+    · rw [on, intervalIntegral.integral_const_mul, le_div_iff₀ (by positivity)]
+      refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right p d1.le |>.trans_eq (one_mul _))
+      generalize (∫ t in (0 : ℝ)..T, f (t * √(dim E))) = J
+      rw [AnisoTransverse.rate, mul_pow, sq_sqrt (sqrt_nonneg _), sq_sqrt (by positivity), hΔ]
+      change _ = _ * (2 * (((dim E - 1)⁻¹ ^ 2 * √(dim E)) / 2 * (2 * γn * (dim E / dim V)) * (dim V - 3) - (dim E - 1)⁻¹ * M) * (√(dim E) * J)) * _
+      generalize exp (2 * (dim E - 1)⁻¹ * m) = X
+      generalize √(dim E) = q at rr r0 ⊢
+      generalize dim V = k at k0 ⊢
+      generalize dim E = D at rr d1 d0 ⊢
+      subst rr
+      have n : q ^ 2 - 1 ≠ 0 := by rw [sq]; exact d1.ne'
+      field_simp
+  -- All times.
+  have int : IntegrableOn g (Set.Ioi 0) := by
+    refine integrableOn_Ioi_of_intervalIntegral_norm_bounded ((dim E - 1) / (2 * dim E * Δ)) 0 (b := fun n : ℕ => (n : ℝ))
+      (fun n => (intervalIntegrable_iff_integrableOn_Ioc_of_le n.cast_nonneg).mp (fin n n.cast_nonneg).1) tendsto_natCast_atTop_atTop (.of_forall fun n => ?_)
+    simp only [Real.norm_of_nonneg (g0 _)]
+    exact (fin n n.cast_nonneg).2
+  exact ⟨int, le_of_tendsto' (intervalIntegral_tendsto_integral_Ioi 0 int tendsto_natCast_atTop_atTop) fun n : ℕ => (fin n n.cast_nonneg).2⟩
+
 end Bridge
 
 /-! ### The theorem -/
@@ -345,15 +356,25 @@ theorem collapse (V : Submodule ℝ E) (hk : 2 ≤ Module.finrank ℝ V) (hkD : 
     (∀ h σ : ℝ, 0 < h → ∀ z ∈ collapsed V Lp, ∀ (ω : ℕ → E × E) (n : ℕ),
       path (pass h 0 (noisyInside V (score (productPotential V LV Lp)) σ)) z ω n ∈ collapsed V Lp ∧
       outside V (path (pass h 0 (noisyInside V (score (productPotential V LV Lp)) σ)) z ω n).1 = outside V z.1) ∧
-    -- (ii) For `h → 0` at a fixed `γ_n > 0` there is a process `P`,
+    -- (ii) For `h → 0` at a fixed `γ_n > 0` there is a process `P` on the states with the speed `√D`,
     (∀ γn : ℝ, 0 < γn → ∃ P : ℝ≥0 → Kernel (State E) (State E), MarkovProcess P ∧
-      -- to which the chain with any start in `𝒞` converges,
-      (∀ (start : Measure (State E)) [IsProbabilityMeasure start], (∀ᵐ z ∂start, z ∈ collapsed V Lp) →
+      (∀ (t : ℝ≥0) (z : State E), ‖z.2‖ = √(dim E) → ∀ᵐ y ∂P t z, ‖y.2‖ = √(dim E)) ∧
+      -- to which the chain with any start converges. It is the diffusion with the operator `diffusionOperator`.
+      (∀ (start : Measure (State E)) [IsProbabilityMeasure start], (∀ᵐ z ∂start, ‖z.2‖ = √(dim E)) →
         ConvergesTo (fun h => pass h 0 (noisyInside V (score (productPotential V LV Lp)) (errorSize γn h))) (normalDraws E) start P) ∧
-      -- and which leaves the distribution with the power of `π_V` invariant.
+      (∀ f : State E → ℝ, ContDiff ℝ 3 f → HasCompactSupport f → ∀ (t : ℝ≥0) (z : State E), ‖z.2‖ = √(dim E) →
+        ∫ y, f y ∂P t z - f z = ∫ r in (0 : ℝ)..t, ∫ y, diffusionOperator (score (productPotential V LV Lp)) (subspaceNoise V γn) f y ∂P r.toNNReal z) ∧
+      -- It leaves the distribution with the power of `π_V` on `𝒞` invariant.
       ((Integrable fun x : V => exp (-((dim V - 1) / (dim E - 1) * LV x))) → ∀ x₀ : Vᗮ, score Lp x₀ = 0 →
-        ∀ t, (P t).Invariant (collapsedLaw V LV x₀))) ∧
-    -- (iii) Weak limits of stationary distributions are concentrated on `𝒞`.
+        ∀ t, (P t).Invariant (collapsedLaw V LV x₀)) ∧
+      -- (iii) Let `Δ > 0` be the number in (27). From every start the integral over all times of the noiseless share `|v_⊥|²/D`, weighted with a power of
+      -- `π_⊥/sup π_⊥`, exists and is at most the number in (28).
+      (ContDiff ℝ 3 Lp → ∀ m M Δ : ℝ, (∀ x, m ≤ Lp x) → (∀ x, ‖score LV x‖ ≤ M) →
+        Δ = dim E / (dim E - 1) * ((dim V - 3) / dim V) * γn - 1 / √(dim E) * M → 0 < Δ → ∀ z : State E, ‖z.2‖ = √(dim E) →
+        IntegrableOn (fun t : ℝ => ∫ y, exp (-(2 / (dim E - 1) * (Lp (outside V y.1) - m))) * (‖outside V y.2‖ ^ 2 / dim E) ∂P t.toNNReal z) (Set.Ioi 0) ∧
+        ∫ t in Set.Ioi (0 : ℝ), ∫ y, exp (-(2 / (dim E - 1) * (Lp (outside V y.1) - m))) * (‖outside V y.2‖ ^ 2 / dim E) ∂P t.toNNReal z ≤
+          (dim E - 1) / (2 * dim E * Δ))) ∧
+    -- Weak limits of stationary distributions are concentrated on `𝒞`.
     (4 ≤ Module.finrank ℝ V → ContDiff ℝ 3 Lp → (∃ m, ∀ x, m ≤ Lp x) → ∀ γn M : ℝ, 0 < γn → (∀ x, ‖score LV x‖ ≤ M) →
       1 / √(dim E) * M < dim E / (dim E - 1) * ((dim V - 3) / dim V) * γn →
         ∀ (h : ℕ → ℝ) (μ : ℕ → ProbabilityMeasure (State E)) (μ₀ : ProbabilityMeasure (State E)), (∀ i, 0 < h i) → Tendsto h atTop (𝓝 0) →
@@ -366,19 +387,21 @@ theorem collapse (V : Submodule ℝ E) (hk : 2 ≤ Module.finrank ℝ V) (hkD : 
   refine ⟨fun h σ h0 z hz ω n => stays hD smoothV smoothP h0 σ hz ω n, fun γn gn => ?_, fun h4 c3 ⟨m, hm⟩ γn M g0 hM small h μ μ₀ h0 hh st lim =>
     carried hD smoothV h4 c3 hm g0 hM small h0 hh st lim⟩
   have ls := AnisoLimitCollapse.ll_score (V := V) (score_of smoothV).lip (score_of smoothP).lip
-  have lK : LocallyLipschitz fun _ : E => √(dim E / dim V) • V.starProjection := LocallyLipschitz.const _
-  refine ⟨limitProcess e ls lK √(2 * γn * √(dim E)), limitProcess_markov hD e ls lK _, fun start _ hs h h0 => ?_, fun iV x₀ hx t =>
-    collapsed_invariant hk hD smoothV smoothP iV hx _ _ e _⟩
-  have A := converges hD e ls lK √(2 * γn * √(dim E)) start (hs.mono fun z hz => hz.1) h h0
-  have eF : ∀ i, pass (h i) 0 (noisyInside V (score (productPotential V LV Lp)) (errorSize γn (h i))) =
-      pass (h i) 0 fun ζ y => AnisoCollapse.score V (score LV) (score Lp) y +
-        (√(2 * γn * √(dim E)) / √(h i * √(dim E))) • (√(dim E / dim V) • V.starProjection) ζ := fun i => by
-    rw [noisyInside_eq hD (h0 i), errorSize_eq hD (h0 i) gn.le, score_product (smoothV.of_le (by norm_num)) (smoothP.of_le (by norm_num))]
-  simp only [eF]
-  exact A
+  have lK : LocallyLipschitz (subspaceNoise V γn) := LocallyLipschitz.const _
+  have eS := score_product (V := V) (smoothV.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)) (smoothP.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2))
+  refine ⟨limitProcess e ls lK √√(dim E), limitProcess_markov hD e ls lK _, fun t _ hz => limitProcess_speed hD e ls lK _ t hz, fun start _ hs h h0 => ?_, fun f hf cf t z hz => ?_, fun iV x₀ hx t =>
+    collapsed_invariant hk hD smoothV smoothP iV hx _ _ e _, fun c3 m M Δ hm hM hΔ Δ0 z hz =>
+    velocity_share hD (by omega) e smoothV c3 gn.le hm hM hΔ Δ0 hz fun _ => rfl⟩
+  · have A := converges hD e ls lK √√(dim E) start hs h h0
+    have eF : ∀ i, pass (h i) 0 (noisyInside V (score (productPotential V LV Lp)) (errorSize γn (h i))) =
+        pass (h i) 0 fun ζ y => AnisoCollapse.score V (score LV) (score Lp) y + (√√(dim E) / √(h i * √(dim E))) • subspaceNoise V γn y ζ := fun i => by
+      rw [noisyInside_field hD (h0 i) _ gn.le, eS]
+    simp only [eF]
+    exact A
+  · rw [eS]; exact forward_equation hD e ls lK hf cf t hz
 
 /-- **The conditions can hold.** For `k ≥ 4`, `π_V ∝ (1 + |x|²)^{-A}` and a normal `π_⊥` the potentials satisfy the assumptions of the part (iii) with `M = A`,
-and the inequality (25) holds for every large noise friction. -/
+and the inequality (27) holds for every large noise friction. -/
 theorem collapse_example (V : Submodule ℝ E) {A : ℝ} (hA : 0 ≤ A) :
     ContDiff ℝ 2 (fun x : V => A * log (1 + ‖x‖ ^ 2)) ∧ ContDiff ℝ 3 (fun x : Vᗮ => ‖x‖ ^ 2 / 2) ∧ (∀ x : Vᗮ, 0 ≤ ‖x‖ ^ 2 / 2) ∧
     (∀ x : V, ‖score (fun x : V => A * log (1 + ‖x‖ ^ 2)) x‖ ≤ A) ∧ score (fun x : Vᗮ => ‖x‖ ^ 2 / 2) 0 = 0 := by

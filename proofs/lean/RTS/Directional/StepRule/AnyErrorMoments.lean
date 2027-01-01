@@ -201,16 +201,17 @@ theorem integrable_aff {f : Ω → ℝ} (hf : f ∈ aff R) : Integrable f P := b
   obtain ⟨⟨φ, t⟩, rfl⟩ := hf
   exact ((LinearMap.toContinuousLinearMap φ).integrable_comp T.iR).add (integrable_const t)
 
-/-- **A half with finitely many values that has the same means**, for the affine functions of `R` and for all functions that enter one step.
--/
-theorem finite : ∃ (n : ℕ) (μ : Fin n → ℝ) (a : Fin n → Ω),
-    Half μ (fun i => R (a i)) (fun i => v (a i)) h ∧ (∀ f ∈ aff R, ∑ i, μ i * f (a i) = ∫ ω, f ω ∂P) ∧
+/-- **A half with finitely many values that has the same means.** The means of the functions in any space `M` of finite dimension of
+integrable functions are the same too, if `M` contains the affine functions of `R`. -/
+theorem finite {M : Submodule ℝ (Ω → ℝ)} (fM : M.FG) (iM : ∀ f ∈ M, Integrable f P) (hM : aff R ≤ M) : ∃ (n : ℕ) (μ : Fin n → ℝ)
+    (a : Fin n → Ω),
+    Half μ (fun i => R (a i)) (fun i => v (a i)) h ∧ (∀ f ∈ M, ∑ i, μ i * f (a i) = ∫ ω, f ω ∂P) ∧
     ∀ f ∈ Qc (fun a => cutm (3 / 2) (R a)) v * Qc (fun a => cutm (3 / 2) (R a)) v, ∑ i, μ i * f (a i) = ∫ ω, f ω ∂P := by
   have := T.prob
-  obtain ⟨n, μ, a, p0, p1, hW⟩ := FiniteWeights.exists_weights (P := P) (aff_fg.sup (Qc_fg (C := fun a => cutm (3 / 2) (R a)) (v := v)))
-    (W := aff R ⊔ Qc (fun a => cutm (3 / 2) (R a)) v * Qc (fun a => cutm (3 / 2) (R a)) v) fun f hf => by
+  obtain ⟨n, μ, a, p0, p1, hW⟩ := FiniteWeights.exists_weights (P := P) (fM.sup (Qc_fg (C := fun a => cutm (3 / 2) (R a)) (v := v)))
+    (W := M ⊔ Qc (fun a => cutm (3 / 2) (R a)) v * Qc (fun a => cutm (3 / 2) (R a)) v) fun f hf => by
       obtain ⟨g, hg, k, hk, rfl⟩ := Submodule.mem_sup.mp hf
-      exact (T.integrable_aff hg).add (T.integrable_sq hk)
+      exact (iM g hg).add (T.integrable_sq hk)
   have hQ := fun f hf => hW f (Submodule.mem_sup_right hf)
   have lin : ∀ e, (fun ω => ⟪e, v ω⟫) ∈ Qc (fun a => cutm (3 / 2) (R a)) v := fun e => by
     have := mem_aff (X := v) (innerSL ℝ e).toLinearMap 0
@@ -224,7 +225,7 @@ theorem finite : ∃ (n : ℕ) (μ : Fin n → ℝ) (a : Fin n → Ω),
     have i : ∫ ω, ⟪e, v ω⟫ ∂P = 0 := by rw [integral_inner (T.lv.integrable one_le_two), T.hv, inner_zero_right]
     rw [inner_zero_right, ← i, ← k, inner_sum]
     exact sum_congr rfl fun j _ => real_inner_smul_right _ _ _
-  · have k1 := hW _ (Submodule.mem_sup_left (mem_aff (X := R) (entry e e) 0))
+  · have k1 := hW _ (Submodule.mem_sup_left (hM (mem_aff (X := R) (entry e e) 0)))
     simp only [add_zero, entry_self] at k1
     have k2 := hQ _ (Submodule.mul_mem_mul (Submodule.smul_mem _ h (lin e)) (Submodule.smul_mem _ h (lin e)))
     simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, ← sq] at k2

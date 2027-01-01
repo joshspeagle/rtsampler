@@ -40,24 +40,31 @@ theorem stp_meas (k : E →L[ℝ] E) (e : E) : Measurable (stp H m h c s k e) :=
 
 theorem lin_meas (z : E × E) : Measurable (lin m z) := by unfold lin; fun_prop
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A linear function of the state after a step. -/
+theorem lin_stp (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (k : E →L[ℝ] E) (n : E) (z : E × E) (w : (E × E) × E) : lin m z (stp H m h c s k n w) =
+    lin m (z.1 - h • H (ee h c z), (h / 2) • (z.1 - h • H (ee h c z))) w.1 + ⟪s • z.2, w.2⟫ + (⟪ee h c z, k w.1.2⟫ + h * ⟪ee h c z, n⟫) :=
+        by
+  obtain ⟨⟨x, u⟩, ξ⟩ := w
+  obtain ⟨e, he⟩ : ∃ e, e = ee h c z := ⟨_, rfl⟩
+  obtain ⟨d, hd⟩ : ∃ d, d = x + (h / 2) • u - m := ⟨_, rfl⟩
+  obtain ⟨g, hg⟩ : ∃ g, g = k u + h • (-H d + n) := ⟨_, rfl⟩
+  have e1 : x - m + (h / 2) • u = d := by rw [hd]; abel
+  have e2 : x + (h / 2) • u + (h / 2) • g - m = d + (h / 2) • g := by rw [hd]; abel
+  have l : lin m z (stp H m h c s k n ((x, u), ξ)) = ⟪z.1, d⟫ + ⟪e, g⟫ + s * ⟪z.2, ξ⟫ := by
+    simp only [lin, stp]
+    rw [← hd, ← hg, e2, he, ee]
+    simp only [inner_add_right, inner_add_left, real_inner_smul_left, real_inner_smul_right]; ring
+  have r : lin m (z.1 - h • H e, (h / 2) • (z.1 - h • H e)) (x, u) = ⟪z.1, d⟫ - h * ⟪e, H d⟫ := by
+    simp only [lin]
+    rw [real_inner_smul_left, ← real_inner_smul_right, ← inner_add_right, e1, inner_sub_left, real_inner_smul_left, sH]
+  rw [l, ← he, r, hg]
+  simp only [inner_add_right, real_inner_smul_right, real_inner_smul_left, inner_neg_right]; ring
+
 theorem lin_step (S : Step p K A H J V h c s q) (b : B) (z : E × E) (w : (E × E) × E) :
     lin m z (stp H m h c s (K b) (n b) w) = lin m (T H h c (K b) z) w.1 + h * ⟪ee h c z, n b⟫ + s * ⟪z.2, w.2⟫ := by
-  obtain ⟨⟨x, v⟩, ξ⟩ := w
-  obtain ⟨a, d⟩ := z
-  obtain ⟨u, hu⟩ : ∃ u, u = x - m := ⟨_, rfl⟩
-  obtain ⟨v1, hv⟩ : ∃ v1, v1 = K b v + h • (-H (x + (h / 2) • v - m) + n b) := ⟨_, rfl⟩
-  have e1 : x + (h / 2) • v - m = u + (h / 2) • v := by rw [hu]; abel
-  have e2 : x + (h / 2) • v + (h / 2) • v1 - m = u + (h / 2) • v + (h / 2) • v1 := by rw [hu]; abel
-  have L : lin m (a, d) (stp H m h c s (K b) (n b) ((x, v), ξ)) = ⟪a, u⟫ + h / 2 * ⟪a, v⟫ + ⟪ee h c (a, d), v1⟫ + s * ⟪d, ξ⟫ := by
-    simp only [lin, stp]
-    rw [← hv, e2]
-    simp only [ee, inner_add_right, inner_add_left, inner_smul_left, inner_smul_right, RCLike.conj_to_real]; ring
-  rw [L, hv, e1]
-  simp only [lin, T]
-  rw [← hu]
-  simp only [map_add, _root_.map_smul, inner_add_right, inner_add_left, inner_sub_left, inner_smul_left, inner_smul_right, inner_neg_right,
-    S.sH, S.sK, RCLike.conj_to_real]
-  ring
+  rw [lin_stp S.sH]
+  simp only [lin, T, ← S.sK, inner_sub_left, inner_add_left, real_inner_smul_left]; ring
 
 /-- All second moments are finite. -/
 def Fin2 (m : E) (X : Measure (E × E)) : Prop := IsProbabilityMeasure X ∧ ∀ z, MemLp (lin m z) 2 X

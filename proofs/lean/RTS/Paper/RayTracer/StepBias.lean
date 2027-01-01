@@ -4,7 +4,7 @@ import RTS.Concentration.UnequalScales.BiasOfTheSteps
 /-!
 # The bias of the steps for unequal curvatures (`prop:f-unequal-steps`, a statement of the Online Supplement)
 
-The paper uses this statement in Section 8, for the third limit on the step size in (30). The Online Supplement:
+The paper uses this statement in Section 8, for the third limit on the step size in (33). The Online Supplement:
 
 > **Proposition (Bias of the steps for unequal curvatures).** Let the target be Gaussian with mean zero and independent coordinates, which belong to finitely many
 > groups. The coordinates of group `j` have variance `1/ω_j²`, and their fraction tends to `p_j > 0` as `D → ∞`, where `∑_j p_j = 1`. The ray tracer starts in

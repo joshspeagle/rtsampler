@@ -88,6 +88,7 @@ import RTS.Directional.OtherKicks.StationaryMeans
 import RTS.Directional.OtherKicks.SymmetricFunctions
 import RTS.Directional.OtherKicks.ThermostatLaw
 import RTS.Directional.OtherKicks.TwoHalvesMean
+import RTS.Directional.OtherKicks.KicksAnyErrors
 import RTS.Directional.StepRule.UnseenErrorsInRuns
 import RTS.Directional.StepRule.AnyErrorChain
 import RTS.Directional.StepRule.AnyErrorMoments
@@ -101,7 +102,7 @@ import RTS.Directional.StepRule.FiniteWeights
 * `DirectionalLimit`: the generator under noise of any covariance, the directional thermostat (5 files)
 * `NoiseLimit`: second moments and cost of the damped mini-batch step (8 files)
 * `StepRule`: the damping from two halves of a batch and the automatic step (20 files)
-* `OtherKicks`: second moments and posterior means of the published kicks mCCAdL and NOGIN (16 files)
+* `OtherKicks`: second moments and posterior means of the published kicks mCCAdL and NOGIN (17 files)
 * `Thermometer`: temperatures by direction and the split-batch thermometer (5 files)
 * `Harris`: convergence from drift and minorization (Harris) (3 files)
 * `PoissonEquation`: the kinetic Langevin chain and the Poisson equation of its generator (10 files)

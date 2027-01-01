@@ -78,6 +78,7 @@ AnisoTransverse	RTS.Collapse.LowRankNoise.TransverseCollapse	RTS.AnisoTransverse
 AnisoUnique	RTS.Collapse.IsotropicNoise.IsotropicUniqueLaw	RTS.AnisoUnique
 AnyErrorBand	RTS.LargeData.WarmUp.AnyErrorBand	RTS.AnyError
 AnyErrorChain	RTS.Directional.StepRule.AnyErrorChain	RTS.AnyError
+AnyErrorCost	RTS.LargeData.CostLargeData.AnyErrorCost	RTS.AnyError
 AnyErrorLaw	RTS.LargeData.WarmUp.AnyErrorLaw	RTS.AnyError
 AnyErrorMoments	RTS.Directional.StepRule.AnyErrorMoments	RTS.AnyError
 AnyProposal	RTS.Adjusted.NoisyTests.PenaltyEveryProposal	RTS.AnyProposal
@@ -482,9 +483,11 @@ EpoCoeff	RTS.Accuracy.Epochs.EpochSecondOrder	RTS.EpoCoeff
 EpoData	RTS.Accuracy.Epochs.AlgorithmShuffledData	RTS.EpoData
 EpoDrift	RTS.Accuracy.Epochs.EpochEnergy	RTS.EpoDrift
 EpoEx	RTS.Accuracy.Epochs.ShuffledDampingExample	RTS.EpoEx
+EpoExcessBelow	RTS.Accuracy.Epochs.ExcessBelow	RTS.EpoExcessBelow
 EpoExp	RTS.Accuracy.Epochs.EpochExpansions	RTS.EpoExp
 EpoFirst	RTS.Accuracy.Epochs.BiasFirstTwoOrders	RTS.EpoFirst
 EpoHarris	RTS.Accuracy.Epochs.TranslationHarris	RTS.EpoHarris
+EpoHeatBound	RTS.Accuracy.Epochs.HeatLeftBound	RTS.EpoHeatBound
 EpoLaw	RTS.Accuracy.Epochs.EpochStationaryLaw	RTS.EpoLaw
 EpoMain	RTS.Accuracy.Epochs.EpochTheorem	RTS.EpoMain
 EpoMean	RTS.Accuracy.Epochs.EpochBiasMean	RTS.EpoMean
@@ -492,6 +495,7 @@ EpoMinor	RTS.Accuracy.Epochs.FixedBatchMinorization	RTS.EpoMinor
 EpoOne	RTS.Accuracy.Epochs.IndependentBatchesCase	RTS.EpoOne
 EpoRand	RTS.Accuracy.Epochs.RandomOrderBias	RTS.EpoRand
 EpoRec	RTS.Accuracy.Epochs.StatesInsideEpoch	RTS.EpoRec
+EpoSame	RTS.Accuracy.Epochs.SameCoefficientInside	RTS.EpoSame
 EpoShuffle	RTS.Accuracy.Epochs.UniformOrderBias	RTS.EpoShuffle
 EpoStep	RTS.Accuracy.Epochs.FixedBatchStep	RTS.EpoStep Reg
 EpoThird	RTS.Accuracy.Epochs.WordThirdOrder	RTS.EpoThird
@@ -825,6 +829,7 @@ Kick	RTS.Dynamics.Step.ExactKick	RTS
 KickExpansion	RTS.Directional.OtherKicks.KickExpansion	RTS.OtherKicks
 KickMid	RTS.Dynamics.ProductTargets.KickMidpoint	RTS.KickMid
 KickMore	RTS.Dynamics.Step.KickAngles	RTS.KickMore
+KicksAny	RTS.Directional.OtherKicks.KicksAnyErrors	RTS.KicksAny
 KickSolve	RTS.Dynamics.Step.KickEquation	RTS.KickSolve
 KickStep	RTS.Dynamics.ProductTargets.KickInProductScaling	RTS.KickStep
 KineticChain	RTS.Directional.PoissonEquation.KineticLangevinChain	RTS.KineticChain
@@ -893,7 +898,6 @@ LargeShell	RTS.HighDim.Recurrence.RadialShell	RTS.LargeShell
 LargeShift	RTS.Concentration.UTurn.UTurnFlowLimits	RTS.LargeShift
 LargeSpread	RTS.HighDim.Recurrence.PeriodDispersion	RTS.LargeSpread
 LargeSquare	RTS.Concentration.UTurn.SquaredCoordinateFlow	RTS.LargeSquare
-LargestSafeStep	RTS.LargeData.WarmUp.LargestSafeStep	RTS.SafeStep
 LargeSwing	RTS.HighDim.Recurrence.RadialWavePeriod	RTS.LargeSwing
 LargeTag	RTS.Adjusted.RadialLimit.TaggedCoordinate	RTS.LargeTag
 LargeTilt	RTS.HighDim.Recurrence.RadialAgainstGaussian	RTS.LargeTilt
@@ -937,6 +941,7 @@ LngEx	RTS.LargeData.AllTimes.StronglyLogConcaveTargets	RTS.LngEx
 LngFluc	RTS.LargeData.AllTimes.OneStepRandomParts	RTS.LngFluc
 LngFor	RTS.LargeData.AllTimes.ReferenceForgetsStart	RTS.LngFor
 LngForm	RTS.LargeData.AllTimes.LongLangevinLyapunov	RTS.LngForm
+LngHigh	RTS.LargeData.AllTimes.LongLangevinHighFriction	RTS.LngHigh
 LngInc	RTS.LargeData.AllTimes.LongLangevinOneStep	RTS.LngInc
 LngKick	RTS.LargeData.AllTimes.LongLangevinKick	RTS.LngKick
 LngLang	RTS.LargeData.AllTimes.LangevinLongTimes	RTS.LngLang
@@ -1027,6 +1032,7 @@ MdlRunDrift	RTS.Models.ModelAlgorithm.CheckedRegionDrift	RTS.MdlRunDrift
 MdlRunEx	RTS.Models.ModelAlgorithm.AlgorithmModelExamples	RTS.MdlRunEx
 MdlRunExpand	RTS.Models.ModelAlgorithm.CheckedExpansion	RTS.MdlRunExpand
 MdlRunFall	RTS.Models.ModelAlgorithm.CheckedDrift	RTS.MdlRunFall
+MdlRunField	RTS.Models.ModelAlgorithm.ModelBiasField	RTS.MdlRunField
 MdlRunGrow	RTS.Models.ModelAlgorithm.ExponentialGrowthPosteriors	RTS.MdlRunGrow
 MdlRunKit	RTS.Models.ModelAlgorithm.CheckedBias	RTS.MdlRunKit
 MdlRunLaw	RTS.Models.ModelAlgorithm.CheckedStationaryLaw	RTS.MdlRunLaw
@@ -1320,6 +1326,7 @@ RateVisited	RTS.Accuracy.Contraction.VisitedCurvature	RTS.RateVisited
 RayAlgorithm	RTS.Paper.RayTracer.Algorithm	RTS.Paper.RayTracer
 RayBatchTest	RTS.Paper.RayTracer.BatchTest	RTS.Paper.RayTracer
 RayCollapse	RTS.Paper.RayTracer.Collapse	RTS.Paper.RayTracer
+RayCollapseTime	RTS.Paper.RayTracer.CollapseTime	RTS.Paper.RayTracer
 RayCoordinateLimit	RTS.Paper.RayTracer.CoordinateLimit	RTS.Paper.RayTracer.PaperRefresh
 RayEndpoints	RTS.Paper.RayTracer.Endpoints	RTS.Paper.RayTracer
 RayFloor	RTS.Paper.RayTracer.Floor	RTS.Paper.RayTracer
@@ -1329,6 +1336,7 @@ RayLongRuns	RTS.Paper.RayTracer.LongRuns	RTS.Paper.RayTracer.LongRuns
 RayNoiseByPosition	RTS.Paper.RayTracer.NoiseByPosition	RTS.Paper.RayTracer
 RayOrbitAttracts	RTS.Paper.RayTracer.OrbitAttracts	RTS.Paper.RayTracer.PaperRefresh
 RayOtherSamplers	RTS.Paper.RayTracer.OtherSamplers	RTS.Paper.RayTracer
+RayPositionLimit	RTS.Paper.RayTracer.PositionLimit	RTS.Paper.RayTracer
 RayProcess	RTS.Paper.RayTracer.Process	RTS.Paper.RayTracer
 RayRefreshCorrelations	RTS.Paper.RayTracer.RefreshCorrelations	RTS.Paper.RayTracer
 RayRefreshes	RTS.Paper.RayTracer.Refreshes	RTS.Paper.RayTracer
@@ -1338,6 +1346,7 @@ RayStartAtMode	RTS.Paper.RayTracer.StartAtMode	RTS.Paper.RayTracer
 RayStep	RTS.Paper.RayTracer.Step	RTS.Paper.RayTracer
 RayStepBias	RTS.Paper.RayTracer.StepBias	RTS.Paper.RayTracer
 RayStrongNoise	RTS.Paper.RayTracer.StrongNoise	RTS.Paper.RayTracer
+RayTemperatureLaw	RTS.Paper.RayTracer.TemperatureLaw	RTS.Paper.RayTracer
 RayTemperatures	RTS.Paper.RayTracer.Temperatures	RTS.Paper.RayTracer
 RayTest	RTS.Paper.RayTracer.Test	RTS.Paper.RayTracer
 RayTimes	RTS.Paper.RayTracer.Times	RTS.Paper.RayTracer
@@ -1393,7 +1402,6 @@ RvCInst	RTS.Accuracy.ExplicitBias.ExplicitBiasCases	RTS.RvCInst
 RvCSum	RTS.Accuracy.ExplicitBias.SumOverSteps	RTS.RvCSum
 RvDNear	RTS.LargeData.GaussianRates.NearGaussianConvexExample	RTS.RvDNear
 RvDRate	RTS.Cost.CostLaw.SecondMomentBoundedError	RTS.RvDRate
-SafeStepCovariance	RTS.LargeData.WarmUp.SafeStepCovariance	RTS.SafeStep
 SafeStepExample	RTS.LargeData.WarmUp.SafeStepExample	RTS.SafeStep
 Sampler	RTS.Dynamics.Step.RayTracer	RTS.Sampler
 SamplerRun	RTS.Dynamics.ProductTargets.ProductSamplerRun	RTS.SamplerRun
@@ -1587,10 +1595,14 @@ TextNoiseTemper	RTS.Bias.BiasRemarks.TemperingFirstOrder	RTS.TextNoiseTemper
 ThermoAlgorithm	RTS.Paper.Thermostat.Algorithm	RTS.Paper.Thermostat
 ThermoAnyErrors	RTS.Paper.Thermostat.AnyErrors	RTS.Paper.Thermostat
 ThermoAutomaticStep	RTS.Paper.Thermostat.AutomaticStep	RTS.Paper.Thermostat
+ThermoAutomaticStepExample	RTS.Paper.Thermostat.AutomaticStepExample	RTS.Paper.Thermostat
 ThermoBias	RTS.Paper.Thermostat.Bias	RTS.Paper.Thermostat
+ThermoBiasField	RTS.Paper.Thermostat.BiasField	RTS.Paper.Thermostat
 ThermoCalibration	RTS.Paper.Thermostat.Calibration	RTS.Paper.Thermostat
 ThermoCoefficient	RTS.Paper.Thermostat.Coefficient	RTS.Paper.Thermostat
 ThermoCost	RTS.Paper.Thermostat.Cost	RTS.Paper.Thermostat
+ThermoCostAnyErrors	RTS.Paper.Thermostat.CostAnyErrors	RTS.Paper.Thermostat
+ThermoEpochBias	RTS.Paper.Thermostat.EpochBias	RTS.Paper.Thermostat
 ThermoEpochChain	RTS.Paper.Thermostat.EpochChain	RTS.Paper.Thermostat
 ThermoEpochHeat	RTS.Paper.Thermostat.EpochHeat	RTS.Paper.Thermostat
 ThermoEpochs	RTS.Paper.Thermostat.Epochs	RTS.Paper.Thermostat
@@ -1616,6 +1628,8 @@ ThermoStationaryLaw	RTS.Paper.Thermostat.StationaryLaw	RTS.Paper.Thermostat
 ThermostatLaw	RTS.Directional.OtherKicks.ThermostatLaw	RTS.OtherKicks
 ThermoStepRule	RTS.Paper.Thermostat.StepRule	RTS.Paper.Thermostat
 ThermoTable	RTS.Paper.Thermostat.Table	RTS.Paper.Thermostat
+ThermoWarmUpNumbers	RTS.Paper.Thermostat.WarmUpNumbers	RTS.Paper.Thermostat
+ThermoWarmUpRisk	RTS.Paper.Thermostat.WarmUpRisk	RTS.Paper.Thermostat
 Trajectory	RTS.Dynamics.GaussianEnergy.TrajectoryAgainstRotation	RTS.Trajectory
 TrajectoryWithAnyLength	RTS.Adjusted.RadialLimit.TrajectoryWithAnyLength	RTS.AnyLength
 TrajExpand	RTS.Dynamics.ProductTargets.ProductTrajectoryExpansion	RTS.TrajExpand

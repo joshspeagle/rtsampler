@@ -36,7 +36,7 @@ each of them only the first part up to the definitions and the theorem at the en
 | Theorem 7, minimax oracle lower bound | `Floor.lean` | `floor` |
 | Proposition 8, directional temperatures | `Temperatures.lean` | `temperatures` |
 | Theorem 9, subspace collapse | `Collapse.lean` | `collapse` |
-| Proposition 10, state-dependent isotropic noise | `NoiseByPosition.lean` | `noise_by_position` |
+| Proposition 10, state-dependent noise | `NoiseByPosition.lean` | `noise_by_position` |
 | Theorem 11, Metropolis adjustment with full gradients | `Test.lean` | `test` |
 | Proposition 12, mini-batch Metropolis bound | `BatchTest.lean` | `batch_test` |
 
@@ -53,5 +53,6 @@ These files contain statements of the Online Supplement. The table gives their l
 
 `RefreshUnique.lean` proves a step of `thm:s-refreshes`(ii): the positions at the full refreshes have at most one stationary distribution, and it is invariant
 under rotations. `Process.lean` says what the convergence to a process means in Theorem 9 and Proposition 10. The files `Lemmas`, `Endpoints`, `OrbitAttracts`,
-`SmallStepLimit`, `CoordinateLimit` and `TimesLimit` contain only steps of proofs.
+`SmallStepLimit`, `CoordinateLimit`, `TimesLimit`, `PositionLimit`, `TemperatureLaw` and `CollapseTime` contain steps of proofs. `PositionLimit.lean` also defines
+the operator `diffusionOperator` of the limit processes in Theorem 9 and Proposition 10.
 -/

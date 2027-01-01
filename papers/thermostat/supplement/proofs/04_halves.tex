@@ -105,6 +105,8 @@ The first term on the right has mean zero, and the second one has the mean $\fra
 The machine-checked versions are \lean{PublishedKicks.simple\_kick}, \lean{PublishedKicks.mccadl\_kick}, \lean{PublishedKicks.nogin\_kick} and \lean{PublishedKicks.third\_order}.
 \end{proof}
 
+For other errors with mean zero and finite sixth moments the friction and the noise of a batch are correlated through the fourth moments. Let $\mathsf Q = \frac{h^4}{B^3}\bigl(\E[\abs\zeta^2\zeta\zeta^\top] - (\tr\Sigma_1)\Sigma_1 - 2\Sigma_1^2\bigr)$, which is zero for Gaussian errors. Then $\E\hat Z^2$ and $h^2\,\E[(\zbar\cdot u)(\zbar\cdot\hat Zu)]$ increase by $\mathsf Q$ and $u\cdot\mathsf Qu$ compared with Gaussian errors of the same covariance matrix (\cref{lem:s-spread}). With these means in the expansions of the proof, the second moments differ from those for Gaussian errors by $\frac14\mathsf Q$ for the kick in~(i), by $-\frac12\mathsf Q + O(h^6)$ for mCCAdL, and by $O(h^6)$ for NOGIN, where the fourth moments cancel (\lean{KicksAny.simple\_kick}, \lean{KicksAny.mccadl\_kick}, \lean{KicksAny.nogin\_kick}).
+
 \subsection{Skewed Errors}\label{sec:s-skewed}
 
 In mCCAdL and in NOGIN the friction also multiplies the noise of the same batch. We now show that skewed errors then shift the posterior means in proportion to $h^2$, as \cref{M-sec:relation} states. Let $\pi = \Normal(m, H^{-1})$ with a positive definite matrix $H$, so that $s(x) = -H(x - m)$. The errors in a batch are independent copies $\zeta_1, \dots, \zeta_B$ of an error $\zeta$ whose distribution does not depend on the position. We assume $\E\zeta = 0$ and $\E\abs\zeta^3<\infty$ and write $\mathsf k = \E[\zeta\abs\zeta^2]$.

@@ -65,9 +65,9 @@ When $\gamma_n \ll 1$, a small finite-step discrepancy remains between the first
 
 $$\eta = c_D\,\frac{\sigma^2 h^2}{12} = c_D\,\frac{\gamma_n h}{6}.$$
 
-Because this residual is proportional to the step change in negative log posterior $\Delta L \approx -h(v \cdot s)$, weak noise shifts the stationary distribution from $\pi$ toward the tempered density $\pi^{1 - \eta}$. For every measurable function $f$ of at most exponential growth on a regular target with full refreshment, the stationary expectation shifts by $h^2 b_f + \eta\,\mathrm{Cov}_\pi(f, L) + o(h^2)$ ([Thm. 2: Weak Noise](../proofs/paper1/weak-noise.md)).
+Because this residual is proportional to the step change in negative log posterior $\Delta L \approx -h(v \cdot s)$, weak noise shifts the stationary distribution from $\pi$ toward the tempered density $\pi^{1 - \eta}$. For every measurable function $f$ of at most exponential growth on a regular target with full refreshment, the stationary expectation shifts by $h^2\,\mathbb{E}_\pi[a f] + \eta\,\mathrm{Cov}_\pi(f, L) + o(h^2)$. One continuous function $a$ describes the discretization bias of the noiseless chain for all $f$, and it does not depend on the noise ([Thm. 2: Weak Noise](../proofs/paper1/weak-noise.md)).
 
-By contrast, on $\mathcal{N}(0, I_D)$ unadjusted HMC (refreshed every quarter turn) inflates coordinate variance by $\frac{\pi}{4}\sigma^2 h$, and uncalibrated SGHMC adds $\frac{\sigma^2 h}{2\gamma}$, both proportional to $\gamma_n$ without the extra factor of $h$ ([Prop. 3: Other Samplers](../proofs/paper1/other-samplers.md)). Unadjusted Langevin (SGLD) shares the $O(\sigma^2 h^2)$ order with a three-times-larger constant $\sigma^2 h^2 / 4$, at diffusive mixing cost.
+By contrast, on $\mathcal{N}(0, I_D)$ unadjusted HMC (refreshed every quarter turn) inflates coordinate variance to leading order by $\frac{\pi}{4}\sigma^2 h$, and uncalibrated SGHMC adds $\frac{\sigma^2 h}{2\gamma}$, both proportional to $\gamma_n$ without the extra factor of $h$ ([Prop. 3: Other Samplers](../proofs/paper1/other-samplers.md)). Unadjusted Langevin (SGLD) shares the $O(\sigma^2 h^2)$ order with a three-times-larger constant $\sigma^2 h^2 / 4$, at diffusive mixing cost.
 
 To read the two panels below, panel (a) plots simulated shifts against theoretical predictions $\eta\,\mathrm{Cov}_\pi(f, L)$ along the dashed equality line (with an inset zooming to $[-1.15, 1.15]\%$), and panel (b) uses log-log axes to compare excess variance scaling slopes ($1:1$ for $O(h)$ versus $1:2$ for $O(h^2)$) across four step sizes.
 
@@ -104,6 +104,8 @@ Because $|v| = \sqrt{D}$ reacts only to the trace of the squared kick norm, anis
 
 $$T_i = \frac{\gamma_r + \gamma_n C_i}{\gamma_r + \gamma_n}.$$
 
+For a general noise covariance $\sigma^2 C$ with $\operatorname{tr}(C) = D$, the same formula holds along any unit vector $w$ with noise share $w \cdot Cw$ in place of $C_i$. In high dimensions, at a finite step and without refreshment, the variance of $w \cdot x$ is its noise share times the common factor $1 + \gamma_n h/6 + O(h^2)$.
+
 The global average temperature $\frac{1}{D}\sum_{i=1}^D T_i = 1$ stays exact regardless of how strongly hot directions overheat or quiet directions cool.
 
 To read the two panels below, panel (a) plots sampled temperature $T$ against noise share $C$ relative to the light-gray horizontal baseline $T = 1$, while panel (b) tracks coordinate position over integration time $t = nh$ against the shaded $\pm 1$ standard deviation band.
@@ -126,8 +128,8 @@ Any positive refresh $\gamma_r > 0$ prevents total collapse, yet unequal directi
 
 ## Where Constant Speed Retains Unique Strengths
 
-Scalar speed control survives **spatially varying isotropic noise** $\sigma(x)\zeta$ in the small-step limit without requiring an Itô-Stratonovich divergence correction $\nabla \cdot D(x)$, because each step balances forcing and angular drag locally at $\sigma(x)$ ([Prop. 10: Noise by Position](../proofs/paper1/noise-by-position.md)). Under the same spatially varying profile, average-calibrated SGHMC develops an $O(\beta)$ skewness shift even as $h \to 0$.
+Scalar speed control survives **spatially varying isotropic noise** $\sigma(x)\zeta$ in the small-step limit without requiring an Itô-Stratonovich divergence correction $\nabla \cdot D(x)$, because each step balances forcing and angular drag locally at $\sigma(x)$. For errors with a general position-dependent covariance, the limit process preserves the target if and only if the noise is isotropic at every position ([Prop. 10: Noise by Position](../proofs/paper1/noise-by-position.md)). Under the same spatially varying profile, average-calibrated SGHMC develops an $O(\beta)$ skewness shift even as $h \to 0$.
 
-Under **exact gradients** with Metropolis adjustment after an unadjusted warm-up, spherical concentration yields $D^{1/4}$ scaling for dependent targets ([Thm. 11: Exact-Gradient Test](../proofs/paper1/test.md)). Under plain **mini-batches**, Gaussian Metropolis acceptance faces a $D$-pass barrier, making unadjusted sampling structurally necessary under subsampling ([Prop. 12: Mini-Batch Test](../proofs/paper1/batch-test.md)).
+Under **exact gradients** with Metropolis adjustment after an unadjusted warm-up, spherical concentration yields $D^{1/4}$ scaling for dependent targets, and the adjusted chain satisfies detailed balance up to a velocity reversal ([Thm. 11: Exact-Gradient Test](../proofs/paper1/test.md)). Under plain **mini-batches**, Gaussian Metropolis acceptance faces a $D$-pass barrier, making unadjusted sampling structurally necessary under subsampling ([Prop. 12: Mini-Batch Test](../proofs/paper1/batch-test.md)).
 
 To handle anisotropic, rotating, or rank-deficient ($D > N$) noise without dense $D \times D$ matrices, continue to [Directional Thermostat & Split Batches](directional-thermostat.md).

@@ -8,27 +8,28 @@ import RTS.Bias.ReferenceSamplers.SghmcStationaryLaw
 
 The paper:
 
-> The three samplers are the unadjusted Langevin algorithm `x' = x + ½ h² ŝ(x) + h ξ`, leapfrog HMC refreshed every quarter turn, and
-> SGHMC with fixed friction `γ` whose injected noise balances `γ` without subtracting `σ²`.
+> The three samplers are the unadjusted Langevin algorithm `x' = x + ½ h² ŝ(x) + h ξ`, leapfrog HMC refreshed every quarter turn, and SGHMC with fixed
+> friction `γ` whose injected noise balances `γ` without subtracting `σ²`.
 >
-> **Proposition 3 (Variable-norm samplers).** Let `π = N(0, I)` with standard Gaussian gradient errors in (7). To leading order in `h`,
-> the noise increases the stationary variance of every coordinate by `σ² h²/4` (Langevin), `(π/4) σ² h` (HMC), `σ² h/(2 γ)` (SGHMC), (13)
-> where HMC refreshes every quarter turn and SGHMC has friction `γ`.
+> **Proposition 3 (Variable-norm samplers).** Let `π = N(0, I)` with standard Gaussian gradient errors in (7). Each of the three samplers has exactly one
+> stationary distribution, under which `x ~ N(0, V I)`. For `h ≤ 1` the noise increases the variance `V` by `σ² h²/4` (Langevin), `(π/4) σ² h` (HMC), `σ² h/(2
+> γ)` (SGHMC), (13) each up to a factor between `1` and `1 + h²`, where HMC refreshes every quarter turn and SGHMC has friction `γ` with `h² + 2 γ h ≤ 3`.
 
-**Where to look.** `langevinStep`, `hmcTrajectory` and `sghmcStep` are the three samplers, `StationaryVariance` says what the stationary
-variance is, and `other_samplers` is the proposition.
+**Where to look.** `langevinStep`, `hmcTrajectory` and `sghmcStep` are the three samplers, `StationaryNormal` says what the stationary
+law is, and `other_samplers` is the proposition.
 
-**Notation.** The score of the standard normal distribution is `-y`, and `normalScore σ ζ y = -y + σ ζ` is the score with an error. A
-coordinate is `⟪e, x⟫` with a vector `e` of length one. The trajectories of HMC have `K` steps with `K h = π/2`, a quarter turn.
+**Notation.** The score of the standard normal distribution is `-y`, and `normalScore σ ζ y = -y + σ ζ` is the score with an error. The trajectories of HMC
+have `K` steps, and `K h = π/2` is a quarter turn.
 
 **Differences from the paper.**
-* "To leading order in `h`" is written out with a bound: the raise differs from its leading term by at most `C h²` times this term, for all
-  `h ≤ h₀`, all `σ` and all dimensions.
-* The proposition also says that every one of the chains has exactly one stationary distribution.
+* The increase is given exactly or with a better bound, for `h < 2` (Langevin), `h ≤ 1` (HMC) and `h² + 2 γ h < 4` (SGHMC). It is `σ² h²/(4 - h²)`, `(π/4) σ² h (1 + r)`
+  with `0 ≤ r ≤ h²`, and `(σ² h/(2 γ)) (1 + h²/(4 - h² - 2 γ h))`. The factors of the paper follow, because `4 - h² ≥ 3` and `4 - h² - 2 γ h ≥ 1`.
+* The whole variance is given: `4/(4 - h²)` for the Langevin algorithm, `1 - h²/4` for HMC and `1 + h²/(4 - h² - 2 γ h)` for SGHMC are the values without noise.
+* HMC is included for every number `K` of steps with `sin Θ ≠ 0`, where `Θ = 2 K arcsin(h/2)`. This is `thm:s-others`(ii).
 * The steps of HMC and SGHMC are written out. The leapfrog step is the step (4) of the ray tracer with the velocity `v' = v + h ŝ(y)`. A step
   of SGHMC is `x' = x + h v`, `v' = (1 - γ h) v + h ŝ(x') + √(2 γ h) ξ`.
 
-**The conditions can hold.** They are conditions on numbers, and they are true for `h = π/(2 K)` with a large `K`.
+**The conditions can hold.** They are conditions on numbers, and they are true for `h = π/(2 K)` with `K ≥ 2` and `γ = 1`.
 -/
 
 open MeasureTheory ProbabilityTheory Real
@@ -62,12 +63,16 @@ noncomputable def hmcTrajectory (h σ : ℝ) (K : ℕ) (x : E) (ω : E × (ℕ �
 noncomputable def sghmcStep (h γ σ : ℝ) (z : State E) (ω : E × E) : State E :=
   (z.1 + h • z.2, (1 - γ * h) • z.2 + h • normalScore σ ω.1 (z.1 + h • z.2) + √(2 * γ * h) • ω.2)
 
-/-- **The stationary variance of every coordinate is `V`**: the chain with the step `F`, whose random numbers have the distribution `ρ`, has
-exactly one stationary distribution, and under this distribution every coordinate `⟪e, x⟫` of the position `x` has the variance `V`. The
-position in the state `z` is `position z`. -/
-def StationaryVariance {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] (F : S → Ω → S) (ρ : Measure Ω) (position : S → E)
-    (V : ℝ) : Prop :=
-  (∃! μ, Stationary F ρ μ) ∧ ∀ μ, Stationary F ρ μ → ∀ e : E, ‖e‖ = 1 → Var[fun z => ⟪e, position z⟫; μ] = V
+/-- **Exactly one stationary law, with normal positions of the variance `V` in every coordinate**: the chain with the step `F`, whose random numbers have the
+distribution `ρ`, has exactly one stationary distribution, and the position has the distribution `N(0, V I)` under it. This is the distribution of `√V ζ` with a
+standard normal vector `ζ`, so the coordinates are independent. The position in the state `z` is `position z`. -/
+def StationaryNormal [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] (F : S → Ω → S)
+    (ρ : Measure Ω) (position : S → E) (V : ℝ) : Prop :=
+  0 ≤ V ∧ ∃ μ, (∀ μ', Stationary F ρ μ' ↔ μ' = μ) ∧ μ.map position = (stdGaussian E).map fun ζ => √V • ζ
+
+/-- **The factor of `σ²` for HMC**: with `Θ = 2 K arcsin(h/2)` and `χ = √(1 - h²/4)` it is `(K h² - (h/χ) sin Θ cos Θ)/(2 sin² Θ)`. -/
+noncomputable def hmcFactor (K : ℕ) (h : ℝ) : ℝ :=
+  (K * h ^ 2 - h / √(1 - h ^ 2 / 4) * sin (K * (2 * arcsin (h / 2))) * cos (K * (2 * arcsin (h / 2)))) / (2 * sin (K * (2 * arcsin (h / 2))) ^ 2)
 
 end Definitions
 
@@ -77,30 +82,18 @@ section Bridge
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- The variance of a coordinate under `N(0, V I)`. -/
-theorem variance_gauss {V : ℝ} (hV : 0 ≤ V) {e : E} (he : ‖e‖ = 1) : Var[fun x => ⟪e, x⟫; Reference.gauss E √V] = V := by
-  have m : Measurable fun x : E => ⟪e, x⟫ := by fun_prop
-  rw [Reference.gauss, variance_map m.aemeasurable (by fun_prop)]
-  have : (fun x : E => ⟪e, x⟫) ∘ (fun x => √V • x) = fun x => √V * ⟪e, x⟫ := funext fun x => by simp [inner_smul_right]
-  have h := variance_dual_stdGaussian (E := E) (innerSL ℝ e)
-  rw [innerSL_apply_norm, he, one_pow] at h
-  rw [this, variance_const_mul, sq_sqrt hV]
-  exact (congrArg (V * ·) h).trans (mul_one V)
-
 /-- A chain on the positions whose only stationary distribution is `N(0, V I)`. -/
-theorem stationaryVariance_of {Ω : Type*} [MeasurableSpace Ω] {F : E → Ω → E} {ρ : Measure Ω} {V : ℝ} (hV : 0 ≤ V)
+theorem stationaryNormal_of {Ω : Type*} [MeasurableSpace Ω] {F : E → Ω → E} {ρ : Measure Ω} {V : ℝ} (hV : 0 ≤ V)
     (H : ∀ μ : Measure E, IsProbabilityMeasure μ → ((μ.prod ρ).map (fun q => F q.1 q.2) = μ ↔ μ = Reference.gauss E √V)) :
-    StationaryVariance F ρ (fun x => x) V := by
-  have key : ∀ μ, Stationary F ρ μ ↔ μ = Reference.gauss E √V := fun μ =>
-    ⟨fun h => (H μ h.prob).mp h.step, fun h => by
-      have : IsProbabilityMeasure μ := by rw [h]; infer_instance
-      exact ⟨this, (H μ this).mpr h⟩⟩
-  exact ⟨⟨_, (key _).mpr rfl, fun y hy => (key y).mp hy⟩, fun μ hμ e he => by rw [(key μ).mp hμ, variance_gauss hV he]⟩
+    StationaryNormal F ρ (fun x => x) V := by
+  refine ⟨hV, Reference.gauss E √V, fun μ => ⟨fun h => (H μ h.prob).mp h.step, fun h => ?_⟩, Measure.map_id⟩
+  have : IsProbabilityMeasure μ := by rw [h]; infer_instance
+  exact ⟨this, (H μ this).mpr h⟩
 
-theorem langevin_variance {h : ℝ} (h0 : 0 < h) (h2 : h < 2) (σ : ℝ) :
-    StationaryVariance (langevinStep h σ) (normalDraws E) (fun x => x) ((4 + σ ^ 2 * h ^ 2) / (4 - h ^ 2)) := by
+theorem langevin_law {h : ℝ} (h0 : 0 < h) (h2 : h < 2) (σ : ℝ) :
+    StationaryNormal (langevinStep h σ) (normalDraws E) (fun x => x) ((4 + σ ^ 2 * h ^ 2) / (4 - h ^ 2)) := by
   have p : 0 < 4 - h ^ 2 := by nlinarith
-  refine stationaryVariance_of (by positivity) fun μ hμ => ?_
+  refine stationaryNormal_of (by positivity) fun μ hμ => ?_
   rw [← UlaNoise.stationary_iff h0 h2 σ μ]
   rfl
 
@@ -140,8 +133,8 @@ theorem hmc_law (h σ : ℝ) (K : ℕ) (μ : Measure E) [IsProbabilityMeasure μ
   exact congrArg Prod.fst (path_congr _ _ fun k hk => by simp [hk])
 
 /-- SGHMC in the archive has the states `(x, v) = (z 0, z 1)`. -/
-theorem sghmc_variance {h γ : ℝ} (h0 : 0 < h) (hγ : 0 < γ) (hs : h ^ 2 + 2 * γ * h < 4) (σ : ℝ) :
-    StationaryVariance (sghmcStep h γ σ) (normalDraws E) (Prod.fst : State E → E)
+theorem sghmc_law {h γ : ℝ} (h0 : 0 < h) (hγ : 0 < γ) (hs : h ^ 2 + 2 * γ * h < 4) (σ : ℝ) :
+    StationaryNormal (sghmcStep h γ σ) (normalDraws E) (Prod.fst : State E → E)
       ((h ^ 2 * σ ^ 2 + 2 * γ * h) * (2 - γ * h) / (γ * h * (4 - 2 * γ * h - h ^ 2))) := by
   let J : (Fin 2 → E) ≃ᵐ E × E := MeasurableEquiv.finTwoArrow
   have hQ : 0 ≤ 2 * γ * h := by positivity
@@ -179,102 +172,124 @@ theorem sghmc_variance {h γ : ℝ} (h0 : 0 < h) (hγ : 0 < γ) (hs : h ^ 2 + 2 
       have p' : IsProbabilityMeasure (LinearLaw.block E (Sghmc.root h γ σ (2 * γ * h))) := inferInstance
       exact ⟨(Measure.isProbabilityMeasure_map_iff J.measurable.aemeasurable).mpr p', by
         rw [key _ p', (Sghmc.stationary_iff h0 hγ hQ hs _).mpr rfl]⟩
-  refine ⟨⟨_, (iff _).mpr rfl, fun y hy => (iff y).mp hy⟩, fun μ hμ e he => ?_⟩
   have p1 : 0 < 4 - 2 * γ * h - h ^ 2 := by linarith
   have p2 : 0 < 2 - γ * h := by nlinarith [sq_nonneg h]
-  have m : Measurable fun x : E => ⟪e, x⟫ := by fun_prop
-  have k := Sghmc.kick_law (E := E) (σ := σ) h0 hγ hQ hs
-  rw [(iff μ).mp hμ, variance_map (by fun_prop) J.measurable.aemeasurable]
-  have e1 : (fun z : State E => ⟪e, z.1⟫) ∘ J = (fun x : E => ⟪e, x⟫) ∘ fun z : Fin 2 → E => z 0 := rfl
-  rw [e1, ← variance_map m.aemeasurable (measurable_pi_apply 0).aemeasurable, k, variance_gauss (by positivity) he]
+  refine ⟨by positivity, _, iff, ?_⟩
+  rw [Measure.map_map measurable_fst J.measurable]
+  exact Sghmc.kick_law (E := E) (σ := σ) h0 hγ hQ hs
+
+/-- The factor of HMC is `h²` times a sum of squares, divided by `sin² Θ`. -/
+theorem hmcFactor_nonneg {h : ℝ} (h0 : 0 < h) (h2 : h < 2) {K : ℕ} (hs : sin (K * (2 * arcsin (h / 2))) ≠ 0) : 0 ≤ hmcFactor K h := by
+  obtain ⟨p1, p2, p3⟩ := Reference.hmc_angle h0 h2
+  have k := Reference.sum_sin_sq (2 * arcsin (h / 2)) K
+  have hsin : sin (2 * arcsin (h / 2)) = h * √(1 - h ^ 2 / 4) := by
+    rw [show 2 * arcsin (h / 2) = 2 * (2 * arcsin (h / 2) / 2) by ring, sin_two_mul, p1, p2]; ring
+  rw [hsin, sin_two_mul, mul_assoc 2 (sin _)] at k
+  obtain ⟨S, hS⟩ : ∃ S, S = ∑ k ∈ Finset.range K, sin ((K - k - 1 / 2 : ℝ) * (2 * arcsin (h / 2))) ^ 2 := ⟨_, rfl⟩
+  have S0 : 0 ≤ S := hS ▸ Finset.sum_nonneg fun _ _ => sq_nonneg _
+  rw [← hS] at k
+  have e : K * h ^ 2 - h / √(1 - h ^ 2 / 4) * (sin (K * (2 * arcsin (h / 2))) * cos (K * (2 * arcsin (h / 2)))) = 2 * h ^ 2 * S := by
+    generalize sin (K * (2 * arcsin (h / 2))) * cos (K * (2 * arcsin (h / 2))) = a at k ⊢
+    generalize √(1 - h ^ 2 / 4) = χ at p3 k ⊢
+    have n := p3.ne'
+    have k' : a = χ * h * (K - 2 * S) := by linarith
+    rw [k']
+    field_simp; ring
+  rw [hmcFactor, mul_assoc (h / _), e]
+  positivity
+
+/-- **The factor of HMC for a quarter turn** is `(π/4) h` up to the relative error `h²`. -/
+theorem quarter_turn {h : ℝ} (h0 : 0 < h) (h1 : h ≤ 1) {K : ℕ} (hK : K * h = π / 2) :
+    sin (K * (2 * arcsin (h / 2))) ≠ 0 ∧ π / 4 * h ≤ hmcFactor K h ∧ hmcFactor K h ≤ π / 4 * h * (1 + h ^ 2) := by
+  have K0 : (0 : ℝ) ≤ K := Nat.cast_nonneg K
+  have p3 := pi_gt_three
+  have p4 := pi_lt_d2
+  obtain ⟨t, ht⟩ : ∃ t, t = h ^ 2 := ⟨_, rfl⟩
+  have t0 : 0 < t := by rw [ht]; positivity
+  have t1 : t ≤ 1 := by rw [ht]; exact pow_le_one₀ h0.le h1
+  obtain ⟨a1, a2⟩ := HmcSmallStep.arcsin_near (by positivity : 0 ≤ h / 2) (by linarith)
+  -- The angle exceeds a quarter turn by a small `e`.
+  obtain ⟨e, he⟩ : ∃ e, e = K * (2 * arcsin (h / 2)) - π / 2 := ⟨_, rfl⟩
+  have e0 : 0 ≤ e := by have := mul_le_mul_of_nonneg_left a1 K0; rw [he, ← hK]; linarith
+  have e1 : e ≤ π / 8 * t := by
+    have k := mul_le_mul_of_nonneg_left a2 K0
+    have k2 : (K : ℝ) * (h / 2 + (h / 2) ^ 3) = π / 4 + π / 16 * t := by
+      rw [ht, show (K : ℝ) * (h / 2 + (h / 2) ^ 3) = K * h * (1 / 2 + h ^ 2 / 8) by ring, hK]; ring
+    rw [he]; linarith
+  have eT : K * (2 * arcsin (h / 2)) = e + π / 2 := by rw [he]; ring
+  rw [hmcFactor, eT, sin_add_pi_div_two, cos_add_pi_div_two]
+  have s0 : 0 ≤ sin e := sin_nonneg_of_nonneg_of_le_pi e0 (by nlinarith)
+  have s1 : sin e ≤ π / 8 * t := (sin_le e0).trans e1
+  have c0 : 0 < cos e := cos_pos_of_mem_Ioo ⟨by linarith, by nlinarith⟩
+  have c1 : cos e ≤ 1 := cos_le_one e
+  have cs := sin_sq_add_cos_sq e
+  have w := HmcSmallStep.chi_near h0 h1
+  obtain ⟨w', hw⟩ : ∃ w, w = 1 / √(1 - h ^ 2 / 4) := ⟨_, rfl⟩
+  have w0 : 0 ≤ w' := by rw [hw]; positivity
+  have w1 : w' ≤ 1 + t := by rw [← hw, ← ht] at w; linarith [(abs_le.mp w).2]
+  generalize sin e = S at *
+  generalize cos e = c at *
+  have r : (K * h ^ 2 - h / √(1 - h ^ 2 / 4) * c * -S) / (2 * c ^ 2) = h / 2 * ((π / 2 + w' * (S * c)) / c ^ 2) := by
+    rw [hw, ← hK]; field_simp; ring
+  have c2 : 0 < c ^ 2 := by positivity
+  have Sc : 0 ≤ S * c := mul_nonneg s0 c0.le
+  refine ⟨c0.ne', ?_, ?_⟩
+  · rw [r, show π / 4 * h = h / 2 * (π / 2) by ring]
+    refine mul_le_mul_of_nonneg_left ((le_div_iff₀ c2).mpr ?_) (by positivity)
+    nlinarith [mul_nonneg w0 Sc, sq_nonneg S]
+  · rw [r, show π / 4 * h * (1 + h ^ 2) = h / 2 * (π / 2 * (1 + t)) by rw [ht]; ring]
+    refine mul_le_mul_of_nonneg_left ((div_le_iff₀ c2).mpr ?_) (by positivity)
+    have g1 : w' * (S * c) ≤ (1 + t) * (π / 8 * t) :=
+      mul_le_mul w1 ((mul_le_of_le_one_right s0 c1).trans s1) Sc (by linarith)
+    have g2 : S ^ 2 ≤ (π / 8 * t) ^ 2 := pow_le_pow_left₀ s0 s1 2
+    have g3 : (π / 8) ^ 2 ≤ 1 / 5 := by nlinarith
+    have g4 : S ^ 2 ≤ t / 5 := g2.trans (by rw [mul_pow]; nlinarith [mul_nonneg t0.le (sub_nonneg.mpr t1)])
+    have g5 : c ^ 2 = 1 - S ^ 2 := by linarith
+    have g6 : (1 + t) * S ^ 2 ≤ 2 * (t / 5) := mul_le_mul (by linarith) g4 (sq_nonneg S) (by norm_num)
+    rw [g5]
+    have g7 : (1 + t) * (π / 8 * t) ≤ 2 * (π / 8 * t) := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    have g8 := mul_le_mul_of_nonneg_left g6 (by positivity : 0 ≤ π / 2)
+    nlinarith [mul_pos pi_pos t0]
 
 end Bridge
 
-/-! ### The theorem -/
+/-! ### The proposition -/
 
 section Theorem
 
-/-- **Proposition 3 (Variable-norm samplers).** -/
-theorem other_samplers {γ : ℝ} (hγ : 0 < γ) : ∃ C h₀ : ℝ, 0 < h₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (h σ : ℝ),
-      0 < h → h ≤ h₀ →
-      -- the unadjusted Langevin algorithm
-      (∃ V₀ V : ℝ, StationaryVariance (langevinStep h 0) (normalDraws E) (fun x => x) V₀ ∧
-        StationaryVariance (langevinStep h σ) (normalDraws E) (fun x => x) V ∧
-        |V - V₀ - σ ^ 2 * h ^ 2 / 4| ≤ C * h ^ 2 * (σ ^ 2 * h ^ 2 / 4)) ∧
-      -- HMC with a new velocity after every quarter turn
-      (∀ K : ℕ, K * h = π / 2 →
-        ∃ V₀ V : ℝ, StationaryVariance (hmcTrajectory h 0 K) ((stdGaussian E).prod (Measure.infinitePi fun _ => stdGaussian E)) (fun x => x) V₀ ∧
-        StationaryVariance (hmcTrajectory h σ K) ((stdGaussian E).prod (Measure.infinitePi fun _ => stdGaussian E)) (fun x => x) V ∧
-        |V - V₀ - π / 4 * σ ^ 2 * h| ≤ C * h ^ 2 * (π / 4 * σ ^ 2 * h)) ∧
-      -- SGHMC with the friction `γ`
-      (∃ V₀ V : ℝ, StationaryVariance (sghmcStep h γ 0) (normalDraws E) (Prod.fst : State E → E) V₀ ∧
-        StationaryVariance (sghmcStep h γ σ) (normalDraws E) (Prod.fst : State E → E) V ∧
-        |V - V₀ - σ ^ 2 * h / (2 * γ)| ≤ C * h ^ 2 * (σ ^ 2 * h / (2 * γ))) := by
-  obtain ⟨C, h₁, C0, h10, h11, H⟩ := HmcSmallStep.small_step (ϑ := π / 2) (by positivity) (by simp)
-  have HH : HmcSmallStep.HH (π / 2) = π / 4 := by rw [HmcSmallStep.HH]; simp [mul_div_cancel₀]
-  have pi3 := pi_gt_three
-  refine ⟨2 * (C + 1), min h₁ (min (1 / (2 * (C + 1))) (1 / γ)), by positivity, fun E _ _ _ _ _ h σ h0 hh => ?_⟩
-  have a1 : h ≤ h₁ := hh.trans (min_le_left _ _)
-  have a2 : h ≤ 1 / (2 * (C + 1)) := hh.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have a3 : h ≤ 1 / γ := hh.trans ((min_le_right _ _).trans (min_le_right _ _))
-  have h1 : h ≤ 1 := a1.trans h11
-  have hC : (C + 1) * h ≤ 1 / 2 := by
-    rw [le_div_iff₀ (by positivity)] at a2; linarith
-  have hg : γ * h ≤ 1 := by rw [le_div_iff₀ hγ] at a3; linarith
-  have q1 : h ^ 2 ≤ 1 := pow_le_one₀ h0.le h1
-  refine ⟨⟨_, _, langevin_variance h0 (by linarith) 0, langevin_variance h0 (by linarith) σ, ?_⟩, fun K hK => ?_, ?_⟩
-  · have p : 0 < 4 - h ^ 2 := by linarith
-    have e : (4 + σ ^ 2 * h ^ 2) / (4 - h ^ 2) - (4 + 0 ^ 2 * h ^ 2) / (4 - h ^ 2) - σ ^ 2 * h ^ 2 / 4 =
-        h ^ 2 / (4 - h ^ 2) * (σ ^ 2 * h ^ 2 / 4) := by field_simp; ring
-    rw [e, abs_of_nonneg (by positivity)]
-    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-    rw [div_le_iff₀ p]
-    nlinarith [sq_nonneg h, mul_nonneg C0 (sq_nonneg h)]
-  · -- HMC
-    have var : ∀ σ : ℝ, ∃ V, |V - 1 + h ^ 2 / 4 - π / 4 * σ ^ 2 * h| ≤ C * σ ^ 2 * h ^ 3 ∧
-        StationaryVariance (hmcTrajectory h σ K) ((stdGaussian E).prod (Measure.infinitePi fun _ => stdGaussian E)) (fun x => x) V := by
-      intro σ
-      obtain ⟨b, hb, Hb⟩ := H K h σ h0 a1 hK
-      rw [HH] at hb
-      have b0 : 0 ≤ 1 + b := by
-        have l := (abs_le.mp hb).1
-        have s0 : 0 ≤ σ ^ 2 * h := by positivity
-        have : C * σ ^ 2 * h ^ 3 ≤ 1 / 2 * (σ ^ 2 * h) := by
-          have : C * h ^ 2 ≤ 1 / 2 := by nlinarith
-          calc C * σ ^ 2 * h ^ 3 = C * h ^ 2 * (σ ^ 2 * h) := by ring
-            _ ≤ 1 / 2 * (σ ^ 2 * h) := mul_le_mul_of_nonneg_right this s0
-        nlinarith
-      refine ⟨1 + b, by rwa [show 1 + b - 1 + h ^ 2 / 4 - π / 4 * σ ^ 2 * h = b + h ^ 2 / 4 - π / 4 * σ ^ 2 * h by ring],
-        stationaryVariance_of b0 fun μ hμ => ?_⟩
-      rw [hmc_law]
-      exact Hb E μ
-    obtain ⟨V₀, e0, s0⟩ := var 0
-    obtain ⟨V, e, s⟩ := var σ
-    refine ⟨V₀, V, s0, s, ?_⟩
-    have z : V₀ - 1 + h ^ 2 / 4 = 0 := by simpa using e0
-    have r : V - V₀ - π / 4 * σ ^ 2 * h = V - 1 + h ^ 2 / 4 - π / 4 * σ ^ 2 * h := by linarith
-    rw [r]
-    refine e.trans ?_
-    have s0 : 0 ≤ σ ^ 2 * h ^ 3 := by positivity
-    have : C ≤ 2 * (C + 1) * (π / 4) := by nlinarith
-    calc C * σ ^ 2 * h ^ 3 = C * (σ ^ 2 * h ^ 3) := by ring
-      _ ≤ 2 * (C + 1) * (π / 4) * (σ ^ 2 * h ^ 3) := mul_le_mul_of_nonneg_right this s0
-      _ = 2 * (C + 1) * h ^ 2 * (π / 4 * σ ^ 2 * h) := by ring
-  · have p1 : 0 < 4 - 2 * γ * h - h ^ 2 := by nlinarith
-    have hs : h ^ 2 + 2 * γ * h < 4 := by linarith
-    refine ⟨_, _, sghmc_variance h0 hγ hs 0, sghmc_variance h0 hγ hs σ, ?_⟩
-    have e : (h ^ 2 * σ ^ 2 + 2 * γ * h) * (2 - γ * h) / (γ * h * (4 - 2 * γ * h - h ^ 2)) -
-        (h ^ 2 * 0 ^ 2 + 2 * γ * h) * (2 - γ * h) / (γ * h * (4 - 2 * γ * h - h ^ 2)) - σ ^ 2 * h / (2 * γ) =
-        h ^ 2 / (4 - 2 * γ * h - h ^ 2) * (σ ^ 2 * h / (2 * γ)) := by
-      have a := (mul_pos (mul_pos hγ h0) p1).ne'
-      have b : 2 * γ ≠ 0 := by positivity
-      rw [div_sub_div_same, div_sub_div _ _ a b, div_mul_div_comm, div_eq_div_iff (mul_ne_zero a b) (mul_ne_zero p1.ne' b)]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- **Proposition 3 (Variable-norm samplers).** Each chain has exactly one stationary distribution, and the position is normal under it. The term with `σ²` is
+the increase of the variance by the noise. -/
+theorem other_samplers {h : ℝ} (h0 : 0 < h) (σ : ℝ) :
+    -- the unadjusted Langevin algorithm
+    (h < 2 → StationaryNormal (langevinStep h σ) (normalDraws E) (fun x => x) (4 / (4 - h ^ 2) + σ ^ 2 * h ^ 2 / (4 - h ^ 2))) ∧
+    -- HMC with `K` steps between two refreshes
+    (∀ K : ℕ, h < 2 → sin (K * (2 * arcsin (h / 2))) ≠ 0 →
+      StationaryNormal (hmcTrajectory h σ K) ((stdGaussian E).prod (Measure.infinitePi fun _ => stdGaussian E)) (fun x => x)
+        (1 - h ^ 2 / 4 + σ ^ 2 * hmcFactor K h)) ∧
+    -- For a quarter turn the factor of `σ²` is `(π/4) h` up to the relative error `h²`.
+    (∀ K : ℕ, h ≤ 1 → K * h = π / 2 →
+      sin (K * (2 * arcsin (h / 2))) ≠ 0 ∧ π / 4 * h ≤ hmcFactor K h ∧ hmcFactor K h ≤ π / 4 * h * (1 + h ^ 2)) ∧
+    -- SGHMC with the friction `γ`
+    ∀ γ : ℝ, 0 < γ → h ^ 2 + 2 * γ * h < 4 → StationaryNormal (sghmcStep h γ σ) (normalDraws E) (Prod.fst : State E → E)
+      ((1 + σ ^ 2 * h / (2 * γ)) * (1 + h ^ 2 / (4 - h ^ 2 - 2 * γ * h))) := by
+  refine ⟨fun h2 => ?_, fun K h2 hs => ?_, fun K h1 hK => quarter_turn h0 h1 hK, fun γ hγ hs => ?_⟩
+  · rw [← add_div]; exact langevin_law h0 h2 σ
+  · obtain ⟨p1, p2, p3⟩ := Reference.hmc_angle h0 h2
+    have H := fun (μ : Measure E) (_ : IsProbabilityMeasure μ) => Reference.hmc_stationary_iff h0 p1 p2 p3 σ K hs rfl μ
+    have e : 1 - h ^ 2 / 4 + σ ^ 2 * hmcFactor K h = 1 + (-h ^ 2 / 4 + σ ^ 2 * hmcFactor K h) := by ring
+    rw [e]
+    refine stationaryNormal_of ?_ fun μ hμ => by rw [hmc_law]; exact H μ hμ
+    nlinarith [mul_nonneg (sq_nonneg σ) (hmcFactor_nonneg h0 h2 hs)]
+  · have p1 : 0 < 4 - 2 * γ * h - h ^ 2 := by linarith
+    have e : (1 + σ ^ 2 * h / (2 * γ)) * (1 + h ^ 2 / (4 - h ^ 2 - 2 * γ * h)) =
+        (h ^ 2 * σ ^ 2 + 2 * γ * h) * (2 - γ * h) / (γ * h * (4 - 2 * γ * h - h ^ 2)) := by
+      rw [show 4 - h ^ 2 - 2 * γ * h = 4 - 2 * γ * h - h ^ 2 by ring]
+      have g : 2 * γ ≠ 0 := by positivity
+      rw [one_add_div p1.ne', one_add_div g, div_mul_div_comm, div_eq_div_iff (mul_ne_zero g p1.ne') (mul_pos (mul_pos hγ h0) p1).ne']
       ring
-    rw [e, abs_of_nonneg (by positivity)]
-    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-    rw [div_le_iff₀ p1]
-    nlinarith [sq_nonneg h, mul_nonneg C0 (sq_nonneg h)]
+    rw [e]; exact sghmc_law h0 hγ hs σ
 
 end Theorem
 

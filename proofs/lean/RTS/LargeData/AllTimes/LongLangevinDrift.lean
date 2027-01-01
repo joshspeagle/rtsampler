@@ -203,14 +203,15 @@ theorem drift_pt {m M γ ε η h e K B : ℝ} (C : Coef m M γ ε η) (m0 : 0 < 
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left i4 (abs_nonneg _)
 
-/-- The drift for a small distance `n`. -/
+/-- The drift for a distance `n ≤ 1`. -/
 theorem drift_small {m M γ ε η B c n h e : ℝ} (C : Coef m M γ ε η) (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hB : B = 1 + M + √(2 * M) + ε + η)
-    (B1 : 1 ≤ B) (hc : c = min (γ / 4) (min (ε * m / 20) (7 * (η * γ) / 120))) (c0 : 0 < c) {X Z u S T : E} (hn : n = √(‖X‖ ^ 2 + ‖Z‖ ^ 2))
-    (n2 : n ^ 2 = ‖X‖ ^ 2 + ‖Z‖ ^ 2) (n0 : 0 ≤ n) (n1 : n ≤ 1) (nc : 44 * B ^ 2 * n ≤ c)
+    (B1 : 1 ≤ B) (hc : c = min (γ / 4) (min (ε * m / 20) (7 * (η * γ) / 120))) {X Z u S T : E} (hn : n = √(‖X‖ ^ 2 + ‖Z‖ ^ 2)) (n1 : n ≤ 1)
     (hu : ‖u‖ = 1) (h0 : 0 ≤ h) (he : h ≤ e) (l1 : |⟪u - Z, T⟫| ≤ e) (l2 : |1 - ‖u - Z‖ ^ 2| ≤ e) (l3 : ‖T‖ ≤ √(2 * M) + e)
     (hS : ‖S - T + ((M + m) / 2) • X‖ ≤ (M - m) / 2 * ‖X‖ + M * h / 2) :
-    drift ((M + m) / 2 + ε * γ) ε η γ X Z u S T ≤ -(c / 2 * n ^ 2) + (121 * B ^ 4 / c + 11 * B ^ 2) * e ^ 2 := by
+    drift ((M + m) / 2 + ε * γ) ε η γ X Z u S T ≤ -(c * n ^ 2) + 11 * B ^ 2 * (n ^ 3 + n * e + e ^ 2) := by
   have M0 : 0 < M := by linarith
+  have n0 : 0 ≤ n := by rw [hn]; exact sqrt_nonneg _
+  have n2 : n ^ 2 = ‖X‖ ^ 2 + ‖Z‖ ^ 2 := by rw [hn]; exact sq_sqrt (by positivity)
   have e0 : 0 ≤ e := h0.trans he
   have b2 : ‖proj u X‖ ^ 2 = ‖X‖ ^ 2 - ⟪u, X⟫ ^ 2 := norm_proj_sq hu X
   have P2 := sq_abs ⟪u, X⟫
@@ -235,44 +236,35 @@ theorem drift_small {m M γ ε η B c n h e : ℝ} (C : Coef m M γ ε η) (m0 :
     have q3 := mul_le_mul_of_nonneg_right (hc.trans_le ((min_le_right _ _).trans (min_le_right _ _))) (sq_nonneg |⟪u, X⟫|)
     have q4 : n ^ 2 = ‖Z‖ ^ 2 + ‖proj u X‖ ^ 2 + |⟪u, X⟫| ^ 2 := by rw [n2, b2, P2]; ring
     rw [q4, mul_add, mul_add]; linarith
-  have ab := absorb (e := e) c0 nc
   linarith
 
-/-- **Close to the reference chain the Lyapunov function decreases.** `e` is a bound for the step length `h`, for the products `p·T` and `1 - |p|²`
-of the reference chain and for the excess of `|T|` over `√(2 M)`. The constants do not depend on the space. -/
-theorem drift_le {m M γ ε η : ℝ} (C : Coef m M γ ε η) (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) :
-    ∃ c C₀ δ : ℝ, 0 < c ∧ 0 ≤ C₀ ∧ 0 < δ ∧ δ ≤ 1 ∧ ∀ (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (X Z u S T : E) (h e : ℝ),
+/-- **From the lengths to the Lyapunov function.** If the drift is at most `-c n² + 11 B² (n³ + n e + e²)` for every distance `n ≤ 1`, then it is at
+most `-c₁ φ + C₀ e²` close to the reference chain. -/
+theorem of_small.{u} {m M γ β ε η c B : ℝ} (β0 : 0 < β) (e2 : ε ^ 2 ≤ β / 2) (η0 : 0 < η) (c0 : 0 < c) (B1 : 1 ≤ B)
+    (H : ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (X Z u S T : E) (h e n : ℝ), n = √(‖X‖ ^ 2 + ‖Z‖ ^ 2) → n ≤ 1 →
       ‖u‖ = 1 → 0 ≤ h → h ≤ e → |⟪u - Z, T⟫| ≤ e → |1 - ‖u - Z‖ ^ 2| ≤ e → ‖T‖ ≤ √(2 * M) + e →
-      ‖S - T + ((M + m) / 2) • X‖ ≤ (M - m) / 2 * ‖X‖ + M * h / 2 → phi ((M + m) / 2 + ε * γ) ε η X Z ⟪u, X⟫ ≤ δ →
-      ‖X‖ ^ 2 + ‖Z‖ ^ 2 ≤ 1 ∧
-      drift ((M + m) / 2 + ε * γ) ε η γ X Z u S T ≤ -(c * phi ((M + m) / 2 + ε * γ) ε η X Z ⟪u, X⟫) + C₀ * e ^ 2 := by
-  have M0 : 0 < M := by linarith
-  have ε0 := C.ε0
-  have η0 := C.η0
-  have β0 : 0 < (M + m) / 2 + ε * γ := by positivity
-  have e2 : ε ^ 2 ≤ ((M + m) / 2 + ε * γ) / 2 := by nlinarith [mul_le_mul_of_nonneg_left C.ε1 ε0.le]
-  obtain ⟨B, hB⟩ : ∃ B, B = 1 + M + √(2 * M) + ε + η := ⟨_, rfl⟩
-  have B1 : 1 ≤ B := by rw [hB]; linarith [sqrt_nonneg (2 * M)]
-  obtain ⟨c, hc⟩ : ∃ c, c = min (γ / 4) (min (ε * m / 20) (7 * (η * γ) / 120)) := ⟨_, rfl⟩
-  have c0 : 0 < c := by rw [hc]; exact lt_min (by positivity) (lt_min (by positivity) (by positivity))
+      ‖S - T + ((M + m) / 2) • X‖ ≤ (M - m) / 2 * ‖X‖ + M * h / 2 →
+      drift β ε η γ X Z u S T ≤ -(c * n ^ 2) + 11 * B ^ 2 * (n ^ 3 + n * e + e ^ 2)) :
+    ∃ c₁ C₀ δ : ℝ, 0 < c₁ ∧ 0 ≤ C₀ ∧ 0 < δ ∧ δ ≤ 1 ∧ ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (X Z u S T : E) (h e : ℝ),
+      ‖u‖ = 1 → 0 ≤ h → h ≤ e → |⟪u - Z, T⟫| ≤ e → |1 - ‖u - Z‖ ^ 2| ≤ e → ‖T‖ ≤ √(2 * M) + e →
+      ‖S - T + ((M + m) / 2) • X‖ ≤ (M - m) / 2 * ‖X‖ + M * h / 2 → phi β ε η X Z ⟪u, X⟫ ≤ δ →
+      ‖X‖ ^ 2 + ‖Z‖ ^ 2 ≤ 1 ∧ drift β ε η γ X Z u S T ≤ -(c₁ * phi β ε η X Z ⟪u, X⟫) + C₀ * e ^ 2 := by
   obtain ⟨r, hr⟩ : ∃ r, r = min 1 (c / (44 * B ^ 2)) := ⟨_, rfl⟩
   have r0 : 0 < r := by rw [hr]; exact lt_min one_pos (by positivity)
   have r1 : r ≤ 1 := by rw [hr]; exact min_le_left _ _
   have r2 : 44 * B ^ 2 * r ≤ c := by
     have : r ≤ c / (44 * B ^ 2) := by rw [hr]; exact min_le_right _ _
     rwa [le_div_iff₀ (by positivity), mul_comm] at this
-  have main : ∀ (E : Type _) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (X Z u S T : E) (h e : ℝ),
+  have main : ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (X Z u S T : E) (h e : ℝ),
       ‖u‖ = 1 → 0 ≤ h → h ≤ e → |⟪u - Z, T⟫| ≤ e → |1 - ‖u - Z‖ ^ 2| ≤ e → ‖T‖ ≤ √(2 * M) + e →
       ‖S - T + ((M + m) / 2) • X‖ ≤ (M - m) / 2 * ‖X‖ + M * h / 2 → ‖X‖ ^ 2 + ‖Z‖ ^ 2 ≤ r ^ 2 →
-      drift ((M + m) / 2 + ε * γ) ε η γ X Z u S T ≤ -(c / 2 * (‖X‖ ^ 2 + ‖Z‖ ^ 2)) + (121 * B ^ 4 / c + 11 * B ^ 2) * e ^ 2 := by
+      drift β ε η γ X Z u S T ≤ -(c / 2 * (‖X‖ ^ 2 + ‖Z‖ ^ 2)) + (121 * B ^ 4 / c + 11 * B ^ 2) * e ^ 2 := by
     intro E _ _ X Z u S T h e hu h0 he l1 l2 l3 hS hr2
     have n2 : √(‖X‖ ^ 2 + ‖Z‖ ^ 2) ^ 2 = ‖X‖ ^ 2 + ‖Z‖ ^ 2 := sq_sqrt (by positivity)
     have nr : √(‖X‖ ^ 2 + ‖Z‖ ^ 2) ≤ r := (sqrt_le_sqrt hr2).trans_eq (sqrt_sq r0.le)
-    have := drift_small C m0 mM g0 hB B1 hc c0 rfl n2 (sqrt_nonneg _) (nr.trans r1)
-      ((mul_le_mul_of_nonneg_left nr (by positivity)).trans r2) hu h0 he l1 l2 l3 hS
+    have := (H E X Z u S T h e _ rfl (nr.trans r1) hu h0 he l1 l2 l3 hS).trans
+      (absorb c0 ((mul_le_mul_of_nonneg_left nr (by positivity)).trans r2))
     rwa [n2] at this
-  obtain ⟨β, hβ⟩ : ∃ β, β = (M + m) / 2 + ε * γ := ⟨_, rfl⟩
-  rw [← hβ] at β0 e2 main ⊢
   have l0 : 0 < min β 1 / 8 := div_pos (lt_min β0 one_pos) (by norm_num)
   have H0 : 0 < β + η + 1 := by positivity
   refine ⟨c / 2 / (β + η + 1), 121 * B ^ 4 / c + 11 * B ^ 2, min 1 (min β 1 / 8 * r ^ 2), by positivity, by positivity, lt_min one_pos (by positivity),
@@ -287,5 +279,25 @@ theorem drift_le {m M γ ε η : ℝ} (C : Coef m M γ ε η) (m0 : 0 < m) (mM :
     rw [div_mul_eq_mul_div, div_le_iff₀ H0, mul_assoc]
     exact mul_le_mul_of_nonneg_left (hi.trans (le_of_eq (mul_comm _ _))) (by positivity)
   linarith
+
+/-- **Close to the reference chain the Lyapunov function decreases.** `e` is a bound for the step length `h`, for the products `p·T` and `1 - |p|²`
+of the reference chain and for the excess of `|T|` over `√(2 M)`. The constants do not depend on the space. -/
+theorem drift_le.{u} {m M γ ε η : ℝ} (C : Coef m M γ ε η) (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) :
+    ∃ c C₀ δ : ℝ, 0 < c ∧ 0 ≤ C₀ ∧ 0 < δ ∧ δ ≤ 1 ∧ ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] (X Z u S T : E) (h e : ℝ),
+      ‖u‖ = 1 → 0 ≤ h → h ≤ e → |⟪u - Z, T⟫| ≤ e → |1 - ‖u - Z‖ ^ 2| ≤ e → ‖T‖ ≤ √(2 * M) + e →
+      ‖S - T + ((M + m) / 2) • X‖ ≤ (M - m) / 2 * ‖X‖ + M * h / 2 → phi ((M + m) / 2 + ε * γ) ε η X Z ⟪u, X⟫ ≤ δ →
+      ‖X‖ ^ 2 + ‖Z‖ ^ 2 ≤ 1 ∧
+      drift ((M + m) / 2 + ε * γ) ε η γ X Z u S T ≤ -(c * phi ((M + m) / 2 + ε * γ) ε η X Z ⟪u, X⟫) + C₀ * e ^ 2 := by
+  have M0 : 0 < M := by linarith
+  have ε0 := C.ε0
+  have η0 := C.η0
+  have β0 : 0 < (M + m) / 2 + ε * γ := by positivity
+  have e2 : ε ^ 2 ≤ ((M + m) / 2 + ε * γ) / 2 := by nlinarith [mul_le_mul_of_nonneg_left C.ε1 ε0.le]
+  obtain ⟨B, hB⟩ : ∃ B, B = 1 + M + √(2 * M) + ε + η := ⟨_, rfl⟩
+  have B1 : 1 ≤ B := by rw [hB]; linarith [sqrt_nonneg (2 * M)]
+  obtain ⟨c, hc⟩ : ∃ c, c = min (γ / 4) (min (ε * m / 20) (7 * (η * γ) / 120)) := ⟨_, rfl⟩
+  have c0 : 0 < c := by rw [hc]; exact lt_min (by positivity) (lt_min (by positivity) (by positivity))
+  exact of_small β0 e2 η0 c0 B1 fun E _ _ X Z u S T h e n hn n1 hu h0 he l1 l2 l3 hS =>
+    drift_small C m0 mM g0 hB B1 hc hn n1 hu h0 he l1 l2 l3 hS
 
 end RTS.LngDrift

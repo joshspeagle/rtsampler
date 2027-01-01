@@ -120,7 +120,7 @@ theorem size (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s
       √(∫ x, ∫ v, ‖W (x, v)‖ ^ 2 ∂stdGaussian E ∂pr) := by
   have := P.prob
   rw [← integral_prod (fun z : E × E => ‖W z‖ ^ 2) (P.int _ (SC_normsq Q.nonneg hW))]
-  exact (cs_bound Q P (SC_gv Q.nonneg h.1) hW).trans
+  exact (cs_bound (.of_quad Q) P (SC_gv Q.nonneg h.1) hW).trans
     (mul_le_mul_of_nonneg_right (grad_all Q P scs ps hs sym m0 mM lo hi γ0 g1 h e) (sqrt_nonneg _))
 
 end factor
@@ -206,13 +206,13 @@ theorem good_size (G : Good N Γ r μ U s γ) (B : BatchP Γ n Sh ν Kh M' h₀ 
   obtain ⟨R', l, H, Li, hl⟩ := noiseP T B
   have t := test_swap hc q2 h
   have sym := hess_sym hU gr hs
-  have sX := SC_X Q H
-  have sW := SC_W0 Q (scs T) hs
+  have sX := SC_X (.of_quad Q) H.alg
+  have sW := SC_W0 (.of_quad Q) (scs T) hs
   have a1 := size Q P (scs T) T.ps hs sym m0 mM lo hi γ0 g1 t e sX
   have a2 := size Q P (scs T) T.ps hs sym m0 mM lo hi γ0 g1 t e (sW.add sX)
-  rw [← noise_ibp Q P H t.1] at a1
+  rw [← noise_ibp (.of_quad Q) P H.alg t.1] at a1
   refine ⟨a1, ?_⟩
-  rw [full_ibp Q P H hs sym t γ, noise_ibp Q P H t.1,
+  rw [full_ibp (.of_quad Q) P H.alg hs sym t γ, noise_ibp (.of_quad Q) P H.alg t.1,
     ← integral_add (P.int _ (SC_inner Q.nonneg (SC_gv Q.nonneg t.1) sW)) (P.int _ (SC_inner Q.nonneg (SC_gv Q.nonneg t.1) sX))]
   simp only [← inner_add_right]
   exact a2

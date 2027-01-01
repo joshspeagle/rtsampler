@@ -9,7 +9,8 @@ values in a Euclidean space, and `StrongNoise.lean` applies this to `f(x) = (g_1
 
 > **Theorem (Strong noise, full version).** Let `x₀ ~ π` and let `u₀` be uniform and independent of `x₀`. […]
 >
-> (ii) Let `m |a|² ≤ aᵀ H(x) a ≤ M |a|²` for all `x, a ∈ ℝ^D` with `m > 0`, let `κ = M/m`, and let `γ ≥ 3 √M max{(κ - 1)^{1/3}, κ - 1}`. There are a constant `C`
+> (ii) Let `m |a|² ≤ aᵀ H(x) a ≤ M |a|²` for all `x, a ∈ ℝ^D` with `m > 0`, let `κ = M/m`, and let
+> `γ ≥ min{3 √M max{(κ - 1)^{1/3}, κ - 1}, 2 M/√m}`. There are a constant `C`
 > that depends only on `m`, `M` and `γ`, and for every integer `r ≥ 1` a constant `C_r` that also depends on `r`, such that with `Ξ_r(t) = C ε + C_r t ε^r` for all
 > `n ≥ 1` […]
 >
@@ -590,7 +591,8 @@ end Bridge
 /-- **Averages over long runs** (`thm:s-strong`(iii) of the Online Supplement, the statement in the head of this file). The start and the random numbers have the
 distribution `runLaw (equilibrium L) (normalDraws E)`: `x₀ ~ π`, a uniform direction, and independent standard normal vectors in every step. The functions have
 values in a Euclidean space `F`, which is `ℝ^q` in the text. -/
-theorem long_runs {m M γ : ℝ} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : 3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1) ≤ γ) :
+theorem long_runs {m M γ : ℝ} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ)
+    (hγ : min (3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1)) (2 * M / √m) ≤ γ) :
     ∃ (C : ℝ) (C' : ℕ → ℝ), 0 ≤ C ∧ (∀ r, 0 ≤ C' r) ∧ ∀ (E : Type u) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (F : Type v) [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
       (L : E → ℝ) (γn γr h σ : ℝ) (f : E → F) (r n : ℕ), 2 ≤ Module.finrank ℝ E → ContDiff ℝ 2 L → (Integrable fun x => exp (-L x)) →

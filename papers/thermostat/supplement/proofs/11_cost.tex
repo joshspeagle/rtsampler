@@ -6,16 +6,16 @@
 
 \MirrorHead \emph{Cross-paper and within-paper mirror (M6, \cref{tab:s-cross-paper}).} Alongside \cref{sec:s-price} and Paper~1's isotropic cost cancellation \citep{speagle_2026raytracer}, this decomposition separates statistical estimator noise from sampler dynamics: the floor $c(w)$ depends solely on the gradient estimator (and therefore drops immediately under control variates in \cref{sec:f-reference}), whereas the sampler adds only a bounded fluctuation factor and the refresh term $c_{\gr}(w)$.
 
-\ArchitectureHead The proof proceeds in two parts: (1)~on a Gaussian target (\cref{sec:s-cost-average}), construct the exact linear martingale corrector \eqref{eq:c-star}, evaluate its limiting increment variance \eqref{eq:c-a}, and apply the spectral bounds of \cref{M-app:rule} to establish the sandwich \eqref{eq:c-band}; and (2)~for regular large-sample posteriors (\cref{sec:s-cost-data}, the main technical step), quantify the finite-horizon rate of the reference martingale \eqref{eq:c-rate} and couple the nonlinear chain uniformly over $T_0 N \le n \le T N$ via \cref{thm:s-data}.
+\ArchitectureHead The proof proceeds in two parts: (1)~on a Gaussian target (\cref{sec:s-cost-average}), construct the exact linear martingale corrector \eqref{eq:c-star}, evaluate its limiting increment variance \eqref{eq:c-a}, and apply the spectral bounds of \cref{M-app:rule} to establish the sandwich \eqref{eq:c-band}; and (2)~for regular large-sample posteriors (\cref{sec:s-cost-data}, the main technical step), quantify the finite-horizon rate of the reference martingale \eqref{eq:c-rate} and couple the nonlinear chain uniformly over $n \le T N$ via \cref{thm:s-data}.
 
-\leancorr{\leanfile{RTS/Paper/Thermostat/Cost.lean}}{\lean{ThermoCost.cost\_normal}, \lean{ThermoCost.cost\_many\_data}, \lean{BigCostAnyLaw.cost\_law}, \lean{BigCostWarmAll.main}}{}
+\leancorr{\leanfile{RTS/Paper/Thermostat/Cost.lean}}{\lean{ThermoCost.cost\_normal}, \lean{ThermoCost.cost\_many\_data}, \lean{AnyErrorCost.HalfLaw.cost}, \lean{BigCostWarmAll.main}}{}
 
 Throughout this section we write $m = \xstar$, $K$ for the run length $n$, and $T_0, T$ for the dimensionless horizon constants $M_0, M_{\max}$ of \cref{M-thm:cost}(ii).
 
 \subsection{The Variance of an Average}\label{sec:s-cost-average}
 
 \begin{proof}[Proof of \cref{M-thm:cost}(i)]
-Let the target be $\Normal(m, H^{-1})$ with errors that do not depend on the position, and let $h^2\lambda_{\max}(H)\le0.16$. We use the results of \cref{M-app:rule} in the notation of \cref{tab:s-rule-notation} and write $\mathsf s_k = (x_k - m, v_k)\in\R^{2D}$ for the state after $k$ steps. Let $w\ne0$, $u = H^{-1}w$ and $A = \E\hat K$, and let $z_* = (a_*, b_*)$ with
+Let the target be $\Normal(m, H^{-1})$ with errors that do not depend on the position and have finite second moments. We use the results of \cref{M-app:rule} in the notation of \cref{tab:s-rule-notation} and write $\mathsf s_k = (x_k - m, v_k)\in\R^{2D}$ for the state after $k$ steps. Let $w\ne0$, $u = H^{-1}w$ and $A = \E\hat K$, and let $z_* = (a_*, b_*)$ with
 \begin{equation}\label{eq:c-star}
 e_* = \frac uh,\qquad b_* = \frac1{1 + c}\Bigl(e_* + Ae_* - \frac h2w\Bigr),\qquad a_* = \frac2h(e_* - cb_*) .
 \end{equation}
@@ -35,7 +35,7 @@ and $\frac1K\E\mathcal M_K^2\to\mathsf a$. The sum $\sum_{k=1}^Kw\cdot(x_k - m)$
 \begin{equation}\label{eq:c-limit}
 \frac1K\,\E\Bigl(\sum_{k=1}^Kw\cdot(x_k - m)\Bigr)^2\to\mathsf a,\qquad\cost(w) = \frac{B\,\mathsf a}{w^\top H^{-1}w} .
 \end{equation}
-This proves the convergence in part~(i), and $\cost(w)$ is the cost of an effective sample.
+The limit is reached at the rate $1/K$, because correlations and the influence of the start decay geometrically. Let $\mathsf T$ be the matrix with $\E[\mathsf s_{k+1}\mid\mathsf s_k] = \mathsf T\mathsf s_k$ and let $\ell = (w, 0)$. By \cref{M-app:rule} there are $C$ and $\vartheta<1$ with $\norm{\mathsf T^d}\le C\vartheta^d$, and the matrices $\E\mathsf s_k\mathsf s_k^\top$ converge to the matrix of $\Gamma$ with errors of at most $C\vartheta^k$. For $j\le k$ we have $\E(\ell\cdot\mathsf s_j)(\ell\cdot\mathsf s_k) = \E(\ell\cdot\mathsf s_j)(\ell\cdot\mathsf T^{k-j}\mathsf s_j)$. This number differs from its limit $\mathsf r_{k-j}$ for $j\to\infty$ and fixed $k - j$ by at most $C\vartheta^k$, and $\abs{\mathsf r_d}\le C\vartheta^d$, with a larger $C$. The sum of these errors over all $j\le k$ is finite. The mean square of $\sum_{k\le K}w\cdot(x_k - m)$ is therefore $\sum_{j,k\le K}\mathsf r_{\abs{k-j}} + O(1) = K(\mathsf r_0 + 2\sum_{d\ge1}\mathsf r_d) + O(1)$, and the factor of $K$ is $\mathsf a$ by \eqref{eq:c-limit}. This proves the convergence in part~(i).
 
 It remains to bound the three terms of $\mathsf a$. Since $Z = h^2\Sigma_1/B$, the second one is $Z[e_*] = \frac1Bu\cdot\Sigma_1u$, and its share of the cost is $c(w)$. For the third one we use $w = hHe_*$ and $I + A = 2I - \frac12R$, which give $(1 + c)b_* = 2(I - \frac14Q)e_*$ with $Q = R + h^2H$. The eigenvalues of $Q$ lie in $[0, q]$, and $\frac{1 - c}{1 + c} = \tanh(\gamma h/2)$. Hence
 \[
@@ -49,7 +49,7 @@ Together we have
 \begin{equation}\label{eq:c-band}
 c(w) + \bigl(1 - \tfrac q4\bigr)^2c_\gamma(w)\le\cost(w)\le\Bigl(1 + \frac3{16}\,\tau(1 + G_+)\Bigr)c(w) + c_\gamma(w) .
 \end{equation}
-Under the rule \eqref{M-eq:rule} the proof in \cref{M-app:rule} applies with $q = 0.635$ and $\tau = 1.146$. Then $(1 - \frac q4)^2\ge0.707$ and $\frac3{16}\tau(1 + G_+)\le0.361$, which proves \eqref{M-eq:cost-band} and part~(i). If $h$ is small, no eigenvalue exceeds the cap, and $U\preceq\frac12\E X_1^2\preceq Ch^2Z$ because the errors are bounded. The first term of $\mathsf a$ is then at most $Ch^2Z[e_*]$, so the factor of $c(w)$ tends to one for small steps.
+Under the rule \eqref{M-eq:rule-joint}, which \eqref{M-eq:rule} implies, the proof in \cref{M-app:rule} applies with $q = 0.636$ and $\tau = 1.146$. Then $(1 - \frac q4)^2\ge0.707$ and $\frac3{16}\tau(1 + G_+)\le0.361$, which proves \eqref{M-eq:cost-band} and part~(i). For small steps the factor of $c(w)$ tends to one. By \eqref{M-eq:a-mean} we have $h^{-2}U[u]\le\frac12\E\bigl[h^{-2}\abs{\hat X_1u}^2\bigr]$. This number tends to zero for $h\to0$ by dominated convergence, because $h^{-2}\hat X_1^2\preceq\frac32h^{-2}X_1$ and $h^{-2}X_1$ does not depend on $h$. Since $h^{-2}Z = \frac1B\Sigma_1$ is fixed, the first term of $\mathsf a$ is then small compared with $Z[e_*]$ whenever $c(w)>0$.
 \end{proof}
 
 \subsection{Many Data}\label{sec:s-cost-data}
@@ -77,21 +77,21 @@ Therefore the mean squares of $\mathcal M_0$, of $z_*\cdot\mathsf s_K$ and of $w
 \]
 and the triangle inequality for root mean squares gives \eqref{eq:c-rate}.
 
-\emph{Step~3 (Coupling the nonlinear and reference runs).} Finally we compare the two runs. Let $\sigma_K = (\mathsf a/K)^{1/2}$. By \eqref{eq:c-limit} we have $\sigma_K^2 = \cost(w)\,w^\top H^{-1}w/(KB)$, so this is the number in \cref{M-thm:cost}(ii). Let $0<\delta<1$ and $T>0$. We may assume that $T\ge1$, because the claim becomes stronger if $T$ increases. The number $C$ in \eqref{eq:c-rate} does not depend on $T$. So there is a number $T_0\ge1$ that depends on $\delta$ and not on $T$ such that for all $K\ge T_0N$ and all $w\ne0$
+\emph{Step~3 (Coupling the nonlinear and reference runs).} Finally we compare the two runs. Let $\sigma_K = (\mathsf a/K)^{1/2}$. By \eqref{eq:c-limit} we have $\sigma_K^2 = \cost(w)\,w^\top H^{-1}w/(KB)$, so this is the number in \cref{M-thm:cost}(ii). Let $\delta>0$ and $T>0$. We may assume that $\delta<1$ and $T\ge1$, because the claim becomes stronger if $\delta$ decreases or $T$ increases. The number $C$ in \eqref{eq:c-rate} does not depend on $T$. So there is a number $T_0\ge1$ that depends on $\delta$ and not on $T$ such that for all $K\ge T_0N$ and all $w\ne0$
 \begin{equation}\label{eq:c-mse}
-\E\Bigl(\frac{\tilde S_K}K\Bigr)^2\le(1 + \delta)\,\sigma_K^2 .
+(1 - \delta)\,\sigma_K^2\le\E\Bigl(\frac{\tilde S_K}K\Bigr)^2\le(1 + \delta)\,\sigma_K^2 .
 \end{equation}
-The random variable $w\cdot m + \tilde S_K/K$ is the average of $w\cdot x$ over the first $K$ positions of the reference chain. By \eqref{eq:c-mse} its mean squared error as an estimate of $w\cdot m$ is at most $(1 + \delta)\sigma_K^2$. For $K\le TN$ we have
+Let $Y_K$ be the average of the first $K$ positions of the reference chain. This vector does not depend on $w$, and $w\cdot Y_K = w\cdot m + \tilde S_K/K$. By \eqref{eq:c-mse} its mean squared error as an estimate of $w\cdot m$ lies between $(1 - \delta)\sigma_K^2$ and $(1 + \delta)\sigma_K^2$. For $K\le TN$ we have
 \begin{equation}\label{eq:c-unit}
 \sigma_K\ge\Bigl(\frac{N^2\abs u^2}{C\,TN}\Bigr)^{1/2} = \Bigl(\frac N{C\,T}\Bigr)^{1/2}\abs u,\qquad\abs w = \abs{Hu}\le NM\abs u\le C\,(TN)^{1/2}\,\sigma_K .
 \end{equation}
 By \cref{thm:s-data}(i) all positions of the algorithm and of the reference chain up to the time $TN$ have at most the distance $\epsilon N^{-1/2}$, except on an event with a probability of at most $\frac C{N\epsilon^4}$. We take $\epsilon = \delta/(CT^{1/2})$ with the number $C$ in \eqref{eq:c-unit}. For large $N$ the event has at most the probability $\delta$, and outside of it
 \begin{equation}\label{eq:c-near}
-\Bigl\lvert w\cdot\bar x_K - \Bigl(w\cdot m + \frac{\tilde S_K}K\Bigr)\Bigr\rvert\le\abs w\,\epsilon N^{-1/2}\le\delta\,\sigma_K\qquad\text{for all }K\le TN\text{ and all }w\ne0 .
+\abs{w\cdot\bar x_K - w\cdot Y_K}\le\abs w\,\epsilon N^{-1/2}\le\delta\,\sigma_K\qquad\text{for all }K\le TN\text{ and all }w\ne0 .
 \end{equation}
 This is the claim for $m$ and $H^{-1}$. How large $N$ has to be depends on $\delta$ and $T$, whereas the other numbers do not depend on $T$.
 
-Let $L$ be convex, let $S_\pi$ be the covariance matrix of the posterior, and let $\sigma_{K, \pi}^2 = \cost(w)\,w^\top S_\pi w/(KB)$. By \cref{thm:s-data}(v) the ratio of $\sigma_{K, \pi}$ and $\sigma_K$ tends to one for $N\to\infty$, and the posterior mean differs from $m$ by at most $CN^{-1}$. Consider the random variable $w\cdot\E_\pi x + \tilde S_K/K$. Its mean squared error as an estimate of $w\cdot\E_\pi x$ is the left side of \eqref{eq:c-mse}. Its distance from $w\cdot\bar x_K$ exceeds the left side of \eqref{eq:c-near} by at most $C\abs wN^{-1}$, and by \eqref{eq:c-unit} this is at most $C(T/N)^{1/2}\sigma_K$. If we begin with a smaller $\delta$ and take $N$ large, the claim therefore holds with the mean and the covariance matrix of the posterior. This proves part~(ii).
+Let $L$ be convex, let $S_\pi$ be the covariance matrix of the posterior, and let $\sigma_{K, \pi}^2 = \cost(w)\,w^\top S_\pi w/(KB)$. By \cref{thm:s-data}(v) the ratio of $\sigma_{K, \pi}$ and $\sigma_K$ tends to one for $N\to\infty$, and the posterior mean differs from $m$ by at most $CN^{-1}$. Consider the random vector $Y_K + \E_\pi x - m$. The mean squared error of its product with $w$ as an estimate of $w\cdot\E_\pi x$ is the number between the two bounds in \eqref{eq:c-mse}. The distance of this product from $w\cdot\bar x_K$ exceeds the left side of \eqref{eq:c-near} by at most $C\abs wN^{-1}$, and by \eqref{eq:c-unit} this is at most $C(T/N)^{1/2}\sigma_K$. If we begin with a smaller $\delta$ and take $N$ large, the claim therefore holds with the mean and the covariance matrix of the posterior. This proves part~(ii).
 \end{proof}
 
-The machine-checked theorems \lean{BigCostAnyLaw.cost\_law} and \lean{BigCostWarmAll.main} prove both parts and further sharpen the convergence rate of \eqref{eq:c-limit} to $O(1/K)$ in part~(i) and $O(N^2/K)$ in part~(ii) by summing the geometric lag-covariance decay from \eqref{eq:c-couple} directly. Together with \cref{sec:s-price}, this section explains why measured pass costs across eleven benchmarks cluster around the predicted $c(w) + c_{\gr}(w)$ law in \cref{M-fig:price} and remain flat in $\kappa$ up to the plateau edge in \cref{M-fig:scaling}.
+The machine-checked proof of part~(ii) (\lean{BigCostWarmAll.main}) also sums the lag covariances and gets the rate $O(N^2/K)$ in \eqref{eq:c-limit}. Together with \cref{sec:s-price}, this section explains why measured pass costs across eleven benchmarks cluster around the predicted $c(w) + c_{\gr}(w)$ law in \cref{M-fig:price} and remain flat in $\kappa$ up to the plateau edge in \cref{M-fig:scaling}.

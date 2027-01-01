@@ -39,14 +39,15 @@ Let every epoch visit the observations in a new uniformly random order, and let 
 \begin{enumerate}[label=(\roman*)]
 \item Let $h<2\lambda^{-1/2}$. From every start with finite second moments, the average of the variance of $u\cdot x$ over the first $K$ steps converges as $K\to\infty$. If $h\to0$ and $hm\to T>0$, these limits converge to $\frac1\lambda(1 + \mathsf H_\lambda)$ with $\mathsf H_\lambda = \mathsf H_{\rm sh}(\gamma\lambda^{-1/2}, T\lambda^{1/2})$, and
 \begin{equation}\label{eq:h-short}
-\Bigl(1 - \frac{\gamma T}5 - \frac{\lambda T^2}{30}\Bigr)\frac{T^3\lambda^2}{24\,\gamma}\le\mathsf H_\lambda\le\frac{T^3\lambda^2}{24\,\gamma} .
+\max\Bigl\{1 - \frac{\gamma T}5 - \frac{\lambda T^2}{30},\ \Bigl(1 + \frac{\gamma T}4 + \frac{\lambda T^2}{12}\Bigr)^{-1}\Bigr\}\,\frac{T^3\lambda^2}{24\,\gamma}\le\mathsf H_\lambda\le\frac{T^3\lambda^2}{24\,\gamma} .
 \end{equation}
 \item Let $h<2\lambda^{-1/2}$. There is a number $C$ such that for all orders of the observations, all Gaussian vectors $\xi$, all starts and all $K\ge1$ the averages of $u\cdot y$ over the first $K$ steps with and without the errors of the batches differ by at most $C/K$. For the stationary chain without errors and $h\to0$, the product of $h$ and the integrated autocorrelation time converges to $2\gamma/\lambda$ for $u\cdot x$ and to $\gamma/\lambda + 1/\gamma$ for $(u\cdot x)^2$.
 \item Let $P_{\rm sh}(\epsilon)$ be the infimum of $A(\gamma)/T$ over all $\gamma, T>0$ such that $\mathsf H_\lambda\le\epsilon$ for every eigenvalue $\lambda$ of $H$. For every $\epsilon>0$
-\begin{equation}\label{eq:h-price}
-\bigl(1 - 12\,\epsilon^{1/3}\bigr)\,\frac{2\,\kappa^{2/3}}{(24\,\epsilon)^{1/3}}\le P_{\rm sh}(\epsilon)\le\frac{2\,\kappa^{2/3}}{(24\,\epsilon)^{1/3}} .
-\end{equation}
-The friction $\gamma = \kappa^{-1/2}$ and the duration $T = (24\gamma\epsilon)^{1/3}$ satisfy $\mathsf H_\lambda\le\epsilon$ for every $\lambda$, and their cost is the right side.
+\begin{gather}
+\Bigl(1 - \frac{2\,\epsilon^{1/3}}{5\,\kappa^{1/6}}\Bigr)\,p_0\le P_{\rm sh}(\epsilon)\le p_0,\qquad p_0 = \frac{2\,\kappa^{2/3}}{(24\,\epsilon)^{1/3}},\label{eq:h-price}\\
+\kappa^2\le\epsilon\,\bigl(3P^3 + \tfrac32P^2 + \kappa P\bigr)\qquad\text{for }P = P_{\rm sh}(\epsilon) .\label{eq:h-cubic}
+\end{gather}
+The friction $\gamma = \kappa^{-1/2}$ and the duration $T = (24\gamma\epsilon)^{1/3}$ satisfy $\mathsf H_\lambda\le\epsilon$ for every $\lambda$, and their cost is $p_0$.
 \end{enumerate}
 \end{proposition}
 
@@ -73,7 +74,7 @@ The number $\mathsf H_\lambda$ in \cref{prop:f-epoch-price} is the product of th
 
 \Cref{prop:f-epoch-price}(ii) justifies the first time in \eqref{eq:h-draw}. The errors change an average of the midpoints over $K$ steps by at most $C/K$, while its statistical error is of the order $K^{-1/2}$. In averages of $(u\cdot x)^2$ the errors do not cancel, and there the time without errors remains an approximation. For symmetric epochs we only use the states at the times $0, 2T, 4T, \dots$. The times for an effective sample of the chain without errors have the same limits as before if we observe it only at these times and let $T\to0$ (\lean{CostSymmetricDraws.ends\_draw\_times}). The averages of $u\cdot y$ over all steps again differ by at most $C/K$ from those without errors (\lean{CostSymmetricDraws.symmetric\_average\_unchanged}). If the epochs are short, the variance is larger on average over all steps of a symmetric epoch, because many batches have acted only once there. For $\gamma = \lambda = 1$ and $T = \frac12$ the relative excess is $0.0014$ at the ends and $0.0020$ on average over all steps.
 
-The lower bound in \eqref{eq:h-price} is negative for $\epsilon = 0.05$, but the numerical results in \cref{sec:f-epochs-short} show that the upper bound is accurate at this tolerance. For symmetric epochs the infimum at a fixed tolerance can depend on all eigenvalues of $H$. With the same five eigenvalues as before a numerical minimization of $A(\gamma)/T$ gives $6.86$ passes for $\kappa = 10$ and $26.6$ for $\kappa = 100$, compared with $6.90$ and $27.0$ from the leading term.
+At $\epsilon = 0.05$ the inequality \eqref{eq:h-cubic} shows that the infimum is at least $0.890\,p_0$, $0.967\,p_0$ and $0.989\,p_0$ for $\kappa = 1$, $10$ and $100$, in agreement with the numerical results in \cref{sec:f-epochs-short}. For symmetric epochs the infimum at a fixed tolerance can depend on all eigenvalues of $H$. With the same five eigenvalues as before a numerical minimization of $A(\gamma)/T$ gives $6.86$ passes for $\kappa = 10$ and $26.6$ for $\kappa = 100$, compared with $6.90$ and $27.0$ from the leading term.
 
 For $\kappa$ close to one another design is less expensive for symmetric epochs. If the friction is large, the velocity forgets an error within a time of the order $1/\gamma$, and the position moves more slowly by the factor $1/\gamma$. With $T = a\gamma$ for a small number $a$ and $\gamma\to\infty$ the excess is about $a^5/45$, and an effective sample costs about $2\kappa/a$ passes. This is less than the cost at $\gamma = \kappa^{-1/2}$ if $\kappa^3<\kappa + 1$, which holds for $\kappa\le1.32$.
 
@@ -84,7 +85,7 @@ The condition $T\le\frac12$ in \cref{prop:f-symmetric}(iv) excludes resonances. 
 The upper bounds for the cost follow from explicit choices of the friction and the duration. The lower bounds have to cover every friction and every duration. This requires more work, because the errors of a long symmetric epoch nearly cancel if its duration matches the oscillation of the chain.
 
 \begin{proof}[Proof of \cref{prop:f-epoch-price}]
-We prove \cref{prop:f-epoch-price} in four steps: Step~1 rescales to unit precision and evaluates the continuous-time excess limit and short-epoch bounds (part~(i)); Step~2 verifies exact average cancellation and autocorrelation times (part~(ii)); Step~3 derives lower bounds valid for arbitrary durations; and Step~4 matches the upper and lower bounds over all $(\gamma, T)$ (part~(iii)).
+We prove \cref{prop:f-epoch-price} in four steps: Step~1 rescales to unit precision and evaluates the continuous-time excess limit and short-epoch bounds (part~(i)); Step~2 verifies exact average cancellation and autocorrelation times (part~(ii)); Step~3 derives a lower bound for every duration (part~(i)); and Step~4 turns it into an inequality for the cost of every design $(\gamma, T)$ (part~(iii)).
 
 \emph{Step~1 (Scaling and continuous-time excess limit, part~(i)).} The map $(x, v)\mapsto(\lambda^{1/2}u\cdot x, u\cdot v)$ turns the chain into one for the target $\Normal(0, 1)$ with the step size $h\lambda^{1/2}$, the friction $\gamma\lambda^{-1/2}$ and the errors $\lambda^{-1/2}u\cdot\zbar$, as in \cref{sec:s-epoch-heat}. The error of one observation then has the variance $\frac1\lambda u\cdot\Sigma_1u = N$. We therefore prove~(i) and~(ii) for the target $\Normal(0, 1)$ and $\lambda = 1$. In the general case $\gamma\lambda^{-1/2}$ and $T\lambda^{1/2}$ replace $\gamma$ and $T$. This changes $T^3/\gamma$ into $T^3\lambda^2/\gamma$ and $T^2$ into $\lambda T^2$, while $\gamma T$ remains the same. Times are measured in units of $\lambda^{-1/2}$, so the limits $2\gamma$ and $\gamma + 1/\gamma$ in~(ii) become $2\gamma/\lambda$ and $\gamma/\lambda + 1/\gamma$.
 
@@ -92,11 +93,11 @@ By \cref{prop:s-epoch-heat} the average of the variance converges to $1 - \frac1
 \[
 \frac T{2\gamma}\cdot\frac2{T^2}\int_0^T(T - t)\bigl(1 - \rho(t)\bigr)\dd t = \mathsf H_{\rm sh}(\gamma, T) .
 \]
-We know from \cref{sec:s-epoch-heat} that $\mathsf q(t)\le t$ and $1 - \rho(t)\le\frac12t^2$. Hence $\mathsf q' = \rho - \gamma\mathsf q\ge1 - \frac12t^2 - \gamma t$, and by integration
+The derivative of $\rho^2 + \mathsf q^2$ is $-2\gamma\mathsf q^2$, so $\rho\le1$. Then $e^{\gamma t}(t - \mathsf q)$ has the derivative $e^{\gamma t}(\gamma t + 1 - \rho)\ge0$, which gives $\mathsf q(t)\le t$ and $1 - \rho(t)\le\frac12t^2$. Hence $\mathsf q' = \rho - \gamma\mathsf q\ge1 - \frac12t^2 - \gamma t$, and by integration
 \[
 \mathsf q(t)\ge t - \frac{\gamma t^2}2 - \frac{t^3}6,\qquad1 - \rho(t) = \int_0^t\mathsf q(r)\dd r\ge\frac{t^2}2 - \frac{\gamma t^3}6 - \frac{t^4}{24} .
 \]
-We insert the bounds for $1 - \rho$ into \eqref{eq:h-excess} and use $\int_0^T(1 - \frac tT)\,t^n\dd t = \frac{T^{n + 1}}{(n + 1)(n + 2)}$. This proves \eqref{eq:h-short}.
+We insert the bounds for $1 - \rho$ into \eqref{eq:h-excess} and use $\int_0^T(1 - \frac tT)\,t^n\dd t = \frac{T^{n + 1}}{(n + 1)(n + 2)}$. This proves the upper bound in \eqref{eq:h-short} and the first lower bound.
 
 \emph{Step~2 (Averages and autocorrelation times, part~(ii)).} Let $M$, $w$ and $c = e^{-\gamma h}$ be as in \cref{prop:s-epoch-heat}. We run the chain with and without errors from the same start and with the same Gaussian vectors. Let $e_k\in\R^2$ be the difference of the two pairs $(x, v)$ after $k$ steps, and let $\zbar_k$ be the error in the next step. Then $e_0 = 0$ and $e_{k+1} = Me_k + \zbar_kw$. We have $\det(I - M) = \frac12h^2(1 + c)\ne0$. For a row $\ell\in\R^2$ let $\ell' = \ell(I - M)^{-1}$. Then $\ell = \ell' - \ell'M$, so $\ell e_k = \ell'e_k - \ell'e_{k+1} + \zbar_k\,\ell'w$, and the sum over $k$ is
 \[
@@ -110,40 +111,45 @@ The errors of every complete epoch add up to zero, so the last sum is at most $m
 \]
 Hence $h\bigl(1 + 2\sum_{k\ge1}(M^k)_{11}^2\bigr) = 2Y_{11} - h\to\gamma + \frac1\gamma$.
 
-\emph{Step~3 (Lower bounds for arbitrary epoch durations).} The proof of~(iii) also needs lower bounds for long epochs. Since $1 - \rho\ge0$ and $1 - \frac tT$ increases with $T$, the function $\mathsf H_{\rm sh}(\gamma, T)$ increases with $T$. The derivative of $e^{\gamma t}(\frac1\gamma - \mathsf q)$ is $e^{\gamma t}(1 - \rho)\ge0$, so
-\begin{equation}\label{eq:h-line}
-\mathsf q(t)\le\frac1\gamma\qquad\text{and}\qquad\rho(t)\ge1 - \frac t\gamma .
+\emph{Step~3 (A lower bound for every epoch duration).} For all $\gamma, T>0$ we show
+\begin{equation}\label{eq:h-low}
+\mathsf H_{\rm sh}(\gamma, T)\ge\frac{T^3}{24\,\gamma}\Bigl(1 + \frac{\gamma T}4 + \frac{T^2}{12}\Bigr)^{-1} .
 \end{equation}
-Suppose that $\rho\ge r$ on $[0, T]$ with $r\ge0$, and let $b = r/(1 + \gamma T)$. The derivative of $e^{\gamma t}(\mathsf q - bt)$ is $e^{\gamma t}(\rho - b - \gamma bt)\ge0$, so
-\begin{equation}\label{eq:h-below}
-\mathsf q(t)\ge bt\qquad\text{and}\qquad1 - \rho(t)\ge\tfrac12bt^2\qquad\text{for }0\le t\le T .
-\end{equation}
-We insert this into \eqref{eq:h-excess} and obtain
-\begin{equation}\label{eq:h-long}
-\mathsf H_{\rm sh}(\gamma, T)\ge\frac{r\,T^3}{24\,\gamma\,(1 + \gamma T)} .
-\end{equation}
+The excess and its difference to this bound solve the equation of a damped oscillator, and the force for the difference starts at zero and never decreases. Let $\eta = 1 - \rho\ge0$ and $\Phi(t) = \int_0^t(t - s)\,\eta(s)\dd s$, so that $\Phi(T) = \gamma T\,\mathsf H_{\rm sh}(\gamma, T)$. Then $\Phi(0) = \Phi'(0) = 0$ and $\Phi'' = \eta$. We integrate $\eta'' + \gamma\eta' + \eta = 1$ twice and get $\eta + \gamma\Phi' + \Phi = \frac12t^2$. For $D = (24 + 6\gamma t + 2t^2)\,\Phi - t^4$ this yields
+\[
+D'' + \gamma D' + D = \mathsf R,\qquad\mathsf R = -\gamma t^3 + (12\gamma + 8t)\,\Phi' + (4 + 6\gamma^2 + 4\gamma t)\,\Phi,
+\]
+and $D(0) = D'(0) = \mathsf R(0) = 0$. In the derivative of $\mathsf R$ we replace $3\gamma t^2$ by $6\gamma(\eta + \gamma\Phi' + \Phi)$ and find
+\[
+\mathsf R' = 6\gamma\eta + 8t\eta + (12 + 4\gamma t)\,\Phi' - 2\gamma\Phi .
+\]
+The function $\Phi$ is convex with $\Phi(0) = 0$, so $t\Phi'\ge\Phi\ge0$ and $\mathsf R'\ge0$. Now fix $T$ and let
+\[
+F(t) = \mathsf q(T - t)\,D'(t) + \rho(T - t)\,D(t) + \eta(T - t)\,\mathsf R(t) .
+\]
+By $\rho' = -\mathsf q$ and $\mathsf q' = \rho - \gamma\mathsf q$ the derivative is $F'(t) = \eta(T - t)\,\mathsf R'(t)\ge0$. Since $F(0) = 0$ and $F(T) = D(T)$, we get $D(T)\ge0$, which is \eqref{eq:h-low}. In the general case it is the second lower bound in part~(i).
 
-\emph{Step~4 (Matching upper and lower cost bounds, part~(iii)).} For $\gamma = \kappa^{-1/2}$ and $T = (24\gamma\epsilon)^{1/3}$ the bound \eqref{eq:h-short} gives $\mathsf H_\lambda\le\lambda^2\epsilon\le\epsilon$ for every eigenvalue. Since $A(\gamma) = 2\kappa^{1/2}$, the cost $A(\gamma)/T$ is the right side of \eqref{eq:h-price}.
+\emph{Step~4 (Matching upper and lower cost bounds, part~(iii)).} For $\gamma = \kappa^{-1/2}$ and $T = (24\gamma\epsilon)^{1/3}$ the bound \eqref{eq:h-short} gives $\mathsf H_\lambda\le\lambda^2\epsilon\le\epsilon$ for every eigenvalue. Since $A(\gamma) = 2\kappa^{1/2}$, the cost $A(\gamma)/T$ is $p_0$.
 
 \emph{Part (iii), lower bound.} We first show that $A(\gamma)^3\ge8\gamma\kappa^2$ for every $\gamma>0$. If $\gamma^2\kappa\ge1$, then $(2\gamma\kappa)^3 = 8\gamma\kappa^2\cdot\gamma^2\kappa\ge8\gamma\kappa^2$. Otherwise let $a = \frac1\gamma$ and $b = \gamma\kappa$. Then $a>b$ and
 \[
 A(\gamma)^3 - 8\gamma\kappa^2\ge(a + b)^3 - 8ab^2 = (a - b)(a^2 + 4ab - b^2)\ge0 .
 \]
-Let $\gamma$ and $T$ satisfy $\mathsf H_\lambda\le\epsilon$ for every eigenvalue, and let $p = A(\gamma)/T$. One is an eigenvalue, so $\mathsf H_{\rm sh}(\gamma, T)\le\epsilon$. Let $\delta = 12\,\epsilon^{1/3}$. The lower bound in \eqref{eq:h-price} is trivial for $\delta>1$. For $\delta\le1$ we show that
-\begin{equation}\label{eq:h-cube}
-3\,\epsilon\,p^3\ge(1 - \delta)\,\kappa^2 .
-\end{equation}
-The right side $p_0$ of \eqref{eq:h-price} satisfies $3\epsilon p_0^3 = \kappa^2$, so \eqref{eq:h-cube} implies $p\ge(1 - \delta)^{1/3}p_0\ge(1 - \delta)p_0$. We use that $\epsilon = \delta^3/1728<\delta^3/1536$.
-
-Let first $T\le\delta$ and $\gamma T\le\delta$. Then $(1 - \delta)\,T^3\le24\gamma\epsilon$ by \eqref{eq:h-short}, and $A(\gamma)^3\ge8\gamma\kappa^2$ gives \eqref{eq:h-cube}.
-
-Let next $\gamma\le1$ and $T>\delta$. Then $\mathsf H_{\rm sh}(\gamma, T)\ge\mathsf H_{\rm sh}(\gamma, \delta)\ge\frac12\cdot\frac{\delta^3}{24}>\epsilon$ by \eqref{eq:h-short}, which is a contradiction.
-
-In the remaining case $\gamma>1$ and $\gamma T>\delta$. If $T\le\frac\gamma2$, then $\rho\ge\frac12$ on $[0, T]$ by \eqref{eq:h-line}, and \eqref{eq:h-long} gives $T^3\le48\gamma(1 + \gamma T)\epsilon$. Since $\delta(1 + \gamma T)\le2\gamma T$, it follows that $\delta T^2\le96\gamma^2\epsilon$. We combine this with $pT\ge2\gamma\kappa$ and get $\delta\kappa^2\le24\epsilon p^2$. The bound for $\epsilon$ and $\kappa\ge1$ then show that $\delta\le\frac1{64}\delta^3p^2$. So $\delta p\ge8$ and
+Let $\gamma$ and $T$ satisfy $\mathsf H_\lambda\le\epsilon$ for every eigenvalue, and let $p = A(\gamma)/T$. One is an eigenvalue, so \eqref{eq:h-low} gives $T^3\le24\gamma\epsilon\theta$ with $\theta = 1 + \frac14\gamma T + \frac1{12}T^2$. From $p^3T^3 = A(\gamma)^3\ge8\gamma\kappa^2$ we get
 \[
-3\,\epsilon\,p^3 = \frac p8\cdot24\,\epsilon\,p^2\ge\frac{\delta p}8\,\kappa^2\ge\kappa^2 .
+\kappa^2\le3\,\epsilon\,p^3\,\theta .
 \]
-If $T>\frac\gamma2$, then $\mathsf H_{\rm sh}(\gamma, T)\ge\mathsf H_{\rm sh}(\gamma, \frac\gamma2)\ge\frac{\gamma^2}{384 + 192\gamma^2}\ge\frac1{576}>\epsilon$ by \eqref{eq:h-long} with $r = \frac12$, which is a contradiction.
+To bound $\theta$ we use $2\gamma\kappa\le A(\gamma) = pT$. This gives $\gamma\le\frac{pT}{2\kappa}$ and hence $T^2\le\frac{12\,\epsilon p}\kappa\theta$, so
+\[
+\kappa^2(\theta - 1)\le\kappa^2T^2\Bigl(\frac p{8\kappa} + \frac1{12}\Bigr)\le\epsilon\bigl(\tfrac32p^2 + \kappa p\bigr)\,\theta .
+\]
+We add the two inequalities and divide by $\theta$. This gives $\kappa^2\le\epsilon(3p^3 + \frac32p^2 + \kappa p)$ for every admissible pair $(\gamma, T)$. The right side is continuous in $p$, so the inequality holds for the infimum, which proves \eqref{eq:h-cubic}.
+
+For \eqref{eq:h-price} let $t = \epsilon^{1/3}\kappa^{-1/6}$. We may assume that $z = 1 - \frac25t>0$. Since $3\epsilon p_0^3 = \kappa^2$, we have $(tp_0)^3 = \frac13\kappa^{3/2}$, so $1\le\kappa^{1/2}\le1.4424\,tp_0$. The right side of \eqref{eq:h-cubic} at $P = zp_0$ is therefore at most
+\[
+\kappa^2\bigl(z^3 + 0.7212\,tz^2 + 0.694\,t^2z\bigr) = \kappa^2\bigl(1 - t\,(0.4788 - 0.59704\,t + 0.226208\,t^2)\bigr)<\kappa^2,
+\]
+because the quadratic polynomial has a negative discriminant. The right side of \eqref{eq:h-cubic} increases with $P$, so $P_{\rm sh}(\epsilon)\ge zp_0$.
 \end{proof}
 
 \begin{proof}[Proof of \cref{prop:f-symmetric}]
@@ -209,6 +215,10 @@ If $\gamma^2\kappa\ge1$, this follows from $(1 + \gamma^2)(2\gamma\kappa)^5 = 32
 
 Let $(\gamma, T)$ be admissible with $T\le\frac12$. One is an eigenvalue, so $\mathsf H_{\rm sym}(\gamma, T)\le\epsilon$. If $4T(1 + \gamma^2)^{1/2}\le\eta$, then $(1 - \eta)(1 + \gamma^2)T^5\le45\gamma\epsilon$ by~(ii), and \eqref{eq:h-fifth} shows that $45\epsilon p^5\ge(1 - \eta)\,32\,(\kappa^3 + \kappa^2)$.
 
+We need a lower bound for $\mathsf q$. Suppose that $\rho\ge r$ on $[0, T']$ with $r\ge0$, and let $b = r/(1 + \gamma T')$. The derivative of $e^{\gamma t}(\mathsf q - bt)$ is $e^{\gamma t}(\rho - b - \gamma bt)\ge0$, so
+\begin{equation}\label{eq:h-below}
+\mathsf q(t)\ge bt\qquad\text{and}\qquad1 - \rho(t)\ge\tfrac12bt^2\qquad\text{for }0\le t\le T' .
+\end{equation}
 Let now $4T(1 + \gamma^2)^{1/2}>\eta$. We bound $\mathsf V(g_0)$ from below. On $[0, 2T]$ we have $\rho\ge1 - \frac12t^2\ge\frac12$. So \eqref{eq:h-below} holds on this interval with $b = \frac1{2(1 + 2\gamma T)}$, and for $T\le t\le2T$
 \[
 1 - \mathsf q'(t) = 1 - \rho(t) + \gamma\,\mathsf q(t)\ge\frac{bT^2}2 + \gamma bT = 2\delta\qquad\text{with}\qquad\delta = \frac{T(2\gamma + T)}{8(1 + 2\gamma T)} .
@@ -266,4 +276,4 @@ Here $r(T - s)\le\frac{a_0}2$ and $2rs\ge rT>a_0$ bound the difference, and $r^{
 \emph{Lower bound for $T\ge\frac12$.} Let $(\gamma, T)$ be admissible with $T\ge\frac12$ and $\epsilon\le\epsilon_1$, and let $\Gamma\ge1$ be large enough for \eqref{eq:h-unbounded}. If $\gamma\ge\Gamma$, then $p\ge2\gamma\kappa/T$ and \eqref{eq:h-unbounded} give $45\epsilon p^5\ge(1 - \eta)\,32\,\kappa^5$. If $\gamma\le\Gamma$ and $\epsilon<c$ with the number $c$ from \eqref{eq:h-bounded}, then $\gamma T<1$ and $(\gamma T)^2\le\epsilon/c$. Hence $(\gamma T)^5\le(\epsilon/c)^2$. Since $p\ge\frac1{\gamma T}$, it follows that $45\epsilon p^5\ge45c^2/\epsilon$, which is larger than $32\,Q$ if $\epsilon$ is small. Together with the bound for $T\le\frac12$ this proves~(iii).
 \end{proof}
 
-The machine-checked versions of \cref{prop:f-epoch-price} are \lean{CostShuffled.variance\_limits}, \lean{CostShuffled.excess\_limit} and \lean{CostExcess.excess\_ge} for part~(i), \lean{CostDraws.average\_unchanged}, \lean{CostDraws.free\_correlation} and \lean{CostDraws.draw\_times} for part~(ii), and \lean{CostPrice.price\_bounds} with \lean{CostPrice.best\_design} for part~(iii). Those of \cref{prop:f-symmetric} are \lean{CostDoubleEpoch.symmetric\_limit} and \lean{CostSymmetricLimit.symmetric\_excess\_limit} for part~(i), \lean{CostSymmetric.symExcess\_bounds} for part~(ii), \lean{CostSymmetricBest.symPrice\_limit}, \lean{CostSymmetricBest.symPrice\_limit\_wide} and \lean{CostSymmetricPrice.sym\_design} for part~(iii), and \lean{CostSymmetricBest.shortPrice\_bounds} for part~(iv). For short epochs and small tolerances both propositions predict the measured $\kappa^{2/3}$ and $\kappa^{3/5}$ slopes in \cref{M-fig:scaling}b, and they explain why shuffled-epoch samplers lose to directional friction on ill-conditioned posteriors (\cref{M-fig:race,fig:s-ext-covertype}).
+The machine-checked versions of \cref{prop:f-epoch-price} are \lean{CostShuffled.variance\_limits}, \lean{CostShuffled.excess\_limit}, \lean{CostExcess.excess\_ge} and \lean{EpoExcessBelow.excess\_low} for part~(i), \lean{CostDraws.average\_unchanged}, \lean{CostDraws.free\_correlation} and \lean{CostDraws.draw\_times} for part~(ii), and \lean{CostPrice.price\_bounds}, \lean{CostPrice.price\_cubic} and \lean{CostPrice.best\_design} for part~(iii). Those of \cref{prop:f-symmetric} are \lean{CostDoubleEpoch.symmetric\_limit} and \lean{CostSymmetricLimit.symmetric\_excess\_limit} for part~(i), \lean{CostSymmetric.symExcess\_bounds} for part~(ii), \lean{CostSymmetricBest.symPrice\_limit}, \lean{CostSymmetricBest.symPrice\_limit\_wide} and \lean{CostSymmetricPrice.sym\_design} for part~(iii), and \lean{CostSymmetricBest.shortPrice\_bounds} for part~(iv). For short epochs and small tolerances both propositions predict the measured $\kappa^{2/3}$ and $\kappa^{3/5}$ slopes in \cref{M-fig:scaling}b, and they explain why shuffled-epoch samplers lose to directional friction on ill-conditioned posteriors (\cref{M-fig:race,fig:s-ext-covertype}).

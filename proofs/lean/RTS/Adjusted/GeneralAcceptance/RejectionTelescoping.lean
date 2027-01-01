@@ -9,10 +9,12 @@ The sampler of `AccDefs` uses exact gradients. Its stationary law `stat U` is `r
 `rho` of the potential `U + log ∫ e^{-U}` (`stat_rho`). So all results for `rho` apply to it. With exact gradients the batch is a single point, and a
 trajectory of `K` DKD steps is a reversal-paired family (`paired`), which is the hypothesis of the exactness theorem.
 
-* `steps`: the rejection rate of `K` steps is at most `K` times the rejection rate of one step, in the stationary law.
+* `prefixes`: the trajectories of `0, 1, …, K` steps from one start with the stationary law and with one uniform number for the test. The probability that at least
+  one of them is rejected is at most `K` times the rejection rate of one step.
+* `steps`: so the rejection rate of `K` steps is at most `K` times the rejection rate of one step.
 * `refreshed`: the same bound holds for a trajectory with refreshes of the direction anywhere between its steps and one test at its end.
 
-Both follow from the level crossing in `AccTelePath`.
+The first two follow from `1 - min{1, e^{-a - b}} ≤ (1 - min{1, e^{-a}}) + e^{-a} (1 - min{1, e^{-b}})`, the last one from the level crossing in `AccTelePath`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory
@@ -105,6 +107,9 @@ theorem pacc_le_one (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : ℝ) 
   have := integral_mono (integrable_test T hD h K) (integrable_const (1 : ℝ)) fun z => min_le_left _ _
   simpa [pacc] using this
 
+theorem one_sub_acc (h : ℝ) (K : ℕ) (z : Phase E) : 1 - acc (en U s h K) z = ENNReal.ofReal (1 - min 1 (exp (-en U s h K z))) := by
+  rw [acc, ENNReal.ofReal_sub _ (le_min zero_le_one (exp_pos _).le), ENNReal.ofReal_one, ENNReal.ofReal_min, ENNReal.ofReal_one]
+
 /-- The rejection rate as an integral of nonnegative extended reals. -/
 theorem lintegral_reject (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : ℝ) (K : ℕ) :
     ∫⁻ z, (1 - acc (en U s h K) z) ∂stat U = ENNReal.ofReal (1 - pacc U s h K) := by
@@ -114,8 +119,7 @@ theorem lintegral_reject (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : 
     rw [integral_sub (integrable_const _) i]; simp [pacc]
   have i1 : Integrable (fun z => 1 - min 1 (exp (-en U s h K z))) (stat U) := (integrable_const _).sub i
   rw [e, ofReal_integral_eq_lintegral_ofReal i1 (.of_forall fun z => sub_nonneg.mpr (min_le_left _ _))]
-  refine lintegral_congr fun z => ?_
-  rw [acc, ENNReal.ofReal_sub _ (le_min zero_le_one (exp_pos _).le), ENNReal.ofReal_one, ENNReal.ofReal_min, ENNReal.ofReal_one]
+  exact lintegral_congr fun z => one_sub_acc h K z
 
 /-! ### Trajectories as segments of a tested path -/
 
@@ -149,31 +153,85 @@ theorem en_succ (h : ℝ) (K : ℕ) (z : Phase E) :
   · rw [e, Sampler.run_append]
   · simp only [en, energy, e, Sampler.run_append, tot_append]; ring
 
+/-- The rejection of a sum `a + b` of two energy errors. -/
+theorem reject_add (a b : ℝ) : 1 - min 1 (exp (-(a + b))) ≤ 1 - min 1 (exp (-a)) + exp (-a) * (1 - min 1 (exp (-b))) := by
+  have e : exp (-(a + b)) = exp (-a) * exp (-b) := by rw [neg_add, exp_add]
+  have x0 := exp_pos (-a)
+  have y0 := exp_pos (-b)
+  rw [e]
+  rcases min_cases 1 (exp (-a)) with ⟨p, p'⟩ | ⟨p, p'⟩ <;> rcases min_cases 1 (exp (-b)) with ⟨q, q'⟩ | ⟨q, q'⟩ <;>
+    rcases min_cases 1 (exp (-a) * exp (-b)) with ⟨r, r'⟩ | ⟨r, r'⟩ <;> rw [p, q, r] <;> nlinarith
+
+theorem measurable_prefixes (T : Tar U s M) (h : ℝ) (K : ℕ) : Measurable fun z => ⨆ k : Fin (K + 1), (1 - min 1 (exp (-en U s h k z))) :=
+  Measurable.iSup fun k => by have := (measurable_en T h k).2; fun_prop
+
+/-- **All prefixes of a trajectory.** The mean of the largest rejection probability among the trajectories of `0, 1, …, K` steps from the same start is at most
+`K` times the rejection rate of one step, in the stationary law. -/
+theorem prefixes (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : ℝ) (K : ℕ) :
+    ∫ z, ⨆ k : Fin (K + 1), (1 - min 1 (exp (-en U s h k z))) ∂stat U ≤ K * (1 - pacc U s h 1) := by
+  haveI := prob T hD
+  have p0 : 0 ≤ 1 - pacc U s h 1 := sub_nonneg.mpr (pacc_le_one T hD h 1)
+  obtain ⟨m1, m2⟩ := measurable_en T h 1
+  -- a bound `f K` for all prefixes, with a mean that grows by the rejection rate of one step
+  let f : ℕ → Phase E → ℝ≥0∞ := fun K => Nat.rec (fun _ => 0) (fun _ g z =>
+    ENNReal.ofReal (1 - min 1 (exp (-en U s h 1 z))) + g (Sampler.run (fld s) (traj h 1) z) * ENNReal.ofReal (exp (-en U s h 1 z))) K
+  have f1 : ∀ K z, f (K + 1) z = ENNReal.ofReal (1 - min 1 (exp (-en U s h 1 z))) +
+      f K (Sampler.run (fld s) (traj h 1) z) * ENNReal.ofReal (exp (-en U s h 1 z)) := fun _ _ => rfl
+  have mf : ∀ K, Measurable (f K) := fun K => by
+    induction K with
+    | zero => exact measurable_const
+    | succ K ih => exact (by fun_prop : Measurable fun z => ENNReal.ofReal (1 - min 1 (exp (-en U s h 1 z)))).add ((ih.comp m1).mul (by fun_prop))
+  have pt : ∀ K k : ℕ, k ≤ K → ∀ z, ENNReal.ofReal (1 - min 1 (exp (-en U s h k z))) ≤ f K z := fun K => by
+    induction K with
+    | zero => intro k hk z; rw [Nat.le_zero.mp hk]; simp [en, energy, traj, moves, Sampler.run, tot]
+    | succ K ih =>
+      intro k hk z
+      rcases k with _ | k
+      · simp [en, energy, traj, moves, Sampler.run, tot]
+      · rw [f1, (en_succ h k z).2]
+        refine (ENNReal.ofReal_le_ofReal (reject_add _ _)).trans ?_
+        rw [ENNReal.ofReal_add (sub_nonneg.mpr (min_le_left _ _)) (mul_nonneg (exp_pos _).le (sub_nonneg.mpr (min_le_left _ _))),
+          ENNReal.ofReal_mul (exp_pos _).le, mul_comm (ENNReal.ofReal (exp _))]
+        gcongr
+        exact ih k (by omega) _
+  have mean : ∀ K, ∫⁻ z, f K z ∂stat U = K * ENNReal.ofReal (1 - pacc U s h 1) := fun K => by
+    induction K with
+    | zero => simp [f]
+    | succ K ih =>
+      have r := lintegral_reject T hD h 1
+      simp only [one_sub_acc] at r
+      simp only [f1]
+      rw [lintegral_add_left (by fun_prop), r, (paired T h 1).cov () _ (mf K), ih]
+      push_cast; ring
+  have s0 : ∀ z, 0 ≤ ⨆ k : Fin (K + 1), (1 - min 1 (exp (-en U s h k z))) := fun z => Real.iSup_nonneg fun k => sub_nonneg.mpr (min_le_left _ _)
+  rw [integral_eq_lintegral_of_nonneg_ae (.of_forall s0) (measurable_prefixes T h K).aestronglyMeasurable]
+  refine ENNReal.toReal_le_of_le_ofReal (mul_nonneg (Nat.cast_nonneg K) p0) ?_
+  rw [ENNReal.ofReal_mul (Nat.cast_nonneg K), ENNReal.ofReal_natCast, ← mean K]
+  refine lintegral_mono fun z => ENNReal.ofReal_le_of_le_toReal ?_
+  have top : f K z ≠ ∞ := by
+    clear s0 mean pt
+    induction K generalizing z with
+    | zero => simp [f]
+    | succ K ih => rw [f1]; exact ENNReal.add_ne_top.mpr ⟨ENNReal.ofReal_ne_top, ENNReal.mul_ne_top (ih _) ENNReal.ofReal_ne_top⟩
+  exact ciSup_le fun k => (ENNReal.ofReal_le_iff_le_toReal top).mp (pt K k (by omega) z)
+
+/-- The rejection rate of `K` steps is at most the one of all prefixes. -/
+theorem reject_le (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : ℝ) (K : ℕ) :
+    1 - pacc U s h K ≤ ∫ z, ⨆ k : Fin (K + 1), (1 - min 1 (exp (-en U s h k z))) ∂stat U := by
+  haveI := prob T hD
+  have i := integrable_test T hD h K
+  have e : 1 - pacc U s h K = ∫ z, (1 - min 1 (exp (-en U s h K z))) ∂stat U := by
+    rw [integral_sub (integrable_const _) i]; simp [pacc]
+  rw [e]
+  refine integral_mono ((integrable_const _).sub i) (Integrable.of_bound (C := 1) (measurable_prefixes T h K).aestronglyMeasurable (.of_forall fun z => ?_))
+    fun z => le_ciSup (f := fun k : Fin (K + 1) => 1 - min 1 (exp (-en U s h k z))) (Set.finite_range _).bddAbove (Fin.last K)
+  rw [Real.norm_of_nonneg (Real.iSup_nonneg fun k => sub_nonneg.mpr (min_le_left _ _))]
+  exact ciSup_le fun k => by linarith [le_min zero_le_one (exp_pos (-en U s h k z)).le]
+
 /-- **The rejection rate of `K` steps is at most `K` times the rejection rate of one step**, for the target `e^{-U}` with a Lipschitz score, in the
 stationary law and at every step size. -/
-theorem steps (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : ℝ) (K : ℕ) : 1 - pacc U s h K ≤ K * (1 - pacc U s h 1) := by
-  haveI := prob T hD
-  have key : rej (stat U) [seg U s h K] ≤ K * rej (stat U) [seg U s h 1] := by
-    induction K with
-    | zero =>
-      rw [rej_seg T hD]
-      have : pacc U s h 0 = 1 := by simp [pacc, en, energy, traj, moves, Sampler.run, tot]
-      simp [this]
-    | succ K ih =>
-      have e : rej (stat U) [seg U s h (K + 1)] = rej (stat U) [seg U s h 1, seg U s h K] := by
-        unfold rej
-        refine lintegral_congr fun z => ?_
-        rw [← run_eq _ measurable_test, ← run_eq _ measurable_test]
-        simp only [RTS.run]
-        rw [lintegral_seg T h _ measurable_test, lintegral_seg T h _ (measurable_test.lintegral_kernel), lintegral_seg T h _ measurable_test]
-        simp only [(en_succ (U := U) (s := s) h K z).2, add_assoc]
-      rw [e]
-      refine (rej_cons (segment T hD h 1) fun κ hκ => ?_).trans ?_
-      · rw [List.mem_singleton.mp hκ]; exact segment T hD h K
-      · push_cast; rw [add_mul, one_mul, add_comm]; gcongr
-  have p : 0 ≤ 1 - pacc U s h 1 := sub_nonneg.mpr (pacc_le_one T hD h 1)
-  rw [rej_seg T hD, rej_seg T hD, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg K)] at key
-  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Nat.cast_nonneg K) p)).mp key
+theorem steps (T : Tar U s M) (hD : 2 ≤ Module.finrank ℝ E) (h : ℝ) (K : ℕ) : 1 - pacc U s h K ≤ K * (1 - pacc U s h 1) :=
+  (reject_le T hD h K).trans (prefixes T hD h K)
 
 /-! ### Refreshes between the steps -/
 

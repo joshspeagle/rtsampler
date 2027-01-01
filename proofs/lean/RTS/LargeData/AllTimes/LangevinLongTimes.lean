@@ -24,10 +24,10 @@ variable {s : E → E} {U : E → ℝ} {m M γ h c₁ c₂ : ℝ} {k : LngDefs.N
 local notation "dd" => (Module.finrank ℝ E : ℝ)
 
 /-- The constant of `lang_of`. -/
-noncomputable def cW (k : LngDefs.Num) (m M γ : ℝ) : ℝ := 2 * cA k M + 4 * cE m M γ k.ε k.β + 1 / hr m M γ k.ε ^ 2
+noncomputable def cW (k : LngDefs.Num) (m M γ : ℝ) : ℝ := 2 * cA k M + 4 * cE m M γ k.ε k.b + 1 / hr m M γ k.ε ^ 2
 
-theorem cE_nonneg (T : CTar U s m M) (g0 : 0 < γ) (ok : k.Ok m M γ) : 0 ≤ cE m M γ k.ε k.β := by
-  obtain ⟨b0, -, rt0, -, K0, -⟩ := nums T g0 ok.hβ ok.ε0 ok.ε1
+theorem cE_nonneg (T : CTar U s m M) (g0 : 0 < γ) (ok : k.Ok m M γ) : 0 ≤ cE m M γ k.ε k.b := by
+  obtain ⟨b0, -, rt0, -, K0, -⟩ := nums T g0 ok.hb ok.ε0 ok.ε1
   have := lt_min b0 one_pos
   unfold cE; positivity
 
@@ -77,8 +77,8 @@ theorem lang_of (T : CTar U s m M) (hD : 2 ≤ Module.finrank ℝ E) (g0 : 0 < �
       ENNReal.ofReal (min 1 (gap (run R q.1 ω n) (run (refP s γ h c₁ c₂) (start q) ω n))) := ⟨_, rfl⟩
     obtain ⟨K, hK⟩ : ∃ K : Phase E × E → Ω → ℝ≥0∞, K = fun q ω =>
       ENNReal.ofReal (‖y q ω (n * h) - run (ref s γ h) (start q) (nz h fun t => c₁ • W₁ ω t + c₂ • W₂ ω t) n‖ ^ 2) := ⟨_, rfl⟩
-    have a2 : ∫⁻ q, ∫⁻ ω, K q ω ∂P ∂μ.prod (stdGaussian E) ≤ κ * ENNReal.ofReal (cE m M γ k.ε k.β * (h ^ 2 * dd)) := by
-      rw [hK]; exact sde_dst T (by omega) g0 (H.comb hs) ok.hβ ok.ε0 ok.ε1 ok.ref h0 hh start_meas (start_dens T.toTar (by omega) hμ) hy n
+    have a2 : ∫⁻ q, ∫⁻ ω, K q ω ∂P ∂μ.prod (stdGaussian E) ≤ κ * ENNReal.ofReal (cE m M γ k.ε k.b * (h ^ 2 * dd)) := by
+      rw [hK]; exact sde_dst T (by omega) g0 (H.comb hs) ok.hb ok.ε0 ok.ε1 ok.ref h0 hh start_meas (start_dens T.toTar (by omega) hμ) hy n
     have mG : Measurable fun p : (Phase E × E) × (ℕ → E × E) => G p.1 p.2 := by
       have a := (run_joint mR n).comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd :
         Measurable fun p : (Phase E × E) × (ℕ → E × E) => (p.1.1, p.2))
@@ -101,9 +101,9 @@ theorem lang_of (T : CTar U s m M) (hD : 2 ≤ Module.finrank ℝ E) (g0 : 0 < �
     rw [mul_left_comm, mul_left_comm (ENNReal.ofReal (4 / dd)), ← mul_add, ← ENNReal.ofReal_mul (by positivity),
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
     refine mul_le_mul_right (ENNReal.ofReal_le_ofReal ?_) κ
-    have e : 4 / dd * (cE m M γ k.ε k.β * (h ^ 2 * dd)) = 4 * cE m M γ k.ε k.β * h ^ 2 := by field_simp
+    have e : 4 / dd * (cE m M γ k.ε k.b * (h ^ 2 * dd)) = 4 * cE m M γ k.ε k.b * h ^ 2 := by field_simp
     rw [e, cW]
-    have j1 := mul_le_mul_of_nonneg_left hZ2 (by positivity : 0 ≤ 4 * cE m M γ k.ε k.β)
+    have j1 := mul_le_mul_of_nonneg_left hZ2 (by positivity : 0 ≤ 4 * cE m M γ k.ε k.b)
     have j2 := mul_nonneg hr0 Z0
     linarith
   · rw [not_le] at hh
@@ -114,7 +114,7 @@ theorem lang_of (T : CTar U s m M) (hD : 2 ≤ Module.finrank ℝ E) (g0 : 0 < �
         exact pow_le_pow_left₀ r0.le hh.le 2
       have b := mul_le_mul_of_nonneg_left hZ2 hr0
       have c : 0 ≤ 2 * cB k M p * (n * h) * Z ^ p := by positivity
-      have d : 0 ≤ (2 * cA k M + 4 * cE m M γ k.ε k.β) * Z := by positivity
+      have d : 0 ≤ (2 * cA k M + 4 * cE m M γ k.ε k.b) * Z := by positivity
       rw [cW]; linarith
     have tot : (μ.prod (stdGaussian E)) Set.univ ≤ κ := by
       rw [← Set.univ_prod_univ, Measure.prod_prod, measure_univ (μ := stdGaussian E), mul_one]

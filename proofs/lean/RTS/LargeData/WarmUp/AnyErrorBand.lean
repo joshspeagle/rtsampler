@@ -43,7 +43,7 @@ theorem band (T : HalfLaw P R v h) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (
       ∀ μ' : Measure (E × E), IsProbabilityMeasure μ' → gen P R v H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) μ' = μ' → μ' = μs := by
   have := T.prob
   -- finitely many halves with the same means
-  obtain ⟨n, μ, b, F, hM, hQ⟩ := T.finite
+  obtain ⟨n, μ, b, F, hM, hQ⟩ := T.finite aff_fg (fun f => T.integrable_aff) le_rfl
   have hR : ∀ e, ∑ i, μ i * ⟪R (b i) e, e⟫ = ∫ a, ⟪R a e, e⟫ ∂P := fun e => by
     have := hM _ (mem_aff (X := R) (entry e e) 0); simp only [add_zero, entry_self] at this; exact this
   have hC : ∀ e, ⟪Cm μ (fun i => R (b i)) (3 / 2) e, e⟫ = ∫ a, ⟪cutm (3 / 2) (R a) e, e⟫ ∂P := fun e => by

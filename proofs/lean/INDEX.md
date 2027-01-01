@@ -16,7 +16,7 @@ The numbered statements of the two papers, each in a file with its text, its def
 | [Refresh](RTS/Paper/Thermostat/Refresh.lean) | Matched directional noise acts as a velocity refresh (`prop:refresh`, Proposition 2) | `ThermoRefresh`, namespace `RTS.Paper.Thermostat` |
 | [Halves](RTS/Paper/Thermostat/Halves.lean) | The two halves of a batch (`prop:halves`, Proposition 3) and the damping matrix | `ThermoHalves`, namespace `RTS.Paper.Thermostat` |
 | [SkewedErrors](RTS/Paper/Thermostat/SkewedErrors.lean) | The mean of a kick (from the text of `sec:thermostat`, with `prop:s-skewed`(i) of the Online Supplement) | `ThermoSkewedErrors`, namespace `RTS.Paper.Thermostat` |
-| [Table](RTS/Paper/Thermostat/Table.lean) | The models of Table 1 (`tab:models`, upper part) | `ThermoTable`, namespace `RTS.Paper.Thermostat` |
+| [Table](RTS/Paper/Thermostat/Table.lean) | The models of Table 2 (`tab:models`, upper part) | `ThermoTable`, namespace `RTS.Paper.Thermostat` |
 | [Bias](RTS/Paper/Thermostat/Bias.lean) | Theorem 4 (`thm:bias`): second-order weak error | `ThermoBias`, namespace `RTS.Paper.Thermostat` |
 | [Epochs](RTS/Paper/Thermostat/Epochs.lean) | Shuffled-epoch duality (`prop:epochs`, Proposition 5) | `ThermoEpochs`, namespace `RTS.Paper.Thermostat` |
 | [StepRule](RTS/Paper/Thermostat/StepRule.lean) | Finite-step variance guarantee (`thm:rule`, Theorem 6) | `ThermoStepRule`, namespace `RTS.Paper.Thermostat` |
@@ -39,6 +39,12 @@ The numbered statements of the two papers, each in a file with its text, its def
 | [MeanEigenvalues](RTS/Paper/Thermostat/MeanEigenvalues.lean) | The numbers `E λ̄` and `E max {λ₁ - 3/2, 0}` for errors with any law | `ThermoMeanEigenvalues`, namespace `RTS.Paper.Thermostat` |
 | [SafeForms](RTS/Paper/Thermostat/SafeForms.lean) | The condition of the automatic step as inequalities between quadratic forms | `ThermoSafeForms`, namespace `RTS.Paper.Thermostat` |
 | [ScalarFrictionLimit](RTS/Paper/Thermostat/ScalarFrictionLimit.lean) | The limits of SGHMC with a scalar friction (`prop:one-friction`, Proposition 1) | `ThermoScalarFrictionLimit`, namespace `RTS.Paper.Thermostat` |
+| [BiasField](RTS/Paper/Thermostat/BiasField.lean) | The field that determines the coefficient of the bias (`thm:bias`, `thm:coefficient`) | `ThermoBiasField`, namespace `RTS.Paper.Thermostat` |
+| [CostAnyErrors](RTS/Paper/Thermostat/CostAnyErrors.lean) | The sum of the positions of Algorithm 1 for errors with any law (`thm:cost`) | `ThermoCostAnyErrors`, namespace `RTS.Paper.Thermostat` |
+| [AutomaticStepExample](RTS/Paper/Thermostat/AutomaticStepExample.lean) | The automatic step in an example (for `thm:automatic`) | `ThermoAutomaticStepExample`, namespace `RTS.Paper.Thermostat` |
+| [EpochBias](RTS/Paper/Thermostat/EpochBias.lean) | The bias on shuffled epochs: definitions, and the chains of the archive (for `prop:epochs`) | `ThermoEpochBias`, namespace `RTS.Paper.Thermostat` |
+| [WarmUpNumbers](RTS/Paper/Thermostat/WarmUpNumbers.lean) | The numbers that Algorithm 2 measures on one batch (for `thm:s-automatic`, parts (iii) and (iv)) | `ThermoWarmUpNumbers`, namespace `RTS.Paper.Thermostat` |
+| [WarmUpRisk](RTS/Paper/Thermostat/WarmUpRisk.lean) | How often the automatic step is too long or too short (`thm:s-automatic`, parts (iii) and (iv)) | `ThermoWarmUpRisk`, namespace `RTS.Paper.Thermostat` |
 
 ### RayTracer: statements of "Why Constant-Speed Samplers Tolerate Gradient Noise, and When They Do Not"
 
@@ -57,7 +63,7 @@ The numbered statements of the two papers, each in a file with its text, its def
 | [Collapse](RTS/Paper/RayTracer/Collapse.lean) | Subspace collapse (`thm:collapse`, Theorem 9) | `RayCollapse`, namespace `RTS.Paper.RayTracer` |
 | [Test](RTS/Paper/RayTracer/Test.lean) | Metropolis adjustment with full gradients (`thm:test`, Theorem 11) | `RayTest`, namespace `RTS.Paper.RayTracer` |
 | [BatchTest](RTS/Paper/RayTracer/BatchTest.lean) | Mini-batch Metropolis bound (`prop:batch-test`, Proposition 12) | `RayBatchTest`, namespace `RTS.Paper.RayTracer` |
-| [NoiseByPosition](RTS/Paper/RayTracer/NoiseByPosition.lean) | State-dependent isotropic noise (`prop:position`, Proposition 10) | `RayNoiseByPosition`, namespace `RTS.Paper.RayTracer` |
+| [NoiseByPosition](RTS/Paper/RayTracer/NoiseByPosition.lean) | State-dependent noise (`prop:position`, Proposition 10) | `RayNoiseByPosition`, namespace `RTS.Paper.RayTracer` |
 | [LongRuns](RTS/Paper/RayTracer/LongRuns.lean) | Averages over long runs for functions with several values (`thm:s-strong`(iii), a statement of the Online Supplement) | `RayLongRuns`, namespace `RTS.Paper.RayTracer.LongRuns` |
 | [RefreshCorrelations](RTS/Paper/RayTracer/RefreshCorrelations.lean) | Autocorrelations at the full refreshes (`thm:s-refreshes`(ii), a statement of the Online Supplement) | `RayRefreshCorrelations`, namespace `RTS.Paper.RayTracer` |
 | [FullRefreshes](RTS/Paper/RayTracer/FullRefreshes.lean) | Full refreshes (`prop:s-full-refreshes`, a statement of the Online Supplement) | `RayFullRefreshes`, namespace `RTS.Paper.RayTracer` |
@@ -71,6 +77,9 @@ The numbered statements of the two papers, each in a file with its text, its def
 | [RefreshUnique](RTS/Paper/RayTracer/RefreshUnique.lean) | One stationary distribution at the full refreshes (a step of the proof of `thm:s-refreshes`(ii) in the Online Supplement) | `RayRefreshUnique`, namespace `RTS.Paper.RayTracer.RefreshUnique` |
 | [SmallStepLimit](RTS/Paper/RayTracer/SmallStepLimit.lean) | The limit chains for small steps, for the refresh of the paper | `RaySmallStepLimit`, namespace `RTS.Paper.RayTracer.PaperRefresh` |
 | [TimesLimit](RTS/Paper/RayTracer/TimesLimit.lean) | The autocorrelation times for `D → ∞` and then `h → 0`, for the refresh of the paper | `RayTimesLimit`, namespace `RTS.Paper.RayTracer.PaperRefresh` |
+| [CollapseTime](RTS/Paper/RayTracer/CollapseTime.lean) | How long the noiseless directions keep a velocity (`thm:collapse`(iii)) | `RayCollapseTime`, namespace `RTS.Paper.RayTracer` |
+| [PositionLimit](RTS/Paper/RayTracer/PositionLimit.lean) | The limit of small steps for errors that depend on the position | `RayPositionLimit`, namespace `RTS.Paper.RayTracer` |
+| [TemperatureLaw](RTS/Paper/RayTracer/TemperatureLaw.lean) | The normal law of a coordinate at a fixed step | `RayTemperatureLaw`, namespace `RTS.Paper.RayTracer` |
 
 ## Basics
 
@@ -542,6 +551,7 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 | [SymmetricFunctions](RTS/Directional/OtherKicks/SymmetricFunctions.lean) | Functions of a symmetric matrix (paper on the thermostat: `sec:relation`) | namespace `RTS.OtherKicks` |
 | [ThermostatLaw](RTS/Directional/OtherKicks/ThermostatLaw.lean) | Algorithm 1 has one stationary law at small steps, with the exact mean (paper on the thermostat: `eq:kick`, online appendix: `prop:s-skewed`) | namespace `RTS.OtherKicks` |
 | [TwoHalvesMean](RTS/Directional/OtherKicks/TwoHalvesMean.lean) | The posterior mean of the directional thermostat is exact (paper on the thermostat: `eq:kick`, `sec:relation`, online appendix: `sec:s-skewed`) | namespace `RTS.OtherKicks` |
+| [KicksAnyErrors](RTS/Directional/OtherKicks/KicksAnyErrors.lean) | The second moments of the velocity after three kicks, for errors with any law (online appendix: `prop:s-other-kicks`) | `KicksAny` |
 
 ### Thermometer: temperatures by direction and the split-batch thermometer
 
@@ -1369,6 +1379,9 @@ How fast and how accurate the mini-batch chain is.
 | [HeatSmallSteps](RTS/Accuracy/Epochs/HeatSmallSteps.lean) | Heat of shuffled epochs, part 8: the autocorrelation for small steps (paper: `prop:epoch-heat`) | namespace `RTS.EpoHeat` |
 | [HeatStationary](RTS/Accuracy/Epochs/HeatStationary.lean) | Heat of shuffled epochs, part 6: the stationary law for every stable step size (paper: `prop:epoch-heat`) | namespace `RTS.EpoHeat` |
 | [HeatWindows](RTS/Accuracy/Epochs/HeatWindows.lean) | Heat of shuffled epochs, part 3: the errors inside an epoch, and averages over windows (paper: `prop:epoch-heat`) | namespace `RTS.EpoHeat` |
+| [ExcessBelow](RTS/Accuracy/Epochs/ExcessBelow.lean) | The price of shuffled epochs: a lower bound of the excess for every design (paper: `prop:f-epoch-price`) | `EpoExcessBelow` |
+| [HeatLeftBound](RTS/Accuracy/Epochs/HeatLeftBound.lean) | The heat that shuffling leaves, at every step size (paper: `prop:epochs`) | `EpoHeatBound` |
+| [SameCoefficientInside](RTS/Accuracy/Epochs/SameCoefficientInside.lean) | The same coefficient of `h²` after every step of an epoch (paper: `thm:s-epochs`) | `EpoSame` |
 
 ### Blocks: functions of a few parameters and local interactions
 
@@ -1487,6 +1500,7 @@ Regression, networks and hierarchical models.
 | [ExponentialGrowthPosteriors](RTS/Models/ModelAlgorithm/ExponentialGrowthPosteriors.lean) | Posteriors with exponential growth (paper: `thm:models`) | `MdlRunGrow` |
 | [AlgorithmModelExamples](RTS/Models/ModelAlgorithm/AlgorithmModelExamples.lean) | Algorithm 2 for networks and hierarchical models (paper: `thm:models`) | `MdlRunEx` |
 | [AlgorithmUnknownNoise](RTS/Models/ModelAlgorithm/AlgorithmUnknownNoise.lean) | Algorithm 2 for models with unknown noise levels (paper: `thm:models`) | `MdlRunNoise` |
+| [ModelBiasField](RTS/Models/ModelAlgorithm/ModelBiasField.lean) | The coefficient of the bias as the mean of a field, for general models (paper: `thm:bias`, `thm:coefficient`) | `MdlRunField` |
 
 ### Posteriors: regression, networks and hierarchical models as instances
 
@@ -2064,10 +2078,8 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [WarmUpSampleCost](RTS/LargeData/WarmUp/WarmUpSampleCost.lean) | The cost of an effective sample at the step of the warm-up (paper: `thm:warm-up`(iii)) | `RevTCost` |
 | [WarmUpOneDirection](RTS/LargeData/WarmUp/WarmUpOneDirection.lean) | The number `κ` of `thm:warm-up` for errors along one direction | `RevTSpread` |
 | [HeatAboveCap](RTS/LargeData/WarmUp/HeatAboveCap.lean) | The heat above the cap has the eigenvectors of the friction | namespace `RTS.SafeStep` |
-| [LargestSafeStep](RTS/LargeData/WarmUp/LargestSafeStep.lean) | The largest step at which the algorithm is still accurate | namespace `RTS.SafeStep` |
-| [SafeStepCovariance](RTS/LargeData/WarmUp/SafeStepCovariance.lean) | The covariance matrices converge geometrically | namespace `RTS.SafeStep` |
-| [SafeStepExample](RTS/LargeData/WarmUp/SafeStepExample.lean) | An example for the automatic step with explicit numbers | namespace `RTS.SafeStep` |
-| [WarmUpFailure](RTS/LargeData/WarmUp/WarmUpFailure.lean) | How often the automatic step is too long or too short | namespace `RTS.SafeStep` |
+| [SafeStepExample](RTS/LargeData/WarmUp/SafeStepExample.lean) | Two opposite errors: the largest eigenvalues of the estimates | namespace `RTS.SafeStep` |
+| [WarmUpFailure](RTS/LargeData/WarmUp/WarmUpFailure.lean) | How often the automatic step is too long | namespace `RTS.SafeStep` |
 | [AnyErrorBand](RTS/LargeData/WarmUp/AnyErrorBand.lean) | The step rule for errors with any law (paper: `thm:rule`, `thm:automatic`) | `AnyErrorBand`, namespace `RTS.AnyError` |
 | [AnyErrorLaw](RTS/LargeData/WarmUp/AnyErrorLaw.lean) | The stationary law of the algorithm when the errors have any law (paper: `thm:rule`, `thm:automatic`) | `AnyErrorLaw`, namespace `RTS.AnyError` |
 
@@ -2188,6 +2200,7 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [CostLawRate](RTS/LargeData/CostLargeData/CostLawRate.lean) | The cost law with an error of `C / k` for every step (paper: `thm:cost-law`(i) and `thm:warm-up`(iii)) | `BigCostAnyLaw` |
 | [ControlVariateCostRate](RTS/LargeData/CostLargeData/ControlVariateCostRate.lean) | The rate `C / k` of the cost with control variates (paper: `thm:control`(ii) and `prop:reference-points`) | `BigCostAnyRef` |
 | [CostRateExample](RTS/LargeData/CostLargeData/CostRateExample.lean) | An example for the rate `C / k` at a step outside `h² H ≤ 0.16` | `BigCostAnyEx` |
+| [AnyErrorCost](RTS/LargeData/CostLargeData/AnyErrorCost.lean) | The cost of an average when the errors have any law (paper: `thm:cost`(i)) | `AnyErrorCost`, namespace `RTS.AnyError` |
 
 ### AllTimes: long runs on strongly log-concave targets
 
@@ -2222,6 +2235,7 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [LongRunsTheorem](RTS/LargeData/AllTimes/LongRunsTheorem.lean) | Long runs on strongly log-concave targets (paper: `thm:long-langevin`) | `LngTop` |
 | [OneStepAllStarts](RTS/LargeData/AllTimes/OneStepAllStarts.lean) | One step of the ray tracer and of the comparison chain, for every start | namespace `RTS.OneStepAllStarts` |
 | [PrintedCoefficients](RTS/LargeData/AllTimes/PrintedCoefficients.lean) | Strong noise with the printed coefficients of the Lyapunov function | namespace `RTS.PrintedCoefficients` |
+| [LongLangevinHighFriction](RTS/LargeData/AllTimes/LongLangevinHighFriction.lean) | The drift of the Lyapunov function for a large friction (paper: `thm:long-langevin`) | `LngHigh` |
 
 ## Extras
 

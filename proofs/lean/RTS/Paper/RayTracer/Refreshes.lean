@@ -6,17 +6,13 @@ import RTS.Langevin.GaussianLangevin.OptimalDamping
 
 The paper:
 
-> Averaging over a mini-batch of `B` observations sampled with replacement reduces the variance to `σ² = σ₁²/B`. Because the chain takes
-> `1/h` steps per unit integration time and evaluates `B` per-observation gradients per step, one unit of integration time costs
-> `B/h = σ₁²/(2γ_n)` (21) per-observation gradient evaluations.
+> Averaging over a mini-batch of `B` observations sampled with replacement reduces the variance to `σ² = σ₁²/B`. Because the chain takes `1/h` steps per unit
+> integration time and evaluates `B` per-observation gradients per step, one unit of integration time costs `B/h = σ₁²/(2γ_n)` (21) per-observation gradient
+> evaluations.
 >
-> **Proposition 6 (Optimal partial refreshment).** Let `π = N(0, I)` with Gaussian gradient errors of variance `σ² = σ₁²/B`, and take
-> `D → ∞` followed by `h → 0` at fixed `γ_n > 0`. Consider the maximum gradient cost per effective sample across `x₁` and `x₁²`.
->
-> (i) If `γ_n ≥ 1`, the unrefreshed chain (`γ_r = 0`) achieves cost `σ₁²`, and any `γ_r > 0` increases this cost.
->
-> (ii) If `γ_n < 1`, the unique optimal partial refresh friction is `γ_r = 1 - γ_n`, which achieves cost `σ₁²/γ_n`. Every other partial
-> refresh friction and the unrefreshed chain have strictly higher cost.
+> **Proposition 6 (Optimal partial refreshment).** Let `π = N(0, I)` with Gaussian gradient errors of variance `σ² = σ₁²/B`, and take `D → ∞` followed by `h →
+> 0` at fixed `γ_n > 0` and `γ_r ≥ 0`, with `γ = γ_n + γ_r`. The maximum gradient cost per effective sample across `x₁` and `x₁²` converges to `(σ₁²/γ_n)
+> max{γ, ½ (γ + 1/γ)} ≥ σ₁²/min{1, γ_n}`, (24) with equality if and only if `γ_r = max{0, 1 - γ_n}`.
 
 **Where to look.** `cost` is the gradient cost of an effective sample (a draw), `LimitCost` says what its limit is, and `refreshes` is the proposition. The autocorrelation time `τ(g)` is
 defined in `Times.lean`, and Algorithm 1 with its stationary distributions in `Algorithm.lean`. The comparison with full refreshes is a statement of the Online
@@ -26,8 +22,8 @@ Supplement, and it is in `FullRefreshes.lean`.
 `N(0, I)` with the errors `σ ζ`. A coordinate `x₁` is `⟪e, x⟫` with a vector `e` of length one.
 
 **Differences from the paper.**
-* "`D → ∞` followed by `h → 0`" is written out in `LimitCost`, with an error `ε`, a largest step `h₁` and a smallest dimension `D₁`.
-* A higher cost is a limit `c σ₁²` with a larger number `c`. The unrefreshed chain is the case `γ_r = 0`.
+* "`D → ∞` and then `h → 0`" is written out in `LimitCost`, with an error `ε`, a largest step `h₁` and a smallest dimension `D₁`.
+* The theorem also says that the limit is unique, so the comparison of the numbers is a comparison of the costs.
 * The theorem also says that the stationary distributions exist.
 
 **The conditions can hold.** They are conditions on numbers, for example `σ₁ = √(2 γ_n B/h)`, and the proposition gives the stationary distributions.
@@ -92,7 +88,7 @@ theorem limitCost {γn γr : ℝ} (gn : 0 < γn) (gr : 0 ≤ γr) : LimitCost γ
     have c : ∀ g : State E → ℝ, cost B σ₁ h γr μ g / σ₁ ^ 2 =
         autocorrelationTime h (pass h γr (noisy (fun y => -y) (σ₁ / √B))) (normalDraws E) μ g / (2 * γn) := fun g => by
       rw [cost, unit_cost gn h0 hB e]; field_simp
-    have w : worst 1 γn (γn + γr) = max (2 * (γn + γr) / (2 * γn)) ((γn + γr + 1 / (γn + γr)) / (2 * γn)) := by
+    have w : DampingChoice.worst 1 γn (γn + γr) = max (2 * (γn + γr) / (2 * γn)) ((γn + γr + 1 / (γn + γr)) / (2 * γn)) := by
       rw [worst]; congr 1
       · field_simp
       · rw [one_mul, one_div]
@@ -107,20 +103,71 @@ end Bridge
 
 /-! ### The proposition -/
 
-/-- **Proposition 6 (Optimal partial refreshment).** -/
-theorem refreshes {γn : ℝ} (gn : 0 < γn) :
-    -- (i) If `γ_n ≥ 1`, the cost without refreshes is `σ₁²`, and every partial refresh increases it.
-    (1 ≤ γn → LimitCost γn 0 1 ∧ ∀ γr, 0 < γr → ∃ c, 1 < c ∧ LimitCost γn γr c) ∧
-    -- (ii) If `γ_n < 1`, the cost with `γ_r = 1 - γ_n` is `σ₁²/γ_n`, and it is higher for every other `γ_r ≥ 0`.
-    (γn < 1 → LimitCost γn (1 - γn) (1 / γn) ∧ ∀ γr, 0 ≤ γr → γr ≠ 1 - γn → ∃ c, 1 / γn < c ∧ LimitCost γn γr c) := by
-  refine ⟨fun g1 => ⟨?_, fun γr gr => ?_⟩, fun g1 => ⟨?_, fun γr gr ne => ?_⟩⟩
-  · have l := limitCost gn le_rfl (γr := 0)
-    rwa [add_zero, (DampingChoice.refresh_free one_pos gn).1.mpr g1] at l
-  · refine ⟨_, ?_, limitCost gn gr.le⟩
-    rw [DampingChoice.worst_of_one_le one_pos gn (by linarith), mul_one, lt_div_iff₀ gn]
-    linarith
-  · have l := limitCost gn (sub_nonneg.mpr g1.le)
-    rwa [add_sub_cancel, (DampingChoice.partial_refresh one_pos gn).1] at l
-  · exact ⟨_, DampingChoice.lt_worst one_pos gn (by linarith) fun c => ne (by linarith), limitCost gn gr⟩
+/-- The limit of the cost is unique. -/
+theorem LimitCost.unique {γn γr c c' : ℝ} (gn : 0 < γn) (H : LimitCost γn γr c) (H' : LimitCost γn γr c') : c = c' := by
+  refine eq_of_forall_dist_le fun ε hε => ?_
+  obtain ⟨h₁, h10, X⟩ := H (ε / 2) (by positivity)
+  obtain ⟨h₂, h20, X'⟩ := H' (ε / 2) (by positivity)
+  have h0 := lt_min h10 h20
+  have s0 : 0 < √(2 * γn / min h₁ h₂) := Real.sqrt_pos.mpr (by positivity)
+  have e : noiseFriction (√(2 * γn / min h₁ h₂) / √(1 : ℕ)) (min h₁ h₂) = γn := by
+    rw [noiseFriction, Nat.cast_one, Real.sqrt_one, div_one, Real.sq_sqrt (by positivity)]; field_simp
+  obtain ⟨D₁, X⟩ := X _ _ 1 h0 (min_le_left _ _) s0 one_pos e
+  obtain ⟨D₂, X'⟩ := X' _ _ 1 h0 (min_le_right _ _) s0 one_pos e
+  have fr : Module.finrank ℝ (EuclideanSpace ℝ (Fin (max (max D₁ D₂) 1))) = max (max D₁ D₂) 1 := finrank_euclideanSpace_fin
+  obtain ⟨⟨μ, hμ⟩, Y⟩ := X (EuclideanSpace ℝ (Fin (max (max D₁ D₂) 1))) (by rw [fr]; exact (le_max_left _ _).trans (le_max_left _ _))
+  obtain ⟨-, Y'⟩ := X' (EuclideanSpace ℝ (Fin (max (max D₁ D₂) 1))) (by rw [fr]; exact (le_max_right _ _).trans (le_max_left _ _))
+  have he := (EuclideanSpace.basisFun (Fin (max (max D₁ D₂) 1)) ℝ).norm_eq_one ⟨0, by omega⟩
+  have a := abs_sub_le_iff.mp (Y μ hμ _ he)
+  have b := abs_sub_le_iff.mp (Y' μ hμ _ he)
+  exact abs_sub_le_iff.mpr ⟨by linarith [a.1, a.2, b.1, b.2], by linarith [a.1, a.2, b.1, b.2]⟩
+
+/-- **Proposition 6 (Optimal partial refreshment).** Let `γ = γ_n + γ_r`. -/
+theorem refreshes {γn γr : ℝ} (gn : 0 < γn) (gr : 0 ≤ γr) :
+    -- The cost is `σ₁² max{γ, (γ + 1/γ)/2}/γ_n`, and it has no other limit.
+    LimitCost γn γr (max (γn + γr) ((γn + γr + 1 / (γn + γr)) / 2) / γn) ∧
+    (∀ c, LimitCost γn γr c → c = max (γn + γr) ((γn + γr + 1 / (γn + γr)) / 2) / γn) ∧
+    -- It is at least `σ₁²/min{1, γ_n}`, with equality if and only if `γ_r = max{0, 1 - γ_n}`.
+    1 / min 1 γn ≤ max (γn + γr) ((γn + γr + 1 / (γn + γr)) / 2) / γn ∧
+    (max (γn + γr) ((γn + γr + 1 / (γn + γr)) / 2) / γn = 1 / min 1 γn ↔ γr = max 0 (1 - γn)) := by
+  have g0 : 0 < γn + γr := by linarith
+  have w : DampingChoice.worst 1 γn (γn + γr) = max (γn + γr) ((γn + γr + 1 / (γn + γr)) / 2) / γn := by
+    rw [DampingChoice.worst, ← max_div_div_right gn.le]; congr 1
+    · rw [mul_one]
+    · rw [one_mul, one_div, div_div]
+  have l := limitCost gn gr
+  rw [w] at l
+  have m : 1 / min 1 γn = max 1 γn / γn := by
+    rcases le_total 1 γn with h | h
+    · rw [min_eq_left h, max_eq_right h, div_one, div_self gn.ne']
+    · rw [min_eq_right h, max_eq_left h]
+  -- `(γ + 1/γ)/2 ≥ 1`, with equality for `γ = 1` only.
+  obtain ⟨g, hg⟩ : ∃ g, g = γn + γr := ⟨_, rfl⟩
+  rw [← hg] at g0 l ⊢
+  have sq : (g + 1 / g) / 2 - 1 = (g - 1) ^ 2 / (2 * g) := by field_simp; ring
+  have ge : 1 ≤ (g + 1 / g) / 2 := by linarith [div_nonneg (sq_nonneg (g - 1)) (by linarith : 0 ≤ 2 * g)]
+  refine ⟨l, fun c hc => hc.unique gn l, ?_, ?_⟩
+  · rw [m]
+    exact div_le_div_of_nonneg_right (max_le (ge.trans (le_max_right _ _)) ((by linarith : γn ≤ g).trans (le_max_left _ _))) gn.le
+  · rw [m, div_left_inj₀ gn.ne']
+    constructor
+    · intro h
+      rcases le_total 1 γn with h1 | h1
+      · rw [max_eq_right h1] at h
+        rw [max_eq_left (by linarith)]
+        linarith [le_max_left g ((g + 1 / g) / 2)]
+      · rw [max_eq_left h1] at h
+        have z : (g - 1) ^ 2 / (2 * g) = 0 := le_antisymm (by linarith [le_max_right g ((g + 1 / g) / 2)]) (by positivity)
+        rcases div_eq_zero_iff.mp z with z | z
+        · rw [max_eq_right (by linarith)]; linarith [pow_eq_zero_iff two_ne_zero |>.mp z]
+        · linarith
+    · intro h
+      have eg : g = max 1 γn := by
+        rcases le_total 1 γn with h1 | h1
+        · rw [max_eq_left (by linarith)] at h; rw [max_eq_right h1]; linarith
+        · rw [max_eq_right (by linarith)] at h; rw [max_eq_left h1]; linarith
+      have g1 : 1 ≤ g := eg ▸ le_max_left _ _
+      have inv : 1 / g ≤ g := (div_le_one g0).mpr g1 |>.trans g1
+      rw [max_eq_left (by linarith), eg]
 
 end RTS.Paper.RayTracer

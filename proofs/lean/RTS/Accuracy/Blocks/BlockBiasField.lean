@@ -61,8 +61,8 @@ theorem fib_int {V : E × E → ℝ} {Cv : ℝ} (Q : Quad V Cv) {ψ : E × E →
 theorem avg_form {ψ : K × K → ℝ} (h : SC (fun z : K × K => ‖z‖ ^ 2) ψ) (x : E) (A : E →L[ℝ] E) :
     ∫ v, qf A v * ψ (PP K (x, v)) ∂stdGaussian E =
       ∫ u, qf (cut K A) u * ψ (K.orthogonalProjectionOnto x, u) ∂stdGaussian K := by
-  obtain ⟨-, a2, a3⟩ := lin_ibp quadN (SC_lift h) x A
-  obtain ⟨-, b2, b3⟩ := lin_ibp quadN h (K.orthogonalProjectionOnto x) (cut K A)
+  obtain ⟨-, a2, a3⟩ := lin_ibp (.of_quad quadN) (SC_lift h) x A
+  obtain ⟨-, b2, b3⟩ := lin_ibp (.of_quad quadN) h (K.orthogonalProjectionOnto x) (cut K A)
   have mP : Measurable (K.orthogonalProjectionOnto : E → K) := K.orthogonalProjectionOnto.continuous.measurable
   have c1 : Continuous (fderiv ℝ ψ) := (h.1.fderiv_right (m := ∞) (by simp)).continuous
   have c2 : Continuous fun u : K => fderiv ℝ ψ (K.orthogonalProjectionOnto x, u) (0, cut K A u) := by fun_prop
@@ -122,9 +122,9 @@ theorem avg_field {g : K × K → K} (hg : SC (fun z : K × K => ‖z‖ ^ 2) g)
   have i1 : ∀ k, Integrable (fun v => ⟪g (PP K (x, v)), b k⟫ * ⟪d, (b k : E)⟫) (stdGaussian E) := fun k =>
     (fib_int quadN (SC_lift (sb k)) x).mul_const _
   have i2 : ∀ k, Integrable (fun v => qf (G k) v * ⟪g (PP K (x, v)), b k⟫) (stdGaussian E) := fun k =>
-    (lin_ibp quadN (SC_lift (sb k)) x (G k)).1
+    (lin_ibp (.of_quad quadN) (SC_lift (sb k)) x (G k)).1
   have i3 : ∀ k, Integrable (fun u => qf (cut K (G k)) u * ⟪g (K.orthogonalProjectionOnto x, u), b k⟫) (stdGaussian K) := fun k =>
-    (lin_ibp quadN (sb k) (K.orthogonalProjectionOnto x) (cut K (G k))).1
+    (lin_ibp (.of_quad quadN) (sb k) (K.orthogonalProjectionOnto x) (cut K (G k))).1
   have m3 : ∀ k, Continuous fun u => qf (cut K (G k)) u * ⟪g (K.orthogonalProjectionOnto x, u), b k⟫ := fun k => by
     have := hg.1.continuous
     unfold qf; fun_prop
@@ -208,7 +208,7 @@ theorem field_bound {s : E → E} {pr : Measure E} {pr₁ : Measure K} (P : Prd 
     rw [integral_prod _ (P.int _ (SC_inner V0 sg hW)), integral_prod _ (P.int _ (SC_inner V0 sg sh))]
     exact integral_congr_ae (.of_forall fun x => avg_field hg x (h x))
   rw [e]
-  refine (cs_bound quadN P sg sh).trans_eq ?_
+  refine (cs_bound (.of_quad quadN) P sg sh).trans_eq ?_
   congr 2
   · have c : Continuous fun z => ‖g z‖ ^ 2 := by have := hg.1.continuous; fun_prop
     rw [← law_joint law, integral_map (PP K).continuous.measurable.aemeasurable c.aestronglyMeasurable]

@@ -1,5 +1,5 @@
 import RTS.Paper.Thermostat.Table
-import RTS.Paper.Thermostat.StationaryLaw
+import RTS.Paper.Thermostat.BiasField
 import RTS.Models.ModelAlgorithm.ModelsTwoSidedAverages
 
 /-!
@@ -7,16 +7,17 @@ import RTS.Models.ModelAlgorithm.ModelsTwoSidedAverages
 
 The paper (writing `γ_r` for refresh friction and `n` for run length, called `γ` and `K` in the Lean definitions below):
 
-> **Theorem 4 (Second-order weak error).** Let `π` be the posterior of any model in the upper section of Table 1, and fix `γ_r > 0` and an even
-> batch size `B ≥ 4`. Let `f : ℝ^D → ℝ` be a smooth observable whose value and partial derivatives grow at most exponentially.
+> **Theorem 4 (Second-order weak error).** Let `π` be the posterior of any model in the upper section of Table 2, and fix `γ_r > 0` and an
+> even batch size `B ≥ 4`. Let `f : ℝ^D → ℝ` be smooth, and let `f` and all its partial derivatives be `O(e^{θ |x|²})` for every `θ > 0`,
+> which includes at most exponential growth.
 >
 > (i) Augment Algorithm 1 with a reset that replaces any state satisfying `|x|² + |v|² > A (log (1/h))^{3/2}` by a fixed state,
-> for any `A > 0`. For all sufficiently small `h`, the chain has a unique stationary distribution `μ_h` and there exists `b_f ∈ ℝ`
-> with
+> for any `A > 0`. For all sufficiently small `h`, the chain has a unique stationary distribution `μ_h`, and
 >
-> `E_{μ_h}[f] = E_π[f] + h² b_f + O(h³)`.
+> `E_{μ_h}[f] = E_π[f] + h² b_f + O(h³)`
 >
-> Under `μ_h`, the reset triggers with probability smaller than every power of `h`.
+> with the explicit coefficient `b_f = -E[∇_v φ · W]` of Theorem 11, where `φ` solves the Poisson equation `𝓛 φ = f - E_π[f]`. Under `μ_h`,
+> the reset triggers with probability smaller than every power of `h`.
 >
 > (ii) For the unmodified Algorithm 1 without the reset, let `f̄_n` be the average of `f` over the first `n` steps from a fixed start,
 > with `T = n h ≥ 1`. For every `q > 0`, there exists `C > 0` such that for all sufficiently small `h`, all `n ≥ 1/h`, and all
@@ -24,10 +25,11 @@ The paper (writing `γ_r` for refresh friction and `n` for run length, called `�
 >
 > `P(|f̄_n - E_π[f]| ≥ δ) ≤ C n h^q + (C / δ²) (T^{-1/2} + h²)²`.
 
-**Where to look.** `SecondOrder` is the conclusion of the theorem. It uses `OnlyStationary` and `BiasSecond` from `StationaryLaw.lean`.
-The theorem has one part for each row of the table:
+**Where to look.** `SecondOrder` is the conclusion of the theorem. It uses `OnlyStationary` and `BiasSecond` from `StationaryLaw.lean`. The
+theorem has one part for each row of the table. The field `W` is `biasField` in `BiasField.lean`, and `SolvesPoisson` is the equation for
+`φ`:
 
-| Row of Table 1 | Lean |
+| Row of Table 2 | Lean |
 |---|---|
 | Generalized linear models | `bias_linear` |
 | Networks of any depth and width, also with weights shared within a layer | `bias_network` |
@@ -40,16 +42,18 @@ The theorem has one part for each row of the table:
 The models are defined in `Table.lean`, and the algorithm in `Algorithm.lean`. `regression_example` and `network_example` apply the
 theorem to a softmax regression and to a network with the activation function tanh.
 
-**Notation.** `B = 2 |J|`. The observations are numbered by `ι`, and a batch draws them with equal probabilities. The loss of observation `i`
-is `L_i = ℓ_i + R / N` with its negative log likelihood `ℓ_i` and the negative log prior `R` (`withPrior`), and its estimate of the score is
-`-N ∇L_i` (`dataScore`).
+**Notation.** `B = 2 |J|`. The observations are numbered by `ι`, and a batch draws them with equal probabilities. The loss of observation
+`i` is `L_i = ℓ_i + R / N` with its negative log likelihood `ℓ_i` and the negative log prior `R` (`withPrior`), and its estimate of the
+score is `-N ∇L_i` (`dataScore`).
 
 **Differences from the paper.**
 * The words "for all small `h`" are `∃ h₁ > 0, ∀ h ∈ (0, h₁]`. In part (i) the number `h₁` does not depend on `f`, and `b_f` does not depend
   on `A` and on the fixed state. In part (ii) `h₁` depends neither on `f` nor on `q` nor on the start. All of this is more than the paper
   says.
+* The functions `f` belong to the class `𝒮` of Theorem 11, which contains the functions with exponential growth (`ExponentialGrowth.slow`).
+  The derivatives of `φ` are `O(e^{θ (L(x) + |v|²)})` for every `θ > 0`, and `φ` exists. The formula for `b_f` holds for every such `φ`.
 * Lean gives the value `0` to the integral of a function that is not integrable. The statement therefore says that `f` is integrable under
-  `π` and under `μ_h`.
+  `π` and under `μ_h`, and that `∇_v φ · W` is integrable under `ρ`.
 * The average in part (ii) is over the positions after the steps `1, …, K`.
 * The rule acts on the state before a step. Under `μ_h`, the distribution of the state after a step, the probability of a state on
   which it acts is at most `C h^q` for every `q`.
@@ -73,22 +77,38 @@ fixed state `z₀` instead. -/
 noncomputable def stepWithRule {J : Type*} [Fintype J] (A : ℝ) (z₀ : State E) (h γ : ℝ) (g : ι → E → E) (z : State E) (u : Draws J ι E) :
     State E := step h γ g (if ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 ≤ threshold A h then z else z₀) u
 
+/-- **`φ` solves the Poisson equation** `𝓛 φ = f - E_π f` of the target with `L = L(x)`. The function `φ` is smooth, and `φ` and all its
+derivatives are `O(e^{θ (L(x) + |v|²)})` for every `θ > 0`. -/
+structure SolvesPoisson [MeasurableSpace E] [BorelSpace E] (L : E → ℝ) (γ : ℝ) (f : E → ℝ) (φ : State E → ℝ) : Prop where
+  smooth : ContDiff ℝ ∞ φ
+  growth : ∀ (k : ℕ) (θ : ℝ), 0 < θ → ∃ A : ℝ, ∀ z, ‖iteratedFDeriv ℝ k φ z‖ ≤ A * exp (θ * (L z.1 + ‖z.2‖ ^ 2))
+  equation : ∀ z, generator L γ φ z = f z.1 - ∫ x, f x ∂posterior L
+
 /-- **The conclusion of Theorem 4** for the algorithm with the losses `L_i = loss i`, the refresh friction `γ` and batches of the size
-`B = 2 |J|`. The number `b f` is the coefficient `b_f`. -/
+`B = 2 |J|`. The number `b f` is the coefficient `b_f`. The functions `f` belong to the class `𝒮` of the appendix `app:bias`: `f` and all its
+derivatives are `O(e^{θ |x|²})` for every `θ > 0`. -/
 structure SecondOrder (J : Type*) [Fintype J] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace ι] (p : Measure ι)
     [IsProbabilityMeasure p] (loss : ι → E → ℝ) (γ : ℝ) (b : (E → ℝ) → ℝ) : Prop where
   /-- The means `E_π f` exist. -/
-  integrable : ∀ f, ExponentialGrowth f → Integrable f (posterior (total loss))
+  integrable : ∀ f : E → ℝ, SlowGrowth (fun z : State E => f z.1) → Integrable f (posterior (total loss))
+  /-- The Poisson equation has a solution `φ`. For every solution the mean of `∇_v φ · W` exists, with the field `W` of `BiasField.lean`, and
+  `b_f = -E[∇_v φ · W]`. -/
+  coefficient : ∀ f : E → ℝ, SlowGrowth (fun z : State E => f z.1) → (∃ φ, SolvesPoisson (total loss) γ f φ) ∧
+    ∀ φ, SolvesPoisson (total loss) γ f φ →
+      Integrable (fun z => ⟪velocityGradient φ z, biasField J (total loss) p (dataScore loss) z⟫)
+        ((posterior (total loss)).prod (stdGaussian E)) ∧
+      b f = -∫ z, ⟪velocityGradient φ z, biasField J (total loss) p (dataScore loss) z⟫ ∂(posterior (total loss)).prod (stdGaussian E)
   /-- (i) With the rule, for every constant `A` and every fixed state `z₀`, and for all small `h`: -/
   with_rule : ∀ A : ℝ, 0 < A → ∀ z₀ : State E, ∃ h₁ : ℝ, 0 < h₁ ∧ ∃ μ : ℝ → Measure (State E),
     -- `μ h` is the only stationary distribution,
     (∀ h, 0 < h → h ≤ h₁ → OnlyStationary (stepWithRule A z₀ h γ (dataScore loss)) (drawLaw J E p) (μ h)) ∧
     -- the bias of `f` is `h² b_f + O(h³)`,
-    (∀ f, ExponentialGrowth f → BiasSecond μ h₁ (posterior (total loss)) f (b f)) ∧
+    (∀ f : E → ℝ, SlowGrowth (fun z : State E => f z.1) → BiasSecond μ h₁ (posterior (total loss)) f (b f)) ∧
     -- and the rule acts with a probability smaller than every power of `h`.
     ∀ q : ℕ, ∃ C : ℝ, ∀ h, 0 < h → h ≤ h₁ → (μ h).real {z | threshold A h < ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2} ≤ C * h ^ q
   /-- (ii) Without the rule, from every start `z₀` and with the random numbers `u` of the steps -/
-  without_rule : ∃ h₁ : ℝ, 0 < h₁ ∧ ∀ (z₀ : State E) (f : E → ℝ), ExponentialGrowth f → ∀ q : ℕ, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₁ →
+  without_rule : ∃ h₁ : ℝ, 0 < h₁ ∧ ∀ (z₀ : State E) (f : E → ℝ), SlowGrowth (fun z : State E => f z.1) →
+    ∀ q : ℕ, ∃ C : ℝ, ∀ h : ℝ, 0 < h → h ≤ h₁ →
     ∀ K : ℕ, 1 ≤ K * h → ∀ δ : ℝ, 0 < δ →
       (infinitePi fun _ : ℕ => drawLaw J E p).real
         {u | δ ≤ |(∑ k ∈ range K, f (path (step h γ (dataScore loss)) z₀ u (k + 1)).1) / K - ∫ x, f x ∂posterior (total loss)|} ≤
@@ -101,10 +121,54 @@ section Bridge
 open MdlDefs (Nm)
 open MdlRunMain (coeff)
 open MdlRunBatch (ms)
-open MdlRunGrow (score)
 open MdlNetRun (pot)
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace ι] [MeasurableSingletonClass ι] {J : Type*} [Fintype J]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace ι] [MeasurableSingletonClass ι] in
+/-- If the loss grows at least quadratically, the functions of the class `𝒮` that depend on the position are test functions of the archive. -/
+theorem SlowGrowth.test {L : E → ℝ} (one : ∀ x, 1 ≤ L x) {ρ C : ℝ} (ρ0 : 0 < ρ) (low : ∀ x, ρ * ‖x‖ ^ 2 ≤ L x + C) {f : E → ℝ}
+    (hf : SlowGrowth fun z : State E => f z.1) : StepExpansion.Test (Nm L) {0} fun z : E × E => f z.1 := by
+  have cf : ContDiff ℝ ∞ f := hf.1.comp (contDiff_id.prodMk (contDiff_const (c := (0 : E))))
+  refine ⟨MdlRunBatch.sc_fst one cf fun k θ θ0 => ?_, fun u hu z => by rw [Set.mem_singleton_iff.mp hu]; exact congrArg f (add_zero z.1)⟩
+  obtain ⟨A, hA⟩ := hf.2 k (θ * ρ) (mul_pos θ0 ρ0)
+  refine ⟨|A| * exp (θ * C), fun x => ?_⟩
+  have e : iteratedFDeriv ℝ k f x =
+      (iteratedFDeriv ℝ k (fun z : State E => f z.1) (x, 0)).compContinuousLinearMap fun _ => ContinuousLinearMap.inl ℝ E E :=
+    (ContinuousLinearMap.inl ℝ E E).iteratedFDeriv_comp_right hf.1 x (i := k) (by exact_mod_cast le_top)
+  have a : ‖iteratedFDeriv ℝ k f x‖ ≤ ‖iteratedFDeriv ℝ k (fun z : State E => f z.1) (x, 0)‖ := by
+    rw [e]
+    refine (ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _).trans ?_
+    rw [prod_const]
+    exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (ContinuousLinearMap.opNorm_nonneg _) (ContinuousLinearMap.norm_inl_le_one ℝ E E))
+  have b := hA (x, 0)
+  simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero] at b
+  calc _ ≤ |A| * exp (θ * ρ * ‖x‖ ^ 2) := (a.trans b).trans (mul_le_mul_of_nonneg_right (le_abs_self A) (Real.exp_pos _).le)
+    _ ≤ |A| * (exp (θ * C) * exp (θ * L x)) := by
+      rw [← Real.exp_add]
+      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (abs_nonneg A)
+      nlinarith [mul_le_mul_of_nonneg_left (low x) θ0.le]
+    _ = _ := by ring
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace ι] [MeasurableSingletonClass ι] in
+/-- The growth condition of `SolvesPoisson` is that of the archive. -/
+theorem growth_iff {L : E → ℝ} {c : ℝ} (one : ∀ x, 1 ≤ c + L x) {φ : State E → ℝ} :
+    (ContDiff ℝ ∞ φ ∧ ∀ (k : ℕ) (θ : ℝ), 0 < θ → ∃ A : ℝ, ∀ z, ‖iteratedFDeriv ℝ k φ z‖ ≤ A * exp (θ * (L z.1 + ‖z.2‖ ^ 2))) ↔
+      StepExpansion.Test (Nm fun x => c + L x) {0} φ := by
+  have e : ∀ (θ : ℝ) (z : State E), exp (θ * Nm (fun x => c + L x) z) = exp (θ * c) * exp (θ * (L z.1 + ‖z.2‖ ^ 2)) := fun θ z => by
+    rw [← Real.exp_add, Nm]; congr 1; ring
+  constructor
+  · rintro ⟨s, g⟩
+    refine ⟨⟨s, fun k => ?_⟩, fun u hu z => by rw [Set.mem_singleton_iff.mp hu, Prod.mk_zero_zero, add_zero]⟩
+    refine StepExpansion.Slow.sum (range (k + 1)) (MdlCutLaw.Nm_nonneg one) fun i _ θ θ0 => ?_
+    obtain ⟨A, hA⟩ := g i θ θ0
+    refine ⟨|A| * exp (-(θ * c)), by positivity, fun z => ?_⟩
+    rw [abs_norm, e, mul_assoc, ← mul_assoc (exp (-(θ * c))), ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+    exact (hA z).trans (mul_le_mul_of_nonneg_right (le_abs_self A) (Real.exp_pos _).le)
+  · rintro ⟨⟨s, g⟩, -⟩
+    refine ⟨s, fun k θ θ0 => ?_⟩
+    obtain ⟨A, -, hA⟩ := g k θ θ0
+    exact ⟨A * exp (θ * c), fun z => (DerivNorm.le_dn le_rfl φ z).trans (((le_abs_self _).trans (hA z)).trans_eq (by rw [e]; ring))⟩
 
 /-- The elementary estimate for part (ii). -/
 theorem error_bound {I b C h T : ℝ} (C0 : 0 ≤ C) (h0 : 0 < h) (h1 : h ≤ 1) (hT : 1 ≤ T) :
@@ -136,31 +200,62 @@ theorem bias_covered {ℓ : ι → E → ℝ} {R : E → ℝ} (cov : Covered ℓ
   obtain ⟨ρ, C₀, ρ0, low⟩ := P.low
   -- the potential, the target and the scores of the archive
   obtain ⟨L, hL⟩ : ∃ L, L = pot c ℓ R := ⟨_, rfl⟩
-  obtain ⟨g, hg⟩ : ∃ g, g = score R ℓ fun i => p.real {i} := ⟨_, rfl⟩
+  obtain ⟨g, hg⟩ : ∃ g, g = MdlRunGrow.score R ℓ fun i => p.real {i} := ⟨_, rfl⟩
   have eL : posterior (total (withPrior ℓ R)) = volume.tilted fun x => -L x := by
     rw [← posterior_const_add c, hL]; unfold posterior; congr 1; funext x
     change -(c + total (withPrior ℓ R) x) = -pot c ℓ R x
     rw [total_withPrior, pot]; ring
   have eg : dataScore (withPrior ℓ R) = g := by
     rw [hg]; funext i x
-    rw [dataScore_withPrior (fun i => (P.loss i).1.differentiable (by simp)) (P.prior.1.differentiable (by simp)), score, uniform, one_div,
+    rw [dataScore_withPrior (fun i => (P.loss i).1.differentiable (by simp)) (P.prior.1.differentiable (by simp)), MdlRunGrow.score, uniform, one_div,
       inv_inv]
   have M : MdlDefs.Model L F := by rw [hL]; exact P.model
   have U : MdlRunBatch.Split L F (fun i => p.real {i}) g := by
     rw [hL, hg]; exact MdlRunGrow.split P.model (fun x => rfl) P.slow p0 p1
-  have test : ∀ f, ExponentialGrowth f → StepExpansion.Test (Nm L) {0} fun z : E × E => f z.1 := fun f hf =>
+  have test : ∀ f : E → ℝ, SlowGrowth (fun z : State E => f z.1) → StepExpansion.Test (Nm L) {0} fun z : E × E => f z.1 := fun f hf =>
     hf.test M.one ρ0 (by rw [hL]; exact low)
   have W : ∀ K, 0 < K → ∀ z₀, MdlRunTwo.WorksTwo.{0} L (fun x => ‖x‖ ^ 2) (fun i => p.real {i}) g (batchLaw J p) γ (3 / 2)
       (MdlRunRadius.radius K) z₀ := fun K K0 z₀ => by
     rw [hL, hg]; exact MdlRunTwo.posterior P p0 p1 hB (batch_prob p) hγ (by norm_num) K0 z₀
   -- one solution of the Poisson equation for every function
-  have sol : ∀ f, ExponentialGrowth f → ∃ φ, StepExpansion.Test (Nm L) {0} φ ∧
+  have sol : ∀ f : E → ℝ, SlowGrowth (fun z : State E => f z.1) → ∃ φ, StepExpansion.Test (Nm L) {0} φ ∧
       ∀ z, ChainGenerator.gen (ms (fun i => p.real {i}) g) γ φ z = f z.1 - ∫ x, f x ∂volume.tilted fun x => -L x := by
     obtain ⟨h₁, k, -, -, -, -, H, -⟩ := W 1 one_pos 0
     exact fun f hf => let ⟨φ, t, q, _⟩ := (H f (test f hf)).1; ⟨φ, t, q⟩
   choose! φ tφ qφ using sol
-  refine ⟨fun f => coeff L (fun i => p.real {i}) g (batchLaw J p) γ (φ f), fun f hf => ?_, fun K K0 z₀ => ?_, ?_⟩
+  refine ⟨fun f => coeff L (fun i => p.real {i}) g (batchLaw J p) γ (φ f), fun f hf => ?_, fun f hf => ?_, fun K K0 z₀ => ?_, ?_⟩
   · rw [eL]; exact test_integrable M (test f hf)
+  · -- the coefficient is a mean of `⟨∇_v φ, W⟩`
+    have cL : ContDiff ℝ ∞ (total (withPrior ℓ R)) := by
+      have : total (withPrior ℓ R) = fun x => L x - c := funext fun x => by rw [hL, pot, total_withPrior]; ring
+      rw [this]; exact M.smooth.sub contDiff_const
+    have eL' : L = fun x => c + total (withPrior ℓ R) x := funext fun x => by rw [hL, pot, total_withPrior]; ring
+    have es : ms (fun i => p.real {i}) g = score (total (withPrior ℓ R)) := funext fun x => ext_inner_right ℝ fun u => by
+      have a := U.mean x u
+      have b := grad_score (total (withPrior ℓ R)) x u
+      rw [eL', fderiv_const_add] at a
+      exact neg_injective (a.symm.trans b)
+    have gr : ∀ z ψ, generator (total (withPrior ℓ R)) γ ψ z = ChainGenerator.gen (ms (fun i => p.real {i}) g) γ ψ z := fun z ψ => by
+      rw [generator_eq, es]
+    have one : ∀ x, 1 ≤ c + total (withPrior ℓ R) x := fun x => by have := M.one x; rwa [eL'] at this
+    have iff := fun ψ : State E → ℝ => growth_iff (φ := ψ) one
+    rw [← eL'] at iff
+    refine ⟨⟨φ f, ((iff _).mpr (tφ f hf)).1, ((iff _).mpr (tφ f hf)).2, fun z => by rw [gr, eL]; exact qφ f hf z⟩, fun ψ hψ => ?_⟩
+    have tψ := (iff ψ).mp ⟨hψ.smooth, hψ.growth⟩
+    obtain ⟨h₁, k, h0, hk, ⟨B₁, _, one⟩, rare, bia, -⟩ := W 1 one_pos 0
+    have z0 : ∀ x, ∑ i, p.real {i} • (g i x - score (total (withPrior ℓ R)) x) = 0 := fun x => by rw [← es]; exact U.zero x
+    have same : coeff L (fun i => p.real {i}) g (batchLaw J p) γ (φ f) = coeff L (fun i => p.real {i}) g (batchLaw J p) γ ψ :=
+      NfxBias.Order2.unique h0 (fun h a b => let ⟨μ, pμ, s, _⟩ := one h a b; ⟨μ, pμ, s⟩) ((bia f (test f hf)).2 (φ f) (tφ f hf) (qφ f hf)).1
+        ((bia f (test f hf)).2 ψ tψ fun z => by rw [← gr, ← eL]; exact hψ.equation z).1
+    have field := MdlRunField.coeff_field U hB (batch_prob p) γ tψ
+    have ew : ∀ z, velocityGradient ψ z = ExplGrad.gv ψ z := velocityGradient_eq hψ.smooth
+    have ee : MdlRunBatch.er (fun i => p.real {i}) g = fun i x => g i x - score (total (withPrior ℓ R)) x :=
+      funext fun i => funext fun x => by rw [MdlRunBatch.er, es]
+    beta_reduce
+    rw [same, eL, eg]
+    simp only [ew, biasField, fullField_eq cL, batchField_eq hB z0]
+    simp only [es, ee] at field
+    exact field
   · obtain ⟨h₁, k, h0, hk, ⟨B₁, _, one⟩, rare, bia, -⟩ := W K K0 z₀
     have ec : ∀ h, stepWithRule (J := J) K z₀ h γ (dataScore (withPrior ℓ R)) =
         MdlRunSame.checked (fun x => ‖x‖ ^ 2) (MdlRunRadius.radius K) z₀ h γ (3 / 2) g := fun h => by

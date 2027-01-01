@@ -28,27 +28,6 @@ noncomputable def move (R : Ω → E →L[ℝ] E) (v : Ω → E) (H : E →L[ℝ
 noncomputable def gen (P : Measure Ω) (R : Ω → E →L[ℝ] E) (v : Ω → E) (H : E →L[ℝ] E) (m : E) (h c s : ℝ) (X : Measure (E × E)) :
     Measure (E × E) := ((X.prod (stdGaussian E)).prod (P.prod P)).map fun q => move R v H m h c s q.2 q.1
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A linear function of the state after a step. -/
-theorem lin_stp (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (k : E →L[ℝ] E) (n : E) (z : E × E) (w : (E × E) × E) : lin m z (stp H m h c s k n w) =
-    lin m (z.1 - h • H (ee h c z), (h / 2) • (z.1 - h • H (ee h c z))) w.1 + ⟪s • z.2, w.2⟫ + (⟪ee h c z, k w.1.2⟫ + h * ⟪ee h c z, n⟫) :=
-        by
-  obtain ⟨⟨x, u⟩, ξ⟩ := w
-  obtain ⟨e, he⟩ : ∃ e, e = ee h c z := ⟨_, rfl⟩
-  obtain ⟨d, hd⟩ : ∃ d, d = x + (h / 2) • u - m := ⟨_, rfl⟩
-  obtain ⟨g, hg⟩ : ∃ g, g = k u + h • (-H d + n) := ⟨_, rfl⟩
-  have e1 : x - m + (h / 2) • u = d := by rw [hd]; abel
-  have e2 : x + (h / 2) • u + (h / 2) • g - m = d + (h / 2) • g := by rw [hd]; abel
-  have l : lin m z (stp H m h c s k n ((x, u), ξ)) = ⟪z.1, d⟫ + ⟪e, g⟫ + s * ⟪z.2, ξ⟫ := by
-    simp only [lin, stp]
-    rw [← hd, ← hg, e2, he, ee]
-    simp only [inner_add_right, inner_add_left, real_inner_smul_left, real_inner_smul_right]; ring
-  have r : lin m (z.1 - h • H e, (h / 2) • (z.1 - h • H e)) (x, u) = ⟪z.1, d⟫ - h * ⟪e, H d⟫ := by
-    simp only [lin]
-    rw [real_inner_smul_left, ← real_inner_smul_right, ← inner_add_right, e1, inner_sub_left, real_inner_smul_left, sH]
-  rw [l, ← he, r, hg]
-  simp only [inner_add_right, real_inner_smul_right, real_inner_smul_left, inner_neg_right]; ring
-
 omit [BorelSpace E] in
 /-- The velocity has finite second moments. -/
 theorem velocity_memLp {X : Measure (E × E)} (hX : Fin2 m X) : MemLp (fun w : E × E => w.2) 2 X := by

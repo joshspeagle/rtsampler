@@ -68,6 +68,31 @@ open DerivNorm (dn dn_nonneg le_dn)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- The functions of Theorem 4 belong to the class `𝒮`. -/
+theorem ExponentialGrowth.slow {f : E → ℝ} (hf : ExponentialGrowth f) : SlowGrowth fun z : State E => f z.1 := by
+  refine ⟨hf.1.comp contDiff_fst, fun k θ θ0 => ?_⟩
+  obtain ⟨C, hC⟩ := hf.2 k
+  refine ⟨|C| * exp (C ^ 2 / (4 * θ)), fun z => ?_⟩
+  have e : ‖iteratedFDeriv ℝ k (fun z : State E => f z.1) z‖ ≤ ‖iteratedFDeriv ℝ k f z.1‖ * ∏ _ : Fin k, ‖ContinuousLinearMap.fst ℝ E E‖ := by
+    have q := (ContinuousLinearMap.fst ℝ E E).iteratedFDeriv_comp_right hf.1 z (i := k) (by exact_mod_cast le_top)
+    have c : (fun z : State E => f z.1) = f ∘ (ContinuousLinearMap.fst ℝ E E) := rfl
+    rw [c, q]
+    exact ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _
+  have n : ∏ _ : Fin k, ‖ContinuousLinearMap.fst ℝ E E‖ ≤ 1 := by
+    rw [prod_const]; exact pow_le_one₀ (ContinuousLinearMap.opNorm_nonneg _) (ContinuousLinearMap.norm_fst_le ℝ E E)
+  have a : ‖iteratedFDeriv ℝ k (fun z : State E => f z.1) z‖ ≤ ‖iteratedFDeriv ℝ k f z.1‖ :=
+    e.trans ((mul_le_mul_of_nonneg_left n (norm_nonneg _)).trans_eq (mul_one _))
+  have q : C * ‖z.1‖ ≤ C ^ 2 / (4 * θ) + θ * (‖z.1‖ ^ 2 + ‖z.2‖ ^ 2) := by
+    have s : 0 ≤ (C - 2 * θ * ‖z.1‖) ^ 2 / (4 * θ) := by positivity
+    have : (C - 2 * θ * ‖z.1‖) ^ 2 / (4 * θ) = C ^ 2 / (4 * θ) - C * ‖z.1‖ + θ * ‖z.1‖ ^ 2 := by field_simp; ring
+    have v : 0 ≤ θ * ‖z.2‖ ^ 2 := by positivity
+    rw [mul_add]; linarith
+  calc _ ≤ C * exp (C * ‖z.1‖) := a.trans (hC z.1)
+    _ ≤ |C| * exp (C * ‖z.1‖) := mul_le_mul_of_nonneg_right (le_abs_self C) (Real.exp_pos _).le
+    _ ≤ |C| * (exp (C ^ 2 / (4 * θ)) * exp (θ * (‖z.1‖ ^ 2 + ‖z.2‖ ^ 2))) := by
+      rw [← Real.exp_add]; exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr q) (abs_nonneg C)
+    _ = _ := by ring
+
 /-- The class `𝒮` is the class of test functions of the archive, which measures growth with the larger one of the numbers `|x|` and
 `|v|`. -/
 theorem slowGrowth_iff {φ : State E → ℝ} : SlowGrowth φ ↔ StepExpansion.Test (fun z : E × E => ‖z‖ ^ 2) {0} φ := by

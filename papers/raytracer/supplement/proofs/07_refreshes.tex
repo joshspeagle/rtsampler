@@ -31,7 +31,7 @@ It increases strictly with $\gn$ from $\vartheta_0(0) = \frac\cpi2$, and it is e
 \end{enumerate}
 \end{theorem}
 
-Part~(i) contains \cref{M-prop:refreshes}. For $\gn\ge1$ the cost without refreshes is $\sigma_1^2$, and every partial refresh increases it, because it raises $\gamma$ above $\gn$. For $\gn<1$ the best value $\gamma = 1$ belongs to $\gr = 1 - \gn$ and costs $\sigma_1^2/\gn$. The other two parts lead to the comparison with full refreshes.
+Part~(i) contains \cref{M-prop:refreshes}. The larger cost is $\sigma_1^2\mathsf m(\gamma)/\gn$ with $\mathsf m(\gamma) = \max\{\gamma, \frac12(\gamma + \frac1\gamma)\}$. It is at least $\sigma_1^2/\min\{1, \gn\}$, because $\mathsf m(\gamma)\ge\frac12(\gamma + \frac1\gamma)\ge1$ and $\mathsf m(\gamma)\ge\gamma\ge\gn$. For $\gn<1$ equality requires $\mathsf m(\gamma) = 1$ and therefore $\gamma = 1$, that is $\gr = 1 - \gn$. For $\gn\ge1$ it requires $\mathsf m(\gamma) = \gn$ and therefore $\gr = 0$, and $\mathsf m(\gn) = \gn$ because $\frac1{\gn}\le\gn$. The other two parts lead to the comparison with full refreshes.
 
 \begin{proposition}[Full refreshes]\label{prop:s-full-refreshes}
 Let $\pi = \Normal(0, I)$, let the errors be Gaussian with $\sigma^2 = \sigma_1^2/B$, and let $D\to\infty$ and then $h\to0$ at a fixed $\gn$ with $0<\gn<2$.

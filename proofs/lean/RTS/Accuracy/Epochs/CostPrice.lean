@@ -1,4 +1,4 @@
-import RTS.Accuracy.Epochs.CostExcess
+import RTS.Accuracy.Epochs.ExcessBelow
 
 /-!
 # The price of shuffled epochs, part 2: the best friction and duration (paper: `eq:epoch-cost`, online appendix: `prop:f-epoch-price`)
@@ -10,8 +10,10 @@ An epoch takes the time `T` and uses every datum once, so `drawTime γ κ / T` i
 Let `s` be the set of the precisions of all directions, that is the set of the eigenvalues of the precision matrix, whose largest element is `1`.
 `price s κ ε` is the infimum of `drawTime γ κ / T` over all frictions `γ` and all durations `T` for which the relative excess of the variance is at
 most `ε` in every direction. The main theorem `price_bounds` says that for all `κ ≥ 1` and `ε > 0` it lies between
-`(1 - 12 ε^(1/3)) lead κ ε` and `lead κ ε`, where `lead κ ε = 2 κ^(2/3) / (24 ε)^(1/3)`. The upper bound is reached by the friction `1/√κ`
-(`best_design`), and `price_limit` is the limit `ε → 0`.
+`(1 - (2/5) ε^(1/3) κ^(-1/6)) lead κ ε` and `lead κ ε`, where `lead κ ε = 2 κ^(2/3) / (24 ε)^(1/3)`. The upper bound is reached by the friction
+`1/√κ` (`best_design`), and `price_limit` is the limit `ε → 0`. The lower bound comes from the sharper inequality
+`κ² ≤ ε (3 P³ + 3 P²/2 + κ P)` for the price `P` (`price_cubic`), which holds because the excess of every design has the lower bound
+`EpoExcessBelow.unitExcess_low`.
 -/
 
 open Filter Topology
@@ -121,119 +123,120 @@ theorem price_le (hκ : 1 ≤ κ) (hs : s ⊆ Set.Ioc 0 1) (hε : 0 < ε) : pric
 
 /-! ### The lower bound -/
 
-/-- **Every design** with an excess of at most `ε` in the direction with the precision one has almost the price of the leading term. -/
-theorem design_ge (hκ : 1 ≤ κ) {δ : ℝ} (d0 : 0 < δ) (d1 : δ ≤ 1) (hγ : 0 < γ) (T0 : 0 < T) (hE : unitExcess γ T ≤ ε)
-    (hε : ε ≤ δ ^ 3 / 1536) : (1 - δ) * κ ^ 2 ≤ 3 * ε * (drawTime γ κ / T) ^ 3 := by
+/-- **Every design** with an excess of at most `ε` in the direction with the precision one has a price `p = drawTime γ κ / T` with
+`κ² ≤ ε (3 p³ + 3 p² / 2 + κ p)`. For the leading term `lead κ ε` the first summand alone is `κ²`. -/
+theorem design_cubic (hκ : 1 ≤ κ) (hγ : 0 < γ) (T0 : 0 < T) (hE : unitExcess γ T ≤ ε) :
+    κ ^ 2 ≤ ε * (3 * (drawTime γ κ / T) ^ 3 + 3 / 2 * (drawTime γ κ / T) ^ 2 + κ * (drawTime γ κ / T)) := by
   have k0 : 0 < κ := one_pos.trans_le hκ
-  have M0 := drawTime_pos hγ k0
-  have δ2 : δ ^ 2 ≤ δ := by nlinarith
-  have δ3 : 0 < δ ^ 3 := by positivity
-  have δ3' : δ ^ 3 ≤ δ := by nlinarith
-  -- short epochs
-  have short : T ≤ δ → γ * T ≤ δ → (1 - δ) * κ ^ 2 ≤ 3 * ε * (drawTime γ κ / T) ^ 3 := fun h1 h2 => by
-    have h3 : 1 - δ ≤ 1 - γ * T / 5 - T ^ 2 / 30 := by nlinarith
-    have h4 : T ^ 3 / (24 * γ) * (1 - δ) ≤ ε := by
-      refine le_trans ?_ ((unitExcess_short hγ T0).trans hE)
-      exact mul_le_mul_of_nonneg_left h3 (by positivity)
-    calc (1 - δ) * κ ^ 2 = 3 * (T ^ 3 / (24 * γ) * (1 - δ)) * (8 * γ * κ ^ 2 / T ^ 3) := by field_simp; ring
-      _ ≤ 3 * ε * (drawTime γ κ ^ 3 / T ^ 3) := by
-        have h5 : 0 ≤ T ^ 3 / (24 * γ) * (1 - δ) := mul_nonneg (by positivity) (by linarith)
-        have h6 : 8 * γ * κ ^ 2 / T ^ 3 ≤ drawTime γ κ ^ 3 / T ^ 3 := div_le_div_of_nonneg_right (drawTime_cube hγ k0) (by positivity)
-        exact mul_le_mul (by linarith) h6 (by positivity) (by linarith)
-      _ = _ := by rw [div_pow]
-  rcases le_or_gt γ 1 with g1 | g1
-  · rcases le_or_gt T δ with t1 | t1
-    · exact short t1 (by nlinarith)
-    · -- small friction and long epochs: the excess is too large
-      exfalso
-      have h1 := (unitExcess_short hγ d0).trans ((unitExcess_mono hγ d0 t1.le).trans hE)
-      have h2 : (1 : ℝ) / 2 ≤ 1 - γ * δ / 5 - δ ^ 2 / 30 := by nlinarith
-      have h3 : δ ^ 3 / 24 ≤ δ ^ 3 / (24 * γ) := div_le_div_of_nonneg_left δ3.le (by positivity) (by linarith)
-      have h4 : δ ^ 3 / 24 * (1 / 2) ≤ δ ^ 3 / (24 * γ) * (1 - γ * δ / 5 - δ ^ 2 / 30) := mul_le_mul h3 h2 (by norm_num) (by positivity)
-      linarith
-  · rcases le_or_gt (γ * T) δ with t1 | t1
-    · exact short (by nlinarith) t1
-    · -- large friction and epochs that are long compared with `1/γ`
-      rcases le_or_gt T (γ / 2) with t2 | t2
-      · have h1 := unitExcess_ge hγ T0 (r := 1 / 2) (by norm_num) fun t ht tT => by
-          have h2 : t / γ ≤ 1 / 2 := by rw [div_le_iff₀ hγ]; linarith
-          linarith [C_ge_line hγ ht]
-        -- `T² δ ≤ 96 γ² ε`
-        have h2 : T ^ 2 * δ ≤ 96 * γ ^ 2 * ε := by
-          have h3 := h1.trans hE
-          rw [div_le_iff₀ (by positivity)] at h3
-          have h4 : δ * (1 + γ * T) ≤ 2 * (γ * T) := by nlinarith
-          have h5 : T ^ 2 * (δ * (1 + γ * T)) ≤ T ^ 2 * (2 * (γ * T)) := mul_le_mul_of_nonneg_left h4 (by positivity)
-          have h6 : T ^ 2 * (2 * (γ * T)) ≤ 96 * γ ^ 2 * ε * (1 + γ * T) := by nlinarith
-          have h7 : T ^ 2 * δ * (1 + γ * T) ≤ 96 * γ ^ 2 * ε * (1 + γ * T) := by linarith
-          exact le_of_mul_le_mul_right h7 (by positivity)
-        have ε0 : 0 < ε := by
-          have : 0 < T ^ 2 * δ := by positivity
-          by_contra c
-          have : 96 * γ ^ 2 * ε ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) (not_lt.mp c)
-          linarith
-        obtain ⟨p, hp⟩ : ∃ p, p = drawTime γ κ / T := ⟨_, rfl⟩
-        have p0 : 0 < p := by rw [hp]; positivity
-        have h3 : 2 * γ * κ ≤ p * T := by
-          rw [hp, div_mul_cancel₀ _ T0.ne']; exact le_max_left _ _
-        have h4 : κ ^ 2 * δ ≤ 24 * ε * p ^ 2 := by
-          have h5 : (2 * γ * κ) ^ 2 ≤ (p * T) ^ 2 := pow_le_pow_left₀ (by positivity) h3 2
-          have h6 : 4 * γ ^ 2 * (κ ^ 2 * δ) ≤ 4 * γ ^ 2 * (24 * ε * p ^ 2) := by
-            calc 4 * γ ^ 2 * (κ ^ 2 * δ) = (2 * γ * κ) ^ 2 * δ := by ring
-              _ ≤ (p * T) ^ 2 * δ := mul_le_mul_of_nonneg_right h5 d0.le
-              _ = p ^ 2 * (T ^ 2 * δ) := by ring
-              _ ≤ p ^ 2 * (96 * γ ^ 2 * ε) := mul_le_mul_of_nonneg_left h2 (by positivity)
-              _ = _ := by ring
-          exact le_of_mul_le_mul_left h6 (by positivity)
-        have h5 : 8 ≤ δ * p := by
-          have h6 : δ ≤ 24 * ε * p ^ 2 := le_trans (by nlinarith [one_le_pow₀ hκ (n := 2)]) h4
-          have h7 : δ * 64 ≤ δ * (δ * p) ^ 2 := by
-            have h8 : 24 * ε * p ^ 2 ≤ 24 * (δ ^ 3 / 1536) * p ^ 2 := by gcongr
-            nlinarith
-          have h9 : (8 : ℝ) ^ 2 ≤ (δ * p) ^ 2 := by linarith [le_of_mul_le_mul_left h7 d0]
-          exact (pow_le_pow_iff_left₀ (by norm_num) (by positivity) two_ne_zero).mp h9
-        rw [← hp]
-        calc (1 - δ) * κ ^ 2 ≤ 1 * κ ^ 2 := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-          _ ≤ δ * p / 8 * κ ^ 2 := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-          _ = p / 8 * (κ ^ 2 * δ) := by ring
-          _ ≤ p / 8 * (24 * ε * p ^ 2) := mul_le_mul_of_nonneg_left h4 (by positivity)
-          _ = _ := by ring
-      · -- the excess is too large
-        exfalso
-        have h1 := (unitExcess_ge hγ (half_pos hγ) (r := 1 / 2) (by norm_num) fun t ht tT => by
-          have h2 : t / γ ≤ 1 / 2 := by rw [div_le_iff₀ hγ]; linarith
-          linarith [C_ge_line hγ ht]).trans ((unitExcess_mono hγ (half_pos hγ) t2.le).trans hE)
-        rw [div_le_iff₀ (by positivity)] at h1
-        have h2 : ε ≤ 1 / 1536 := by linarith
-        have h3 : ε * (24 * γ * (1 + γ * (γ / 2))) ≤ 1 / 1536 * (24 * γ * (1 + γ * (γ / 2))) := mul_le_mul_of_nonneg_right h2 (by positivity)
-        have h4 : γ < γ ^ 3 := by nlinarith [mul_pos hγ (sub_pos.mpr g1)]
-        nlinarith
+  obtain ⟨p, hp⟩ : ∃ p, p = drawTime γ κ / T := ⟨_, rfl⟩
+  have hA : drawTime γ κ = p * T := by rw [hp, div_mul_cancel₀ _ T0.ne']
+  have p0 : 0 < p := by rw [hp]; exact div_pos (drawTime_pos hγ k0) T0
+  obtain ⟨q, hq⟩ : ∃ q, q = 1 + γ * T / 4 + T ^ 2 / 12 := ⟨_, rfl⟩
+  have q0 : 0 < q := by rw [hq]; positivity
+  -- the lower bound of the excess, and the two lower bounds of the time for a draw
+  have h1 : T ^ 3 ≤ 24 * γ * ε * q := by
+    have h := EpoExcessBelow.unitExcess_low hγ T0
+    rw [← hq, div_le_iff₀ (by positivity)] at h
+    calc T ^ 3 ≤ q * unitExcess γ T * (24 * γ) := h
+      _ ≤ q * ε * (24 * γ) := by gcongr
+      _ = _ := by ring
+  have h2 : 8 * γ * κ ^ 2 ≤ p ^ 3 * T ^ 3 := by rw [← mul_pow, ← hA]; exact drawTime_cube hγ k0
+  have h3 : 2 * γ * κ ≤ p * T := by rw [← hA]; exact le_max_left _ _
+  have e0 : 0 < ε := pos_of_mul_pos_right ((by positivity : 0 < T ^ 3).trans_le (h1.trans (le_of_eq (by ring : _ = 24 * γ * q * ε)))) (by positivity)
+  have h4 : κ ^ 2 ≤ 3 * ε * p ^ 3 * q := by
+    refine le_of_mul_le_mul_left ?_ (by positivity : 0 < 8 * γ)
+    calc 8 * γ * κ ^ 2 ≤ p ^ 3 * T ^ 3 := h2
+      _ ≤ p ^ 3 * (24 * γ * ε * q) := by gcongr
+      _ = _ := by ring
+  have h5 : κ * T ^ 2 ≤ 12 * ε * p * q := by
+    refine le_of_mul_le_mul_left ?_ T0
+    calc T * (κ * T ^ 2) = κ * T ^ 3 := by ring
+      _ ≤ κ * (24 * γ * ε * q) := by gcongr
+      _ = 2 * γ * κ * (12 * ε * q) := by ring
+      _ ≤ p * T * (12 * ε * q) := by gcongr
+      _ = _ := by ring
+  -- `κ² (q - 1) ≤ ε (3 p² / 2 + κ p) q`
+  have h6 : κ ^ 2 * (q - 1) ≤ ε * (3 / 2 * p ^ 2 + κ * p) * q := by
+    calc κ ^ 2 * (q - 1) = T * κ * (2 * γ * κ) / 8 + κ ^ 2 * T ^ 2 / 12 := by rw [hq]; ring
+      _ ≤ T * κ * (p * T) / 8 + κ ^ 2 * T ^ 2 / 12 := by gcongr
+      _ = κ * T ^ 2 * (p / 8 + κ / 12) := by ring
+      _ ≤ 12 * ε * p * q * (p / 8 + κ / 12) := by gcongr
+      _ = _ := by ring
+  rw [← hp]
+  refine le_of_mul_le_mul_right ?_ q0
+  linarith
+
+theorem price_nonneg (hκ : 0 < κ) (s : Set ℝ) (ε : ℝ) : 0 ≤ price s κ ε :=
+  Real.sInf_nonneg (by rintro p ⟨γ, T, g0, T0, -, rfl⟩; exact (div_pos (drawTime_pos g0 hκ) T0).le)
+
+/-- **A lower bound of the price**: `κ² ≤ ε (3 P³ + 3 P² / 2 + κ P)` for `P = price s κ ε`, every condition number `κ ≥ 1` and every tolerance
+`ε > 0`. The largest eigenvalue is one. -/
+theorem price_cubic (hκ : 1 ≤ κ) (hs : s ⊆ Set.Ioc 0 1) (h1 : 1 ∈ s) (hε : 0 < ε) :
+    κ ^ 2 ≤ ε * (3 * price s κ ε ^ 3 + 3 / 2 * price s κ ε ^ 2 + κ * price s κ ε) := by
+  obtain ⟨g0, T0, h0, e0⟩ := best_design hκ hε rfl rfl
+  have c : IsClosed {p : ℝ | κ ^ 2 ≤ ε * (3 * p ^ 3 + 3 / 2 * p ^ 2 + κ * p)} := isClosed_le (by fun_prop) (by fun_prop)
+  refine closure_minimal ?_ c (csInf_mem_closure ⟨_, _, _, g0, T0, fun lam hl => h0 lam (hs hl).1 (hs hl).2, rfl⟩
+    (price_bdd (one_pos.trans_le hκ) s ε))
+  rintro p ⟨γ, T, hγ, hT, h, rfl⟩
+  exact design_cubic hκ hγ hT (by rw [← excess_one]; exact h 1 h1)
 
 /-- **The price of shuffled epochs**, for every condition number `κ ≥ 1` and every tolerance `ε > 0`: at most `2 κ^(2/3) / (24 ε)^(1/3)` passes
-through the data for each effective draw, and at least this number times `1 - 12 ε^(1/3)`. The largest eigenvalue is one. -/
+through the data for each effective draw, and at least this number times `1 - (2/5) ε^(1/3) κ^(-1/6)`. The largest eigenvalue is one. -/
 theorem price_bounds (hκ : 1 ≤ κ) (hs : s ⊆ Set.Ioc 0 1) (h1 : 1 ∈ s) (hε : 0 < ε) :
-    (1 - 12 * ε ^ (1 / 3 : ℝ)) * lead κ ε ≤ price s κ ε ∧ price s κ ε ≤ lead κ ε := by
+    (1 - 2 / 5 * (ε ^ (1 / 3 : ℝ) * κ ^ (-(1 / 6) : ℝ))) * lead κ ε ≤ price s κ ε ∧ price s κ ε ≤ lead κ ε := by
   have k0 : 0 < κ := one_pos.trans_le hκ
   have L0 := lead_pos k0 hε
   refine ⟨?_, price_le hκ hs hε⟩
-  obtain ⟨δ, hδ⟩ : ∃ δ, δ = 12 * ε ^ (1 / 3 : ℝ) := ⟨_, rfl⟩
-  have d0 : 0 < δ := by rw [hδ]; positivity
-  have d3 : δ ^ 3 = 1728 * ε := by rw [hδ, mul_pow, cube_root hε.le]; norm_num
-  rw [← hδ]
-  obtain ⟨g0, T0, h0, e0⟩ := best_design hκ hε rfl rfl
-  refine le_csInf ⟨_, _, _, g0, T0, fun lam hl => h0 lam (hs hl).1 (hs hl).2, rfl⟩ ?_
-  rintro p ⟨γ, T, hγ, hT, h, rfl⟩
-  have p0 : 0 < drawTime γ κ / T := div_pos (drawTime_pos hγ k0) hT
-  rcases le_or_gt δ 1 with d1 | d1
-  · have h2 := design_ge hκ d0 d1 hγ hT (ε := ε) (by rw [← excess_one]; exact h 1 h1) (by rw [d3]; linarith)
-    rw [← lead_cube k0 hε] at h2
-    have h3 : 3 * ε * ((1 - δ) * lead κ ε) ^ 3 ≤ 3 * ε * (drawTime γ κ / T) ^ 3 := by
-      refine le_trans ?_ h2
-      have h4 : (1 - δ) ^ 3 ≤ 1 - δ := pow_le_of_le_one (by linarith) (by linarith) three_ne_zero
-      calc 3 * ε * ((1 - δ) * lead κ ε) ^ 3 = (1 - δ) ^ 3 * (3 * ε * lead κ ε ^ 3) := by ring
-        _ ≤ (1 - δ) * (3 * ε * lead κ ε ^ 3) := mul_le_mul_of_nonneg_right h4 (by positivity)
-    exact (pow_le_pow_iff_left₀ (mul_nonneg (by linarith) L0.le) p0.le three_ne_zero).mp (le_of_mul_le_mul_left h3 (by positivity))
-  · exact le_trans (mul_nonpos_of_nonpos_of_nonneg (by linarith) L0.le) p0.le
+  have P0 := price_nonneg k0 s ε
+  have hP := price_cubic hκ hs h1 hε
+  obtain ⟨u, hu⟩ : ∃ u, u = ε ^ (1 / 3 : ℝ) * κ ^ (-(1 / 6) : ℝ) := ⟨_, rfl⟩
+  have u0 : 0 < u := by rw [hu]; positivity
+  have r1 : 1 ≤ √κ := Real.one_le_sqrt.mpr hκ
+  have r2 : √κ ^ 2 = κ := Real.sq_sqrt k0.le
+  have u3 : u ^ 3 * √κ = ε := by
+    have e : (κ ^ (-(1 / 6) : ℝ)) ^ 3 * √κ = 1 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul k0.le, Real.sqrt_eq_rpow, ← Real.rpow_add k0]; norm_num
+    rw [hu, mul_pow, cube_root hε.le, mul_assoc, e, mul_one]
+  rw [← hu]
+  generalize price s κ ε = P at *
+  -- `(u lead)³ = κ^(3/2) / 3`, so that `√κ ≤ 1.4424 u lead`
+  have w : √κ ≤ 14424 / 10000 * (u * lead κ ε) := by
+    refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) three_ne_zero).mp ?_
+    have e : √κ * √κ ^ 3 = √κ * (3 * (u * lead κ ε) ^ 3) := by
+      calc √κ * √κ ^ 3 = (√κ ^ 2) ^ 2 := by ring
+        _ = 3 * (u ^ 3 * √κ) * lead κ ε ^ 3 := by rw [r2, u3, lead_cube k0 hε]
+        _ = _ := by ring
+    have e' := mul_left_cancel₀ (one_pos.trans_le r1).ne' e
+    rw [e', mul_pow (14424 / 10000 : ℝ)]
+    exact mul_le_mul_of_nonneg_right (by norm_num) (by positivity)
+  have L3 := lead_cube k0 hε
+  generalize lead κ ε = L at *
+  by_contra! c
+  obtain ⟨θ, hθ⟩ : ∃ θ, θ = 1 - 2 / 5 * u := ⟨_, rfl⟩
+  rw [← hθ] at c
+  have θ0 : 0 < θ := pos_of_mul_pos_left (P0.trans_lt c) L0.le
+  have h2 : ε * (3 * P ^ 3 + 3 / 2 * P ^ 2 + κ * P) < ε * (3 * (θ * L) ^ 3 + 3 / 2 * (θ * L) ^ 2 + κ * (θ * L)) := by gcongr
+  have h3 : ε * (3 / 2 * (θ * L) ^ 2) ≤ κ ^ 2 * (7212 / 10000 * u * θ ^ 2) := by
+    calc ε * (3 / 2 * (θ * L) ^ 2) ≤ ε * (3 / 2 * (θ * L) ^ 2) * (14424 / 10000 * (u * L)) :=
+          le_mul_of_one_le_right (by positivity) (r1.trans w)
+      _ = 3 * ε * L ^ 3 * (7212 / 10000 * u * θ ^ 2) := by ring
+      _ = _ := by rw [L3]
+  have h4 : ε * (κ * (θ * L)) ≤ κ ^ 2 * (694 / 1000 * u ^ 2 * θ) := by
+    calc ε * (κ * (θ * L)) ≤ ε * ((14424 / 10000 * (u * L)) ^ 2 * (θ * L)) := by
+          rw [← r2]; gcongr
+      _ = 3 * ε * L ^ 3 * ((14424 / 10000) ^ 2 / 3 * u ^ 2 * θ) := by ring
+      _ ≤ 3 * ε * L ^ 3 * (694 / 1000 * u ^ 2 * θ) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        nlinarith [mul_pos (pow_pos u0 2) θ0]
+      _ = _ := by rw [L3]
+  have h5 : κ ^ 2 * 1 < κ ^ 2 * (θ ^ 3 + 7212 / 10000 * u * θ ^ 2 + 694 / 1000 * u ^ 2 * θ) := by
+    linarith [show ε * (3 * (θ * L) ^ 3) = κ ^ 2 * θ ^ 3 by rw [← L3]; ring]
+  have h6 := lt_of_mul_lt_mul_left h5 (by positivity)
+  have h7 : 0 < 4788 / 10000 - 59704 / 100000 * u + 226208 / 1000000 * u ^ 2 := by nlinarith [sq_nonneg (u - 13197 / 10000)]
+  have h8 := mul_pos u0 h7
+  rw [hθ] at h6
+  linarith [show u * (4788 / 10000 - 59704 / 100000 * u + 226208 / 1000000 * u ^ 2) = 1 - ((1 - 2 / 5 * u) ^ 3 +
+    7212 / 10000 * u * (1 - 2 / 5 * u) ^ 2 + 694 / 1000 * u ^ 2 * (1 - 2 / 5 * u)) by ring]
 
 /-! ### The limit -/
 
@@ -249,8 +252,8 @@ theorem price_limit (hκ : 1 ≤ κ) (hs : s ⊆ Set.Ioc 0 1) (h1 : 1 ∈ s) :
     have := (Real.continuousAt_rpow_const 0 (1 / 3) (.inr (by norm_num))).tendsto
     rw [Real.zero_rpow (by norm_num)] at this
     exact this.mono_left nhdsWithin_le_nhds
-  have l := ((r.const_mul 12).const_sub 1).mul_const (2 * κ ^ (2 / 3 : ℝ) / 24 ^ (1 / 3 : ℝ))
-  rw [mul_zero, sub_zero, one_mul] at l
+  have l := (((r.mul_const (κ ^ (-(1 / 6) : ℝ))).const_mul (2 / 5)).const_sub 1).mul_const (2 * κ ^ (2 / 3 : ℝ) / 24 ^ (1 / 3 : ℝ))
+  rw [zero_mul, mul_zero, sub_zero, one_mul] at l
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' l tendsto_const_nhds ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with ε hε
     have e0 : 0 < ε := hε

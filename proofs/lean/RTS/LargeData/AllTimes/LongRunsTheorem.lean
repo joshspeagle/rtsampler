@@ -72,12 +72,12 @@ structure Long (U : E → ℝ) (s : E → E) (C c : ℝ) (B : ℕ → ℝ) (a b 
     1 ≤ N → ∫⁻ q, ENNReal.ofReal (((∑ j ∈ range N, f (run (chn s a b h) q.1 q.2 (j + 1)).1) / N - ∫ x, f x ∂law U) ^ 2)
       ∂μ.prod (draws ((stdGaussian E).prod (stdGaussian E))) ≤ κ * ENNReal.ofReal (bd C B p (Module.finrank ℝ E) h (N * h) + C / (N * h))
 
-theorem cE_pos {m M γ : ℝ} {k : LngDefs.Num} (ok : k.Ok m M γ) (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) : 0 ≤ LngSde.cE m M γ k.ε k.β := by
+theorem cE_pos {m M γ : ℝ} {k : LngDefs.Num} (ok : k.Ok m M γ) (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) : 0 ≤ LngSde.cE m M γ k.ε k.b := by
   obtain ⟨-, -, -, -, rt0, -⟩ := consts m0 mM ok.ε0 ok.ε1
   have M0 : 0 < M := m0.trans_le mM
-  have b0 : 0 < k.β := (LngForm.ok_facts ok m0 M0 g0).1
+  have b0 : 0 < k.b := (LngFor.nums ok m0 M0 g0).1
   have pc0 : 0 ≤ pc M γ := by unfold pc; positivity
-  have K0 : 0 ≤ LngSde.cK m M γ k.ε k.β := by unfold LngSde.cK; positivity
+  have K0 : 0 ≤ LngSde.cK m M γ k.ε k.b := by unfold LngSde.cK; positivity
   have := lt_min b0 one_pos
   unfold LngSde.cE; positivity
 
@@ -99,7 +99,7 @@ theorem long_langevin {m M γ : ℝ} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (
   have hr0 : 0 ≤ 1 / hr m M γ k.ε ^ 2 := by positivity
   have e0 := cE_pos ok m0 mM g0
   have v0 : 0 ≤ cV k m M γ := by unfold cV; positivity
-  obtain ⟨C, hC⟩ : ∃ C, C = 2 * cA k M + 4 * LngSde.cE m M γ k.ε k.β + 1 / hr m M γ k.ε ^ 2 + 2 * (cF k * cD m M) + cV k m M γ := ⟨_, rfl⟩
+  obtain ⟨C, hC⟩ : ∃ C, C = 2 * cA k M + 4 * LngSde.cE m M γ k.ε k.b + 1 / hr m M γ k.ε ^ 2 + 2 * (cF k * cD m M) + cV k m M γ := ⟨_, rfl⟩
   have fd : 0 < 2 * (cF k * cD m M) := by positivity
   have C1 : cA k M ≤ C := by rw [hC]; linarith
   have C2 : cT k m M γ ≤ C := by rw [hC, cT]; linarith

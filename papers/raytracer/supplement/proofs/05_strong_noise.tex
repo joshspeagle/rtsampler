@@ -12,11 +12,11 @@
 
 \subsection{The Full Statement}
 
-Let $D\ge2$ and $0<h\le1$, and let $s$ be continuously differentiable with Lipschitz constant $M>0$. Each step of the chain consists of the step \eqref{M-eq:step} with noisy score $s + \sigma\zeta_k$ and of the partial refresh \eqref{M-eq:refresh} with vector $\xi_k$. The frictions $\gn, \gr\ge0$ are fixed, $\sigma^2 = 2\gn/h$, and $\gamma = \gn + \gr>0$. We read the random vectors from two independent Brownian motions $W^{(1)}$ and $W^{(2)}$ in $\R^D$,
+Let $D\ge2$ and $0<h\le1$, and let $s$ be continuously differentiable with Lipschitz constant $M>0$. Each step of the chain consists of the step \eqref{M-eq:step} with noisy score $s + \sigma\zeta_k$ and of the partial refresh \eqref{M-eq:refresh} with vector $\xi_k$. The frictions $\gn, \gr\ge0$ are fixed, $\sigma^2 = 2\gn/h$, and $\gamma = \gn + \gr$. We read the random vectors from two independent Brownian motions $W^{(1)}$ and $W^{(2)}$ in $\R^D$,
 \begin{equation}\label{eq:s-increments}
 \zeta_k = h^{-1/2}\bigl(W^{(1)}_{(k+1)h} - W^{(1)}_{kh}\bigr),\qquad\xi_k = h^{-1/2}\bigl(W^{(2)}_{(k+1)h} - W^{(2)}_{kh}\bigr) .
 \end{equation}
-Let $\theta_n = (\gn/\gamma)^{1/2}$ and $\theta_r = (\gr/\gamma)^{1/2}$. Then $W = \theta_nW^{(1)} + \theta_rW^{(2)}$ is a Brownian motion, and its scaled increments are the standard Gaussian vectors $\bar\zeta_k = \theta_n\zeta_k + \theta_r\xi_k$. The chain starts at $x_0$ with direction $u_0$, and $(X, V)$ is the solution of \eqref{M-eq:langevin} with this $W$ and the start
+Let $\theta_n = (\gn/\gamma)^{1/2}$ and $\theta_r = (\gr/\gamma)^{1/2}$, with $\theta_n = 1$ and $\theta_r = 0$ if $\gamma = 0$. Then $W = \theta_nW^{(1)} + \theta_rW^{(2)}$ is a Brownian motion, and its scaled increments are the standard Gaussian vectors $\bar\zeta_k = \theta_n\zeta_k + \theta_r\xi_k$. The chain starts at $x_0$ with direction $u_0$, and $(X, V)$ is the solution of \eqref{M-eq:langevin} with this $W$ and the start
 \begin{equation}\label{eq:s-langevin-start}
 X_0 = x_0,\qquad V_0 = \abs{\zeta_*}\,u_0,\qquad\zeta_*\sim\Normal(0, I)\ \text{independent of everything else}.
 \end{equation}
@@ -29,9 +29,9 @@ Let $x_0\sim\pi$ and let $u_0$ be uniform and independent of $x_0$.
 \[
 \frac1D\,\E\bigl[\abs{x_n - X_{nh}}^2 + \abs{v_n - V_{nh}}^2\bigr]\le C\varepsilon\qquad\text{for }nh\le T .
 \]
-\item Let $m\abs a^2\le a^\top H(x)a\le M\abs a^2$ for all $x, a\in\R^D$ with $m>0$, let $\kappa = M/m$, and let
+\item Let $m\abs a^2\le a^\top H(x)a\le M\abs a^2$ for all $x, a\in\R^D$ with $m>0$, let $\kappa = M/m$, and let $\gamma>0$ with
 \begin{equation}\label{eq:s-friction}
-\gamma\ge3\sqrt M\,\max\{(\kappa - 1)^{1/3}, \kappa - 1\} .
+\gamma\ge\min\Bigl\{3\sqrt M\,\max\{(\kappa - 1)^{1/3}, \kappa - 1\},\ \frac{2M}{\sqrt m}\Bigr\} .
 \end{equation}
 There are a constant $C$ that depends only on $m$, $M$ and $\gamma$, and for every integer $r\ge1$ a constant $C_r$ that also depends on $r$, such that with $\Xi_r(t) = C\varepsilon + C_rt\varepsilon^r$ for all $n\ge1$
 \begin{equation}\label{eq:s-long-path}
@@ -50,7 +50,7 @@ There are a constant $C$ that depends only on $m$, $M$ and $\gamma$, and for eve
 \]
 The left side of \eqref{M-eq:long-average} is four times the mean square in~(iii). In place of $r$ we take the smallest integer $r'\ge r + 1$. If $nh\le\varepsilon^{-r}$, then $nh\,\varepsilon^{r'}\le\varepsilon^{r' - r}\le\frac32\varepsilon$, because $\varepsilon\le\frac32$, and therefore $\Xi_{r'}(nh)\le(C + \frac32C_{r'})\varepsilon$.
 
-The condition \eqref{eq:s-friction} holds for every $\gamma>0$ if $\kappa = 1$. For $\gamma = 1$ and $m = 1$, where the widest direction of a Gaussian target has variance one, it reads $(\kappa - 1)\kappa^{3/2}\le\frac1{27}$ and is satisfied for $\kappa\le1.035$ only.
+The condition \eqref{eq:s-friction} holds for every $\gamma>0$ if $\kappa = 1$. For $\gamma = 1$ and $m = 1$, where the widest direction of a Gaussian target has variance one, the second number is $2\kappa>1$. The first one gives $(\kappa - 1)\kappa^{3/2}\le\frac1{27}$, which is satisfied for $\kappa\le1.035$ only. For $\kappa\ge1.6$ the second number is the smaller one.
 
 For a single function $f$ with values in $\R$ the bound says less than it seems to. Under $\pi$ such a function differs from its mean only by an amount of the order $D^{-1/2}$, since the variance of $f$ is at most $1/(mD)$ by the Poincar\'e inequality, and one position of the chain is already an estimate with an error of the order $D^{-1/2} + h$. For functions of single coordinates the average over the run is necessary. Two extensions need no further proof. The left sides of the bounds in~(i) and~(ii) and of the bound for the average in~(iii) are means of nonnegative functions of the start and of independent random vectors. If the distribution of $(x_0, u_0)$ has a density of at most $C_0$ with respect to the equilibrium distribution, these bounds therefore hold with the additional factor $C_0$. If $\pi$ is a product of $D$ equal densities, a permutation of the coordinates maps the chain and the solution of \eqref{M-eq:langevin} to copies with the same joint distribution. So all coordinates have the same mean-square error in~(i), and the bound $C\varepsilon$ holds for each of them.
 
@@ -209,9 +209,13 @@ Now the Hessian is bounded below, and \eqref{eq:s-friction} holds. Let $M_\pm = 
 \begin{equation}\label{eq:s-lyapunov}
 \phi = \tfrac12\beta\abs X^2 + \tfrac12\abs Z^2 + \kappa_1X\cdot Z + \tfrac12\kappa_2P^2,\qquad P = u\cdot X,
 \end{equation}
-with the coefficients
+with one of two choices of the coefficients. If $\gamma$ is at least the first number in \eqref{eq:s-friction}, we take
 \begin{equation}\label{eq:s-coefficients}
 \kappa_1 = \min\Bigl\{\frac\gamma{10}, \frac{m\gamma^3}{75M^2}\Bigr\},\qquad\kappa_2 = \frac{\kappa_1m\gamma}{6M},\qquad\beta = M_+ + \kappa_1\gamma .
+\end{equation}
+Otherwise $\gamma\ge2M/\sqrt m$, and we take
+\begin{equation}\label{eq:s-coefficients-large}
+\kappa_1 = \frac\gamma{10},\qquad\kappa_2 = \sqrt m\,\kappa_1,\qquad\beta = \sqrt{mM} + \kappa_1\gamma .
 \end{equation}
 The first three terms are the usual ones for two copies of a Langevin equation. The fourth one is needed because the ray tracer has constant speed. The force $-(u\cdot S)u$, which keeps the speed constant, changes $X\cdot Z$ at the rate $-(u\cdot S)P$, and this is as large as $\phi$ itself. The noise turns the direction $u$ and thereby reduces the component $P$ of the position error at the rate $\gamma$, and the last term uses this. The disturbance in one step is
 \begin{equation}\label{eq:s-disturbance}
@@ -227,7 +231,7 @@ is the derivative of $\phi$ when $u$, $X$ and $Z$ change with the velocities $\m
 \end{lemma}
 
 \begin{proof}
-Since $\kappa_1\le\frac\gamma{10}$, we have $\kappa_1^2\le\frac12\kappa_1\gamma\le\frac12\beta$. So $\abs{\kappa_1X\cdot Z}\le\frac38(\beta\abs X^2 + \abs Z^2)$, which is the first claim. Let $F = S - \tilde S + M_+X$ and $X_\perp = X - Pu$. Then $\abs F\le M_-\abs X + \frac12Mh$. We insert $S - \tilde S = F - M_+X$ and $u\cdot S = u\cdot F - M_+P + (Z + p)\cdot\tilde S$. The products $X\cdot Z$ cancel because of the choice of $\beta$, and
+Since $\kappa_1\le\frac\gamma{10}$, we have $\kappa_1^2\le\frac12\kappa_1\gamma\le\frac12\beta$. So $\abs{\kappa_1X\cdot Z}\le\frac38(\beta\abs X^2 + \abs Z^2)$, which is the first claim. We begin with the coefficients \eqref{eq:s-coefficients}. Let $F = S - \tilde S + M_+X$ and $X_\perp = X - Pu$. Then $\abs F\le M_-\abs X + \frac12Mh$. We insert $S - \tilde S = F - M_+X$ and $u\cdot S = u\cdot F - M_+P + (Z + p)\cdot\tilde S$. The products $X\cdot Z$ cancel because of the choice of $\beta$, and
 \begin{align*}
 \mathcal D = {}&-(\gamma - \kappa_1)\abs Z^2 + Z\cdot F - (u\cdot S)(u\cdot Z) + \kappa_1\bigl[X_\perp\cdot F - M_+\abs{X_\perp}^2 - P(Z + p)\cdot\tilde S\bigr]\\
 &{}+ \kappa_2PX_\perp\cdot S - \kappa_2\gamma P^2 + \kappa_2P(u\cdot Z) .
@@ -246,7 +250,26 @@ for $(k_1, k_2)$. The conditions $k^2\le4k_1k_2$ are the inequalities
 M_-^2\le\tfrac25\gamma\kappa_1m,\qquad M_-^2\le\tfrac15\kappa_2\gamma^2,\qquad\kappa_1^2M_-^2\le\tfrac16\kappa_1\kappa_2m\gamma,\\
 2M\kappa_1^2\le\tfrac4{25}\kappa_2\gamma^2,\qquad2M\kappa_2^2\le\tfrac13\kappa_1\kappa_2m\gamma .
 \end{gather*}
-They follow from \eqref{eq:s-coefficients} and from $\gamma^2\ge9M(\kappa - 1)^2$, $\gamma^4\ge81M^2(\kappa - 1)^2$ and $\gamma^6\ge729M^3(\kappa - 1)^2$, which are consequences of \eqref{eq:s-friction}, since $M_- = \frac12m(\kappa - 1)$ (\lean{PrintedCoefficients.coef}). The sum is then at most $-\frac14\gamma a_1^2 - \frac1{20}\kappa_1ma_2^2 - \frac7{120}\kappa_2\gamma a_3^2\le-\lambda n^2$ with some $\lambda>0$. All other terms are at most $C(n^3 + ne + e^2)$ for $n\le1$. Hence $\mathcal D\le-\frac12\lambda n^2 + Ce^2$ if $n\le r_0$ with a small $r_0\le1$. We take $\delta = \min\{1, lr_0^2\}$ and use $\phi\le Cn^2$ (\lean{PrintedCoefficients.drift\_and\_step}).
+They follow from \eqref{eq:s-coefficients} and from $\gamma^2\ge9M(\kappa - 1)^2$, $\gamma^4\ge81M^2(\kappa - 1)^2$ and $\gamma^6\ge729M^3(\kappa - 1)^2$, which hold because $\gamma$ is at least the first number in \eqref{eq:s-friction}, since $M_- = \frac12m(\kappa - 1)$ (\lean{PrintedCoefficients.coef}). The sum is then at most $-\frac14\gamma a_1^2 - \frac1{20}\kappa_1ma_2^2 - \frac7{120}\kappa_2\gamma a_3^2\le-\lambda n^2$ with some $\lambda>0$. All other terms are at most $C(n^3 + ne + e^2)$ for $n\le1$. Hence $\mathcal D\le-\frac12\lambda n^2 + Ce^2$ if $n\le r_0$ with a small $r_0\le1$. We take $\delta = \min\{1, lr_0^2\}$ and use $\phi\le Cn^2$ (\lean{PrintedCoefficients.drift\_and\_step}).
+
+Now let $\gamma\ge2M/\sqrt m$, and take the coefficients \eqref{eq:s-coefficients-large}. Let $b = \sqrt{mM}$ and $g = (s(\tilde x) - s(x))/\sqrt D$. The damping of the position error is $\kappa_1\mathsf G$ with $\mathsf G = X\cdot g$, and it controls the change of the score. The bound $\abs{g - M_+X}\le M_-\abs X$ is the same as $\abs g^2\le(M + m)\mathsf G - b^2\abs X^2$, and therefore
+\begin{equation}\label{eq:s-cocoercive}
+\abs{g - bX}^2\le(\sqrt M - \sqrt m)^2\mathsf G,\qquad m\abs X^2\le\mathsf G .
+\end{equation}
+The formula for $\mathcal D$ remains true with $b$ in place of $M_+$ in $F$, $\beta$ and the bracket. Then $F = r - (g - bX)$, where $r = (s(y) - s(x))/\sqrt D$ satisfies $\abs r\le\frac12Mh$, and
+\[
+X_\perp\cdot F - b\abs{X_\perp}^2 = -\mathsf G + X_\perp\cdot r + Pu\cdot(g - bX) + bP^2 .
+\]
+Let $a_1 = \abs Z$, $a_2 = \mathsf G^{1/2}$, $a_3 = \abs P$ and $\Gamma = \sqrt m(\gamma - \sqrt M)$. By \eqref{eq:s-cocoercive} and $\abs{X_\perp}\le a_2/\sqrt m$ the terms of second order without a factor $e$ or $h$ are at most
+\begin{multline*}
+-\tfrac9{10}\gamma a_1^2 - \tfrac1{10}\gamma a_2^2 - \tfrac1{10}\gamma\Gamma a_3^2 + \bigl(\sqrt M - \sqrt m\bigr)a_1a_2\\
+{}+ \tfrac\gamma{10}\bigl(\sqrt M - \sqrt m + \sqrt{2M}\bigr)a_2a_3 + \tfrac\gamma{10}\sqrt{2M}\,a_1a_3 .
+\end{multline*}
+We bound the three products as before with, in this order, the pairs
+\[
+\bigl(0.403\,\gamma,\ 0.00985\,\gamma\bigr),\qquad\bigl(0.0868\,\gamma,\ 0.0852\,\gamma\Gamma\bigr),\qquad\bigl(0.4644\,\gamma,\ 0.01115\,\gamma\Gamma\bigr) .
+\]
+Let $t = \sqrt{m/M}\in(0, 1]$. Then $\gamma\ge2\sqrt M/t$ and $\Gamma\ge(2 - t)M\ge M$. The conditions $k^2\le4k_1k_2$ follow from $t(1 - t)\le\frac14$, from $(1 - t + \sqrt2)^2\le5.829 - 3.82\,t\le2.958\,(2 - t)$ and from $\frac1{50}\le0.0207$. The sum is then at most $-0.032\,\gamma a_1^2 - 0.0033\,\gamma a_2^2 - 0.003\,\gamma\Gamma a_3^2\le-\lambda(\abs Z^2 + \abs X^2)$ with some $\lambda>0$, because $a_2^2\ge m\abs X^2$. The proof ends as in the first case (\lean{LngHigh.drift\_le}).
 \end{proof}
 
 \begin{lemma}[One step close to the comparison chain]\label{lem:s-contraction}
@@ -273,7 +296,7 @@ We take the mean and use \cref{lem:s-drift-strong}. The result is $\phi^q - qc_0
 \[
 \phi^{q-1}\mathcal E,\qquad\phi^{q - 1/2}\mathcal E^{1/2}G^3,\qquad\phi^{q-1}(h\phi + \mathcal E)G^4,\qquad(h\phi + \mathcal E)^qG^{4q} .
 \]
-By Young's inequality each of these terms is at most a small multiple of $\phi^q$ plus a multiple of $\mathcal E^qG^{8q}$. For the terms with $h\phi$ we use $h\le\mathcal E^{1/2}$ and $\phi\le1$. Since $\E G^{8q}\le C_q\tilde{\mathcal A}^{40q}$, the claim holds with $c = \min\{\frac12c_0, 1\}$ (\lean{PrintedCoefficients.drift\_and\_step}).
+By Young's inequality each of these terms is at most a small multiple of $\phi^q$ plus a multiple of $\mathcal E^qG^{8q}$. For the terms with $h\phi$ we use $h\le\mathcal E^{1/2}$ and $\phi\le1$. Since $\E G^{8q}\le C_q\tilde{\mathcal A}^{40q}$, the claim holds with $c = \min\{\frac12c_0, 1\}$ (\lean{PrintedCoefficients.drift\_and\_step}, \lean{LngStep.one\_step}).
 \end{proof}
 
 \begin{lemma}[The distance in long runs]\label{lem:s-long-distance}
@@ -294,22 +317,22 @@ by \cref{lem:s-contraction} if $\phi\le\delta$, and because the left side is at 
 The sum over the steps is a geometric one, and $\E\min\{\phi_n, \delta\}\le C\varepsilon + \delta\max_{k<n}\Prob(\phi_k>\delta)$. We bound the probability with $q = 1$ if $nh\le1$ and with $q = r$ if $nh>1$. Finally $\min\{1, \Delta_n\}\le C\min\{\phi_n, \delta\}$ by \cref{lem:s-drift-strong}.
 \end{proof}
 
-The comparison chain forgets its start, and the reason is the same quadratic form without its last term.
+The comparison chain forgets its start, and the reason is a quadratic form like $\phi$ without the last term.
 
 \begin{lemma}[Two copies of the comparison chain]\label{lem:s-two-copies}
-Let $\psi(a, b) = \frac12\beta\abs a^2 + \frac12\abs b^2 + \kappa_1a\cdot b$. Let two copies of the comparison chain make a step with the same vector $\bar\zeta$, and let $(a, b)$ and $(a', b')$ be the differences of their states before and after the step. Then $\abs{(a', b') - (a, b)}\le Ch\abs{(a, b)}$. There are $h_*, c_*>0$, which depend only on $m$, $M$ and $\gamma$, with $\psi(a', b')\le(1 - c_*h)\psi(a, b)$ for $h\le h_*$.
+Let $\psi(a, b) = \frac12\beta_+\abs a^2 + \frac12\abs b^2 + \kappa_1a\cdot b$ with $\beta_+ = M_+ + \kappa_1\gamma$. Let two copies of the comparison chain make a step with the same vector $\bar\zeta$, and let $(a, b)$ and $(a', b')$ be the differences of their states before and after the step. Then $\abs{(a', b') - (a, b)}\le Ch\abs{(a, b)}$. There are $h_*, c_*>0$, which depend only on $m$, $M$ and $\gamma$, with $\psi(a', b')\le(1 - c_*h)\psi(a, b)$ for $h\le h_*$.
 \end{lemma}
 
 \begin{proof}
 The first claim is Gr\"onwall's inequality, because the push cancels in the difference. For the second one let $F$ be the difference of the scores plus $M_+a$, so that $\abs F\le M_-\abs a$. Along the Hamiltonian motion
 \[
-\dot\psi = \beta a\cdot b + b\cdot(F - M_+a) + \kappa_1\bigl(\abs b^2 + a\cdot(F - M_+a)\bigr)\le\kappa_1\gamma\,a\cdot b + M_-\abs a\abs b + \kappa_1\abs b^2 - \kappa_1m\abs a^2 .
+\dot\psi = \beta_+a\cdot b + b\cdot(F - M_+a) + \kappa_1\bigl(\abs b^2 + a\cdot(F - M_+a)\bigr)\le\kappa_1\gamma\,a\cdot b + M_-\abs a\abs b + \kappa_1\abs b^2 - \kappa_1m\abs a^2 .
 \]
 The friction multiplies $b$ by $e^{-\gamma h}$. It changes $\psi$ by $-\gamma h\abs b^2 - \kappa_1\gamma h\,a\cdot b$ up to terms of the order $h^2(\abs a^2 + \abs b^2)$. The products $a\cdot b$ cancel in the sum. All differences change by at most $Ch(\abs a + \abs b)$ during the step, and therefore
 \[
 \psi(a', b')\le\psi(a, b) + h\bigl[M_-\abs a\abs b - (\gamma - \kappa_1)\abs b^2 - \kappa_1m\abs a^2\bigr] + Ch^2(\abs a^2 + \abs b^2) .
 \]
-By the first of the five inequalities in the proof of \cref{lem:s-drift-strong} the bracket is at most $-\frac14\min\{\gamma - \kappa_1, \kappa_1m\}(\abs a^2 + \abs b^2)$. The constants are in \lean{PrintedCoefficients.two\_copies}.
+We have $M_-^2\le2(\gamma - \kappa_1)\kappa_1m$. For the coefficients \eqref{eq:s-coefficients} this follows from the first of the five inequalities in the proof of \cref{lem:s-drift-strong}. For \eqref{eq:s-coefficients-large} the right side is $0.18\,\gamma^2m\ge0.72\,M^2$, and $M_-\le\frac12M$. So the bracket is at most $-\frac14\min\{\gamma - \kappa_1, \kappa_1m\}(\abs a^2 + \abs b^2)$ (\lean{LngTwo.two\_step}).
 \end{proof}
 
 \begin{proof}[Proof of \cref{thm:s-strong}(ii) and (iii)]

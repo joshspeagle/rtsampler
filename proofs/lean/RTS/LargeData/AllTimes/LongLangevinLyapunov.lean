@@ -3,7 +3,7 @@ import RTS.LargeData.AllTimes.LongLangevinDefinitions
 # The coefficients of the Lyapunov function (paper: `thm:long-langevin`)
 
 * `Coef m M γ ε η`: five conditions on the coefficients `ε` and `η`. Each of them controls one mixed term of the drift. `exists_coef` shows that
-  `ε = min(γ/10, m γ³/(75 M²))` and `η = ε m γ/(6 M)` satisfy them if the friction is at least `thr m M`.
+  `ε = min(γ/10, m γ³/(75 M²))` and `η = ε m γ/(6 M)` satisfy them if the friction is at least `thrL m M`.
 * `form_le`: the sum of the five mixed terms is smaller than the damping.
 * `phi`: the Lyapunov function of the vectors `X = (x - x')/√D`, `Z = u - v'/√D` and of the number `P = u·X` (`lyap_eq`).
 * `lyap_ge`, `lyap_le`: the Lyapunov function is equivalent to the squared distance `gap`.
@@ -37,7 +37,7 @@ section num
 variable {m M γ ε η : ℝ}
 
 /-- What the friction gives, with `θ = M/m - 1`. -/
-theorem thr_facts (m0 : 0 < m) (mM : m ≤ M) (hγ : thr m M ≤ γ) :
+theorem thr_facts (m0 : 0 < m) (mM : m ≤ M) (hγ : thrL m M ≤ γ) :
     9 * M * (M / m - 1) ^ 2 ≤ γ ^ 2 ∧ 81 * M ^ 2 * (M / m - 1) ^ 2 ≤ γ ^ 4 ∧ 729 * M ^ 3 * (M / m - 1) ^ 2 ≤ γ ^ 6 := by
   have M0 : 0 < M := by linarith
   obtain ⟨t, ht⟩ : ∃ t, t = M / m - 1 := ⟨_, rfl⟩
@@ -45,7 +45,7 @@ theorem thr_facts (m0 : 0 < m) (mM : m ≤ M) (hγ : thr m M ≤ γ) :
   obtain ⟨r, hr⟩ : ∃ r, r = √M := ⟨_, rfl⟩
   have r0 : 0 < r := by rw [hr]; exact sqrt_pos.mpr M0
   have r2 : r ^ 2 = M := by rw [hr]; exact sq_sqrt M0.le
-  rw [thr, ← ht, ← hr] at hγ
+  rw [thrL, ← ht, ← hr] at hγ
   have a : 3 * r * t ≤ γ := le_trans (by gcongr; exact le_max_right _ _) hγ
   have b : 3 * r * t ^ (1 / 3 : ℝ) ≤ γ := le_trans (by gcongr; exact le_max_left _ _) hγ
   have g0 : 0 ≤ γ := le_trans (by positivity) a
@@ -65,7 +65,7 @@ theorem thr_facts (m0 : 0 < m) (mM : m ≤ M) (hγ : thr m M ≤ γ) :
       _ = _ := by ring
 
 /-- **Enough friction gives good coefficients.** -/
-theorem exists_coef (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thr m M ≤ γ) : ∃ ε η, Coef m M γ ε η := by
+theorem exists_coef (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : thrL m M ≤ γ) : ∃ ε η, Coef m M γ ε η := by
   have M0 : 0 < M := by linarith
   obtain ⟨f2, f4, f6⟩ := thr_facts m0 mM hγ
   obtain ⟨t, ht⟩ : ∃ t, t = M / m - 1 := ⟨_, rfl⟩
@@ -180,31 +180,25 @@ theorem lyap_eq (D0 : 0 < dd) (z : Phase E) (w : E × E) : lyap β ε η z w =
 
 variable {k : LngDefs.Num} {m M γ : ℝ}
 
-theorem ok_facts (ok : k.Ok m M γ) (m0 : 0 < m) (M0 : 0 < M) (g0 : 0 < γ) : 0 < k.β ∧ k.ε ^ 2 ≤ k.β / 2 ∧ 0 < k.lo ∧ 1 ≤ k.hi := by
-  have e0 := ok.ε0
-  have b0 : 0 < k.β := by rw [ok.hβ]; positivity
-  refine ⟨b0, ?_, by unfold LngDefs.Num.lo; have := lt_min b0 one_pos; positivity, by unfold LngDefs.Num.hi; linarith [ok.η0]⟩
-  rw [ok.hβ]; nlinarith [mul_le_mul_of_nonneg_left ok.ε1 e0.le]
+theorem ok_facts (ok : k.Ok m M γ) : 0 < k.β ∧ k.ε ^ 2 ≤ k.β / 2 ∧ 0 < k.lo ∧ 1 ≤ k.hi := by
+  have b0 := ok.β0
+  exact ⟨b0, ok.e2, by unfold LngDefs.Num.lo; have := lt_min b0 one_pos; positivity, by unfold LngDefs.Num.hi; linarith [ok.η0]⟩
 
 /-- **The Lyapunov function is at least a multiple of the squared distance.** -/
-theorem lyap_ge (ok : k.Ok m M γ) (m0 : 0 < m) (M0 : 0 < M) (g0 : 0 < γ) (D0 : 0 < dd) (z : Phase E) (w : E × E) :
+theorem lyap_ge (ok : k.Ok m M γ) (D0 : 0 < dd) (z : Phase E) (w : E × E) :
     k.lo * gap z w ≤ lyap k.β k.ε k.η z w := by
-  obtain ⟨b0, e2, -, -⟩ := ok_facts ok m0 M0 g0
+  obtain ⟨b0, e2, -, -⟩ := ok_facts ok
   rw [lyap_eq D0, gap_eq D0, LngDefs.Num.lo]
   refine le_trans ?_ (phi_ge b0 e2 ok.η0.le _ _ _)
   have := mul_nonneg (by linarith [ok.η0] : 0 ≤ k.η / 2) (sq_nonneg ⟪(z.2 : E), (√dd)⁻¹ • z.1 - (√dd)⁻¹ • w.1⟫)
   linarith
 
 /-- **The Lyapunov function is at most a multiple of the squared distance.** -/
-theorem lyap_le (ok : k.Ok m M γ) (m0 : 0 < m) (M0 : 0 < M) (g0 : 0 < γ) (D0 : 0 < dd) (z : Phase E) (w : E × E) :
+theorem lyap_le (ok : k.Ok m M γ) (D0 : 0 < dd) (z : Phase E) (w : E × E) :
     lyap k.β k.ε k.η z w ≤ k.hi * gap z w := by
-  obtain ⟨b0, e2, -, -⟩ := ok_facts ok m0 M0 g0
+  obtain ⟨b0, e2, -, -⟩ := ok_facts ok
   rw [lyap_eq D0, gap_eq D0, LngDefs.Num.hi]
   exact phi_le b0 e2 ok.η0.le _ _ (GelKick.sq_le (norm_dir z.2) _)
-
-theorem lyap_nonneg (ok : k.Ok m M γ) (m0 : 0 < m) (M0 : 0 < M) (g0 : 0 < γ) (D0 : 0 < dd) (z : Phase E) (w : E × E) :
-    0 ≤ lyap k.β k.ε k.η z w :=
-  le_trans (mul_nonneg (ok_facts ok m0 M0 g0).2.2.1.le (gap_nonneg z w)) (lyap_ge ok m0 M0 g0 D0 z w)
 
 end phi
 

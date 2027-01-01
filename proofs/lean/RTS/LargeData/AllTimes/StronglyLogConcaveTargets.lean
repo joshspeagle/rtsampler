@@ -76,12 +76,8 @@ theorem gauss_ctar : CTar (fun x : E => ‖x‖ ^ 2 / 2) (fun x => -x) 1 1 where
 
 /-- For `m = M` the condition on the friction is `γ ≥ 0`. -/
 theorem thr_self (m0 : 0 < m) : thr m m = 0 := by
-  rw [thr, div_self m0.ne', sub_self, Real.zero_rpow (by norm_num), max_self, mul_zero]
-
-theorem thr_nonneg (m0 : 0 < m) (mM : m ≤ M) : 0 ≤ thr m M := by
-  have : 0 ≤ M / m - 1 := by rw [sub_nonneg, le_div_iff₀ m0]; linarith
-  unfold thr
-  positivity
+  rw [thr, thrL, div_self m0.ne', sub_self, Real.zero_rpow (by norm_num), max_self, mul_zero]
+  exact min_eq_left (by positivity)
 
 variable {ι : Type*} [Fintype ι]
 

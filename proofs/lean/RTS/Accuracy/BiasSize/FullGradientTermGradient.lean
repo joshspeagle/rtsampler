@@ -14,8 +14,13 @@ open scoped RealInnerProductSpace ContDiff ENNReal
 
 namespace RTS.ExplFull
 
-open DerivNorm ChainPoisson ChainGenerator StepExpansion CurveTaylor RandomStep GaussIBP StepBias KineticRefresh
-  RefreshExpansion StepSplitting SplitStep BiasTerm BiasFormula MinibatchBias ExplGrad ExplNoise
+open DerivNorm ChainPoisson ChainGenerator StepExpansion RandomStep GaussIBP StepBias StepSplitting SplitStep MinibatchBias ExplGrad ExplNoise
+  MdlRunVel MdlRunAlg
+open KineticRefresh (SC_dir gO)
+open CurveTaylor (dir)
+open BiasTerm (Dop_comm)
+open BiasFormula (Prd)
+open GrowTerm (Alg fld_kf)
 
 /-- The third-order coefficient of a palindromic step: words with mean zero and two nested commutators. -/
 theorem words {R : Type*} [Ring R] [Algebra ℝ R] {O A F U T₂ T₃ : R} (h1 : A * F = F * A + U) (h2 : A * U = U * A + T₂)
@@ -66,7 +71,7 @@ theorem pair_sc (hV : ∀ z, 0 ≤ V z) {X Y : E × E → E} (hX : SC V X) (hY :
   refine cast (congrArg (SC V) (funext fun z => ?_)) (a.add (SC.up hV hY))
   simp
 
-variable (Q : Quad V Cv) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s) (ps : ∀ g ∈ Γ, ∀ x, s (x + g) = s x)
+variable (Q : Vel V Cv) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s) (ps : ∀ g ∈ Γ, ∀ x, s (x + g) = s x)
 include Q scs hs
 
 theorem sD : SC V fun z : E × E => fderiv ℝ s z.1 := SC_pos Q.nonneg scs (hs.differentiable (by simp))
@@ -126,12 +131,12 @@ end derivs
 
 section mean
 variable {β : Type*} [Fintype β] [MeasurableSpace β] [MeasurableSingletonClass β] {n : β → E → E} {S : β → E → E →L[ℝ] E}
-  {ν : Measure β} [IsProbabilityMeasure ν] {Kh : ℝ → β → E → E →L[ℝ] E} {h₀ R : ℝ} [MeasurableSpace E] [BorelSpace E]
+  {ν : Measure β} [IsProbabilityMeasure ν] [MeasurableSpace E] [BorelSpace E]
   {pr : Measure E}
 
 omit [MeasurableSingletonClass β] [IsProbabilityMeasure ν] in
 /-- **The mean of the third-order coefficient** of the full-gradient step. -/
-theorem mean_T0 (Q : Quad V Cv) (P : Prd V Γ s pr) (H : Noise V Γ s n S ν Kh h₀ R) (hs : ContDiff ℝ ∞ s)
+theorem mean_T0 (Q : Vel V Cv) (P : Prd V Γ s pr) (H : Alg V Γ s n S ν) (hs : ContDiff ℝ ∞ s)
     {φ : E × E → ℝ} (h : Test V Γ φ) (γ : ℝ) :
     ∫ z, T0 s γ φ z ∂pr.prod (stdGaussian E) =
       -(1 / 6) * (∫ z, fderiv ℝ φ z (W2 s z) ∂pr.prod (stdGaussian E) + ∫ z, fderiv ℝ φ z (W3 s z) ∂pr.prod (stdGaussian E)) := by
@@ -183,7 +188,7 @@ section ibp
 variable [MeasurableSpace E] [BorelSpace E] {pr : Measure E}
 
 /-- Integration by parts in the velocity along a field of the position. -/
-theorem vel_field (Q : Quad V Cv) (P : Prd V Γ s pr) {e : E → E} (he : SC V fun z : E × E => e z.1) {ψ : E × E → ℝ}
+theorem vel_field (Q : Vel V Cv) (P : Prd V Γ s pr) {e : E → E} (he : SC V fun z : E × E => e z.1) {ψ : E × E → ℝ}
     (h : SC V ψ) : ∫ z, ⟪z.2, e z.1⟫ * ψ z ∂pr.prod (stdGaussian E) =
       ∫ z, fderiv ℝ ψ z (0, e z.1) ∂pr.prod (stdGaussian E) := by
   have := P.prob
@@ -193,7 +198,7 @@ theorem vel_field (Q : Quad V Cv) (P : Prd V Γ s pr) {e : E → E} (he : SC V f
   exact integral_congr_ae (.of_forall fun x => (vel_ibp Q h x (e x)).2.2)
 
 /-- Integration by parts in the position. -/
-theorem pos_ibp (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s)
+theorem pos_ibp (Q : Vel V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s)
     {ψ : E × E → ℝ} (h : Test V Γ ψ) (e : E) :
     ∫ z, dir (e, 0) ψ z ∂pr.prod (stdGaussian E) = -∫ z, ⟪s z.1, e⟫ * ψ z ∂pr.prod (stdGaussian E) := by
   have V0 := Q.nonneg
@@ -236,12 +241,12 @@ theorem pos_ibp (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E =
 noncomputable def lapS (s : E → E) (x : E) : E :=
   ∑ i, fderiv ℝ (fderiv ℝ s) x (stdOrthonormalBasis ℝ E i) (stdOrthonormalBasis ℝ E i)
 
-theorem SC_lapS (Q : Quad V Cv) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s) : SC V fun z : E × E => lapS s z.1 :=
+theorem SC_lapS (Q : Vel V Cv) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s) : SC V fun z : E × E => lapS s z.1 :=
   SC.sum _ Q.nonneg fun _ _ =>
     StepSplitting.SC.app (StepSplitting.SC.app (sDD Q scs hs) (SC.const Q.nonneg _)) (SC.const Q.nonneg _)
 
 /-- The derivative in the position is moved to a derivative in the velocity. -/
-theorem drift_ibp (Q : Quad V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s)
+theorem drift_ibp (Q : Vel V Cv) (P : Prd V Γ s pr) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s)
     (ps : ∀ g ∈ Γ, ∀ x, s (x + g) = s x) (sym : ∀ x a c, ⟪fderiv ℝ s x a, c⟫ = ⟪a, fderiv ℝ s x c⟫)
     {φ : E × E → ℝ} (h : Test V Γ φ) :
     ∫ z, fderiv ℝ φ z (fderiv ℝ s z.1 z.2, 0) ∂pr.prod (stdGaussian E) =
@@ -311,7 +316,7 @@ noncomputable def W0 (s : E → E) (z : E × E) : E :=
   (-(1 / 4) : ℝ) • fderiv ℝ s z.1 (s z.1) - (1 / 12 : ℝ) • lapS s z.1 -
     (1 / 24 : ℝ) • fderiv ℝ (fderiv ℝ s) z.1 z.2 z.2
 
-theorem SC_W0 (Q : Quad V Cv) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s) : SC V (W0 s) := by
+theorem SC_W0 (Q : Vel V Cv) (scs : SC V fun z : E × E => s z.1) (hs : ContDiff ℝ ∞ s) : SC V (W0 s) := by
   have a := ((StepSplitting.SC.app (sD Q scs hs) scs).smul (-(1 / 4) : ℝ)).add
     (((SC_lapS Q scs hs).smul (-(1 / 12) : ℝ)).add
       ((StepSplitting.SC.app (StepSplitting.SC.app (sDD Q scs hs) (SC_snd Q)) (SC_snd Q)).smul (-(1 / 24) : ℝ)))
@@ -319,10 +324,10 @@ theorem SC_W0 (Q : Quad V Cv) (scs : SC V fun z : E × E => s z.1) (hs : ContDif
   simp only [W0]; module
 
 variable {β : Type*} [Fintype β] [MeasurableSpace β] {n : β → E → E} {S : β → E → E →L[ℝ] E}
-  {ν : Measure β} {Kh : ℝ → β → E → E →L[ℝ] E} {h₀ R : ℝ}
+  {ν : Measure β}
 
 /-- **The full-gradient term in the mean** is the mean of `⟨∇_v φ, W₀⟩`. -/
-theorem full_ibp (Q : Quad V Cv) (P : Prd V Γ s pr) (H : Noise V Γ s n S ν Kh h₀ R) (hs : ContDiff ℝ ∞ s)
+theorem full_ibp (Q : Vel V Cv) (P : Prd V Γ s pr) (H : Alg V Γ s n S ν) (hs : ContDiff ℝ ∞ s)
     (sym : ∀ x a c, ⟪fderiv ℝ s x a, c⟫ = ⟪a, fderiv ℝ s x c⟫) {φ : E × E → ℝ} (h : Test V Γ φ) (γ : ℝ) :
     ∫ z, T0 s γ φ z ∂pr.prod (stdGaussian E) = ∫ z, ⟪gv φ z, W0 s z⟫ ∂pr.prod (stdGaussian E) := by
   have V0 := Q.nonneg

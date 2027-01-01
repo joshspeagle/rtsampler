@@ -219,7 +219,7 @@ theorem qf_moment (Q : Quad V Cv') {A : E →L[ℝ] E} (sym : ∀ u v, ⟪A u, v
       ∫ v, qf A v ^ 2 ∂stdGaussian E = 2 * ∑ i, ‖A (stdOrthonormalBasis ℝ E i)‖ ^ 2 := by
   let b := stdOrthonormalBasis ℝ E
   have V0 := Q.nonneg
-  obtain ⟨i1, -, i3⟩ := lin_ibp Q (SC.const V0 (1 : ℝ)) 0 A
+  obtain ⟨i1, -, i3⟩ := lin_ibp (.of_quad Q) (SC.const V0 (1 : ℝ)) 0 A
   simp only [mul_one, fderiv_fun_const, Pi.zero_apply, _root_.zero_apply, integral_zero] at i1 i3
   -- the form as a function of the state
   let ψ : E × E → ℝ := fun z => qf A z.2
@@ -227,7 +227,7 @@ theorem qf_moment (Q : Quad V Cv') {A : E →L[ℝ] E} (sym : ∀ u v, ⟪A u, v
     have := (SC_inner V0 (SC_snd Q) (StepSplitting.SC.clm V0 A (SC_snd Q))).add ((SC.const V0 (trc A)).smul (-1))
     refine cast (congrArg (SC V) (funext fun z => ?_)) this
     simp [ψ, qf, sub_eq_add_neg]
-  obtain ⟨j1, j2, j3⟩ := lin_ibp Q sψ 0 A
+  obtain ⟨j1, j2, j3⟩ := lin_ibp (.of_quad Q) sψ 0 A
   have dψ : ∀ v, fderiv ℝ ψ (0, v) (0, A v) = 2 * ‖A v‖ ^ 2 := fun v => by
     have h1 : HasFDerivAt (fun z : E × E => z.2) (ContinuousLinearMap.snd ℝ E E) ((0 : E), v) := hasFDerivAt_snd
     have h2 : HasFDerivAt (fun z : E × E => A z.2) (A.comp (ContinuousLinearMap.snd ℝ E E)) ((0 : E), v) :=
