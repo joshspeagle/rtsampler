@@ -1,7 +1,7 @@
 import RTS.Adjusted.NoisyTests.SequentialInformation
 
 /-!
-# One pair and its swap for sequential rules (paper: `prop:sequential`, second step)
+# One pair and its swap for sequential rules (paper: `prop:f-batch-tests`, second step)
 
 `P w` is the law of a term at the log ratio `w`, and `KL(P w | P w') ≤ (w - w')² / (2v)`, with equality for normal terms of
 variance `v`. If the rule satisfies detailed balance `f(w) = e^{-w} f(-w)`, then the pair and its swap need at least `v/4`

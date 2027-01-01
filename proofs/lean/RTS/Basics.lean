@@ -25,6 +25,7 @@ import RTS.Basics.MarkovChains.SquaredJumpBound
 import RTS.Basics.MarkovChains.SquaredJumpSharp
 import RTS.Basics.MarkovChains.StationaryRateFromSteps
 import RTS.Basics.MarkovChains.ChainsFiniteDimensional
+import RTS.Basics.MarkovChains.AsymptoticVarianceLimit
 import RTS.Basics.Metropolis.EnergyErrorSymmetry
 import RTS.Basics.Metropolis.ReversalPairedMaps
 import RTS.Basics.Metropolis.PairedMapsExactness
@@ -38,6 +39,6 @@ import RTS.Basics.Metropolis.AcceptanceOfSum
 * `Analysis`: calculus, differential equations and elementary inequalities (10 files)
 * `Gaussian`: Gaussian laws, their moments, uniform directions (3 files)
 * `LinearChains`: linear chains, Brownian motion and the Langevin equation on a Gaussian target (9 files)
-* `MarkovChains`: drift and minorization, reversible chains, convergence of chains (5 files)
+* `MarkovChains`: drift and minorization, reversible chains, convergence of chains (6 files)
 * `Metropolis`: exactness of a Metropolis test for any reversible map (6 files)
 -/

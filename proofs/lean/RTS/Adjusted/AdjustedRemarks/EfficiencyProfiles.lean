@@ -1,5 +1,4 @@
 import RTS.Dynamics.GaussianEnergy.OptimalAcceptance
-import RTS.Adjusted.NoisyTests.NoisyTestChain
 
 /-!
 # The efficiency of one coordinate as a function of the trajectory angle (paper: running text after `prop:tuning`)
@@ -7,7 +6,7 @@ import RTS.Adjusted.NoisyTests.NoisyTestChain
 With `G(ϑ) = sin²(ϑ/√2)/18`, the maximal efficiency `E*(ϑ) = C (1 - cos ϑ) / (ϑ G(ϑ)^{1/4})` tends to infinity at `ϑ = √2
 π`, the first positive zero of `G` (`diverges`, `zeros`). A stationary chain has `E (x₁' - x₁)² ≤ 4` for a coordinate of
 variance one, so a trajectory of `K` gradients has at most `4/K` squared jump per gradient, and the divergence is not
-attained (`jump_le_four`).
+attained (`TestChain.sq_jump_le`).
 -/
 
 open MeasureTheory ProbabilityTheory Real Filter Topology
@@ -62,22 +61,5 @@ theorem diverges {C : ℝ} (hC : 0 < C) :
       exact mul_pos h.1 (rpow_pos_of_pos g _)
   have := num.pos_mul_atTop (mul_pos hC (by linarith)) (tendsto_inv_nhdsGT_zero.comp den)
   exact this.congr fun ϑ => by simp [div_eq_mul_inv]
-
-/-- At stationarity a coordinate of variance one has an expected squared jump of at most `4` per trajectory. -/
-theorem jump_le_four {X : Type*} [MeasurableSpace X] {P : Kernel X X} [IsMarkovKernel P] {π' : Measure X}
-    [IsProbabilityMeasure π']
-    (h : P.Invariant π') {f : X → ℝ} (hf : MemLp f 2 π') (hv : Var[f; π'] = 1) :
-    ∫ z, (f z.2 - f z.1) ^ 2 ∂(π' ⊗ₘ P) ≤ 4 := by
-  rw [ReversibleChain.sq_jump h hf, ReversibleChain.norm_cen, hv]
-  have a := abs_real_inner_le_norm (ReversibleChain.cen hf) (ReversibleChain.op h (ReversibleChain.cen hf))
-  have n1 := ReversibleChain.norm_op h (ReversibleChain.cen hf)
-  have n2 := ReversibleChain.norm_cen hf
-  rw [hv] at n2
-  have n3 : ‖ReversibleChain.cen hf‖ = 1 := by
-    rw [← Real.sqrt_sq (norm_nonneg (ReversibleChain.cen hf)), n2, Real.sqrt_one]
-  rw [n3, one_mul] at a
-  rw [n3] at n1
-  have := neg_abs_le (inner ℝ (ReversibleChain.cen hf) (ReversibleChain.op h (ReversibleChain.cen hf)))
-  linarith
 
 end RTS.TextAdjProfiles

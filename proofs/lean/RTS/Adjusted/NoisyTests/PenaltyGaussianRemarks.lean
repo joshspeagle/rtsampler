@@ -4,7 +4,7 @@ import RTS.Dynamics.PolarGaussian.GaussianPolarStart
 import RTS.Dynamics.PolarGaussian.SphereMoments
 
 /-!
-# Penalty tests on the Gaussian and the exponent of the penalty (paper: running text around `prop:penalty` and `prop:any-rule`)
+# Penalty tests on the Gaussian and the exponent of the penalty (paper: remarks on `prop:f-batch-tests` and `prop:s-batch-test`)
 
 `walk η` proposes `x + δ` with `δ ∼ η`. On `N(0, I_D)` the penalty test with batch size `B` and per-datum variance `σ₁²`
 accepts a step `δ` with probability `2 Φ(-t/2)` at stationarity, where `t² = |δ|² (1 + σ₁²/B)` (`acceptance`). The
@@ -169,7 +169,7 @@ theorem random_walk (hη : η.map (fun d => -d) = η) {σ2 B : ℝ} (σ0 : 0 ≤
     ∃ w κ : ℝ, 0 < w ∧ 4 * Phi (-w / 2) = w * phi (w / 2) ∧ κ = 2 * w ^ 2 * Phi (-w / 2) ∧
       (B + σ2) / B * ∑ i, jump (chain η σ2 B) (stdGaussian Eu) i ≤ κ ∧
       ∀ J, (∀ i, jump (chain η σ2 B) (stdGaussian Eu) i = J) → D * (B + σ2) * J / B ≤ κ := by
-  obtain ⟨w, w0, hw, hκ⟩ := Penalty.kappa
+  obtain ⟨w, w0, hw, -, hκ⟩ := Penalty.kappa
   have P0 : 0 < Phi (-w / 2) := Phi_pos _
   have J0 : ∀ i, 0 ≤ jump (chain η σ2 B) (stdGaussian Eu) i := fun i => integral_nonneg fun z => sq_nonneg _
   have c0 : 0 ≤ (B + σ2) / B := by positivity

@@ -1,7 +1,7 @@
 import RTS.Cost.Subsampling.GaussianPriorBound
 
 /-!
-# Reading a finite data set (paper: `prop:finite`)
+# Reading a finite data set (paper: `prop:f-finite-data`)
 
 A sampler reads data one at a time. It may choose the next datum from what it has read, read a datum again, or stop. All
 unknowns are linear functions `⟪g j, x⟫` of one standard Gaussian vector `x`: the data are `⟪g j, x⟫` for `j : ι`, and the

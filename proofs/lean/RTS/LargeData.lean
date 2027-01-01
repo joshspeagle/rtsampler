@@ -171,6 +171,8 @@ import RTS.LargeData.WarmUp.LargestSafeStep
 import RTS.LargeData.WarmUp.SafeStepCovariance
 import RTS.LargeData.WarmUp.SafeStepExample
 import RTS.LargeData.WarmUp.WarmUpFailure
+import RTS.LargeData.WarmUp.AnyErrorBand
+import RTS.LargeData.WarmUp.AnyErrorLaw
 import RTS.LargeData.Window.PosteriorRelativeRate
 
 /-!
@@ -178,7 +180,7 @@ import RTS.LargeData.Window.PosteriorRelativeRate
 
 * `GaussianRates`: rates at every friction on and near Gaussian targets (38 files)
 * `NearMode`: conditions that hold only near the mode (6 files)
-* `WarmUp`: the step that the warm-up picks (13 files)
+* `WarmUp`: the step that the warm-up picks (15 files)
 * `ReferencePath`: the algorithm stays close to a Gaussian reference chain (14 files)
 * `DataSets`: assumptions on the data and on the loss (8 files)
 * `Window`: the algorithm samples a law close to the posterior (22 files)

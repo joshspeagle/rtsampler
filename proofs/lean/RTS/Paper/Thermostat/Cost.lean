@@ -13,24 +13,23 @@ bounds, called `γ`, `m`, `K`, and `T₀, T` in the Lean definitions below):
 >
 > `c_{γ_r}(w) = (4B/h²) tanh (γ_r h/2) |H⁻¹ w|² / (wᵀ H⁻¹ w)`.
 >
-> (i) Under the setting and step-size rule of Theorem 6, the scaled mean squared error `n B E[(w · (x̄_n - x_⋆))²] / (wᵀ H⁻¹ w)` converges as
-> `n → ∞` from every start with finite second moments to a finite limit `cost(w)` satisfying
+> (i) Under the setting and step-size rule of Theorem 6, with errors that take finitely many values, `n B E[(w · (x̄_n - x_⋆))²] / (wᵀ H⁻¹ w)`
+> converges as `n → ∞` from every start with finite second moments to a limit `cost(w)` satisfying
 >
 > `c(w) + 0.707 c_{γ_r}(w) ≤ cost(w) ≤ 1.361 c(w) + c_{γ_r}(w)`.
 >
-> (ii) Under the large-sample setting of Theorem 8 with the automatic step size `h` and `c(w)` evaluated at `x_⋆`, fix any `δ ∈ (0, 1)` and
-> `M_max > 0`. There exist constants `c₀, C, M₀, N₁ > 0` depending on the data only through the constants of Theorem 8 (with only `N₁` depending
-> on `M_max`) such that for all `N ≥ N₁`, outside a warm-up failure event of probability at most `e^{-c₀ R}`, every `w ≠ 0` admits a number
-> `cost(w)` satisfying
+> (ii) Under the large-sample setting of Theorem 8 with the automatic step size `h` and `c(w)` at `x_⋆`, fix `δ ∈ (0, 1)` and `M_max > 0`.
+> There exist constants `c₀, C, M₀, N₁ > 0` depending on the data only through the constants of Theorem 8 (with only `N₁` depending on `M_max`)
+> such that for `N ≥ N₁`, outside a warm-up event of probability at most `e^{-c₀ R}`, every `w ≠ 0` admits `cost(w)` satisfying
 >
 > `c(w) - C √N ≤ cost(w) ≤ 1.361 c(w) + C √N`.
 >
-> Setting `σ_n² = cost(w) wᵀ H⁻¹ w / (n B)`, for all `M₀ N ≤ n ≤ M_max N` the chain average `w · x̄_n` lies, with probability at least `1 - δ`,
-> within distance `δ σ_n` of a random variable whose mean squared error for `w · x_⋆` is at most `(1 + δ) σ_n²`. If `L` is convex, the
-> posterior mean and covariance replace `x_⋆` and `H⁻¹`.
+> Setting `σ_n² = cost(w) wᵀ H⁻¹ w / (n B)`, for `M₀ N ≤ n ≤ M_max N` the average `w · x̄_n` lies, with probability at least `1 - δ`,
+> within `δ σ_n` of a random variable whose mean squared error for `w · x_⋆` is at most `(1 + δ) σ_n²`. If `L` is convex, the posterior mean
+> and covariance replace `x_⋆` and `H⁻¹` in this last statement.
 
-The number `c(w) = wᵀ H⁻¹ Σ₁ H⁻¹ w / wᵀ H⁻¹ w` is equation (24). In Lean it is `drawCost`, from the file `Price.lean`. "At the mode" means that
-`Σ₁` is the covariance matrix `Σ₁(m)`.
+The number `c(w) = wᵀ H⁻¹ Σ₁ H⁻¹ w / wᵀ H⁻¹ w` is equation (31), `eq:price`. In Lean it is `drawCost`, from the file `Price.lean`. In part
+(ii) `Σ₁` is the covariance matrix `Σ₁(m)` at the mode.
 
 **Where to look.** `averagePosition` is `x̄_K`, and `refreshCost` is `c_γ(w)`. The two parts of the theorem are `cost_normal` and
 `cost_many_data`. The conclusion of part (ii) for one step size is `CostNearMode`, and its statement on the average is `AverageError`.
@@ -40,8 +39,7 @@ one estimate of the score, if the observation has the distribution `p`.
 
 **Differences from the paper.**
 * `x̄_K` is the average of the positions after the steps `1, …, K`, so the start is not included.
-* If `L` is convex, the mean and the covariance of the posterior replace `m` and `H⁻¹` in the statement on the average. The number `cost(w)`
-  stays the same.
+* The statement on the average in part (ii) bounds the probability of the opposite event by `δ`.
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real Filter Topology
@@ -55,7 +53,7 @@ section Definitions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **The cost of the refresh** (25), `c_γ(w) = (4B/h²) tanh (γh/2) |H⁻¹ w|² / (wᵀ H⁻¹ w)`. -/
+/-- **The cost of the refresh** (32), `c_γ(w) = (4B/h²) tanh (γh/2) |H⁻¹ w|² / (wᵀ H⁻¹ w)`. -/
 noncomputable def refreshCost (B γ h : ℝ) (Hinv : E →L[ℝ] E) (w : E) : ℝ := 4 * B / h ^ 2 * tanh (γ * h / 2) * (‖Hinv w‖ ^ 2 / ⟪w, Hinv w⟫)
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {J ι : Type*} [Fintype J]
@@ -68,14 +66,14 @@ variable (J) [MeasurableSpace ι]
 
 /-- **The error of the average.** Let `σ² = cost(w) wᵀ V w / (K B)`. For every direction `w` and for all `K` between `k₀` and `k₁` the average
 `w · x̄_K` is, with a probability of at least `1 - δ`, within the distance `δ σ` of a random variable `Y` whose mean squared error as an estimate
-of `w · x` is at most `(1 + δ) σ²`. -/
+of `w · x` is at most `(1 + δ) σ²`. The last line bounds the probability of the opposite event. -/
 def AverageError (p : Measure ι) [IsProbabilityMeasure p] (g : ι → E → E) (start : Measure (State E)) (h γ : ℝ) (x : E) (V : E →L[ℝ] E)
     (cost : E → ℝ) (δ k₀ k₁ : ℝ) : Prop :=
   ∀ w, w ≠ 0 → ∀ K : ℕ, k₀ ≤ K → K ≤ k₁ →
     let σ := √(cost w * ⟪w, V w⟫ / (K * (2 * Fintype.card J)))
     ∃ Y : State E × (ℕ → Draws J ι E) → ℝ, MemLp Y 2 (runLaw J p start) ∧
       ∫ ω, (Y ω - ⟪w, x⟫) ^ 2 ∂runLaw J p start ≤ (1 + δ) * σ ^ 2 ∧
-      1 - δ ≤ (runLaw J p start).real {ω | |⟪w, averagePosition h γ g K ω⟫ - Y ω| ≤ δ * σ}
+      (runLaw J p start).real {ω | δ * σ < |⟪w, averagePosition h γ g K ω⟫ - Y ω|} ≤ δ
 
 /-- **The conclusion of part (ii) for the step size `h`.** The run starts at `q₀` with a standard normal velocity. -/
 def CostNearMode [Fintype ι] (p : Measure ι) [IsProbabilityMeasure p] (loss : ι → E → ℝ) (m q₀ : E) (Hinv : E →L[ℝ] E)
@@ -142,17 +140,6 @@ theorem cost_eq (hB : 2 ≤ Fintype.card J) {H Hinv : E →L[ℝ] E} {m : E} {ζ
     simp only [e]; exact integral_const_mul _ _
   rw [i]
   field_simp
-
-/-- If everything outside of the event `A` lies in an event with a probability of at most `δ`, then `A` has at least the probability `1 - δ`. -/
-theorem le_of_close {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {A B : Set Ω} {δ : ℝ} (hB : P.real B ≤ δ)
-    (h : ∀ o, o ∉ A → o ∈ B) : 1 - δ ≤ P.real A := by
-  have u : (1 : ℝ) ≤ P.real A + P.real B := by
-    rw [← probReal_univ (μ := P)]
-    refine (measureReal_mono fun o _ => ?_).trans (measureReal_union_le A B)
-    by_cases a : o ∈ A
-    · exact Or.inl a
-    · exact Or.inr (h o a)
-  linarith
 
 end Bridge
 
@@ -280,11 +267,12 @@ theorem cost_many_data [Nontrivial E] (J : Type w) [Fintype J] (hB : 2 ≤ Finty
       rw [BigCost.sd, hV, mul_comm (K : ℝ)]
     rw [hσ]
     refine ⟨fun o => ⟪w, BigCost.avg (BigDefs.ref (J := J) (fun i => gradient (loss i)) ((Fintype.card ι : ℝ)⁻¹ • hessian (total loss) m)
-      m q₀ η γ) o K - m⟫ + ⟪w, x⟫, mem.add (memLp_const _), ?_, le_of_close near fun o ho => ⟨K, w, K0, K2, hw, ?_⟩⟩
+      m q₀ η γ) o K - m⟫ + ⟪w, x⟫, mem.add (memLp_const _), ?_,
+      LE.le.trans' near (measureReal_mono fun o ho => ⟨K, w, K0, K2, hw, ?_⟩)⟩
     · simp only [add_sub_cancel_right]; exact up
     · have a : δ * BigCost.sd J (k false w) (V w) K < |⟪w, averagePosition η γ (dataScore loss) K o⟫ -
           (⟪w, BigCost.avg (BigDefs.ref (J := J) (fun i => gradient (loss i)) ((Fintype.card ι : ℝ)⁻¹ • hessian (total loss) m)
-            m q₀ η γ) o K - m⟫ + ⟪w, x⟫)| := not_le.mp fun l => ho l
+            m q₀ η γ) o K - m⟫ + ⟪w, x⟫)| := ho
       rw [av] at a
       refine a.le.trans (le_of_eq (congrArg _ ?_))
       have e : ⟪w, BigCost.avg (BigDefs.alg (fun i => gradient (loss i)) η γ) o K - x⟫ =

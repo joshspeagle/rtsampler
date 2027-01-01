@@ -1,7 +1,7 @@
 import RTS.Adjusted.NoisyTests.SequentialChain
 
 /-!
-# Sequential rules on normal terms (paper: `prop:sequential`)
+# Sequential rules on normal terms (paper: `prop:f-batch-tests`, part (ii))
 
 The terms at the pair `z` are independent `N(Λ z, v z)` variables with `v z ≥ σ₁² |x' - x|²`, one datum-gradient each. The
 divergence of two such laws is `(w - w')² / (2v)`, so `SeqChain.any_terms` applies. All measurability follows from the joint
@@ -133,7 +133,7 @@ noncomputable def normal (v : Eu × Eu → ℝ≥0) (z : Eu × Eu) (w : ℝ) : M
 
 instance (v : Eu × Eu → ℝ≥0) (z : Eu × Eu) (w : ℝ) : IsProbabilityMeasure (normal v z w) := by unfold normal; infer_instance
 
-/-- **`prop:sequential`** for every proposal kernel `q` and every target `μ` on `ℝ^D`. At the pair `z = (x, x')` the rule
+/-- **`prop:f-batch-tests`(ii) for sequential rules**, for every proposal kernel `q` and every target `μ` on `ℝ^D`. At the pair `z = (x, x')` the rule
 `R z` sees independent `N(Λ z, v z)` terms one at a time, `v z ≥ σ₁² |x' - x|²`, and decides after each of them whether to
 accept, to reject or to draw the next one. It satisfies detailed balance at every log ratio. Then the chain is reversible, and
 with the mean number `E N` of terms per proposal at stationarity the squared jumps add up to at most `4 E N / σ₁²`. The

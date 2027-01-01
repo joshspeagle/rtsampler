@@ -3,16 +3,17 @@ import RTS.Paper.RayTracer.CoordinateLimit
 import RTS.Dynamics.LinearLangevin.LangevinFullRefresh
 
 /-!
-# Temperatures of the coordinates (`prop:temperatures`, Proposition 8)
+# Directional temperatures (`prop:temperatures`, Proposition 8)
 
 The paper:
 
-> `T_i = (γ_r + γ_n C_i)/(γ_r + γ_n)`. (20)
+> `T_i = (γ_r + γ_n C_i)/(γ_r + γ_n)`. (24)
 >
-> **Proposition 8 (Temperatures of the coordinates).** Let `π = N(0, I)`, and let the errors in (5) be normal with the covariance `σ² C` in place of
-> `σ² I`, where `C` is a diagonal matrix with bounded entries whose average is one. Run Algorithm 1 without full refreshes at a fixed `γ_n > 0` and
-> `γ_r ≥ 0`. Let `D → ∞`, with a limit `C_i` for the `i`-th entry, and then `h → 0`. Under stationary distributions the pair `(x_i, v_i)` converges in
-> distribution to `N(0, T_i I)` with the `T_i` of (20), and any finite number of coordinates become independent.
+> **Proposition 8 (Directional temperatures).** Let `π = N(0, I)` with Gaussian gradient errors of diagonal covariance `σ² C`, where
+> `C = diag(C_1, …, C_D)` has uniformly bounded entries averaging to one. Run Algorithm 1 without full refreshment at fixed `γ_n > 0` and
+> `γ_r ≥ 0`. Taking `D → ∞` (with fixed limit `C_i` for each indexed coordinate) followed by `h → 0`, every stationary marginal of
+> `(x_i, v_i)` converges in distribution to `N(0, T_i I)` with `T_i` given by (24), and any finite collection of coordinates becomes
+> asymptotically independent.
 
 **Where to look.** `noisyDiagonal` is the score with these errors, `temperature` is `T_i`, `pairs` reads `k` of the pairs `(x_i, v_i)` from a state, and
 `temperatures` is the proposition. Algorithm 1 and its stationary distributions are in `Algorithm.lean`.
@@ -22,7 +23,7 @@ The paper:
 distributions, so the limit in the last line says that the `k` pairs are independent.
 
 **Differences from the paper.**
-* "`D → ∞` and then `h → 0`" is written out: for a sequence of steps `h j → 0` the distributions of the `k` pairs converge to a distribution `ρ j` for
+* "`D → ∞` followed by `h → 0`" is written out: for a sequence of steps `h j → 0` the distributions of the `k` pairs converge to a distribution `ρ j` for
   `D → ∞` at the step `h j`, and the distributions `ρ j` converge to the limit of the proposition for `j → ∞`. The coordinates may change with `D`.
 * The theorem also says that the stationary distributions exist for `h ≤ h₀` in all large dimensions.
 
@@ -48,7 +49,7 @@ structure Shares {D : ℕ} (A : ℝ) (C : Fin D → ℝ) : Prop where
   le : ∀ i, C i ≤ A
   average : ∑ i, C i = D
 
-/-- **The temperature** `T_i = (γ_r + γ_n C_i)/(γ_r + γ_n)` of equation (20). -/
+/-- **The temperature** `T_i = (γ_r + γ_n C_i)/(γ_r + γ_n)` of equation (24). -/
 noncomputable def temperature (γn γr c : ℝ) : ℝ := (γr + γn * c) / (γr + γn)
 
 /-- **The distribution `N(0, T I)` of a pair**: two independent normal numbers with the mean zero and the variance `T`. -/
@@ -184,7 +185,7 @@ end Bridge
 
 /-! ### The proposition -/
 
-/-- **Proposition 8 (Temperatures of the coordinates).** -/
+/-- **Proposition 8 (Directional temperatures).** -/
 theorem temperatures {γn γr : ℝ} (gn : 0 < γn) (gr : 0 ≤ γr) : ∃ h₀ : ℝ, 0 < h₀ ∧
     -- For every step `h ≤ h₀` there are stationary distributions in all large dimensions.
     (∀ h σ A : ℝ, 0 < h → h ≤ h₀ → 0 < σ → noiseFriction σ h = γn → ∃ D₀ : ℕ, ∀ (D : ℕ) (C : Fin D → ℝ), D₀ ≤ D → Shares A C →

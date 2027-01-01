@@ -2,11 +2,11 @@ import RTS.Adjusted.NoisyTests.WhitenedTests
 import RTS.Adjusted.NoisyTests.SequentialExample
 
 /-!
-# The bound for whitened targets on two points (paper: `prop:penalty-white`)
+# The bound for noisy tests on two points (paper: `prop:s-batch-test`)
 
 The target has mass `1/2` at each of `±(1, …, 1)`, the proposal is `x' = -x`, and the noise has the covariance `σ₁² diag c`
-with any weights `cⱼ ≥ 0` that add up to `D`. Every coordinate has variance one. All hypotheses of `WhitePenalty.penalty` and
-`WhitePenalty.any_rule` hold, and the bounds become inequalities between explicit numbers.
+with any weights `cⱼ ≥ 0` that add up to `D`. Every coordinate has variance one. All hypotheses of `WhitePenalty.any_rule` hold for
+the rule of Ceperley and Dewing, and the bounds become inequalities between explicit numbers.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Finset Real
@@ -51,15 +51,13 @@ theorem pen_at (σ0 : 0 < σ2) (b0 : 0 < b) (cD : ∑ j, c j = D) {x : Eu} (hx :
     show σ2 / b * (4 * D) = 2 ^ 2 * (D * σ2 / b) by ring, sqrt_mul (by positivity), sqrt_sq two_pos.le]
   congr 3; ring
 
-/-- **All hypotheses hold together.** The three inequalities are the bound for the squared jump, the bound for the cost of an
-effective sample with the penalty test, and the bound for the same test as a rule of `prop:any-rule`. -/
+/-- **All hypotheses hold together.** The two inequalities are the bounds for the squared jump and for the cost of an effective
+sample. The test is the penalty test. -/
 theorem applies (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) (c0 : ∀ j, 0 ≤ c j) (cD : ∑ j, c j = D) :
-    4 * acp D σ2 b ≤ 4 * b / (D * σ2 + b) ∧ D * σ2 ≤ (1 - acp D σ2 b) / acp D σ2 b * b ∧
-      1 / 4 * (D * σ2) ≤ (1 - acp D σ2 b) / acp D σ2 b * b := by
+    4 * acp D σ2 b ≤ 4 * b / (D * σ2 + b) ∧ D * σ2 ≤ (1 - acp D σ2 b) / acp D σ2 b * b := by
   have a0 := acp_pos (D := D) (σ2 := σ2) (b := b)
   have a1 := acp_lt hD σ0 b0
   have D0 : (0 : ℝ) < D := by exact_mod_cast hD
-  have mb : ∫ _, b ∂(two ⊗ₘ (refl : Kernel Eu Eu)) = b := by simp
   have ml := measurable_lev σ2 b c
   obtain ⟨i, hi⟩ : ∃ i, c i ≠ 0 := by
     by_contra h
@@ -67,32 +65,24 @@ theorem applies (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) (c0 : ∀ j, 0 ≤ c j
     rw [Finset.sum_eq_zero fun j _ => h j] at cD
     exact D0.ne cD
   have hA : Measurable (pen Set.univ (lev σ2 b c) fun _ => (0 : ℝ)) := measurable_pen MeasurableSet.univ ml measurable_const
-  obtain ⟨hr, H⟩ := WhitePenalty.penalty (μ := two) (q := (refl : Kernel Eu Eu)) MeasurableSet.univ (fun _ => Iff.rfl) flip ml
-    (lev_swap σ2 b c) (B := fun _ => b) measurable_const (fun _ => b0.le) (integrable_const _) σ0 c0 cD (fun j _ => var_coord j)
-    (lev_sq σ0 b0 c0)
+  have eP : mh (refl : Kernel Eu Eu) _ (measurable_rul MeasurableSet.univ (measurable_rule_sq ml) (ml.pow_const 2)
+      (measurable_const (a := (0 : ℝ)))) = mh refl _ hA := mh_congr (rul_rule _ _ _)
+  obtain ⟨hr, H⟩ := WhitePenalty.any_rule (μ := two) (q := (refl : Kernel Eu Eu)) MeasurableSet.univ (fun _ => Iff.rfl) flip
+    (ml.pow_const 2) (fun z => by rw [lev_swap]) (B := fun _ => b) measurable_const (fun _ => b0.le) (integrable_const _) σ0 c0
+    (fun j _ => memLp_coord j) (fun z => by rw [NNReal.coe_pow]; exact lev_sq σ0 b0 c0 z) (measurable_rule_sq ml)
+    (fun _ _ => le_min zero_le_one (exp_pos _).le) (fun _ _ => min_le_left _ _) fun z _ _ => rule_sq_balance (lev_swap σ2 b c) z
+  rw [eP] at hr H
   have := isMarkov_mh (q := (refl : Kernel Eu Eu)) (hA := hA) (pen_le_one _)
   have p2 := pen_at (x := -e1) σ0 b0 cD fun j => by change (-(e1 : Eu) j) ^ 2 = 1; rw [e1_apply]; norm_num
   rw [neg_neg] at p2
   have J := flip_jump hA (pen_le_one _) a0 a1 (pen_at σ0 b0 cD fun j => by rw [e1_apply]; norm_num) p2 hr
   have C := exists_chain (mh refl _ hA) two
-  rw [mb] at H
-  obtain ⟨h1, h2⟩ := H i hi fun j _ => ((J _).1.trans (J j).1.symm).le
-  rw [(J _).1] at h1
-  refine ⟨(ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h1, h2 C ((J _).2 C), ?_⟩
-  -- the same chain as an instance of `any_rule`
-  have mv : Measurable fun z : Eu × Eu => lev σ2 b c z ^ 2 := ml.pow_const 2
-  have eq : rul (Set.univ : Set (Eu × Eu)) rule (fun z => lev σ2 b c z ^ 2) (fun _ => 0) =
-      pen Set.univ (lev σ2 b c) fun _ => 0 := by
-    funext z
-    rw [rul, pen, Set.indicator_univ, Set.indicator_univ, acc_rule, NNReal.sqrt_sq, ENNReal.ofReal_toReal]
-    exact ne_top_of_le_ne_top ENNReal.one_ne_top (accN_le_one _ _)
-  have eP : mh (refl : Kernel Eu Eu) _ (measurable_rul MeasurableSet.univ measurable_rule mv (measurable_const (a := (0 : ℝ)))) =
-      mh refl _ hA := by congr 1
-  obtain ⟨-, G⟩ := WhitePenalty.any_rule (μ := two) (q := (refl : Kernel Eu Eu)) MeasurableSet.univ (fun _ => Iff.rfl) flip mv
-    (fun z => by rw [lev_swap]) (B := fun _ => b) measurable_const (fun _ => b0.le) (integrable_const _) σ0 c0 cD
-    (fun j _ => var_coord j) (fun z => by rw [NNReal.coe_pow]; exact lev_sq σ0 b0 c0 z) measurable_rule
-    (fun _ _ => le_min zero_le_one (exp_pos _).le) (fun _ _ => min_le_left _ _) (fun s _ w => rule_balance s w)
-  rw [mb, eP] at G
-  exact (G i hi fun j _ => ((J _).1.trans (J j).1.symm).le).2 C ((J _).2 C)
+  have mb : ∫ _, b ∂(two ⊗ₘ (refl : Kernel Eu Eu)) = b := by simp
+  simp only [var_coord, mul_one, cD, mb, ENNReal.ofReal_one, zero_lt_one] at H
+  obtain ⟨h1, h2⟩ := H i hi trivial fun j _ => ((J _).1.trans (J j).1.symm).le
+  rw [(J _).1, var_coord, mul_one] at h1
+  have h3 := h2 C ((J _).2 C)
+  rw [var_coord, mul_one] at h3
+  exact ⟨(ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h1, h3⟩
 
 end RTS.WhiteExample

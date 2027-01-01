@@ -17,6 +17,7 @@ import RTS.Directional.NoiseLimit.NoiseLimitCost
 import RTS.Directional.NoiseLimit.NoiseLimitMatrix
 import RTS.Directional.NoiseLimit.NoiseLimitCostPrinted
 import RTS.Directional.NoiseLimit.NoiseLimitExample
+import RTS.Directional.NoiseLimit.ScalarFriction
 import RTS.Directional.StepRule.StepRuleAverages
 import RTS.Directional.StepRule.DampingWithCut
 import RTS.Directional.StepRule.DampingWithCutCost
@@ -27,7 +28,6 @@ import RTS.Directional.StepRule.ThermostatFactors
 import RTS.Directional.StepRule.MeasuredStepRule
 import RTS.Directional.StepRule.StepRuleInterval
 import RTS.Directional.StepRule.StepRuleStatement
-import RTS.Directional.StepRule.StepRuleOneMatrix
 import RTS.Directional.StepRule.FourthMomentConstant
 import RTS.Directional.StepRule.VelocityUnderStepRule
 import RTS.Directional.StepRule.CurvatureAnySign
@@ -89,6 +89,9 @@ import RTS.Directional.OtherKicks.SymmetricFunctions
 import RTS.Directional.OtherKicks.ThermostatLaw
 import RTS.Directional.OtherKicks.TwoHalvesMean
 import RTS.Directional.StepRule.UnseenErrorsInRuns
+import RTS.Directional.StepRule.AnyErrorChain
+import RTS.Directional.StepRule.AnyErrorMoments
+import RTS.Directional.StepRule.FiniteWeights
 
 /-!
 # Directional: the directional thermostat (Algorithm 2): damping, step rule, bias of second order
@@ -96,8 +99,8 @@ import RTS.Directional.StepRule.UnseenErrorsInRuns
 * `GaussianNoise`: Gaussian noise with a given covariance (3 files)
 * `Midpoint`: gradient noise as a refresh (4 files)
 * `DirectionalLimit`: the generator under noise of any covariance, the directional thermostat (5 files)
-* `NoiseLimit`: second moments and cost of the damped mini-batch step (7 files)
-* `StepRule`: the damping from two halves of a batch and the automatic step (18 files)
+* `NoiseLimit`: second moments and cost of the damped mini-batch step (8 files)
+* `StepRule`: the damping from two halves of a batch and the automatic step (20 files)
 * `OtherKicks`: second moments and posterior means of the published kicks mCCAdL and NOGIN (16 files)
 * `Thermometer`: temperatures by direction and the split-batch thermometer (5 files)
 * `Harris`: convergence from drift and minorization (Harris) (3 files)

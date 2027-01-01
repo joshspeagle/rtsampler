@@ -3,26 +3,28 @@ import RTS.Paper.Thermostat.SmoothPosterior
 /-!
 # Theorem 11 (`thm:coefficient`): explicit second-order bias coefficient
 
-Appendix A.2 (`app:bias`) of the paper (writing `γ_r` for refresh friction, called `γ` in the Lean definitions below):
+Appendix B (`app:bias`) of the paper (writing `γ_r` for refresh friction, called `γ` in the Lean definitions below):
 
-> Let `L` be smooth with bounded derivatives of order two and higher, and let `x · s(x) ≤ -α |x|² + β` with constants `α > 0` and `β`. Let the
-> errors of the single gradients be bounded together with all their derivatives, as they are in a logistic regression with a Gaussian prior. For
-> one batch at the position `x` let `ζ̄(x)` be the error of the batch mean, and let `Σ̂(x) = 1/(2h²) (X₁ + X₂)` be the estimate of its
-> covariance `Σ(x) = (1/B) Σ₁(x)`. We write `𝒮` for the smooth functions of `(x, v)` all of whose derivatives are `O(e^{θ(|x|² + |v|²)})` for
-> every `θ > 0`, and
+> Suppose `L` is smooth with bounded derivatives of order two and higher, satisfies `x · s(x) ≤ -α |x|² + β` (`α > 0`, `β ∈ ℝ`), and has bounded
+> per-observation score errors with bounded derivatives. Write `Σ̂(x) = 1/(2h²) (X₁ + X₂)` for the empirical estimate of
+> `Σ(x) = (1/B) Σ₁(x)`. Let `𝒮` be the smooth functions on `ℝ^{2D}` whose derivatives are `O(e^{θ(|x|² + |v|²)})` for all `θ > 0`. The generator of
+> (3),
 >
-> `𝓛 = v · ∇_x + s · ∇_v + γ_r (Δ_v - v · ∇_v)`
+> `𝓛 = v · ∇_x + s · ∇_v + γ_r (Δ_v - v · ∇_v)`,
 >
-> for the generator of the Langevin equation. Its stationary distribution is `ρ = π ⊗ N(0, I_D)`.
+> leaves `ρ = π ⊗ N(0, I_D)` invariant.
 >
-> **Theorem 11 (Explicit second-order bias coefficient).** Fix `γ_r > 0` and an even `B ≥ 4`. For all small `h` the chain of Algorithm 1 has exactly one
-> stationary distribution `μ_h`. For every `f ∈ 𝒮` that depends on `x` alone
+> **Theorem 11 (Explicit second-order bias coefficient).** Fix `γ_r > 0` and an even batch size `B ≥ 4`. Under the bounded-derivative
+> assumptions above, for all sufficiently small `h` the chain of Algorithm 1 has a unique stationary distribution `μ_h`. For every observable
+> `f ∈ 𝒮` depending on `x` alone,
 >
-> `E_{μ_h} f = E_π f + h² b_f + O(h³)`,
-> `b_f = b_f⁰ - E[(1/4) (Σ s) · ∇_v φ + (1/6) (ζ̄ · ∇_v)³ φ - (1/2) (Σ̂ v · ∇_v)(ζ̄ · ∇_v) φ]`.
+> `E_{μ_h}[f] = E_π[f] + h² b_f + O(h³)`,
+> `b_f = b_f⁰ - E[(1/4) (Σ s) · ∇_v φ + (1/6) (ζ̄ · ∇_v)³ φ - (1/2) (Σ̂ v · ∇_v)(ζ̄ · ∇_v) φ]`,
 >
-> Here `b_f⁰` is the coefficient of the chain with full scores, `φ ∈ 𝒮` is any solution of `𝓛 φ = f - E_π f`, and the expectation is over
-> `(x, v) ~ ρ` and a batch at `x`.
+> where `b_f⁰` is the exact-gradient coefficient, `φ ∈ 𝒮` solves `𝓛 φ = f - E_π[f]`, and the expectation is over `(x, v) ~ ρ` and an
+> independent mini-batch at `x`.
+
+Here `ζ̄(x)` is the error of the batch mean at the position `x`.
 
 **Where to look.** The theorem is `bias_coefficient` at the end. The definitions that belong to it are `generator` (the operator `𝓛`), `Poisson`
 (the equation for `φ`) and `batchTerm` (the expectation in the formula). The assumptions are `SmoothSetting` in `SmoothPosterior.lean`, and
@@ -36,7 +38,7 @@ batch. `velocityDeriv X φ` is `(X · ∇_v) φ` for a vector field `X(x)`. The 
 **Differences from the paper.**
 * The number `h₁` that says what "small `h`" means does not depend on `f`. In the paper this is left open.
 * The theorem also states that the chain with full scores has exactly one stationary distribution, that `f` is integrable under the
-  posterior, and that the equation for `φ` has a solution in `𝒮`. The paper says the last point in the text after the theorem.
+  posterior, and that the equation for `φ` has a solution in `𝒮`. The paper says the last point in the proof.
 -/
 
 open MeasureTheory Measure ProbabilityTheory Finset

@@ -26,56 +26,17 @@ theorem means_decay (T : Half μ R v h) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y�
     {I : E →L[ℝ] E} (hI : ∀ x, H (I x) = x) {X : Measure (E × E)} (hX : Fin2 m X) :
     ∃ G ρ, 0 ≤ G ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ (k : ℕ) (u : E),
       (∫ w, ⟪u, w.1 - m⟫ ∂chain2 μ R v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) X k) ^ 2 ≤ G * ρ ^ k * ⟪u, I u⟫ := by
-  have S := T.pair (ω := 3 / 2) (by norm_num)
-  obtain ⟨cs1, s0⟩ := refresh hγ h0
-  have var : ∀ e, U (pp μ) (fun b => cutm (3 / 2) (R b.1)) (fun b => cutm (3 / 2) (R b.2)) (Cm μ R (3 / 2)) e ≤ 3 / 4 * ⟪Cm μ R (3 / 2) e, e⟫ :=
-    fun e => by have := S.U_le e; norm_num at this ⊢; exact this
-  obtain ⟨J, V, D⟩ : ∃ J V : E →L[ℝ] E, Step (pp μ) (Ks (fun b => cutm (3 / 2) (R b.1)) fun b => cutm (3 / 2) (R b.2))
-      (ContinuousLinearMap.id ℝ E - (1 / 2 : ℝ) • XM (pp μ) (fun b => cutm (3 / 2) (R b.1)) fun b => cutm (3 / 2) (R b.2)) H J V h (exp (-γ * h))
-      √(1 - exp (-2 * γ * h)) (19 / 16 * z + g) := NoiseLimit.mk (p := pp μ) (Zb := fun b => Xm (cutm (3 / 2) (R b.1)) (cutm (3 / 2) (R b.2)))
-    (Z := XM (pp μ) (fun b => cutm (3 / 2) (R b.1)) fun b => cutm (3 / 2) (R b.2)) (H := H) (h := h) (c := exp (-γ * h))
-    (s := √(1 - exp (-2 * γ * h))) (q := 19 / 16 * z + g) S.p0 S.p1 sH posH h0 cs1 (fun e => (XM_apply e).symm) S.sym
-    (fun e => by rw [form S]; linarith [S.A_nonneg e, S.U_nonneg e]) (by positivity)
-    (fun x => by rw [form S]; linarith [var x, hz x, hH x, S.A_nonneg x]) (by linarith)
-  have hχ : ∀ e, 0 ≤ 2 * ⟪e - (ContinuousLinearMap.id ℝ E - (1 / 2 : ℝ) • XM (pp μ) (fun b => cutm (3 / 2) (R b.1)) fun b => cutm (3 / 2) (R b.2)) e, e⟫ -
-      chi (pp μ) (Ks (fun b => cutm (3 / 2) (R b.1)) fun b => cutm (3 / 2) (R b.2))
-        (ContinuousLinearMap.id ℝ E - (1 / 2 : ℝ) • XM (pp μ) (fun b => cutm (3 / 2) (R b.1)) fun b => cutm (3 / 2) (R b.2)) e /
-          (1 - (19 / 16 * z + g) / 4) := fun e =>
-    le_trans (mul_nonneg (by rw [show (3 / 4 / 4 : ℝ) = 3 / 16 by norm_num]; exact pos) (S.A_nonneg e))
-      (balance S (by norm_num) (by linarith) (by positivity) (ζ := 3 / 4) (by norm_num) var e).1
-  obtain ⟨κ, κ0, κ1, two⟩ := DampLimit.two_steps D s0 hχ
-  have f2 : ∀ k, Fin2 m (chain2 μ R v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) X k) := fun k => fin2_law S.p0 S.p1 hX k
-  obtain ⟨M, M0, hM⟩ := NoiseLimit.quad_bound D (NoiseLimit.second_cont hX) fun t z => by
-    simp only [NoiseLimit.lin_smul, mul_pow]; exact integral_const_mul _ _
-  obtain ⟨G, G0, dec⟩ := DampLimit.decay D hχ (κ := κ ^ 4) (δ := κ ^ 2) (R := 0) (D := M) two (by positivity) le_rfl M0
-    (pow_le_one₀ κ0.le κ1.le) (.inr ⟨by ring_nf; exact le_rfl, rfl⟩)
-    (F := fun k z => (∫ q, NoiseLimit.lin m z q ∂chain2 μ R v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) X k) ^ 2)
-    (fun z => (NoiseLimit.mean_sq_le hX z).trans ((le_abs_self _).trans (hM z))) fun k z => by
-      have st := (NoiseLimit.moments D T.noise_mean (f2 k)).2.1 z
-      have e : chain2 μ R v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) X (k + 1) =
-          nxt (pp μ) (Ks (fun b => cutm (3 / 2) (R b.1)) fun b => cutm (3 / 2) (R b.2)) H (nv v) m h (exp (-γ * h)) √(1 - exp (-2 * γ * h))
-            (chain2 μ R v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) X k) := by
-        simp only [chain2, NoiseLimit.law, Function.iterate_succ_apply']
-      simp only [zero_mul, add_zero]
-      rw [e, st]
-      have cs := sum_sq_le_sum_mul_sum_of_sq_le_mul univ (fun b _ => S.p0 b)
-        (fun b _ => mul_nonneg (S.p0 b) (sq_nonneg (∫ w, NoiseLimit.lin m (DampCov.T H h (exp (-γ * h))
-          (Ks (fun b => cutm (3 / 2) (R b.1)) (fun b => cutm (3 / 2) (R b.2)) b) z) w
-            ∂chain2 μ R v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) X k)))
-        (r := fun b => pp μ b * ∫ w, NoiseLimit.lin m (DampCov.T H h (exp (-γ * h))
-          (Ks (fun b => cutm (3 / 2) (R b.1)) (fun b => cutm (3 / 2) (R b.2)) b) z) w
-            ∂chain2 μ R v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) X k) (fun b _ => le_of_eq (by ring))
-      rw [S.p1, one_mul] at cs
-      exact cs
+  obtain ⟨A, J, V, D, hχ⟩ := half_step T sH posH h0 hγ (q := 19 / 16 * z + g) (by positivity) (by linarith)
+    (fun x => by linarith [hz x, hH x]) pos
+  obtain ⟨G, ρ, G0, ρ0, ρ1, dec⟩ := means_sq D (refresh hγ h0).2 hχ T.noise_mean hX
   -- the inverse of `H` is unique
   have JI : ∀ u, J u = I u := fun u => by
     by_contra ne
     have := posH (J u - I u) (sub_ne_zero.mpr ne)
     rw [map_sub, D.HJ, hI, sub_self, inner_zero_left] at this
     exact lt_irrefl _ this
-  refine ⟨G, κ ^ 2, G0, by positivity, pow_lt_one₀ κ0.le κ1 two_ne_zero, fun k u => ?_⟩
-  have := dec k (u, 0)
-  simpa [NoiseLimit.lin, Gs, JI] using this
+  refine ⟨G, ρ, G0, ρ0, ρ1, fun k u => ?_⟩
+  simpa [NoiseLimit.lin, Gs, JI, chain2] using dec k (u, 0)
 
 /-- **The covariance matrices of the positions converge geometrically** to one symmetric matrix `S` between `a H⁻¹` and `b H⁻¹`, for a family of distributions `F X k`, the one after `k`
 steps from the start `X`. The matrix `I` is the inverse of `H`. -/
@@ -92,21 +53,8 @@ theorem Safe.covariance (S : Safe μ A γ h) (T : ∀ h, Half μ (fun a => h ^ 2
   obtain ⟨⟨I, C, hI, sC, bd, conv⟩, -⟩ := S.keeps (m := m) T sH posH hγ h0 cur
   refine ⟨I, C, hI, sC, bd, fun X hX => ?_⟩
   obtain ⟨K, ρ, K0, ρ0, ρ1, k1⟩ := conv X hX
-  have T1 := WarmUp.half_one T
-  have heat : ∀ e, ⟪Cm μ (fun a => h ^ 2 • A a) (3 / 2) e, e⟫ ≤ 4 / 3 * 0.4 * ‖e‖ ^ 2 := fun e => by
-    refine ((T h).below e).trans ?_
-    have k := mul_le_mul_of_nonneg_left (T1.rule_mean le_rfl e) (sq_nonneg h)
-    have b : ∑ a, μ a * ⟪(h ^ 2 • A a) e, e⟫ = h ^ 2 * ∑ a, μ a * ⟪A a e, e⟫ := by
-      rw [mul_sum]
-      refine sum_congr rfl fun a _ => ?_
-      change μ a * ⟪h ^ 2 • A a e, e⟫ = _
-      rw [real_inner_smul_left]; ring
-    rw [b]
-    refine k.trans ?_
-    rw [← mul_assoc]
-    exact mul_le_mul_of_nonneg_right S.heat (sq_nonneg _)
   obtain ⟨G, σ, G0, σ0, σ1, k2⟩ := means_decay (m := m) (z := 4 / 3 * 0.4) (g := 1 / 2) (T h) sH posH h0 hγ (by norm_num) (by norm_num) (by norm_num) cur
-    heat (by unfold Gu; norm_num) hI hX
+    (S.heat_form T) (by unfold Gu; norm_num) hI hX
   have P := (T h).pair (ω := 3 / 2) (by norm_num)
   have f2 : ∀ k, Fin2 m (chain2 μ (fun a => h ^ 2 • A a) v (3 / 2) H m h (exp (-γ * h)) √(1 - exp (-2 * γ * h)) X k) := fun k => fin2_law P.p0 P.p1 hX k
   have m0 : 0 < max ρ σ := lt_max_of_lt_left ρ0

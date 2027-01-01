@@ -8,7 +8,7 @@
 
 \ArchitectureHead Two independent proofs establish \cref{M-thm:floor}: (1)~part~(i) tracks the discounted squared likelihood ratio $L_t^2 e^{-t^2 I_j}$ across adaptive stopping times to obtain the sequential van~Trees bound $n \ge k\sigma_1^2$ without differentiability assumptions on the estimator; and (2)~part~(ii) combines \Cref{lem:s-enlarged} and \Cref{thm:s-times} to pass to the stationary linear recursion \eqref{eq:s-scalar-recursion}, which telescopes directly to $R_\sigma\tau_h(x_1) = \sigma_1^2/B$.
 
-\leancorr{\leanfile{RTS/Paper/RayTracer/Floor.lean}}{\lean{RayFloor.floor}, \lean{CostRule.lower}, \lean{RevFExact.attained}}{In part~(ii), Lean derives a uniform bound in $D$ and $M$ directly (\lean{IatRun.run\_var}) and solves the fixed-point linear system for $R_\sigma \tau_h(x_1)$ (\lean{RevFExact.orbit\_iat}) rather than taking $M\to\infty$ before $D\to\infty$}
+\leancorr{\leanfile{RTS/Paper/RayTracer/Floor.lean}}{\lean{RayFloor.floor}, \lean{BatchBound.lower\_bound}, \lean{RevFExact.attained}}{In part~(i), Lean also permits empty batches and assumes the error bound only for centers in a set that contains a line in the direction $e_1$. In part~(ii), Lean derives a uniform bound in $D$ and $M$ directly (\lean{IatRun.run\_var}) and solves the fixed-point linear system for $R_\sigma \tau_h(x_1)$ (\lean{RevFExact.orbit\_iat}) rather than taking $M\to\infty$ before $D\to\infty$}
 
 \begin{proof}[Proof of \cref{M-thm:floor}(i)]
 An oracle query at the point $x$ with a batch of $b$ observations returns $\xstar - x + \sigma_1b^{-1/2}\zeta$, where $\zeta\sim\Normal(0, I)$ is independent of everything before. If $\xstar + te_1$ takes the place of $\xstar$, the oracle output changes by $te_1$. The same change results if $\zeta + t\sigma_1^{-1}\sqrt b\,e_1$ takes the place of $\zeta$. So every bounded function of the oracle output has the same mean for the center $\xstar + te_1$ as for the center $\xstar$ with the weight
@@ -17,13 +17,13 @@ l_t = \exp\Bigl(\frac{t\sqrt b}{\sigma_1}\,\zeta_1 - \frac{t^2b}{2\sigma_1^2}\Bi
 \end{equation}
 Each observation thus carries the same information $1/\sigma_1^2$ about the shift, at every point $x$.
 
-Now let $\xstar$ be random with distribution $\Normal(0, \tau^2I)$ and independent of the randomness of the method, and let $f_\tau$ be its density. Fix $j\ge1$ and consider only the first $j$ oracle queries of the run. They use $n_j$ observations, and $n_j$ is bounded because the batch sizes are bounded. Let $L_t$ be the product of $f_\tau(\xstar + te_1)/f_\tau(\xstar)$ and of the weights $l_t$ of these queries. The ratio of the densities satisfies $f_\tau(\xstar + te_1)^2/f_\tau(\xstar)^2 = e^{t^2/\tau^2}f_\tau(\xstar + 2te_1)/f_\tau(\xstar)$, and so
+Now let $\xstar$ be random with distribution $\Normal(0, \tau^2I)$ and independent of the randomness of the method, and let $f_\tau$ be its density. Fix $j\ge1$ and cut the run. The cut run ends when the method stops, when the method asks for more than $j$ observations in one query, and at the latest after $j$ queries. It uses $n_j\le j^2$ observations and never more than the method. Whether a query is cut depends only on the earlier oracle outputs, so the cut run is again an adaptive sequence of queries. Let $L_t$ be the product of $f_\tau(\xstar + te_1)/f_\tau(\xstar)$ and of the weights $l_t$ of these queries. The ratio of the densities satisfies $f_\tau(\xstar + te_1)^2/f_\tau(\xstar)^2 = e^{t^2/\tau^2}f_\tau(\xstar + 2te_1)/f_\tau(\xstar)$, and so
 \begin{equation}\label{eq:s-square}
 L_t^2 = L_{2t}\,e^{t^2I_j},\qquad I_j = \frac1{\tau^2} + \frac{n_j}{\sigma_1^2} .
 \end{equation}
 For every $t$ the pair of $\xstar + te_1$ and the run has under the weight $L_t$ the same distribution as the pair of $\xstar$ and the run without a weight. To see this, we first use the ratio of the densities, which gives $\xstar + te_1$ the density $f_\tau$. Given $\xstar$ and the randomness of the method, each query depends only on the earlier oracle outputs. We integrate over the last output first. By \eqref{eq:s-ratio} the weighted outputs have the distribution of the outputs for the center $\xstar + te_1$.
 
-This has two consequences. The mean of $L_t$ is one for every $t$. Let $T_j$ be the estimate of the method if it stops within $j$ queries, and let $T_j = 0$ otherwise. Then $\E[(T_j - \xstar{}_{,1} - t)L_t] = \E[T_j - \xstar{}_{,1}]$, and therefore
+This has two consequences. The mean of $L_t$ is one for every $t$. Let $T_j$ be the estimate of the method if the cut run reaches the stop of the method, and let $T_j = 0$ otherwise. Then $\E[(T_j - \xstar{}_{,1} - t)L_t] = \E[T_j - \xstar{}_{,1}]$, and therefore
 \[
 t = \E\bigl[(T_j - \xstar{}_{,1})(L_t - 1)\bigr],\qquad t^2\le\E(T_j - \xstar{}_{,1})^2\;\E(L_t - 1)^2
 \]
@@ -36,12 +36,14 @@ We divide the bound for $t^2$ by $t^2$ and let $t\to0$. The result is
 1\le\E(T_j - \xstar{}_{,1})^2\,\Bigl(\frac1{\tau^2} + \frac{\E n_j}{\sigma_1^2}\Bigr) .
 \end{equation}
 
-Let $T$ be the estimate of the method. By assumption $\E(T - \xstar{}_{,1})^2\le1/k$ and $\E n_j\le n$. The method stops after finitely many queries, so $T_j\to T$ as $j\to\infty$. Since $(T_j - \xstar{}_{,1})^2\le(T - \xstar{}_{,1})^2 + \xstar{}_{,1}^2$, dominated convergence turns \eqref{eq:s-floor-bound} into $1\le\frac1k(\tau^{-2} + n/\sigma_1^2)$. For $\tau\to\infty$ we obtain $n\ge k\sigma_1^2$. The machine-checked version, for every Gaussian target and for errors with an arbitrary covariance, is \lean{CostRule.lower}.
+Let $T$ be the estimate of the method. By assumption $\E(T - \xstar{}_{,1})^2\le1/k$ and $\E n_j\le n$. A run that stops has finitely many queries, each with finitely many observations. So nothing is cut for large $j$, and $T_j\to T$ as $j\to\infty$. Since $(T_j - \xstar{}_{,1})^2\le(T - \xstar{}_{,1})^2 + \xstar{}_{,1}^2$, dominated convergence turns \eqref{eq:s-floor-bound} into $1\le\frac1k(\tau^{-2} + n/\sigma_1^2)$. For $\tau\to\infty$ we obtain $n\ge k\sigma_1^2$. The machine-checked version, for every oracle with a bounded information per observation, is \lean{BatchBound.lower\_bound}.
 \end{proof}
 
 The bound cannot be improved. A method that makes a single oracle query with a batch of $n$ observations at any point $x$ and returns the first coordinate of $x$ plus the oracle output has mean squared error $\sigma_1^2/n$. The assumption of Gaussian errors matters, because other errors can carry more information. For $D = 1$ and errors that take values $\pm\sigma_1$ with probability $\frac12$ each, the midpoint of the largest and the smallest of $n$ oracle outputs at $x = 0$ is equal to $\xstar$ unless all errors have the same sign. Its mean squared error is $2^{1 - n}\sigma_1^2$, which is smaller than $\sigma_1^2/n$ for $n\ge3$.
 
 \begin{proof}[Proof of \cref{M-thm:floor}(ii)]
+The ray tracer in this part starts from a sample of the target, so its start depends on $\xstar$ and part~(i) does not apply to it literally. The start carries the Fisher information one about $\xstar{}_{,1}$, and the $n$ observations carry $n/\sigma_1^2$, which dominates in a long run.
+
 The run for center $\xstar$ is the run for center zero, shifted by $\xstar$. So let $\xstar = 0$. The distribution of the start and the steps do not change under $(x, v)\mapsto(-x, -v)$, which proves $\E\bar x_1 = 0$. Let $M$ be the number of steps and $\bar x_1$ the average of the first coordinate over these steps, so that the run uses $n = MB$ observations.
 
 We first let $M\to\infty$ at a fixed large $D$. We apply \cref{lem:s-enlarged} with $k = 1$ and $e = e_1$. The distribution $\mu_{\mathsf y}$ does not change if the second components of $\mathsf q$ and $\mathsf p$ change their sign, so the mean of $x_1$ at step $i + j$ given the state $s_i$ is at most $C\varrho_*^jV(\mathsf y(s_i))$ in absolute value. The means of $V(\mathsf y(s_i))^2$ are bounded in $i$, because $V^2$ also has a drift and has a finite mean at the start. Hence the covariance of $x_1$ at steps $i$ and $i + j$ is at most $C\varrho_*^j$ for all $i$, where $C$ may depend on $D$. This covariance converges to the stationary one as $i\to\infty$, because the distribution of $\mathsf y(s_i)$ converges in total variation and the means of $V(\mathsf y(s_i))^4$ are bounded in $i$ as well, so that the products are uniformly integrable. Summing over all pairs of steps gives
@@ -56,7 +58,7 @@ We add up $M$ steps. The second equation shows that $\frac h2\sum_i(v_i + v_{i +
 \begin{equation}\label{eq:s-exact-price}
 R_\sigma\tau_h(x_1) = \sigma^2 = \frac{\sigma_1^2}B
 \end{equation}
-for every small $h$. So for large $D$ the right side of \eqref{eq:s-long-run} is at most $(1 + \frac\epsilon2)\sigma_1^2/B$, and for all sufficiently large $M$ we have $n\Var(\bar x_1) = BM\Var(\bar x_1)\le(1 + \epsilon)\sigma_1^2$.
+for every small $h$. So for large $D$ the right side of \eqref{eq:s-long-run} differs from $\sigma_1^2/B$ by at most $\frac\epsilon2\sigma_1^2/B$, and for all sufficiently large $M$ we have $\abs{n\Var(\bar x_1) - \sigma_1^2} = \abs{BM\Var(\bar x_1) - \sigma_1^2}\le\epsilon\sigma_1^2$. The chain for center zero contains $B$ and $\sigma_1$ only through $\sigma^2 = \sigma_1^2/B = 2\gn/h$. So the bound for $D$ depends only on $\gn$, $h$ and $\epsilon$, and the bound for $M$ only on these numbers and $D$.
 \end{proof}
 
 The necessary number of steps can be chosen independently of $D$. This needs a bound for the mean position from starts whose radius is not yet close to $R_\sigma$, and it is proved in \lean{RevFExact.attained}.

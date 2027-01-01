@@ -6,24 +6,25 @@ import RTS.Dynamics.Flow.FlowInvariance
 
 The paper (writing `z_h` for the turn normalizer, called `Z` in the Lean definitions below):
 
-> The motion `ẋ = v`, `v̇ = (D/(D - 1)) (I - v vᵀ/D) s(x)`. (1)
+> The isokinetic equations of motion are `ẋ = v`, `v̇ = (D/(D - 1)) (I - v vᵀ/D) s(x)`. (1)
 >
-> **Proposition 1 (One-step reversibility and volume Jacobian).** Let `log π` have two continuous derivatives, and let `ŝ` be the score or any other measurable function of
-> the position.
+> **Proposition 1 (One-step reversibility and volume Jacobian).** Let `log π` be twice continuously differentiable, and let `ŝ` be the
+> score or any measurable function of position.
 >
-> (i) The motion (1) exists for all times. It leaves invariant the joint distribution of `(x, v)` in which `x` has density `π` and
-> `v/√D` is uniform on the unit sphere and independent of `x`.
+> (i) The continuous flow (1) exists for all times and leaves invariant the joint distribution `ρ` under which `x ~ π` and `v/√D` is
+> uniform on the unit sphere and independent of `x`.
 >
-> (ii) The step is undone by the same step with the opposite velocity. If it maps `(x, v)` to `(x', v')`, it maps `(x', -v')` to
+> (ii) The discrete step (4) is time-reversible under momentum flip: if it maps `(x, v)` to `(x', v')`, then it maps `(x', -v')` to
 > `(x, -v)`.
 >
-> (iii) The step changes phase-space volume near `(x, v)` by the factor `z_h^{-(D-1)}`, with the normalizer `z_h` for `g = ŝ(y)`.
+> (iii) The step (4) scales phase-space volume near `(x, v)` by the Jacobian determinant `z_h^{-(D-1)}`, where `z_h` is given by (5) with
+> `g = ŝ(y)`.
 
 **Where to look.** `Motion` is the equation (1), `volumeOfStates` is the volume in the part (iii), and `one_step` is the proposition. The step
 `step` and the number `Z` are defined in `RTS/Paper/RayTracer/Algorithm.lean`.
 
 **Notation.** `E` is `ℝ^D` and `dim E` is `D`. The target is `π ∝ e^{-L}` with the score `score L = -∇L`, and `equilibrium L` is the joint
-distribution of `(x, v)` in the part (i). The set `step h s '' A` is the image of the set `A` under the step.
+distribution `ρ` of `(x, v)` in the part (i). The set `step h s '' A` is the image of the set `A` under the step.
 
 **Differences from the paper.**
 * The part (i) says more than the paper: the motion with a given start is unique.
@@ -206,7 +207,7 @@ section Theorem
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- **Proposition 1 (One step).** -/
+/-- **Proposition 1 (One-step reversibility and volume Jacobian).** -/
 theorem one_step (hD : 2 ≤ Module.finrank ℝ E) :
     -- (i) The motion exists for all times, and the map `Φ t` from the start to the state at the time `t` leaves the distribution invariant.
     (∀ L : E → ℝ, ContDiff ℝ 2 L → ∃ Φ : ℝ → State E → State E,

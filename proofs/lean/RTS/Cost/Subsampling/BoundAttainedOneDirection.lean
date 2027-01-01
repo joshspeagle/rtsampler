@@ -1,7 +1,7 @@
 import RTS.Cost.CostLaw.CostUnderStepRule
 
 /-!
-# The lower bound on the cost is attained (paper: `cor:direction`, `thm:cost-law`(iv))
+# The lower bound on the cost is attained (paper: `thm:price`)
 
 One batch of `n` datum-gradients at the point `0`, read as `J` times the mean answer, estimates `⟪w, c⟫` with the mean squared
 error `⟪S S* H⁻¹ w, H⁻¹ w⟫ / n` for every center `c`. The hypotheses of `CostLaw.needed` hold for this method, and its bound is
@@ -94,7 +94,7 @@ theorem est_sub (HJ : ∀ x, H (J x) = x) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H 
   rw [est, batchAns, real_inner_smul_right, inner_sum, sum_congr rfl fun j _ => k j, sum_add_distrib, sum_const, card_range,
     nsmul_eq_mul, mul_add, inv_mul_cancel_left₀ n1, add_sub_cancel_left]
 
-/-- **The bound of `thm:cost-law`(iv) is attained.** The method that asks for one batch of `n` datum-gradients at the point `0`
+/-- **The bound of `thm:price` is attained.** The method that asks for one batch of `n` datum-gradients at the point `0`
 satisfies every hypothesis of `CostLaw.needed`, uses `n` datum-gradients, and has the mean squared error
 `⟪S S* H⁻¹ w, H⁻¹ w⟫ / n` at every center. -/
 theorem attained (HJ : ∀ x, H (J x) = x) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (w : E) {n : ℕ} (n0 : 0 < n) :

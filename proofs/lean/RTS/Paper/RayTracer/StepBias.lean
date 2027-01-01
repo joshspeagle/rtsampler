@@ -2,13 +2,13 @@ import RTS.Paper.RayTracer.Algorithm
 import RTS.Concentration.UnequalScales.BiasOfTheSteps
 
 /-!
-# The bias of the steps for unequal curvatures (`prop:f-unequal-steps`, a statement of Online Appendix 2)
+# The bias of the steps for unequal curvatures (`prop:f-unequal-steps`, a statement of the Online Supplement)
 
-The paper uses this statement in Section 8, for the third limit on the step size in (25). The online appendix:
+The paper uses this statement in Section 8, for the third limit on the step size in (30). The Online Supplement:
 
-> **Proposition (Bias of the steps for unequal curvatures).** Let the target be normal with mean zero and independent coordinates, which belong to finitely many
-> groups. The coordinates of group `j` have the variance `1/ω_j²`, and their fraction tends to `p_j > 0` as `D → ∞`, where `∑_j p_j = 1`. The ray tracer starts in
-> equilibrium. It makes the steps (2) with the scores `s(y) + σ ζ`, `ζ ~ N(0, I)`, and every step ends with the partial refresh (4). The frictions
+> **Proposition (Bias of the steps for unequal curvatures).** Let the target be Gaussian with mean zero and independent coordinates, which belong to finitely many
+> groups. The coordinates of group `j` have variance `1/ω_j²`, and their fraction tends to `p_j > 0` as `D → ∞`, where `∑_j p_j = 1`. The ray tracer starts in
+> equilibrium. It makes the steps (4) with scores `s(y) + σ ζ`, `ζ ~ N(0, I)`, and every step ends with the partial refresh (6). The frictions
 > `γ_n = σ² h/2 ≥ 0` and `γ_r ≥ 0` are fixed, and `γ = γ_n + γ_r` is positive. Let `w = γ_n/γ`, let `G = ∑_j p_j ω_j²`, and let `ω²` be the largest of the
 > `ω_j²`. There are positive numbers `h₀`, `C` and `c`, which depend only on the `ω_j`, the `p_j` and the two frictions, such that the following holds for all
 > `h ≤ h₀`.
@@ -46,7 +46,7 @@ theorem path_unequal {S Ω : Type*} (F : S → Ω → S) (z : S) (ω : ℕ → �
   | zero => rfl
   | succ k ih => rw [UnequalScales.path, path, ih]
 
-/-- **The bias of the steps for unequal curvatures** (`prop:f-unequal-steps` of the online appendix). -/
+/-- **The bias of the steps for unequal curvatures** (`prop:f-unequal-steps` of the Online Supplement). -/
 theorem unequal_steps {ι : Type*} [Fintype ι] [DecidableEq ι] {ω p : ι → ℝ} (hω : ∀ j, 0 < ω j) (hp : ∀ j, 0 < p j) (sp : ∑ j, p j = 1) {γn γr : ℝ}
     (hn : 0 ≤ γn) (hr : 0 ≤ γr) (hγ : 0 < γn + γr) {G w M : ℝ} (hG : G = ∑ j, p j * ω j ^ 2) (hw : w = γn / (γn + γr)) (hM : ∀ j, ω j ^ 2 ≤ M) :
     ∃ h₀ C c : ℝ, 0 < h₀ ∧ 0 < C ∧ 0 < c ∧ ∀ h, 0 < h → h ≤ h₀ → ∀ σ, 0 ≤ σ → σ ^ 2 = 2 * γn / h → ∃ (A : ℕ → ι → ℝ) (A' : ι → ℝ),

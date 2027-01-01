@@ -1,11 +1,11 @@
 import RTS.Cost.Subsampling.RandomParameterBound
 
-/-! # The information bound with a Gaussian prior, and Gaussian score noise of any covariance (paper: `thm:information`,
-`cor:direction`)
+/-!
+# The information bound with a Gaussian prior, and Gaussian score noise of any covariance (paper: `thm:floor`(i) and `thm:price`)
 
-`bayes_gaussian`: the general bound for a parameter `c₀ + A θ` with a standard Gaussian vector `θ`. `informed`: score noise with
-covariance `S S*`, which may be singular. `direction`: the bound for one linear function `⟪w, c⟫` of the center, with the value
-`w · H⁻¹ S S* H⁻¹ w` that the damped sampler attains.
+`bayes_gaussian`: the general bound for a parameter `c₀ + s θ` with a standard Gaussian vector `θ`. `every_center`: the bound for an
+estimate that has a small error at every point of a line, without a prior. `informed`: score noise with covariance `S S*`, which
+may be singular. `worst_shift`: the direction in which this noise hides one linear function `⟪w, c⟫` of the center best.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
@@ -117,42 +117,54 @@ theorem info_phi (δ : E) : Tendsto (fun t : ℝ => chi (phi : E → ℝ) (t •
 
 variable {Z A Q W : Type*} [MeasurableSpace Z] [MeasurableSpace A] [MeasurableSpace Q] [MeasurableSpace W]
 
-/-- An affine change of the parameter. -/
-theorem scale {ν : Measure Z} [IsProbabilityMeasure ν] {G : E → Q → Z → A} {δ : E} {Λ : ℝ → E → Q → Z → ℝ} {b : Q → ℝ} {I : ℝ}
-    (H : Informed ν G δ Λ b I) (c₀ : E) {s : ℝ} (s0 : s ≠ 0) :
-    Informed ν (fun θ => G (c₀ + s • θ)) (s⁻¹ • δ) (fun t θ => Λ t (c₀ + s • θ)) b I where
-  mG := H.mG.comp (((by fun_prop : Measurable fun p : (E × Q) × Z => c₀ +
-      s • p.1.1).prodMk measurable_fst.snd).prodMk measurable_snd)
-  mΛ t := (H.mΛ t).comp (((by fun_prop : Measurable fun p : (E × Q) × Z => c₀ +
-      s • p.1.1).prodMk measurable_fst.snd).prodMk measurable_snd)
+omit [FiniteDimensional ℝ E] in
+/-- An affine change of the parameter: `θ` in a second space `F` stands for the parameter `c₀ + L θ`. The direction `δ'` there
+is mapped to the direction `δ`. -/
+theorem affine {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F] {ν : Measure Z}
+    {G : E → Q → Z → A} {δ : E} {Λ : ℝ → E → Q → Z → ℝ} {b : Q → ℝ} {I : ℝ} (H : Informed ν G δ Λ b I) (c₀ : E) (L : F →L[ℝ] E) {δ' : F}
+    (h : L δ' = δ) : Informed ν (fun θ => G (c₀ + L θ)) δ' (fun t θ => Λ t (c₀ + L θ)) b I where
+  mG := H.mG.comp ((((L.continuous.measurable.comp measurable_fst.fst).const_add c₀).prodMk measurable_fst.snd).prodMk measurable_snd)
+  mΛ t := (H.mΛ t).comp
+    ((((L.continuous.measurable.comp measurable_fst.fst).const_add c₀).prodMk measurable_fst.snd).prodMk measurable_snd)
   nn t θ q z := H.nn _ _ _ _
   mb := H.mb
   b0 := H.b0
   law t θ q F hF := by
-    have : c₀ + s • (θ + t • s⁻¹ • δ) = c₀ + s • θ + t • δ := by
-      rw [smul_add, smul_smul, smul_smul, show s * t * s⁻¹ = t by field_simp]; abel
+    have : c₀ + L (θ + t • δ') = c₀ + L θ + t • δ := by rw [map_add, map_smul, h, add_assoc]
     simp only [this]
     exact H.law t _ q F hF
   info := by
     obtain ⟨κ, h1, h2⟩ := H.info
     exact ⟨κ, h1, h2.mono fun t h => ⟨h.1, fun θ q => h.2 _ q⟩⟩
 
-/-- `thm:information`(ii): the center is `c = c₀ + s θ` with a standard Gaussian `θ`. `S` estimates `⟪w, c⟫` from the start and
-the answers, with any stopping rule, and `N` bounds the expected number of datum-gradients. -/
+omit [FiniteDimensional ℝ E] in
+/-- A change of the scale of the parameter. -/
+theorem scale {ν : Measure Z} {G : E → Q → Z → A} {δ : E} {Λ : ℝ → E → Q → Z → ℝ} {b : Q → ℝ} {I : ℝ}
+    (H : Informed ν G δ Λ b I) (c₀ : E) {s : ℝ} (s0 : s ≠ 0) :
+    Informed ν (fun θ => G (c₀ + s • θ)) (s⁻¹ • δ) (fun t θ => Λ t (c₀ + s • θ)) b I :=
+  affine H c₀ (s • ContinuousLinearMap.id ℝ E) (smul_inv_smul₀ s0 δ)
+
+omit [FiniteDimensional ℝ E] in
+/-- The oracle for the centers `c + t δ` on one line. The parameter is the number `t`. -/
+theorem line {ν : Measure Z} {G : E → Q → Z → A} {δ : E} {Λ : ℝ → E → Q → Z → ℝ} {b : Q → ℝ} {I : ℝ}
+    (H : Informed ν G δ Λ b I) (c : E) : Informed ν (fun t : ℝ => G (c + t • δ)) (1 : ℝ) (fun t s => Λ t (c + s • δ)) b I :=
+  affine H c (ContinuousLinearMap.toSpanSingleton ℝ δ) (one_smul ℝ δ)
+
+/-- **A normal prior.** The center is `c = c₀ + s θ` with a standard Gaussian `θ`. `S` estimates `⟪w, c⟫` from the start and
+the answers, with any stopping rule, and `N` bounds the expected number of datum-gradients. As in `bayes_stopping`, the questions
+`rule n` may depend on `n`. -/
 theorem bayes_gaussian {ν : Measure Z} [IsProbabilityMeasure ν] {G : E → Q → Z → A} {δ : E} {Λ : ℝ → E → Q → Z → ℝ} {b : Q → ℝ}
-    {I : ℝ}
-    (H : Informed ν G δ Λ b I) (c₀ : E) {s : ℝ} (s0 : 0 < s) {μ : Measure W} [IsProbabilityMeasure μ]
-        {rule : ℕ → W × (ℕ → A) → Q}
-    (mr : ∀ k, Measurable (rule k)) (a₀ : A) {B : ℕ → ℝ} (hB : ∀ n c x ζ, used rule (G c) a₀ b n x ζ ≤ B n) (w : E)
-        {st : ℕ → Set (W × (ℕ → A))}
-    (mst : ∀ n, MeasurableSet (st n)) {T : ℕ → W × (ℕ → A) → ℝ} (mT : ∀ n, Measurable (T n)) {S : (E × W) × (ℕ → Z) → ℝ}
-    (hS : ∀ n (ω : (E × W) × (ℕ → Z)), (ω.1.2, run rule (G (c₀ + s • ω.1.1)) a₀ ω.1.2 ω.2 n) ∈ st n →
-      T n (ω.1.2, run rule (G (c₀ + s • ω.1.1)) a₀ ω.1.2 ω.2 n) = S ω)
+    {I : ℝ} (H : Informed ν G δ Λ b I) (c₀ : E) {s : ℝ} (s0 : 0 < s) {μ : Measure W} [IsProbabilityMeasure μ]
+    {rule : ℕ → ℕ → W × (ℕ → A) → Q} (mr : ∀ n k, Measurable (rule n k)) (a₀ : A) {B : ℕ → ℝ}
+    (hB : ∀ n c x ζ, used (rule n) (G c) a₀ b n x ζ ≤ B n) (w : E) {st : ℕ → Set (W × (ℕ → A))} (mst : ∀ n, MeasurableSet (st n))
+    {T : ℕ → W × (ℕ → A) → ℝ} (mT : ∀ n, Measurable (T n)) {S : (E × W) × (ℕ → Z) → ℝ}
+    (hS : ∀ n (ω : (E × W) × (ℕ → Z)), (ω.1.2, run (rule n) (G (c₀ + s • ω.1.1)) a₀ ω.1.2 ω.2 n) ∈ st n →
+      T n (ω.1.2, run (rule n) (G (c₀ + s • ω.1.1)) a₀ ω.1.2 ω.2 n) = S ω)
     (stop : ∀ᵐ ω : (E × W) × (ℕ → Z) ∂((stdGaussian E).prod μ).prod (draws ν),
-      ∀ᶠ n in atTop, (ω.1.2, run rule (G (c₀ + s • ω.1.1)) a₀ ω.1.2 ω.2 n) ∈ st n)
+      ∀ᶠ n in atTop, (ω.1.2, run (rule n) (G (c₀ + s • ω.1.1)) a₀ ω.1.2 ω.2 n) ∈ st n)
     (h2 : MemLp (fun ω : (E × W) × (ℕ → Z) => S ω - ⟪w, c₀ + s • ω.1.1⟫) 2 (((stdGaussian E).prod μ).prod (draws ν))) {N : ℝ}
-    (hN : ∀ n, ∫ ω : (E × W) × (ℕ → Z), used rule (G (c₀ +
-        s • ω.1.1)) a₀ b n ω.1.2 ω.2 ∂((stdGaussian E).prod μ).prod (draws ν) ≤ N) :
+    (hN : ∀ n, ∫ ω : (E × W) × (ℕ → Z), used (rule n) (G (c₀ + s • ω.1.1)) a₀ b n ω.1.2 ω.2
+      ∂((stdGaussian E).prod μ).prod (draws ν) ≤ N) :
     ⟪w, δ⟫ ^ 2 ≤ (∫ ω : (E × W) × (ℕ → Z), (S ω - ⟪w, c₀ + s • ω.1.1⟫) ^ 2 ∂((stdGaussian E).prod μ).prod (draws ν)) *
       (‖δ‖ ^ 2 / s ^ 2 + I * N) := by
   have lw : MemLp (fun θ : E => ⟪w, c₀ + s • θ⟫) 2 (stdGaussian E) := by
@@ -162,18 +174,89 @@ theorem bayes_gaussian {ν : Measure Z} [IsProbabilityMeasure ν] {G : E → Q �
     refine h3.ae_eq (.of_forall fun θ => ?_)
     simp only [inner_add_right, real_inner_smul_right]
   have := bayes_stopping (p := (phi : E → ℝ)) (scale H c₀ s0.ne') measurable_phi (fun y => exp_pos _) (Ip := ‖s⁻¹ • δ‖ ^ 2)
-      (sq_nonneg _)
-    (info_phi _) (μ := μ) mr a₀ (fun n θ x ζ => hB n _ x ζ) (ψ := fun θ => ⟪w, c₀ + s • θ⟫) (by fun_prop) (c := ⟪w, δ⟫)
-        (fun θ t => by
-      simp only [inner_add_right, real_inner_smul_right, smul_add]
-      field_simp; ring) (by rw [lawOf_phi]; exact lw) mst mT (S := S) hS (by rw [lawOf_phi]; exact stop)
-          (by rw [lawOf_phi]; exact h2)
-    (N := N) (by rw [lawOf_phi]; exact hN)
+    (sq_nonneg _) (info_phi _) (μ := μ) mr a₀ (fun n θ x ζ => hB n _ x ζ) (ψ := fun θ => ⟪w, c₀ + s • θ⟫) (by fun_prop) (c := ⟪w, δ⟫)
+    (fun θ t => by simp only [inner_add_right, real_inner_smul_right, smul_add]; field_simp; ring) (by rw [lawOf_phi]; exact lw) mst mT
+    (S := S) hS (by rw [lawOf_phi]; exact stop) (by rw [lawOf_phi]; exact h2) (N := N) (by rw [lawOf_phi]; exact hN)
   rw [lawOf_phi] at this
   refine this.trans (le_of_eq ?_)
   rw [norm_smul, mul_pow, norm_eq_abs, sq_abs]
   congr 2
   rw [inv_pow]; ring
+
+/-- The mean over a random parameter `θ` of numbers `f (θ, ω)` whose means are at most `V` for each `θ`. -/
+theorem average {F Y : Type*} [MeasurableSpace F] [MeasurableSpace Y] {γ : Measure F} [IsProbabilityMeasure γ] {μ : Measure W}
+    [IsProbabilityMeasure μ] {D : Measure Y} [IsProbabilityMeasure D] {f : F × (W × Y) → ℝ} (mf : Measurable f) (f0 : ∀ q, 0 ≤ f q) {V : ℝ}
+    (h : ∀ θ, Integrable (fun ω => f (θ, ω)) (μ.prod D)) (hV : ∀ θ, ∫ ω, f (θ, ω) ∂μ.prod D ≤ V) :
+    Integrable (fun ω : (F × W) × Y => f (ω.1.1, (ω.1.2, ω.2))) ((γ.prod μ).prod D) ∧
+      ∫ ω : (F × W) × Y, f (ω.1.1, (ω.1.2, ω.2)) ∂(γ.prod μ).prod D ≤ V := by
+  have as := measurePreserving_prodAssoc γ μ D
+  have i : Integrable f (γ.prod (μ.prod D)) := by
+    rw [integrable_prod_iff mf.aestronglyMeasurable]
+    refine ⟨.of_forall h, Integrable.mono' (integrable_const V) mf.norm.aestronglyMeasurable.integral_prod_right' (.of_forall fun θ => ?_)⟩
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+    simp only [Real.norm_of_nonneg (f0 _)]
+    exact hV θ
+  refine ⟨as.integrable_comp_of_integrable i, (as.integral_comp' (g := f)).trans_le ?_⟩
+  rw [integral_prod _ i]
+  calc _ ≤ ∫ _θ : F, V ∂γ := integral_mono i.integral_prod_left (integrable_const V) hV
+    _ = V := by simp
+
+/-- **From a normal prior to every parameter.** The unknown parameter is a number `t`, and an answer to the question `x` has at most
+the information `I b(x)` about it. If `X t` estimates `q + t p` with a mean squared error of at most `V` and costs at most `N` on
+average, for every `t`, then `p² ≤ V I N`. The proof gives `t` a normal prior and lets its variance tend to infinity. As in
+`bayes_stopping`, the questions `rule n` may depend on `n`. -/
+theorem every_center {ν : Measure Z} [IsProbabilityMeasure ν] {G : ℝ → Q → Z → A} {Λ : ℝ → ℝ → Q → Z → ℝ} {b : Q → ℝ} {I : ℝ}
+    (H : Informed ν G (1 : ℝ) Λ b I) (q p : ℝ) {μ : Measure W} [IsProbabilityMeasure μ] {rule : ℕ → ℕ → W × (ℕ → A) → Q}
+    (mr : ∀ n k, Measurable (rule n k)) (a₀ : A) {B : ℕ → ℝ} (hB : ∀ n t x ζ, used (rule n) (G t) a₀ b n x ζ ≤ B n)
+    {st : ℕ → Set (W × (ℕ → A))} (mst : ∀ n, MeasurableSet (st n)) {T : ℕ → W × (ℕ → A) → ℝ} (mT : ∀ n, Measurable (T n))
+    {X : ℝ → W × (ℕ → Z) → ℝ} (mX : Measurable fun r : ℝ × (W × (ℕ → Z)) => X r.1 r.2)
+    (hX : ∀ n t x ζ, (x, run (rule n) (G t) a₀ x ζ n) ∈ st n → T n (x, run (rule n) (G t) a₀ x ζ n) = X t (x, ζ))
+    (stop : ∀ t, ∀ᵐ ω : W × (ℕ → Z) ∂μ.prod (draws ν), ∀ᶠ n in atTop, (ω.1, run (rule n) (G t) a₀ ω.1 ω.2 n) ∈ st n)
+    {V N : ℝ} (h2 : ∀ t, MemLp (fun ω => X t ω - (q + t * p)) 2 (μ.prod (draws ν)))
+    (hV : ∀ t, ∫ ω, (X t ω - (q + t * p)) ^ 2 ∂μ.prod (draws ν) ≤ V)
+    (hN : ∀ t n, ∫ ω : W × (ℕ → Z), used (rule n) (G t) a₀ b n ω.1 ω.2 ∂μ.prod (draws ν) ≤ N) : p ^ 2 ≤ V * (I * N) := by
+  have mul : ∀ x y : ℝ, ⟪x, y⟫ = y * x := fun _ _ => rfl
+  have I0 := info_nonneg H
+  have N0 : 0 ≤ N := by have := hN 0 0; simpa [used] using this
+  -- the parameter `s θ` with a standard normal `θ`
+  have key : ∀ s : ℝ, 0 < s → p ^ 2 ≤ V * (1 / s ^ 2 + I * N) := fun s s0 => by
+    have ms : Measurable fun r : ℝ × (W × (ℕ → Z)) => s * r.1 := by fun_prop
+    have mg : Measurable fun r : ℝ × (W × (ℕ → Z)) => X (s * r.1) r.2 - (q + s * r.1 * p) :=
+      (mX.comp (ms.prodMk measurable_snd)).sub (by fun_prop)
+    have mu : ∀ n, Measurable fun r : ℝ × (W × (ℕ → Z)) => used (rule n) (G (s * r.1)) a₀ b n r.2.1 r.2.2 := fun n =>
+      measurable_used (V := ℝ) (G := G) H.mG H.mb (mr n) ms measurable_snd.fst n fun j _ => by fun_prop
+    have mf : ∀ n, Measurable fun r : ℝ × (W × (ℕ → Z)) => (r.2.1, run (rule n) (G (s * r.1)) a₀ r.2.1 r.2.2 n) := fun n =>
+      measurable_snd.fst.prodMk (measurable_run (V := ℝ) (G := G) H.mG (mr n) ms measurable_snd.fst n fun j _ => by fun_prop)
+    have err := average (γ := stdGaussian ℝ) (mg.pow_const 2) (fun _ => sq_nonneg _) (fun θ => (h2 (s * θ)).integrable_sq) fun θ => hV (s * θ)
+    have use := fun n => average (γ := stdGaussian ℝ) (mu n) (fun _ => used_nonneg H.b0 _ _ _) (fun θ => Integrable.mono' (integrable_const (B n))
+      ((mu n).comp measurable_prodMk_left).aestronglyMeasurable (.of_forall fun ω => by
+        rw [Real.norm_of_nonneg (used_nonneg H.b0 _ _ _)]; exact hB _ _ _ _)) fun θ => hN (s * θ) n
+    have stops : ∀ᵐ ω : (ℝ × W) × (ℕ → Z) ∂((stdGaussian ℝ).prod μ).prod (draws ν),
+        ∀ᶠ n in atTop, (ω.1.2, run (rule n) (G (s * ω.1.1)) a₀ ω.1.2 ω.2 n) ∈ st n := by
+      have es : {r : ℝ × (W × (ℕ → Z)) | ∀ᶠ n in atTop, (r.2.1, run (rule n) (G (s * r.1)) a₀ r.2.1 r.2.2 n) ∈ st n} =
+          ⋃ N : ℕ, ⋂ n : ℕ, ⋂ (_ : N ≤ n), (fun r : ℝ × (W × (ℕ → Z)) => (r.2.1, run (rule n) (G (s * r.1)) a₀ r.2.1 r.2.2 n)) ⁻¹' st n := by
+        ext r; simp [eventually_atTop]
+      have hs : ∀ᵐ r : ℝ × (W × (ℕ → Z)) ∂(stdGaussian ℝ).prod (μ.prod (draws ν)),
+          ∀ᶠ n in atTop, (r.2.1, run (rule n) (G (s * r.1)) a₀ r.2.1 r.2.2 n) ∈ st n := by
+        refine (Measure.ae_prod_iff_ae_ae ?_).mpr (.of_forall fun θ => stop (s * θ))
+        rw [es]
+        exact MeasurableSet.iUnion fun N => MeasurableSet.iInter fun n => MeasurableSet.iInter fun _ => mf n (mst n)
+      exact (measurePreserving_prodAssoc (stdGaussian ℝ) μ (draws ν)).quasiMeasurePreserving.ae hs
+    have e : ∀ x θ : ℝ, x - q - ⟪p, (0 : ℝ) + s • θ⟫ = x - (q + s * θ * p) := fun x θ => by rw [zero_add, smul_eq_mul, mul]; ring
+    have h := bayes_gaussian H 0 s0 (μ := μ) mr a₀ hB p mst (T := fun n r => T n r - q) (fun n => (mT n).sub_const q)
+      (S := fun ω => X (s * ω.1.1) (ω.1.2, ω.2) - q)
+      (fun n ω hn => by simp only [zero_add, smul_eq_mul] at hn ⊢; rw [hX n _ _ _ hn]) (by simpa only [zero_add, smul_eq_mul] using stops)
+      (by
+        simp only [e]
+        exact (memLp_two_iff_integrable_sq
+          (mg.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd))).aestronglyMeasurable).mpr err.1) (N := N) fun n => by simpa only [zero_add, smul_eq_mul] using (use n).2
+    simp only [e] at h
+    simpa [mul] using h.trans (mul_le_mul_of_nonneg_right err.2 (by positivity))
+  -- a flat prior
+  have lim : Tendsto (fun s : ℝ => V * (1 / s ^ 2 + I * N)) atTop (𝓝 (V * (0 + I * N))) :=
+    ((tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero)).add_const _).const_mul _
+  rw [zero_add] at lim
+  exact ge_of_tendsto lim ((eventually_gt_atTop 0).mono fun s hs => key s hs)
 
 /-! ### Gaussian score noise -/
 
@@ -218,8 +301,8 @@ theorem measurable_avg : Measurable (avg : (E × ℕ) × (ℕ → E) → E) := b
   exact h3
 
 /-- The mean of a batch of `q.2` answers at the point `q.1`. -/
-noncomputable def batchAns (H S : E →L[ℝ] E) (c : E) (q : E × ℕ) (ζ : ℕ → E) : E := (q.2 : ℝ)⁻¹ • ∑ j ∈ range q.2,
-    ans H S c q.1 (ζ j)
+noncomputable def batchAns (H S : E →L[ℝ] E) (c : E) (q : E × ℕ) (ζ : ℕ → E) : E :=
+  (q.2 : ℝ)⁻¹ • ∑ j ∈ range q.2, ans H S c q.1 (ζ j)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem avg_run (H S : E →L[ℝ] E) (c : E) (q : E × ℕ) (ζ : ℕ → E) :
@@ -240,37 +323,5 @@ theorem worst_shift {H S J : E →L[ℝ] E} (HJ : ∀ x, H (J x) = x) (sJ : ∀ 
     H (J (S (S.adjoint (J w)))) = S (S.adjoint (J w)) ∧ ⟪w, J (S (S.adjoint (J w)))⟫ = ‖S.adjoint (J w)‖ ^ 2 := by
   refine ⟨HJ _, ?_⟩
   rw [← sJ, ← ContinuousLinearMap.adjoint_inner_left, real_inner_self_eq_norm_sq]
-
-/-- `cor:direction`: Gaussian noise with covariance `S S*` per datum-gradient, batches whose sizes are chosen as the run goes,
-and any stopping rule. The center is `c₀ + s θ` with a standard Gaussian `θ`, and `X` is any estimate of `⟪w, c⟫`. With
-`s² = ‖S* J w‖² = w · H⁻¹ S S* H⁻¹ w`, the mean squared error times the expected number of datum-gradients is at least `s²`, up
-to the information in the prior. -/
-theorem direction {H S J : E →L[ℝ] E} (HJ : ∀ x, H (J x) = x) (sJ : ∀ x y, ⟪J x, y⟫ = ⟪x, J y⟫) (w c₀ : E) {s : ℝ} (s0 : 0 < s)
-    {μ : Measure W} [IsProbabilityMeasure μ] {rule : ℕ → W × (ℕ → E) → E × ℕ} (mr : ∀ k, Measurable (rule k)) {B : ℕ → ℝ}
-    (hB : ∀ n c x ζ, used rule (batchAns H S c) 0 (fun q => (q.2 : ℝ)) n x ζ ≤ B n) {st : ℕ → Set (W × (ℕ → E))}
-    (mst : ∀ n, MeasurableSet (st n)) {T : ℕ → W × (ℕ → E) → ℝ} (mT : ∀ n, Measurable (T n)) {X : (E × W) × (ℕ → ℕ → E) → ℝ}
-    (hX : ∀ n (ω : (E × W) × (ℕ → ℕ → E)), (ω.1.2, run rule (batchAns H S (c₀ + s • ω.1.1)) 0 ω.1.2 ω.2 n) ∈ st n →
-      T n (ω.1.2, run rule (batchAns H S (c₀ + s • ω.1.1)) 0 ω.1.2 ω.2 n) = X ω)
-    (stop : ∀ᵐ ω : (E × W) × (ℕ → ℕ → E) ∂((stdGaussian E).prod μ).prod (draws (draws (stdGaussian E))),
-      ∀ᶠ n in atTop, (ω.1.2, run rule (batchAns H S (c₀ + s • ω.1.1)) 0 ω.1.2 ω.2 n) ∈ st n)
-    (h2 : MemLp (fun ω : (E × W) × (ℕ → ℕ → E) => X ω - ⟪w, c₀ + s • ω.1.1⟫) 2
-      (((stdGaussian E).prod μ).prod (draws (draws (stdGaussian E))))) {N : ℝ}
-    (hN : ∀ n, ∫ ω : (E × W) × (ℕ → ℕ → E), used rule (batchAns H S (c₀ + s • ω.1.1)) 0 (fun q => (q.2 : ℝ)) n ω.1.2 ω.2
-      ∂((stdGaussian E).prod μ).prod (draws (draws (stdGaussian E))) ≤ N) :
-    (‖S.adjoint (J w)‖ ^ 2) ^ 2 ≤ (∫ ω : (E × W) × (ℕ → ℕ → E), (X ω - ⟪w, c₀ + s • ω.1.1⟫) ^ 2
-      ∂((stdGaussian E).prod μ).prod (draws (draws (stdGaussian E)))) *
-        (‖J (S (S.adjoint (J w)))‖ ^ 2 / s ^ 2 + ‖S.adjoint (J w)‖ ^ 2 * N) := by
-  obtain ⟨h1, h2'⟩ := worst_shift (S := S) HJ sJ w
-  obtain ⟨Λ, hΛ⟩ := informed_batch H S h1
-  have := bayes_gaussian hΛ c₀ s0 (μ := μ) mr 0 hB w mst mT hX stop h2 hN
-  rwa [h2'] at this
-
-/-- `cor:direction` for runs of growing length: `n · mse → avar` and `cost / n → crec` give `avar · crec ≥ s²`. -/
-theorem direction_long_run {v N : ℕ → ℝ} {s2 Ip avar crec : ℝ} (s0 : 0 < s2) (h : ∀ n, 0 < n → s2 ^ 2 ≤ v n * (Ip + s2 * N n))
-    (hv : Tendsto (fun n : ℕ => n * v n) atTop (𝓝 avar)) (hN : Tendsto (fun n : ℕ => N n / n) atTop (𝓝 crec)) : s2 ≤ avar *
-        crec := by
-  have := long_run h hv hN
-  rw [sq] at this
-  exact le_of_mul_le_mul_right this s0
 
 end RTS.CostGaussian

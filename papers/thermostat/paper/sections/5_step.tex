@@ -7,19 +7,23 @@ Advancing one unit of physical integration time requires $1/h$ steps, so choosin
 Three distinct physical limits govern the finite step size $h$ in \cref{alg:thermostat}. First, leapfrog discretization must stay stable against the steepest precision eigenvalue $\lambda_{\max}(H)$ of $H = \nabla^2 L(x_\star)$. Second, mean directional damping $\E[\bar\lambda]$ must stay well below unity so second-order $O(z^2)$ residuals remain small. Third, outlier batches whose largest half-batch eigenvalue $\lambda_1$ exceeds the cap $\omega = 3/2$ leak excess heat past $\hat K$, and that leaked tail heat can only be drained by the explicit OU velocity refresh, whose per-step dissipation scales as $\tanh(\gamma_r h/2)$.
 
 \begin{theorem}[Finite-step variance guarantee]\label{thm:rule}
-Let $\pi = \Normal(x_\star, H^{-1})$ with mean-zero, finitely supported, position-independent per-observation gradient errors. Fix even $B \ge 4$ and $\gamma_r > 0$, and let $\lambda_1$ and $\bar\lambda$ be the largest eigenvalues of $X_1$ and $\frac{1}{2}(X_1 + X_2)$ for one batch. If $h > 0$ satisfies
+Let $\pi = \Normal(x_\star, H^{-1})$, and let the per-observation gradient errors have mean zero, finite second moments, and a distribution that does not depend on the position. Fix even $B \ge 4$ and $\gamma_r > 0$, and let $\lambda_1$ and $\bar\lambda$ be the largest eigenvalues of $X_1$ and $\frac{1}{2}(X_1 + X_2)$ for one batch. If $h > 0$ satisfies
 \begin{equation}\label{eq:rule}
 h^2 \lambda_{\max}(H) \le 0.16, \qquad \E[\bar\lambda] \le 0.4, \qquad \E\Bigl[\max\bigl\{\lambda_1 - \tfrac{3}{2},\, 0\bigr\}\Bigr] \le 0.41 \tanh\Bigl(\frac{\gamma_r h}{2}\Bigr),
 \end{equation}
-then from every initial state with finite second moments, the position covariance matrix of \cref{alg:thermostat} converges to a unique matrix $S$ satisfying
+then \cref{alg:thermostat} has exactly one stationary distribution. Its mean is $(x_\star, 0)$, and its covariance matrices $S$ of the positions and $S_v$ of the velocities satisfy
 \begin{equation}\label{eq:rule-band}
-0.841\,H^{-1} \preceq S \preceq 1.146\,H^{-1}.
+0.841\,H^{-1} \preceq S \preceq 1.146\,H^{-1}, \qquad 0.841\,I \preceq S_v \preceq 1.363\,I.
+\end{equation}
+From every initial state with finite second moments, the means and covariance matrices of the positions and velocities converge to these stationary values. The same conclusions hold under the weaker conditions
+\begin{equation}\label{eq:rule-joint}
+\tfrac{19}{16}\,\E[\bar\lambda] + h^2 \lambda_{\max}(H) \le 0.636, \qquad \E\Bigl[\max\bigl\{\lambda_1 - \tfrac{3}{2},\, 0\bigr\}\Bigr] \le 0.413 \tanh\Bigl(\frac{\gamma_r h}{2}\Bigr).
 \end{equation}
 \end{theorem}
 
-The Loewner sandwich \eqref{eq:rule-band} holds the posterior SD of \emph{every} linear functional $w \cdot x$ within $9\%$ of truth, independently of dimension $D$, condition number $\kappa = \lambda_{\max}(H)/\lambda_{\min}(H)$, noise rank, and batch size $B$. This containment answers the subspace-collapse boundary of scalar constant-speed friction \citep{speagle_2026raytracer}: whereas a fixed global speed can freeze the noiseless axes that exist whenever $D > N$, directional friction traps both data-rich and zero-noise directions inside \eqref{eq:rule-band} simultaneously. Physically, $h\sqrt{\lambda_{\max}(H)} \le 0.4$ stays well below the Verlet limit of $2$, $\E[\bar\lambda] \le 0.4$ automatically shrinks $h$ when $D \gg B$ pushes $\E[\bar\lambda] = O(z D/B)$ (\cref{eq:trace}), and the third inequality keeps uncapped spike heat inside the explicit OU refresh budget.
+The Loewner sandwich \eqref{eq:rule-band} holds the posterior SD of \emph{every} linear functional $w \cdot x$ within $9\%$ of truth, independently of dimension $D$, condition number $\kappa = \lambda_{\max}(H)/\lambda_{\min}(H)$, noise rank, and batch size $B$. This containment answers the subspace-collapse boundary of scalar constant-speed friction \citep{speagle_2026raytracer}: whereas a fixed global speed can freeze the noiseless axes that exist whenever $D > N$, directional friction traps both data-rich and zero-noise directions inside \eqref{eq:rule-band} simultaneously. Physically, $h\sqrt{\lambda_{\max}(H)} \le 0.4$ stays well below the Verlet limit of $2$, $\E[\bar\lambda] \le 0.4$ automatically shrinks $h$ when $D \gg B$ pushes $\E[\bar\lambda] = O(z D/B)$ (\cref{eq:trace}), and the third inequality keeps uncapped spike heat inside the explicit OU refresh budget. Warm-up measures the three conditions of \eqref{eq:rule} separately. By \eqref{eq:rule-joint} curvature and noise share one budget. Without noise it allows $h\sqrt{\lambda_{\max}(H)} \le 0.797$, and with negligible curvature it allows $\E[\bar\lambda] \le 0.535$. If only $h^2\lambda_{\max}(H) \le 0.16$ holds, the chain still has exactly one stationary distribution with the exact mean for every noise level, with the wider variance bounds of \cref{app:rule}.
 
-\Cref{thm:rule} avoids both dimensional factors and unknown fourth-moment kurtosis constants because spectral clipping enforces $0 \preceq \hat X_a \preceq \frac{3}{2}I$ deterministically, bounding random friction variance $V_{\mathrm{fl}}$ linearly in the clipped mean friction $\bar C_1 = \E[\hat X_1]$ via Minkowski's inequality without invoking fourth moments. Because one transition maps positive semidefinite quadratic forms monotonically, \cref{app:rule} builds explicit super-invariant and sub-invariant quadratic forms around $H^{-1}$ that sandwich $S$ directly in Loewner order (Online Supplement, \cref{S-fig:s-matrix-sandwich} of \cref{S-sec:s-automatic}). Unlike rules requiring full-dataset energy checks \citep{robnik_2026}, quadratic preconditioners \citep{wang_2026}, or heuristic tuning \citep{coullon_2023}, \eqref{eq:rule} is matrix-free and non-asymptotic.
+\Cref{thm:rule} avoids both dimensional factors and unknown fourth-moment kurtosis constants because spectral clipping enforces $0 \preceq \hat X_a \preceq \frac{3}{2}I$ deterministically, bounding random friction variance $V_{\mathrm{fl}}$ linearly in the clipped mean friction $\bar C_1 = \E[\hat X_1]$ via Minkowski's inequality without invoking fourth moments, which may be infinite. Because one transition maps positive semidefinite quadratic forms monotonically, \cref{app:rule} builds explicit super-invariant and sub-invariant quadratic forms around $H^{-1}$ that sandwich $S$ directly in Loewner order (Online Supplement, \cref{S-fig:s-matrix-sandwich} of \cref{S-sec:s-automatic}). Unlike rules requiring full-dataset energy checks \citep{robnik_2026}, quadratic preconditioners \citep{wang_2026}, or heuristic tuning \citep{coullon_2023}, \eqref{eq:rule} is matrix-free and non-asymptotic.
 
 \subsection{Automatic Step Selection and Online Diagnostics}\label{sec:automatic}
 
@@ -51,10 +55,11 @@ In the setting of \cref{thm:rule} with nonzero noise, let $h_+$ be the largest s
 \E[\bar\lambda] \le \tfrac{4}{3}\cdot 0.4, \qquad \E\bigl[X_1 - \hat X_1\bigr] \preceq 0.03\,\E[\hat X_1] + \tfrac{4}{3}\cdot 0.41 \tanh\Bigl(\frac{\gamma_r h}{2}\Bigr) I.
 \end{equation}
 \begin{enumerate}[label=(\roman*)]
-\item For every $h \le h_+$ with $h^2 \lambda_{\max}(H) \le \frac{1}{2}$, the position covariance matrix of \cref{alg:thermostat} converges from every start with finite second moments to a matrix $S$ satisfying
+\item For every $h \le h_+$ with $h^2 \lambda_{\max}(H) \le \frac{1}{2}$, \cref{alg:thermostat} has exactly one stationary distribution. Its mean is $(x_\star, 0)$, its covariance matrices satisfy
 \begin{equation}\label{eq:automatic-band}
-0.716\,H^{-1} \preceq S \preceq 1.267\,H^{-1}.
+0.716\,H^{-1} \preceq S \preceq 1.267\,H^{-1}, \qquad 0.716\,I \preceq S_v \preceq 1.767\,I,
 \end{equation}
+and the means and covariance matrices converge to these stationary values from every start with finite second moments.
 \item Let $p_+$ be the probability that empirical averages over $R$ independent batches satisfy the last two inequalities of \cref{alg:step} at step size $h_+$. Then the step size returned by \cref{alg:step} from $R$ batches satisfies part~(i) with probability at least $1 - p_+ - 4 \cdot 10^{-6}\sqrt{D}$.
 \end{enumerate}
 \end{theorem}

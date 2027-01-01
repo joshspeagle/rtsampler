@@ -1,7 +1,7 @@
 import RTS.Cost.Subsampling.FiniteDataRegression
 
 /-!
-# Samplers that evaluate gradients of single data (paper: `prop:finite`)
+# Samplers that evaluate gradients of single data (paper: `prop:f-finite-data`)
 
 Such a sampler chooses a datum `j` and a point `x` from its start, its auxiliary randomness and the earlier answers, and
 receives `∇L_j(x) = (⟪a_j, x⟫ - y_j) / s² a_j`. The answer is a function of `x` and `y_j`, so the sampler can be run on the
@@ -124,7 +124,7 @@ theorem hasGradient (j : ι) (x : E) (t : ℝ) : HasFDerivAt (fun x : E => (⟪a
   simp [real_inner_smul_left]
   ring
 
-/-- `prop:finite`(i): the mean squared error of any estimate of `⟪w, θ⟫` that is computed from the start, auxiliary randomness
+/-- `prop:f-finite-data`(i): the mean squared error of any estimate of `⟪w, θ⟫` that is computed from the start, auxiliary randomness
 and `n` gradients of single data at points of the sampler's choice is at least the mean of `⟪w, H_S⁻¹ w⟫` over the set `S` of
 data used. -/
 theorem gradient_floor {who : ℕ → U × (ℕ → E) → Option ι} {pt : ℕ → U × (ℕ → E) → E}
@@ -139,7 +139,7 @@ theorem gradient_floor {who : ℕ → U × (ℕ → E) → Option ι} {pt : ℕ 
     (mT.comp (measurable_fst.prodMk (measurable_replay mw mp (measurable_grad (s := s) (a := a)) n))) w
   simpa only [replay_look, used_eq] using h
 
-/-- `prop:finite`(ii) for gradients: an estimate as accurate as the mean of `k` independent draws from the posterior needs
+/-- `prop:f-finite-data`(ii) for gradients: an estimate as accurate as the mean of `k` independent draws from the posterior needs
 gradients of data that carry, together with the prior, at least the share `k / (1 + k)` of the information along `w`. -/
 theorem gradient_share {who : ℕ → U × (ℕ → E) → Option ι} {pt : ℕ → U × (ℕ → E) → E}
     (l0 : 0 < lam) (s0 : 0 < s) (hJ : ∀ S x, prec lam s a S (J S x) = x)
@@ -211,7 +211,7 @@ theorem location {who : ℕ → U × (ℕ → ℝ) → Option ι} {pt : ℕ → 
   linarith
 
 omit [MeasurableSpace U] in
-/-- `prop:finite`(iii): the sampler that evaluates the gradient of each datum once, at the point `0`, knows the mean of the
+/-- `prop:f-finite-data`(iii): the sampler that evaluates the gradient of each datum once, at the point `0`, knows the mean of the
 posterior exactly, whatever the parameter and the errors are. No bound on the cost of further effective samples can hold for all
 samplers of this kind. -/
 theorem one_pass (hJ : ∀ S x, prec lam s a S (J S x) = x) (w : E) : ∃ who : ℕ → U × (ℕ → E) → Option ι,

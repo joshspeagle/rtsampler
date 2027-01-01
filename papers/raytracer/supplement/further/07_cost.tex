@@ -55,7 +55,7 @@ exists and is finite. If the mean squared error of a method is at most $1/k$ for
 \end{proposition}
 
 \begin{proof}
-We follow the proof of \cref{M-thm:floor}(i) in \cref{sec:s-floor}. The weight of an observation is now $l_t = \varrho(z - te_1)/\varrho(z)$. It has mean one, and $\E l_t^2 = e^{\kappa(t)}$ with $\kappa(t)/t^2\to\mathcal I$ as $t\to0$. A function of the oracle outputs changes its distribution by the same weights. Let $L_t$ be the product of $f_\tau(\xstar + te_1)/f_\tau(\xstar)$ and of the weights of the observations in the first $j$ queries, whose number $n_j$ is at most a constant $\mathsf b$. By induction over the queries $\E[L_t^2e^{-\kappa(t)n_j}]\le e^{t^2/\tau^2}$. Hence $\E(L_t - 1)^2\to0$ as $t\to0$, and from $e^{\kappa n_j}\le1 + \kappa n_j + O(\kappa^2)$ we get
+We follow the proof of \cref{M-thm:floor}(i) in \cref{sec:s-floor}. The weight of an observation is now $l_t = \varrho(z - te_1)/\varrho(z)$. It has mean one, and $\E l_t^2 = e^{\kappa(t)}$ with $\kappa(t)/t^2\to\mathcal I$ as $t\to0$. A function of the oracle outputs changes its distribution by the same weights. Let $L_t$ be the product of $f_\tau(\xstar + te_1)/f_\tau(\xstar)$ and of the weights of the observations in the run that is cut at $j$ as in \cref{sec:s-floor}, whose number $n_j$ is at most $j^2$. By induction over the queries $\E[L_t^2e^{-\kappa(t)n_j}]\le e^{t^2/\tau^2}$. Hence $\E(L_t - 1)^2\to0$ as $t\to0$, and from $e^{\kappa n_j}\le1 + \kappa n_j + O(\kappa^2)$ we get
 \[
 \limsup_{t\to0}\frac{\E L_t^2 - 1}{t^2}\le\frac1{\tau^2} + \mathcal I\,\E n_j .
 \]

@@ -99,38 +99,37 @@ theorem covMatrix_sym (hX : MemLp X 2 P) (a b : E) : ⟪covMatrix P X a, b⟫ = 
 theorem covMatrix_form (hX : MemLp X 2 P) (a : E) : ⟪a, covMatrix P X a⟫ = Var[fun ω => ⟪a, X ω⟫; P] := by
   rw [covMatrix_apply hX, covariance_self (memLp_form hX a).aemeasurable]
 
-/-- Matrices converge if all their entries converge. -/
-theorem tendsto_of_forms {α : Type*} {l : Filter α} {A : α → E →L[ℝ] E} {S : E →L[ℝ] E}
-    (h : ∀ a b, Tendsto (fun k => ⟪a, A k b⟫) l (𝓝 ⟪a, S b⟫)) : Tendsto A l (𝓝 S) := by
+omit [FiniteDimensional ℝ E] [IsProbabilityMeasure P] in
+/-- A symmetric matrix as a combination of finitely many values of its quadratic form. -/
+theorem sum_forms [FiniteDimensional ℝ E] {T : E →L[ℝ] E} (sT : ∀ x y, ⟪T x, y⟫ = ⟪x, T y⟫) : T = ∑ j, ∑ i,
+    (1 / 4 * (⟪stdOrthonormalBasis ℝ E i + stdOrthonormalBasis ℝ E j, T (stdOrthonormalBasis ℝ E i + stdOrthonormalBasis ℝ E j)⟫ -
+      ⟪stdOrthonormalBasis ℝ E i - stdOrthonormalBasis ℝ E j, T (stdOrthonormalBasis ℝ E i - stdOrthonormalBasis ℝ E j)⟫)) •
+        (innerSL ℝ (stdOrthonormalBasis ℝ E j)).smulRight (stdOrthonormalBasis ℝ E i) := by
+  have pol : ∀ a b, 1 / 4 * (⟪a + b, T (a + b)⟫ - ⟪a - b, T (a - b)⟫) = ⟪a, T b⟫ := fun a b => by
+    have : ⟪b, T a⟫ = ⟪a, T b⟫ := by rw [← sT, real_inner_comm]
+    simp only [map_add, map_sub, inner_add_left, inner_add_right, inner_sub_left, inner_sub_right, this]; ring
   obtain ⟨e, he⟩ : ∃ e, e = stdOrthonormalBasis ℝ E := ⟨_, rfl⟩
-  have k : ∀ T : E →L[ℝ] E, T = ∑ j, ∑ i, ⟪e i, T (e j)⟫ • (innerSL ℝ (e j)).smulRight (e i) := fun T => by
-    ext x
-    have : T x = ∑ j, ⟪e j, x⟫ • T (e j) := by
-      conv_lhs => rw [← e.sum_repr' x, map_sum]
-      exact sum_congr rfl fun j _ => map_smul _ _ _
-    rw [this]
-    simp only [_root_.sum_apply]
-    refine sum_congr rfl fun j _ => ?_
-    conv_lhs => rw [← e.sum_repr' (T (e j)), smul_sum]
-    refine sum_congr rfl fun i _ => ?_
-    change _ = ⟪e i, T (e j)⟫ • (⟪e j, x⟫ • e i)
-    rw [smul_smul, smul_smul, mul_comm]
-  rw [k S, show A = fun q => ∑ j, ∑ i, ⟪e i, A q (e j)⟫ • (innerSL ℝ (e j)).smulRight (e i) from funext fun q => k (A q)]
-  exact tendsto_finsetSum _ fun j _ => tendsto_finsetSum _ fun i _ => (h _ _).smul_const _
+  simp only [pol, ← he]
+  ext x
+  have : T x = ∑ j, ⟪e j, x⟫ • T (e j) := by
+    conv_lhs => rw [← e.sum_repr' x, map_sum]
+    exact sum_congr rfl fun j _ => map_smul _ _ _
+  rw [this]
+  simp only [_root_.sum_apply]
+  refine sum_congr rfl fun j _ => ?_
+  conv_lhs => rw [← e.sum_repr' (T (e j)), smul_sum]
+  refine sum_congr rfl fun i _ => ?_
+  change _ = ⟪e i, T (e j)⟫ • (⟪e j, x⟫ • e i)
+  rw [smul_smul, smul_smul, mul_comm]
 
 /-- Covariance matrices converge if the variance along every direction converges. -/
 theorem covConverges_of_variance {X : ℕ → Ω → E} {S : E →L[ℝ] E} (hX : ∀ k, MemLp (X k) 2 P)
     (sS : ∀ x y, ⟪S x, y⟫ = ⟪x, S y⟫) (h : ∀ a, Tendsto (fun k => Var[fun ω => ⟪a, X k ω⟫; P]) atTop (𝓝 ⟪a, S a⟫)) :
     CovConverges P X S := by
   refine ⟨hX, ?_⟩
-  have pol : ∀ T : E →L[ℝ] E, (∀ x y, ⟪T x, y⟫ = ⟪x, T y⟫) → ∀ a b,
-      ⟪a, T b⟫ = 1 / 4 * (⟪a + b, T (a + b)⟫ - ⟪a - b, T (a - b)⟫) := fun T sT a b => by
-    have : ⟪b, T a⟫ = ⟪a, T b⟫ := by rw [← sT, real_inner_comm]
-    simp only [map_add, map_sub, inner_add_left, inner_add_right, inner_sub_left, inner_sub_right, this]; ring
-  refine tendsto_of_forms fun a b => ?_
-  rw [pol S sS a b]
-  simp only [fun k => pol _ (covMatrix_sym (hX k)) a b, fun k => covMatrix_form (hX k)]
-  exact ((h _).sub (h _)).const_mul _
+  rw [sum_forms sS, funext fun k => sum_forms (covMatrix_sym (hX k))]
+  simp only [fun k => covMatrix_form (hX k)]
+  exact tendsto_finsetSum _ fun j _ => tendsto_finsetSum _ fun i _ => (((h _).sub (h _)).const_mul _).smul_const _
 
 /-- If the covariance matrices converge, then so does the variance along every direction. -/
 theorem CovConverges.variance {X : ℕ → Ω → E} {S : E →L[ℝ] E} (h : CovConverges P X S) (a : E) :

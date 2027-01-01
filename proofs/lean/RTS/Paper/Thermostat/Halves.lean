@@ -5,18 +5,16 @@ import RTS.Paper.Thermostat.Lemmas
 
 The paper:
 
-> **Proposition 3 (Two halves measure the error).** Let `X₁` and `X₂` be independent random symmetric matrices with the same distribution,
-> the mean `Z` and finite second moments. Then
+> **Proposition 3 (Two halves cancel fluctuation heating).** Let `X₁` and `X₂` be i.i.d. random symmetric matrices with mean `Z` and finite
+> second moments. Then
 >
 > `E[(I - (1/4) (X₁ + X₂))²] = (I - (1/2) Z)² + (1/16) E[(X₁ - X₂)²]`.
 
-and in `sec:algorithm`, after the eigenvalues above the cap `3/2` have been replaced by `3/2`:
-
-> All eigenvalues of the damping matrix in (14) then lie between `1/4` and `1` (Online Appendix 1), so that the friction never reverses and
-> never lengthens a velocity.
+The text of `sec:algorithm` says that clipping at the cap `3/2` confines every eigenvalue of the damping matrix
+`K̂ = I - (1/4) (X̂₁ + X̂₂) - (1/32) (X̂₁ - X̂₂)²` to `[1/4, 1]`, which is `eq:s-friction-range` in the Online Supplement.
 
 **Where to look.** `halves` is the proposition. `halves_of_batch` shows that the estimates of the algorithm satisfy its assumptions.
-`friction_eigenvalues` is the sentence on the eigenvalues.
+`friction_eigenvalues` is the statement on the eigenvalues.
 
 **Notation.** A matrix is a linear map `E →L[ℝ] E` on a Euclidean space `E`, and `1` is the identity matrix. The random matrices are
 functions on a probability space `Ω` with the distribution `P`. `MemLp X 2 P` says that the second moments are finite. For symmetric
@@ -99,7 +97,7 @@ theorem integral_first {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [C
 
 /-- **The two estimates from one batch** satisfy the assumptions of the proposition, at every position and for every distribution of the
 gradients: they are independent, they have the same distribution, their second moments are finite, and their mean is
-`Z = (h² / B) Σ₁`, where `Σ₁` is the covariance matrix of one estimate. This is the statement after (13) in the paper. -/
+`Z = (h² / B) Σ₁`, where `Σ₁` is the covariance matrix of one estimate. This is the statement after (16), `eq:halves`, in the paper. -/
 theorem halves_of_batch (hB : 2 ≤ Fintype.card J) (p : Measure ι) [IsProbabilityMeasure p] (g : ι → E) (h : ℝ) :
     IndepFun (fun b : (J → ι) × (J → ι) => halfCov h fun j => g (b.1 j)) (fun b => halfCov h fun j => g (b.2 j)) (batchLaw J p) ∧
     IdentDistrib (fun b : (J → ι) × (J → ι) => halfCov h fun j => g (b.1 j)) (fun b => halfCov h fun j => g (b.2 j))

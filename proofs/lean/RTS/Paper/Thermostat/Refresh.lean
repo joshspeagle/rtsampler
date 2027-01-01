@@ -2,18 +2,18 @@ import RTS.Paper.Thermostat.Lemmas
 import RTS.Directional.Midpoint.NoiseAsRefresh
 
 /-!
-# Noise as a refresh (`prop:refresh`, Proposition 2)
+# Matched directional noise acts as a velocity refresh (`prop:refresh`, Proposition 2)
 
 The paper:
 
-> **Proposition 2 (Noise as a refresh).** Let the error of `ḡ(y)` be normal with the known covariance matrix `Z(y)/h²`. Then the kick (10)
-> has the same distribution as three moves that use the full score `s(y)`, namely half a kick `v ← v + (h/2) s(y)`, a partial refresh
-> `v ← K v + (I - K²)^{1/2} ξ` with `K = (I - (1/4) Z)(I + (1/4) Z)⁻¹` and a standard normal `ξ`, and another half of the kick. For every
-> target the mini-batch chain is therefore equal in distribution to a chain with full scores.
+> **Proposition 2 (Matched directional noise acts as a velocity refresh).** Suppose the batch-mean error `ζ̄(y) = ḡ(y) - s(y)` is Gaussian with
+> known covariance `Z(y)/h²`. Then the kick (13) has the same conditional distribution as three exact-score operations: a half kick
+> `v ← v + (h/2) s(y)`, a partial Gaussian refresh `v ← K v + (I - K²)^{1/2} ξ` with `K = (I - (1/4) Z(y))(I + (1/4) Z(y))⁻¹` and
+> `ξ ~ N(0, I_D)`, and a second half kick. For every target posterior, the mini-batch chain equals an exact-score chain in distribution.
 
-The kick (10) is defined by `(I + Z/4) v⁺ = (I - Z/4) v + h ḡ(y)`.
+The kick (13), `eq:midpoint`, is defined by `(I + Z/4) v⁺ = (I - Z/4) v + h ḡ(y)`.
 
-**Where to look.** `balancedKick` is the kick (10), and `balancedKick_iff` says that it is the only solution of the equation. `threeMoves`
+**Where to look.** `balancedKick` is the kick (13), and `balancedKick_iff` says that it is the only solution of the equation. `threeMoves`
 are the three moves. `refresh` is the proposition: part 1 compares the kicks, and part 2 compares the distributions of the whole chains.
 
 **Notation.** `ℝ^D` is a Euclidean space `E`, a matrix is a linear map `E →L[ℝ] E`, `1` is the identity matrix, and `Ring.inverse A` is
@@ -36,14 +36,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {Ω : Type
 
 /-! ### Definitions -/
 
-/-- **The kick (10)**, solved for the new velocity: `v⁺ = (I + Z/4)⁻¹ ((I - Z/4) v + h g)`. Here `g` is the estimated score. -/
+/-- **The kick (13)**, solved for the new velocity: `v⁺ = (I + Z/4)⁻¹ ((I - Z/4) v + h g)`. Here `g` is the estimated score. -/
 noncomputable def balancedKick (h : ℝ) (Z : E →L[ℝ] E) (g v : E) : E :=
   Ring.inverse (1 + (1 / 4 : ℝ) • Z) ((1 - (1 / 4 : ℝ) • Z) v + h • g)
 
 /-- The matrix `K = (I - Z/4) (I + Z/4)⁻¹` of the partial refresh. -/
 noncomputable def balancedDamping (Z : E →L[ℝ] E) : E →L[ℝ] E := (1 - (1 / 4 : ℝ) • Z) * Ring.inverse (1 + (1 / 4 : ℝ) • Z)
 
-/-- One step of the mini-batch chain with the kick (10). The random numbers are the draw `u.1` of the batch and the vector `u.2` of the last
+/-- One step of the mini-batch chain with the kick (13). The random numbers are the draw `u.1` of the batch and the vector `u.2` of the last
 refresh. -/
 noncomputable def balancedStep (h γ : ℝ) (Z : E → E →L[ℝ] E) (gbar : E → Ω → E) (z : State E) (u : Ω × E) : State E :=
   driftRefresh h γ (mid h z) (balancedKick h (Z (mid h z)) (gbar (mid h z) u.1) z.2) u.2
@@ -217,7 +217,7 @@ theorem driftRefresh_measurable {X : Type*} [MeasurableSpace X] {h γ : ℝ} {a 
 
 end Bridge
 
-/-- The kick (10) is the only solution of the equation that defines it. -/
+/-- The kick (13) is the only solution of the equation that defines it. -/
 theorem balancedKick_iff {Z : E →L[ℝ] E} (hZ : 0 ≤ Z) (h : ℝ) (g v w : E) :
     (1 + (1 / 4 : ℝ) • Z) w = (1 - (1 / 4 : ℝ) • Z) v + h • g ↔ w = balancedKick h Z g v := by
   borelize E

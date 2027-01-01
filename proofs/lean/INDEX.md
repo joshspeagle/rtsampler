@@ -12,20 +12,20 @@ The numbered statements of the two papers, each in a file with its text, its def
 |---|---|---|
 | [Thermostat](RTS/Paper/Thermostat.lean) | The statements of "A Directional Thermostat for Mini-Batch Posterior Sampling": list of the statements | |
 | [Algorithm](RTS/Paper/Thermostat/Algorithm.lean) | The algorithm (`alg:thermostat`, Algorithm 1) | `ThermoAlgorithm`, namespace `RTS.Paper.Thermostat` |
-| [OneFriction](RTS/Paper/Thermostat/OneFriction.lean) | One friction (`prop:one-friction`, Proposition 1) | `ThermoOneFriction`, namespace `RTS.Paper.Thermostat` |
-| [Refresh](RTS/Paper/Thermostat/Refresh.lean) | Noise as a refresh (`prop:refresh`, Proposition 2) | `ThermoRefresh`, namespace `RTS.Paper.Thermostat` |
+| [OneFriction](RTS/Paper/Thermostat/OneFriction.lean) | Scalar friction yields anisotropic variances (`prop:one-friction`, Proposition 1) | `ThermoOneFriction`, namespace `RTS.Paper.Thermostat` |
+| [Refresh](RTS/Paper/Thermostat/Refresh.lean) | Matched directional noise acts as a velocity refresh (`prop:refresh`, Proposition 2) | `ThermoRefresh`, namespace `RTS.Paper.Thermostat` |
 | [Halves](RTS/Paper/Thermostat/Halves.lean) | The two halves of a batch (`prop:halves`, Proposition 3) and the damping matrix | `ThermoHalves`, namespace `RTS.Paper.Thermostat` |
-| [SkewedErrors](RTS/Paper/Thermostat/SkewedErrors.lean) | The mean of a kick (from the text of `sec:relation`, with `prop:s-skewed`(i) of Online Appendix 1) | `ThermoSkewedErrors`, namespace `RTS.Paper.Thermostat` |
+| [SkewedErrors](RTS/Paper/Thermostat/SkewedErrors.lean) | The mean of a kick (from the text of `sec:thermostat`, with `prop:s-skewed`(i) of the Online Supplement) | `ThermoSkewedErrors`, namespace `RTS.Paper.Thermostat` |
 | [Table](RTS/Paper/Thermostat/Table.lean) | The models of Table 1 (`tab:models`, upper part) | `ThermoTable`, namespace `RTS.Paper.Thermostat` |
-| [Bias](RTS/Paper/Thermostat/Bias.lean) | Theorem 4 (`thm:bias`): the bias is of second order in the step size | `ThermoBias`, namespace `RTS.Paper.Thermostat` |
-| [Epochs](RTS/Paper/Thermostat/Epochs.lean) | Shuffled epochs (`prop:epochs`, Proposition 5) | `ThermoEpochs`, namespace `RTS.Paper.Thermostat` |
-| [StepRule](RTS/Paper/Thermostat/StepRule.lean) | The step rule (`thm:rule`, Theorem 6) | `ThermoStepRule`, namespace `RTS.Paper.Thermostat` |
-| [AutomaticStep](RTS/Paper/Thermostat/AutomaticStep.lean) | The automatic step (`thm:automatic`, Theorem 7, with Algorithm 2, `alg:step`) | `ThermoAutomaticStep`, namespace `RTS.Paper.Thermostat` |
-| [ManyData](RTS/Paper/Thermostat/ManyData.lean) | Posteriors with many data (`thm:many`, Theorem 8) | `ThermoManyData`, namespace `RTS.Paper.Thermostat` |
-| [Price](RTS/Paper/Thermostat/Price.lean) | A lower bound for the cost (`thm:price`, Theorem 9) | `ThermoPrice`, namespace `RTS.Paper.Thermostat` |
-| [Cost](RTS/Paper/Thermostat/Cost.lean) | The cost of the directional thermostat (`thm:cost`, Theorem 10) | `ThermoCost`, namespace `RTS.Paper.Thermostat` |
-| [Coefficient](RTS/Paper/Thermostat/Coefficient.lean) | Theorem 11 (`thm:coefficient`): the coefficient of the bias | `ThermoCoefficient`, namespace `RTS.Paper.Thermostat` |
-| [OneParameter](RTS/Paper/Thermostat/OneParameter.lean) | The size of the bias, and one parameter among many (`thm:s-size`, `prop:many`, statements of Online Appendix 1) | `ThermoOneParameter`, namespace `RTS.Paper.Thermostat` |
+| [Bias](RTS/Paper/Thermostat/Bias.lean) | Theorem 4 (`thm:bias`): second-order weak error | `ThermoBias`, namespace `RTS.Paper.Thermostat` |
+| [Epochs](RTS/Paper/Thermostat/Epochs.lean) | Shuffled-epoch duality (`prop:epochs`, Proposition 5) | `ThermoEpochs`, namespace `RTS.Paper.Thermostat` |
+| [StepRule](RTS/Paper/Thermostat/StepRule.lean) | Finite-step variance guarantee (`thm:rule`, Theorem 6) | `ThermoStepRule`, namespace `RTS.Paper.Thermostat` |
+| [AutomaticStep](RTS/Paper/Thermostat/AutomaticStep.lean) | Finite-sample automatic step guarantee (`thm:automatic`, Theorem 7, with Algorithm 2, `alg:step`) | `ThermoAutomaticStep`, namespace `RTS.Paper.Thermostat` |
+| [ManyData](RTS/Paper/Thermostat/ManyData.lean) | Large-sample variance guarantee (`thm:many`, Theorem 8) | `ThermoManyData`, namespace `RTS.Paper.Thermostat` |
+| [Price](RTS/Paper/Thermostat/Price.lean) | Minimax information lower bound (`thm:price`, Theorem 9) | `ThermoPrice`, namespace `RTS.Paper.Thermostat` |
+| [Cost](RTS/Paper/Thermostat/Cost.lean) | Gradient cost of the directional thermostat (`thm:cost`, Theorem 10) | `ThermoCost`, namespace `RTS.Paper.Thermostat` |
+| [Coefficient](RTS/Paper/Thermostat/Coefficient.lean) | Theorem 11 (`thm:coefficient`): explicit second-order bias coefficient | `ThermoCoefficient`, namespace `RTS.Paper.Thermostat` |
+| [OneParameter](RTS/Paper/Thermostat/OneParameter.lean) | The size of the bias, and one parameter among many (`thm:s-size`, `prop:many`, statements of the Online Supplement) | `ThermoOneParameter`, namespace `RTS.Paper.Thermostat` |
 | [EpochChain](RTS/Paper/Thermostat/EpochChain.lean) | Epochs that pass through the data in a random order | `ThermoEpochChain`, namespace `RTS.Paper.Thermostat` |
 | [EpochHeat](RTS/Paper/Thermostat/EpochHeat.lean) | The heat that shuffled epochs retain | `ThermoEpochHeat`, namespace `RTS.Paper.Thermostat` |
 | [Lemmas](RTS/Paper/Thermostat/Lemmas.lean) | Lemmas for the proofs of the front files | `ThermoLemmas`, namespace `RTS.Paper.Thermostat` |
@@ -34,6 +34,11 @@ The numbered statements of the two papers, each in a file with its text, its def
 | [Posterior](RTS/Paper/Thermostat/Posterior.lean) | The posterior and the estimates of the score | `ThermoPosterior`, namespace `RTS.Paper.Thermostat` |
 | [SmoothPosterior](RTS/Paper/Thermostat/SmoothPosterior.lean) | The assumptions of the appendix `app:bias` | `ThermoSmoothPosterior`, namespace `RTS.Paper.Thermostat` |
 | [StationaryLaw](RTS/Paper/Thermostat/StationaryLaw.lean) | Stationary distributions and bias: common definitions of the statements in `sec:bias` and `app:bias` | `ThermoStationaryLaw`, namespace `RTS.Paper.Thermostat` |
+| [AnyErrors](RTS/Paper/Thermostat/AnyErrors.lean) | Normal posteriors and errors with any law: Algorithm 1 in the form of the archive | `ThermoAnyErrors`, namespace `RTS.Paper.Thermostat` |
+| [Calibration](RTS/Paper/Thermostat/Calibration.lean) | The conclusion of the step rule (`thm:rule`, `thm:automatic`) | `ThermoCalibration`, namespace `RTS.Paper.Thermostat` |
+| [MeanEigenvalues](RTS/Paper/Thermostat/MeanEigenvalues.lean) | The numbers `E λ̄` and `E max {λ₁ - 3/2, 0}` for errors with any law | `ThermoMeanEigenvalues`, namespace `RTS.Paper.Thermostat` |
+| [SafeForms](RTS/Paper/Thermostat/SafeForms.lean) | The condition of the automatic step as inequalities between quadratic forms | `ThermoSafeForms`, namespace `RTS.Paper.Thermostat` |
+| [ScalarFrictionLimit](RTS/Paper/Thermostat/ScalarFrictionLimit.lean) | The limits of SGHMC with a scalar friction (`prop:one-friction`, Proposition 1) | `ThermoScalarFrictionLimit`, namespace `RTS.Paper.Thermostat` |
 
 ### RayTracer: statements of "Why Constant-Speed Samplers Tolerate Gradient Noise, and When They Do Not"
 
@@ -41,29 +46,29 @@ The numbered statements of the two papers, each in a file with its text, its def
 |---|---|---|
 | [RayTracer](RTS/Paper/RayTracer.lean) | The statements of "Why Constant-Speed Samplers Tolerate Gradient Noise, and When They Do Not": list of the statements | |
 | [Algorithm](RTS/Paper/RayTracer/Algorithm.lean) | The algorithm (`alg:raytracer`, Algorithm 1) | `RayAlgorithm`, namespace `RTS.Paper.RayTracer` |
-| [Step](RTS/Paper/RayTracer/Step.lean) | One step (`prop:step`, Proposition 1) | `RayStep`, namespace `RTS.Paper.RayTracer` |
-| [WeakNoise](RTS/Paper/RayTracer/WeakNoise.lean) | Weak noise (`thm:weak`, Theorem 2) | `RayWeakNoise`, namespace `RTS.Paper.RayTracer` |
-| [OtherSamplers](RTS/Paper/RayTracer/OtherSamplers.lean) | Other samplers (`prop:others`, Proposition 3) | `RayOtherSamplers`, namespace `RTS.Paper.RayTracer` |
-| [StrongNoise](RTS/Paper/RayTracer/StrongNoise.lean) | Strong noise (`thm:strong`, Theorem 4) | `RayStrongNoise`, namespace `RTS.Paper.RayTracer` |
+| [Step](RTS/Paper/RayTracer/Step.lean) | One-step reversibility and volume Jacobian (`prop:step`, Proposition 1) | `RayStep`, namespace `RTS.Paper.RayTracer` |
+| [WeakNoise](RTS/Paper/RayTracer/WeakNoise.lean) | Weak-noise tempering (`thm:weak`, Theorem 2) | `RayWeakNoise`, namespace `RTS.Paper.RayTracer` |
+| [OtherSamplers](RTS/Paper/RayTracer/OtherSamplers.lean) | Variable-norm samplers (`prop:others`, Proposition 3) | `RayOtherSamplers`, namespace `RTS.Paper.RayTracer` |
+| [StrongNoise](RTS/Paper/RayTracer/StrongNoise.lean) | Strong-noise Langevin limit (`thm:strong`, Theorem 4) | `RayStrongNoise`, namespace `RTS.Paper.RayTracer` |
 | [Times](RTS/Paper/RayTracer/Times.lean) | Variance and autocorrelation times (`prop:times`, Proposition 5) | `RayTimes`, namespace `RTS.Paper.RayTracer` |
-| [Refreshes](RTS/Paper/RayTracer/Refreshes.lean) | Partial refreshes (`prop:refreshes`, Proposition 6) | `RayRefreshes`, namespace `RTS.Paper.RayTracer` |
-| [Floor](RTS/Paper/RayTracer/Floor.lean) | A lower bound for the cost (`thm:floor`, Theorem 7) | `RayFloor`, namespace `RTS.Paper.RayTracer` |
-| [Temperatures](RTS/Paper/RayTracer/Temperatures.lean) | Temperatures of the coordinates (`prop:temperatures`, Proposition 8) | `RayTemperatures`, namespace `RTS.Paper.RayTracer` |
-| [Collapse](RTS/Paper/RayTracer/Collapse.lean) | Collapse (`thm:collapse`, Theorem 9) | `RayCollapse`, namespace `RTS.Paper.RayTracer` |
-| [Test](RTS/Paper/RayTracer/Test.lean) | A test with full gradients (`thm:test`, Theorem 10) | `RayTest`, namespace `RTS.Paper.RayTracer` |
-| [BatchTest](RTS/Paper/RayTracer/BatchTest.lean) | A test with batches (`prop:batch-test`, Proposition 11) | `RayBatchTest`, namespace `RTS.Paper.RayTracer` |
-| [NoiseByPosition](RTS/Paper/RayTracer/NoiseByPosition.lean) | Noise that depends on the position (`prop:position`, Proposition 12) | `RayNoiseByPosition`, namespace `RTS.Paper.RayTracer` |
-| [LongRuns](RTS/Paper/RayTracer/LongRuns.lean) | Averages over long runs for functions with several values (`thm:s-strong`(iii), a statement of Online Appendix 1) | `RayLongRuns`, namespace `RTS.Paper.RayTracer.LongRuns` |
-| [RefreshCorrelations](RTS/Paper/RayTracer/RefreshCorrelations.lean) | Autocorrelations at the full refreshes (`thm:s-refreshes`(ii), a statement of Online Appendix 1) | `RayRefreshCorrelations`, namespace `RTS.Paper.RayTracer` |
-| [FullRefreshes](RTS/Paper/RayTracer/FullRefreshes.lean) | Full refreshes (`prop:s-full-refreshes`, a statement of Online Appendix 1) | `RayFullRefreshes`, namespace `RTS.Paper.RayTracer` |
-| [StartAtMode](RTS/Paper/RayTracer/StartAtMode.lean) | A start at the mode (`prop:s-start`, a statement of Online Appendix 1) | `RayStartAtMode`, namespace `RTS.Paper.RayTracer` |
-| [StepBias](RTS/Paper/RayTracer/StepBias.lean) | The bias of the steps for unequal curvatures (`prop:f-unequal-steps`, a statement of Online Appendix 2) | `RayStepBias`, namespace `RTS.Paper.RayTracer` |
+| [Refreshes](RTS/Paper/RayTracer/Refreshes.lean) | Optimal partial refreshment (`prop:refreshes`, Proposition 6) | `RayRefreshes`, namespace `RTS.Paper.RayTracer` |
+| [Floor](RTS/Paper/RayTracer/Floor.lean) | Minimax oracle lower bound (`thm:floor`, Theorem 7) | `RayFloor`, namespace `RTS.Paper.RayTracer` |
+| [Temperatures](RTS/Paper/RayTracer/Temperatures.lean) | Directional temperatures (`prop:temperatures`, Proposition 8) | `RayTemperatures`, namespace `RTS.Paper.RayTracer` |
+| [Collapse](RTS/Paper/RayTracer/Collapse.lean) | Subspace collapse (`thm:collapse`, Theorem 9) | `RayCollapse`, namespace `RTS.Paper.RayTracer` |
+| [Test](RTS/Paper/RayTracer/Test.lean) | Metropolis adjustment with full gradients (`thm:test`, Theorem 11) | `RayTest`, namespace `RTS.Paper.RayTracer` |
+| [BatchTest](RTS/Paper/RayTracer/BatchTest.lean) | Mini-batch Metropolis bound (`prop:batch-test`, Proposition 12) | `RayBatchTest`, namespace `RTS.Paper.RayTracer` |
+| [NoiseByPosition](RTS/Paper/RayTracer/NoiseByPosition.lean) | State-dependent isotropic noise (`prop:position`, Proposition 10) | `RayNoiseByPosition`, namespace `RTS.Paper.RayTracer` |
+| [LongRuns](RTS/Paper/RayTracer/LongRuns.lean) | Averages over long runs for functions with several values (`thm:s-strong`(iii), a statement of the Online Supplement) | `RayLongRuns`, namespace `RTS.Paper.RayTracer.LongRuns` |
+| [RefreshCorrelations](RTS/Paper/RayTracer/RefreshCorrelations.lean) | Autocorrelations at the full refreshes (`thm:s-refreshes`(ii), a statement of the Online Supplement) | `RayRefreshCorrelations`, namespace `RTS.Paper.RayTracer` |
+| [FullRefreshes](RTS/Paper/RayTracer/FullRefreshes.lean) | Full refreshes (`prop:s-full-refreshes`, a statement of the Online Supplement) | `RayFullRefreshes`, namespace `RTS.Paper.RayTracer` |
+| [StartAtMode](RTS/Paper/RayTracer/StartAtMode.lean) | A start at the mode (`prop:s-start`, a statement of the Online Supplement) | `RayStartAtMode`, namespace `RTS.Paper.RayTracer` |
+| [StepBias](RTS/Paper/RayTracer/StepBias.lean) | The bias of the steps for unequal curvatures (`prop:f-unequal-steps`, a statement of the Online Supplement) | `RayStepBias`, namespace `RTS.Paper.RayTracer` |
 | [CoordinateLimit](RTS/Paper/RayTracer/CoordinateLimit.lean) | The coordinates for `D → ∞`, for the refresh of the paper | `RayCoordinateLimit`, namespace `RTS.Paper.RayTracer.PaperRefresh` |
 | [Endpoints](RTS/Paper/RayTracer/Endpoints.lean) | The positions at full refreshes | `RayEndpoints`, namespace `RTS.Paper.RayTracer` |
 | [Lemmas](RTS/Paper/RayTracer/Lemmas.lean) | Lemmas for the proofs of the front files | `RayLemmas`, namespace `RTS.Paper.RayTracer` |
 | [OrbitAttracts](RTS/Paper/RayTracer/OrbitAttracts.lean) | The limit map attracts, for the refresh of the paper | `RayOrbitAttracts`, namespace `RTS.Paper.RayTracer.PaperRefresh` |
 | [Process](RTS/Paper/RayTracer/Process.lean) | Convergence of a chain to a process | `RayProcess`, namespace `RTS.Paper.RayTracer` |
-| [RefreshUnique](RTS/Paper/RayTracer/RefreshUnique.lean) | One stationary distribution at the full refreshes (a step of the proof of `thm:s-refreshes`(ii) in Online Appendix 1) | `RayRefreshUnique`, namespace `RTS.Paper.RayTracer.RefreshUnique` |
+| [RefreshUnique](RTS/Paper/RayTracer/RefreshUnique.lean) | One stationary distribution at the full refreshes (a step of the proof of `thm:s-refreshes`(ii) in the Online Supplement) | `RayRefreshUnique`, namespace `RTS.Paper.RayTracer.RefreshUnique` |
 | [SmallStepLimit](RTS/Paper/RayTracer/SmallStepLimit.lean) | The limit chains for small steps, for the refresh of the paper | `RaySmallStepLimit`, namespace `RTS.Paper.RayTracer.PaperRefresh` |
 | [TimesLimit](RTS/Paper/RayTracer/TimesLimit.lean) | The autocorrelation times for `D → ∞` and then `h → 0`, for the refresh of the paper | `RayTimesLimit`, namespace `RTS.Paper.RayTracer.PaperRefresh` |
 
@@ -117,6 +122,7 @@ General facts that are not about one sampler.
 | [SquaredJumpSharp](RTS/Basics/MarkovChains/SquaredJumpSharp.lean) | Stationary chains exist, and the bound of `lem:ess` is attained (paper: `lem:ess` and the sentence after `prop:any-rule`) | `EssSharp` |
 | [StationaryRateFromSteps](RTS/Basics/MarkovChains/StationaryRateFromSteps.lean) | From one-step estimates to stationary laws | `StationaryRate` |
 | [ChainsFiniteDimensional](RTS/Basics/MarkovChains/ChainsFiniteDimensional.lean) | Convergence of Markov chains in finite-dimensional distributions (a tool for `res:radial-chain`) | `LargeFeller` |
+| [AsymptoticVarianceLimit](RTS/Basics/MarkovChains/AsymptoticVarianceLimit.lean) | The asymptotic variance of a reversible chain exists (paper: `prop:s-batch-test`, part (ii)) | `VarianceLimit` |
 
 ### Metropolis: exactness of a Metropolis test for any reversible map
 
@@ -489,6 +495,7 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 | [NoiseLimitMatrix](RTS/Directional/NoiseLimit/NoiseLimitMatrix.lean) | The limit of the noise theorem is one matrix (paper: `thm:noise-limit`) | `NfxForm` |
 | [NoiseLimitCostPrinted](RTS/Directional/NoiseLimit/NoiseLimitCostPrinted.lean) | The cost of a linear average in the form of the paper (paper: `thm:noise-limit`(ii)) | `NfxCost` |
 | [NoiseLimitExample](RTS/Directional/NoiseLimit/NoiseLimitExample.lean) | An example for the noise theorem (paper: `thm:noise-limit`) | `NfxEx` |
+| [ScalarFriction](RTS/Directional/NoiseLimit/ScalarFriction.lean) | The limit of a chain with one scalar friction (paper: `prop:one-friction`) | `ScalarFriction` |
 
 ### StepRule: the damping from two halves of a batch and the automatic step
 
@@ -504,7 +511,6 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 | [MeasuredStepRule](RTS/Directional/StepRule/MeasuredStepRule.lean) | The step rule of the algorithm in measured quantities (paper: `thm:step-rule`, `alg:directional`) | `AlgoRule` |
 | [StepRuleInterval](RTS/Directional/StepRule/StepRuleInterval.lean) | The step rule selects an interval of steps (paper: text after `thm:step-rule`) | `AlgoRuleStep` |
 | [StepRuleStatement](RTS/Directional/StepRule/StepRuleStatement.lean) | The step rule of the algorithm in one statement (paper: `thm:step-rule`) | `HalvesRule` |
-| [StepRuleOneMatrix](RTS/Directional/StepRule/StepRuleOneMatrix.lean) | The limit of the algorithm is one matrix (paper: `thm:step-rule`) | `NfxRule` |
 | [FourthMomentConstant](RTS/Directional/StepRule/FourthMomentConstant.lean) | The constant of the fourth moments of the scores (paper: `thm:step-rule`(i) and the text after it) | `KappaGauss` |
 | [VelocityUnderStepRule](RTS/Directional/StepRule/VelocityUnderStepRule.lean) | The velocity under the step rule (paper: `thm:step-rule`, the thermometer of `alg:directional`) | `RevAHeat` |
 | [CurvatureAnySign](RTS/Directional/StepRule/CurvatureAnySign.lean) | A curvature estimate for Hessians of any sign (paper: `lem:power`, `alg:directional`) | `RevANorm` |
@@ -512,6 +518,9 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 | [HeavyTailedScores](RTS/Directional/StepRule/HeavyTailedScores.lean) | Scores with heavy tails (paper: `prop:heavy-tails`, `prop:no-rule`, `alg:directional`) | `HeavyTail` |
 | [DampingRuleExamples](RTS/Directional/StepRule/DampingRuleExamples.lean) | Examples for `prop:finite-population`, `prop:heavy-tails` and `prop:no-rule` | `ExFactors` |
 | [UnseenErrorsInRuns](RTS/Directional/StepRule/UnseenErrorsInRuns.lean) | Errors that no batch of a run shows | namespace `RTS.UnseenErrorsInRuns` |
+| [AnyErrorChain](RTS/Directional/StepRule/AnyErrorChain.lean) | The first and second moments of the chain when the errors have any law (paper: `thm:rule`, `thm:automatic`) | `AnyErrorChain`, namespace `RTS.AnyError` |
+| [AnyErrorMoments](RTS/Directional/StepRule/AnyErrorMoments.lean) | One half of a batch whose errors have any law (paper: `thm:rule`, `thm:automatic`) | `AnyErrorMoments`, namespace `RTS.AnyError` |
+| [FiniteWeights](RTS/Directional/StepRule/FiniteWeights.lean) | Finitely many points with the same means (paper: `thm:rule`, `thm:automatic`) | `FiniteWeights` |
 
 ### OtherKicks: second moments and posterior means of the published kicks mCCAdL and NOGIN
 
@@ -540,7 +549,7 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 |---|---|---|
 | [SplitBatchThermometer](RTS/Directional/Thermometer/SplitBatchThermometer.lean) | Split-batch thermometer, spectral guard and score rescaling | `Thermometer` |
 | [ThermometerHighDim](RTS/Directional/Thermometer/ThermometerHighDim.lean) | The thermometer at large dimension and on the collapsed manifold (paper: `prop:thermometer`(i), (ii)) | `ThermometerLimit` |
-| [ThermometerOddBatches](RTS/Directional/Thermometer/ThermometerOddBatches.lean) | # Odd batches in `prop:thermometer`(iii) | `RevSOdd` |
+| [ThermometerOddBatches](RTS/Directional/Thermometer/ThermometerOddBatches.lean) | Odd batches in `prop:thermometer`(iii) | `RevSOdd` |
 | [ThermometerHotDirection](RTS/Directional/Thermometer/ThermometerHotDirection.lean) | The thermometer with one hot direction (paper: text after `prop:thermometer`, end of `app:aniso`) | `TextDirSpike` |
 | [KineticTemperatures](RTS/Directional/Thermometer/KineticTemperatures.lean) | Kinetic temperatures: averages, hot directions and the Nosé-Hoover thermostat (paper: Section 7, running text) | `TextDirTemp` |
 
@@ -912,16 +921,18 @@ Information bounds for noisy scores and the cost of an effective sample.
 
 | file | content | former name |
 |---|---|---|
-| [GeneralOracleBound](RTS/Cost/Subsampling/GeneralOracleBound.lean) | Lower bounds for sequential subsampling with a general oracle (paper: `thm:information`) | `CostOracle` |
-| [SequentialSubsampling](RTS/Cost/Subsampling/SequentialSubsampling.lean) | The information bound for sequential subsampling (paper: `thm:information`) | `CostSequential` |
-| [RandomParameterBound](RTS/Cost/Subsampling/RandomParameterBound.lean) | A random parameter, stopping times and long runs (paper: `thm:information`(ii), (iii)) | `CostBayes` |
-| [GaussianPriorBound](RTS/Cost/Subsampling/GaussianPriorBound.lean) | # The information bound with a Gaussian prior, and Gaussian score noise of any covariance (paper: `thm:information`, | `CostGaussian` |
-| [FiniteDataReading](RTS/Cost/Subsampling/FiniteDataReading.lean) | Reading a finite data set (paper: `prop:finite`) | `CostFinite` |
-| [SingleGradientSamplers](RTS/Cost/Subsampling/SingleGradientSamplers.lean) | Samplers that evaluate gradients of single data (paper: `prop:finite`) | `CostGrad` |
-| [FiniteDataRegression](RTS/Cost/Subsampling/FiniteDataRegression.lean) | Linear regression with a finite data set (paper: `prop:finite`) | `CostPass` |
-| [NonGaussianNoiseBound](RTS/Cost/Subsampling/NonGaussianNoiseBound.lean) | Score noise that is not Gaussian (paper: `prop:noise-laws`) | `CostLocation` |
-| [BoundAttainedOneDirection](RTS/Cost/Subsampling/BoundAttainedOneDirection.lean) | The lower bound on the cost is attained (paper: `cor:direction`, `thm:cost-law`(iv)) | `CostSharp` |
+| [GeneralOracleBound](RTS/Cost/Subsampling/GeneralOracleBound.lean) | Lower bounds for sequential subsampling with a general oracle (paper: `thm:floor`(i) and `thm:price`) | `CostOracle` |
+| [SequentialSubsampling](RTS/Cost/Subsampling/SequentialSubsampling.lean) | The information bound for sequential subsampling (paper: `thm:floor`(i) and `thm:price`) | `CostSequential` |
+| [RandomParameterBound](RTS/Cost/Subsampling/RandomParameterBound.lean) | A random parameter, stopping times and long runs (paper: `thm:floor`(i) and `thm:price`) | `CostBayes` |
+| [GaussianPriorBound](RTS/Cost/Subsampling/GaussianPriorBound.lean) | The information bound with a Gaussian prior, and Gaussian score noise of any covariance (paper: `thm:floor`(i) and `thm:price`) | `CostGaussian` |
+| [FiniteDataReading](RTS/Cost/Subsampling/FiniteDataReading.lean) | Reading a finite data set (paper: `prop:f-finite-data`) | `CostFinite` |
+| [SingleGradientSamplers](RTS/Cost/Subsampling/SingleGradientSamplers.lean) | Samplers that evaluate gradients of single data (paper: `prop:f-finite-data`) | `CostGrad` |
+| [FiniteDataRegression](RTS/Cost/Subsampling/FiniteDataRegression.lean) | Linear regression with a finite data set (paper: `prop:f-finite-data`) | `CostPass` |
+| [NonGaussianNoiseBound](RTS/Cost/Subsampling/NonGaussianNoiseBound.lean) | Score noise that is not Gaussian (paper: `prop:f-laws`) | `CostLocation` |
+| [BoundAttainedOneDirection](RTS/Cost/Subsampling/BoundAttainedOneDirection.lean) | The lower bound on the cost is attained (paper: `thm:price`) | `CostSharp` |
 | [FloorForErrorDistributions](RTS/Cost/Subsampling/FloorForErrorDistributions.lean) | The floor for other error distributions | namespace `RTS.FloorForErrors` |
+| [BatchMethods](RTS/Cost/Subsampling/BatchMethods.lean) | Adaptive methods that question a noisy oracle | `BatchMethods` |
+| [BoundForBatchMethods](RTS/Cost/Subsampling/BoundForBatchMethods.lean) | The lower bound for adaptive methods with any oracle | `BatchBound` |
 
 ### CostLaw: the cost of an effective sample
 
@@ -935,7 +946,7 @@ Information bounds for noisy scores and the cost of an effective sample.
 | [BatchDampingCost](RTS/Cost/CostLaw/BatchDampingCost.lean) | The cost of an average for a damping from the batch (paper: `thm:cost-law`) | `CostStep` |
 | [CostUnderStepRule](RTS/Cost/CostLaw/CostUnderStepRule.lean) | The cost law under the step rule of the algorithm (paper: `thm:cost-law`) | `CostRule` |
 | [CostTwoHalves](RTS/Cost/CostLaw/CostTwoHalves.lean) | The cost law of the algorithm with the damping from two halves of the batch (paper: `thm:cost-law`) | `CostHalves` |
-| [EffectiveSampleCost](RTS/Cost/CostLaw/EffectiveSampleCost.lean) | The cost of one effective sample in datum-gradients (paper: `thm:cost-law`) | `CostLaw` |
+| [EffectiveSampleCost](RTS/Cost/CostLaw/EffectiveSampleCost.lean) | The cost of one effective sample in datum-gradients (paper: the cost `c(w)` of `thm:price`) | `CostLaw` |
 | [LeverageRegression](RTS/Cost/CostLaw/LeverageRegression.lean) | Effective dimension and control variates in linear regression (paper: `prop:deff`) | `CostRegression` |
 | [CostLawNumbers](RTS/Cost/CostLaw/CostLawNumbers.lean) | Numbers and special cases in the text on the cost law (paper: the text after `thm:cost-law` and `prop:deff`) | `CostText` |
 | [CurvatureOfBatchChain](RTS/Cost/CostLaw/CurvatureOfBatchChain.lean) | The mini-batch chain with the curvature of the batch (paper: `thm:control`) | `CostChain` |
@@ -1765,31 +1776,32 @@ Metropolis tests, trees, acceptance.
 
 | file | content | former name |
 |---|---|---|
-| [NoisyTestChain](RTS/Adjusted/NoisyTests/NoisyTestChain.lean) | Chains with a noisy accept test (paper: `prop:penalty`, `prop:any-rule`) | `TestChain` |
-| [PenaltyTest](RTS/Adjusted/NoisyTests/PenaltyTest.lean) | Penalty tests (paper: `prop:penalty`) | `Penalty` |
+| [NoisyTestChain](RTS/Adjusted/NoisyTests/NoisyTestChain.lean) | Chains with an accept test (paper: `prop:s-batch-test`) | `TestChain` |
+| [PenaltyTest](RTS/Adjusted/NoisyTests/PenaltyTest.lean) | Penalty tests (paper: `prop:f-batch-tests`, part (ii)) | `Penalty` |
 | [PenaltyEveryProposal](RTS/Adjusted/NoisyTests/PenaltyEveryProposal.lean) | Noisy accept tests for every proposal kernel and every target | `AnyProposal` |
-| [AnyNoisyRule](RTS/Adjusted/NoisyTests/AnyNoisyRule.lean) | Any acceptance rule that uses a noisy log ratio (paper: `prop:any-rule`) | `AnyRule` |
-| [PenaltyExample](RTS/Adjusted/NoisyTests/PenaltyExample.lean) | An example for `prop:penalty` and `prop:any-rule`, and the constant of `prop:penalty` is attained | `ExPenalty` |
-| [SequentialInformation](RTS/Adjusted/NoisyTests/SequentialInformation.lean) | The information bound for sequential rules (paper: `prop:sequential`, first step) | `SeqInfo` |
-| [SequentialPair](RTS/Adjusted/NoisyTests/SequentialPair.lean) | One pair and its swap for sequential rules (paper: `prop:sequential`, second step) | `SeqPair` |
-| [SequentialBound](RTS/Adjusted/NoisyTests/SequentialBound.lean) | Rules that choose their batch size: the information bound (paper: `prop:sequential`) | `SeqRule` |
-| [SequentialChain](RTS/Adjusted/NoisyTests/SequentialChain.lean) | The chain with a sequential accept test (paper: `prop:sequential`, averaging and cost) | `SeqChain` |
-| [SequentialGaussian](RTS/Adjusted/NoisyTests/SequentialGaussian.lean) | Sequential rules on normal terms (paper: `prop:sequential`) | `SeqGauss` |
-| [SequentialExample](RTS/Adjusted/NoisyTests/SequentialExample.lean) | An example for `prop:sequential` | `SeqExample` |
-| [SequentialConstantSharp](RTS/Adjusted/NoisyTests/SequentialConstantSharp.lean) | The constant of `prop:sequential` cannot be lowered | `SeqSharp` |
-| [SequentialTwoValues](RTS/Adjusted/NoisyTests/SequentialTwoValues.lean) | Terms with two values (paper: the text after `prop:sequential`) | `SeqTwoValues` |
-| [WhitenedNumbers](RTS/Adjusted/NoisyTests/WhitenedNumbers.lean) | Numbers behind the bound for whitened targets (paper: `prop:penalty-white`) | `WhiteScalar` |
-| [WhitenedTests](RTS/Adjusted/NoisyTests/WhitenedTests.lean) | Noisy accept tests on whitened targets (paper: `prop:penalty-white`, parts (i) to (iii)) | `WhitePenalty` |
-| [WhitenedCost](RTS/Adjusted/NoisyTests/WhitenedCost.lean) | The cost of an effective sample on whitened targets (paper: `prop:penalty-white`) | `WhiteFloor` |
-| [WhitenedInformation](RTS/Adjusted/NoisyTests/WhitenedInformation.lean) | Few rejections need many terms (paper: `prop:penalty-white`, rules that choose their batch size) | `WhiteInfo` |
-| [WhitenedSequential](RTS/Adjusted/NoisyTests/WhitenedSequential.lean) | Rules that choose their batch size on whitened targets (paper: `prop:penalty-white`, part (iv)) | `WhiteSeq` |
-| [WhitenedEither](RTS/Adjusted/NoisyTests/WhitenedEither.lean) | Either a transition or an effective sample is expensive (paper: text after `prop:penalty-white`) | `WhiteEither` |
-| [WhitenedExample](RTS/Adjusted/NoisyTests/WhitenedExample.lean) | The bound for whitened targets on two points (paper: `prop:penalty-white`) | `WhiteExample` |
-| [NoisyTreesFloor](RTS/Adjusted/NoisyTests/NoisyTreesFloor.lean) | Windows and doubling trees with noisy weights (paper: `prop:orbit-floor`, text of `sec:adjusted-cost` and `app:adjusted-nuts`) | `TextAdjFloor` |
-| [PenaltyGaussianRemarks](RTS/Adjusted/NoisyTests/PenaltyGaussianRemarks.lean) | Penalty tests on the Gaussian and the exponent of the penalty (paper: running text around `prop:penalty` and `prop:any-rule`) | `TextAdjPenalty` |
-| [PenaltyAnisotropicNoise](RTS/Adjusted/NoisyTests/PenaltyAnisotropicNoise.lean) | Penalty tests under anisotropic gradient noise | `TextCleanPenalty` |
-| [CostBoundExamples](RTS/Adjusted/NoisyTests/CostBoundExamples.lean) | Examples for the cost bounds (paper: text around `prop:cramer-rao` and `prop:any-rule`) | `OracleExamples` |
+| [AnyNoisyRule](RTS/Adjusted/NoisyTests/AnyNoisyRule.lean) | Any acceptance rule that uses a noisy log ratio (paper: `prop:s-batch-test`, part (i)) | `AnyRule` |
+| [PenaltyExample](RTS/Adjusted/NoisyTests/PenaltyExample.lean) | An example for `prop:f-batch-tests`(ii), where the constant of the penalty test is attained | `ExPenalty` |
+| [SequentialInformation](RTS/Adjusted/NoisyTests/SequentialInformation.lean) | The information bound for sequential rules (paper: `prop:f-batch-tests`, first step) | `SeqInfo` |
+| [SequentialPair](RTS/Adjusted/NoisyTests/SequentialPair.lean) | One pair and its swap for sequential rules (paper: `prop:f-batch-tests`, second step) | `SeqPair` |
+| [SequentialBound](RTS/Adjusted/NoisyTests/SequentialBound.lean) | Rules that choose their batch size: the information bound (paper: `prop:f-batch-tests`) | `SeqRule` |
+| [SequentialChain](RTS/Adjusted/NoisyTests/SequentialChain.lean) | The chain with a sequential accept test (paper: `prop:f-batch-tests`, part (ii), averaging and cost) | `SeqChain` |
+| [SequentialGaussian](RTS/Adjusted/NoisyTests/SequentialGaussian.lean) | Sequential rules on normal terms (paper: `prop:f-batch-tests`, part (ii)) | `SeqGauss` |
+| [SequentialExample](RTS/Adjusted/NoisyTests/SequentialExample.lean) | An example for sequential rules (paper: `prop:f-batch-tests`, part (ii)) | `SeqExample` |
+| [SequentialConstantSharp](RTS/Adjusted/NoisyTests/SequentialConstantSharp.lean) | The constant of the pair bound for sequential rules cannot be lowered (paper: `prop:f-batch-tests`, part (ii)) | `SeqSharp` |
+| [SequentialTwoValues](RTS/Adjusted/NoisyTests/SequentialTwoValues.lean) | Terms with two values (paper: text of `sec:f-batch-tests`) | `SeqTwoValues` |
+| [WhitenedNumbers](RTS/Adjusted/NoisyTests/WhitenedNumbers.lean) | Numbers behind the bound for an effective sample (paper: `prop:s-batch-test` and `prop:f-batch-tests`) | `WhiteScalar` |
+| [WhitenedTests](RTS/Adjusted/NoisyTests/WhitenedTests.lean) | The cost of noisy accept tests (paper: `prop:s-batch-test`, part (ii)) | `WhitePenalty` |
+| [WhitenedCost](RTS/Adjusted/NoisyTests/WhitenedCost.lean) | The cost of an effective sample of a coordinate (paper: `prop:s-batch-test`, part (ii)) | `WhiteFloor` |
+| [WhitenedInformation](RTS/Adjusted/NoisyTests/WhitenedInformation.lean) | Few rejections need many terms (paper: `prop:f-batch-tests`, part (i)) | `WhiteInfo` |
+| [WhitenedSequential](RTS/Adjusted/NoisyTests/WhitenedSequential.lean) | Rules that choose their batch size (paper: `prop:f-batch-tests`, part (i)) | `WhiteSeq` |
+| [WhitenedEither](RTS/Adjusted/NoisyTests/WhitenedEither.lean) | Either a transition or an effective sample is expensive (paper: `prop:f-batch-tests`, part (ii)) | `WhiteEither` |
+| [WhitenedExample](RTS/Adjusted/NoisyTests/WhitenedExample.lean) | The bound for noisy tests on two points (paper: `prop:s-batch-test`) | `WhiteExample` |
+| [NoisyTreesFloor](RTS/Adjusted/NoisyTests/NoisyTreesFloor.lean) | Windows and doubling trees with noisy weights (paper: text of `sec:f-batch-tests`) | `TextAdjFloor` |
+| [PenaltyGaussianRemarks](RTS/Adjusted/NoisyTests/PenaltyGaussianRemarks.lean) | Penalty tests on the Gaussian and the exponent of the penalty (paper: remarks on `prop:f-batch-tests` and `prop:s-batch-test`) | `TextAdjPenalty` |
+| [PenaltyAnisotropicNoise](RTS/Adjusted/NoisyTests/PenaltyAnisotropicNoise.lean) | Penalty tests under anisotropic gradient noise (paper: `prop:f-batch-tests`, part (ii), for noise of any covariance) | `TextCleanPenalty` |
+| [CostBoundExamples](RTS/Adjusted/NoisyTests/CostBoundExamples.lean) | Examples for the cost bounds (paper: text around `prop:cramer-rao` and `prop:f-batch-tests`) | `OracleExamples` |
 | [EfficiencyBoundExample](RTS/Adjusted/NoisyTests/EfficiencyBoundExample.lean) | An example for `cor:efficiency` | `ExEfficiency` |
+| [PenaltyConstant](RTS/Adjusted/NoisyTests/PenaltyConstant.lean) | Numbers of the penalty test (paper: `prop:f-batch-tests`) | `PenaltyConst` |
 
 ### AdjustedRemarks: claims of the running text on tests, trees and efficiency
 
@@ -2056,6 +2068,8 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [SafeStepCovariance](RTS/LargeData/WarmUp/SafeStepCovariance.lean) | The covariance matrices converge geometrically | namespace `RTS.SafeStep` |
 | [SafeStepExample](RTS/LargeData/WarmUp/SafeStepExample.lean) | An example for the automatic step with explicit numbers | namespace `RTS.SafeStep` |
 | [WarmUpFailure](RTS/LargeData/WarmUp/WarmUpFailure.lean) | How often the automatic step is too long or too short | namespace `RTS.SafeStep` |
+| [AnyErrorBand](RTS/LargeData/WarmUp/AnyErrorBand.lean) | The step rule for errors with any law (paper: `thm:rule`, `thm:automatic`) | `AnyErrorBand`, namespace `RTS.AnyError` |
+| [AnyErrorLaw](RTS/LargeData/WarmUp/AnyErrorLaw.lean) | The stationary law of the algorithm when the errors have any law (paper: `thm:rule`, `thm:automatic`) | `AnyErrorLaw`, namespace `RTS.AnyError` |
 
 ### ReferencePath: the algorithm stays close to a Gaussian reference chain
 

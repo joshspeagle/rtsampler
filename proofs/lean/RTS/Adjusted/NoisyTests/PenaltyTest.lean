@@ -2,7 +2,7 @@ import RTS.Basics.Metropolis.AcceptanceOfSum
 import RTS.Dynamics.GaussianEnergy.OptimalAcceptance
 
 /-!
-# Penalty tests (paper: `prop:penalty`)
+# Penalty tests (paper: `prop:f-batch-tests`, part (ii))
 
 `W` is the log ratio `Λ` of a proposed pair and `F` the swap. The squared distance, the batch size
 and the noise level are functions on pairs that the swap leaves unchanged.
@@ -24,7 +24,7 @@ noncomputable def e (x : ℝ) : ℝ≥0∞ := ENNReal.ofReal (exp (-x))
 theorem e_mul_e_neg (x : ℝ) : e x * e (-x) = 1 := by
   rw [e, e, ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add]; simp
 
-/-- `lem:fluct` for the two-point law on `{w, -w}`: the bound holds after pairing `w` with `-w`. -/
+/-- The bound for the mean acceptance probability after independent noise, for the two-point law on `{w, -w}`: the bound holds after pairing `w` with `-w`. -/
 theorem two_point {ν : Measure ℝ} [IsProbabilityMeasure ν] (hν : Fluct ν) (w : ℝ) :
     ∫⁻ y, m (w + y) ∂ν + e w * ∫⁻ y, m (-w + y) ∂ν ≤ (1 + e w) * meanAcc ν := by
   have t0 : 1 + e w ≠ 0 := by simp
@@ -136,7 +136,7 @@ theorem acceptance_le (hF : FlipSymmetric P F W) {s : Ω → NNReal} (hs : Measu
       _ ≤ h ω * (cap (s ω) + cap (s ω) * e (W ω)) := mul_le_mul' le_rfl (accN_pair hω _)
       _ = _ := by ring
 
-/-- `prop:penalty`: with noise `σ_d² ≥ σ₁² |x' - x|² / B`, the total expected squared jump is at
+/-- With noise `σ_d² ≥ σ₁² |x' - x|² / B`, the total expected squared jump is at
 most `κ E B / σ₁²`, where `κ` bounds `2 t² Φ(-t/2)`. -/
 theorem total_jump_le (hF : FlipSymmetric P F W) {s : Ω → NNReal} (hs : Measurable s)
     (hsF : ∀ ω, s (F ω) = s ω) {r2 B : Ω → ℝ≥0∞} (hr : Measurable r2) (hrF : ∀ ω, r2 (F ω) = r2 ω)
@@ -164,10 +164,10 @@ theorem total_jump_le (hF : FlipSymmetric P F W) {s : Ω → NNReal} (hs : Measu
 
 /-- The constant: `κ = 2 w² Φ(-w/2)` at the unique root of `4 Φ(-w/2) = w Φ'(w/2)`. -/
 theorem kappa : ∃ w : ℝ, 0 < w ∧ 4 * Tuning.Phi (-w / 2) = w * Tuning.phi (w / 2) ∧
-    ∀ t : NNReal, (t : ℝ≥0∞) ^ 2 * cap t ≤
+    0 < 2 * w ^ 2 * Tuning.Phi (-w / 2) ∧ ∀ t : NNReal, (t : ℝ≥0∞) ^ 2 * cap t ≤
       ENNReal.ofReal (2 * w ^ 2 * Tuning.Phi (-w / 2)) := by
   obtain ⟨w, w0, hw, hmax⟩ := Tuning.exists_unique_max (p := 2) two_pos
-  refine ⟨w, w0, by linarith, fun t => ?_⟩
+  refine ⟨w, w0, by linarith, by have := Tuning.Phi_pos (-w / 2); positivity, fun t => ?_⟩
   have h1 : gaussianReal 0 1 (Set.Iic (-(t : ℝ) / 2)) =
       ENNReal.ofReal (Tuning.Phi (-(t : ℝ) / 2)) := (ofReal_cdf _ _).symm
   have h2 : (t : ℝ≥0∞) = ENNReal.ofReal t := (ENNReal.ofReal_coe_nnreal).symm
@@ -180,15 +180,7 @@ theorem kappa : ∃ w : ℝ, 0 < w ∧ 4 * Tuning.Phi (-w / 2) = w * Tuning.phi 
     rw [rpow_two, rpow_two] at this
     linarith
 
-/-- The coordinate with the smallest jump has at most a share `1/D` of the total. -/
-theorem exists_small_coordinate {D : ℕ} (hD : 0 < D) (J : Fin D → ℝ) :
-    ∃ i, (∀ j, J i ≤ J j) ∧ D * J i ≤ ∑ j, J j := by
-  have : Nonempty (Fin D) := ⟨⟨0, hD⟩⟩
-  obtain ⟨i, -, hi⟩ := Finset.exists_min_image Finset.univ J Finset.univ_nonempty
-  refine ⟨i, fun j => hi j (Finset.mem_univ j), ?_⟩
-  simpa using Finset.card_nsmul_le_sum Finset.univ J (J i) hi
-
-/-- `prop:penalty`, cost per effective sample: `lem:ess` gives at least `(4 - J)/J` iterations of
+/-- The cost of an effective sample: `lem:s-jump` gives at least `(4 - J)/J` iterations of
 mean cost `b`, and `J ≤ κ b / (D σ₁²)`. -/
 theorem cost_ge {J b κ Dσ : ℝ} (hJ : 0 < J) (hJ4 : J ≤ 4) (hκ : 0 < κ) (hD : 0 < Dσ)
     (h : J ≤ κ * b / Dσ) :

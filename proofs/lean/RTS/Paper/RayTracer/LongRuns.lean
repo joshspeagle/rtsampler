@@ -2,10 +2,10 @@ import RTS.Paper.RayTracer.Lemmas
 import RTS.LargeData.AllTimes.LongRunsTheorem
 
 /-!
-# Averages over long runs for functions with several values (`thm:s-strong`(iii), a statement of Online Appendix 1)
+# Averages over long runs for functions with several values (`thm:s-strong`(iii), a statement of the Online Supplement)
 
-The part (ii) of Theorem 4 is a statement about `D` averages at once, one for each coordinate. The online appendix proves it for all functions `f` with
-values in a Euclidean space, and `StrongNoise.lean` applies this to `f(x) = (g_1(x_1), …, g_D(x_D)) / (2 √D)`. The statement of the online appendix:
+The part (ii) of Theorem 4 is a statement about `D` averages at once, one for each coordinate. The Online Supplement proves it for all functions `f` with
+values in a Euclidean space, and `StrongNoise.lean` applies this to `f(x) = (g_1(x_1), …, g_D(x_D)) / (2 √D)`. Its statement there:
 
 > **Theorem (Strong noise, full version).** Let `x₀ ~ π` and let `u₀` be uniform and independent of `x₀`. […]
 >
@@ -13,8 +13,8 @@ values in a Euclidean space, and `StrongNoise.lean` applies this to `f(x) = (g_1
 > that depends only on `m`, `M` and `γ`, and for every integer `r ≥ 1` a constant `C_r` that also depends on `r`, such that with `Ξ_r(t) = C ε + C_r t ε^r` for all
 > `n ≥ 1` […]
 >
-> (iii) In the setting of (ii) let `f : ℝ^D → ℝ^q` satisfy `|f(x) - f(y)| ≤ min{1, D^{-1/2} |x - y|}` for all `x` and `y`, with any `q ≥ 1`. Then
-> `|E f(x_n) - E_π f|² ≤ Ξ_r(n h)` and `E |(1/n) ∑_{k=1}^n f(x_k) - E_π f|² ≤ Ξ_r(n h) + C/(n h)`.
+> (iii) In the setting of (ii) let `f : ℝ^D → ℝ^q` satisfy `|f(x) - f(y)| ≤ min{1, D^{-1/2} |x - y|}` for all `x` and `y`. Then, with constants that do not
+> depend on `f` or on `q ≥ 1`, `|E f(x_n) - E_π f|² ≤ Ξ_r(n h)` and `E |(1/n) ∑_{k=1}^n f(x_k) - E_π f|² ≤ Ξ_r(n h) + C/(n h)`.
 
 Here `ε = 1/D + h²`, `H` is the Hessian of `L`, and the setting is that of Theorem 4: standard normal errors, `D ≥ 2`, `h ≤ 1`, no full refreshes, and fixed
 frictions `γ_n, γ_r ≥ 0` with the sum `γ > 0`.
@@ -22,7 +22,7 @@ frictions `γ_n, γ_r ≥ 0` with the sum `γ > 0`.
 **Where to look.** `long_runs` at the end is the part (iii). The constants do not depend on the target, on `D`, `q`, `h` and `n`, and they do not depend on the
 way in which `γ` is split into `γ_n` and `γ_r`. `average` is the bound for the average from every start with a bounded density.
 
-**Steps of the proof**, as in the online appendix. The comparison chain alternates Hamiltonian motion with the friction and the pushes of the Langevin equation. It
+**Steps of the proof**, as in the supplement. The comparison chain alternates Hamiltonian motion with the friction and the pushes of the Langevin equation. It
 keeps the distribution `π ⊗ N(0, I)`. The first two steps are theorems of the archive about the chains alone, without a function `f`.
 1. The ray tracer stays close to the comparison chain with the same random numbers (`lem:s-long-distance`, here `LngMain.long_of`).
 2. Two copies of the comparison chain with the same random numbers approach each other (`lem:s-two-copies`, here `LngFor.forget` and `copies_near`).
@@ -587,7 +587,7 @@ theorem noisy_path (hD : 2 ≤ Module.finrank ℝ E) {h σ γn : ℝ} (h0 : 0 < 
 
 end Bridge
 
-/-- **Averages over long runs** (`thm:s-strong`(iii) of the online appendix, the statement in the head of this file). The start and the random numbers have the
+/-- **Averages over long runs** (`thm:s-strong`(iii) of the Online Supplement, the statement in the head of this file). The start and the random numbers have the
 distribution `runLaw (equilibrium L) (normalDraws E)`: `x₀ ~ π`, a uniform direction, and independent standard normal vectors in every step. The functions have
 values in a Euclidean space `F`, which is `ℝ^q` in the text. -/
 theorem long_runs {m M γ : ℝ} (m0 : 0 < m) (mM : m ≤ M) (g0 : 0 < γ) (hγ : 3 * √M * max ((M / m - 1) ^ (1 / 3 : ℝ)) (M / m - 1) ≤ γ) :

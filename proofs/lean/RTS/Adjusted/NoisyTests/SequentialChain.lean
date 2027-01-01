@@ -2,7 +2,7 @@ import RTS.Adjusted.NoisyTests.SequentialPair
 import RTS.Adjusted.NoisyTests.PenaltyEveryProposal
 
 /-!
-# The chain with a sequential accept test (paper: `prop:sequential`, averaging and cost)
+# The chain with a sequential accept test (paper: `prop:f-batch-tests`, part (ii), averaging and cost)
 
 `μ` is the target, `q` the proposal kernel, `T` a swap-invariant set of pairs on which the log ratio `Λ` exists
 (`LogRatio.exists_logRatio` supplies both for every `μ` and `q`). Proposals outside `T` are rejected without a term. At the
@@ -77,7 +77,7 @@ noncomputable def meanTerms (μ : Measure Eu) (q : Kernel Eu Eu) (T : Set (Eu ×
     (P : Eu × Eu → ℝ → Measure Y) [∀ z w, IsProbabilityMeasure (P z w)] (Λ : Eu × Eu → ℝ) : ℝ≥0∞ :=
   ∫⁻ z in T, (R z).terms ν (P z (Λ z)) ∂(μ ⊗ₘ q)
 
-/-- **`prop:sequential` for terms of any law.** Every rule that sees the terms one at a time, decides after each of them
+/-- **`prop:f-batch-tests`(ii) for sequential rules, with terms of any law.** Every rule that sees the terms one at a time, decides after each of them
 whether to stop, and satisfies detailed balance at every log ratio. At pairs with `Λ ≠ 0` only the detailed balance of the
 chain is used. -/
 theorem any_terms {q : Kernel Eu Eu} [IsMarkovKernel q] {μ : Measure Eu} [IsProbabilityMeasure μ] {T : Set (Eu × Eu)}
@@ -111,18 +111,13 @@ theorem any_terms {q : Kernel Eu Eu} [IsMarkovKernel q] {μ : Measure Eu} [IsPro
       rw [acc, Set.indicator_of_mem hz, Set.indicator_of_mem ((hTs z).mpr hz), e1]
       by_cases e : v z = 0
       · -- no noise forces `x' = x`, where the log ratio vanishes
-        have h0 := hn z
-        rw [e] at h0
-        have h2 : ‖z.2 - z.1‖ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg ‖z.2 - z.1‖]) (sq_nonneg _)
-        have h3 : z.2 = z.1 := sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp h2))
-        have h4 : Λ z = 0 := by
-          have := hΛ.odd z
-          rw [show z.swap = z from Prod.ext h3 h3.symm] at this; linarith
+        have h4 : Λ z = 0 := ratio_zero hΛ.odd
+          (not_not.mp fun h => no_move σ0 (by rw [mul_one]; exact hn z : _ ≤ v z * 1) (.inr h) e)
         rw [show (R z).prob ν (P z (-Λ z)) = (R z).prob ν (P z (Λ z)) from prob_congr _ (by rw [h4, neg_zero]),
           show ENNReal.ofReal (exp (-Λ z)) = 1 by rw [h4]; simp, mul_one]
       · rw [hb z e (Λ z) (.inr rfl), mul_comm]
     · rw [acc, Set.indicator_of_notMem hz, Set.indicator_of_notMem fun h => hz ((hTs z).mp h), zero_mul]
-  have hr := AnyProposal.reversible (hA := measurable_acc hT mA) hT hΛ r1 (fun z hz => Set.indicator_of_notMem hz _) bal
+  have hr := reversible_on (hA := measurable_acc hT mA) hT hΛ r1 (fun z hz => Set.indicator_of_notMem hz _) bal
   have t := total_jump_le hΛ v0 hvs (r2 := fun z => ENNReal.ofReal (‖z.2 - z.1‖ ^ 2)) (by fun_prop)
     (fun z => by rw [Prod.fst_swap, Prod.snd_swap, norm_sub_rev]) (σ2 :=
       ENNReal.ofReal σ2) (by simpa using σ0) ENNReal.ofReal_ne_top

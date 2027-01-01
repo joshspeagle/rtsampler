@@ -1,9 +1,9 @@
 import RTS.Adjusted.NoisyTests.SequentialPair
 
 /-!
-# Terms with two values (paper: the text after `prop:sequential`)
+# Terms with two values (paper: text of `sec:f-batch-tests`)
 
-The information condition of `prop:sequential` cannot be dropped. Let each term be `w + t` or `w - t` with probability `1/2`, so
+The information condition of `SeqChain.any_terms` cannot be dropped. Let each term be `w + t` or `w - t` with probability `1/2`, so
 that it has the mean `w` and the variance `t²`. The rule `both` draws until it has seen two different values. Their mean is `w`,
 and the rule accepts with probability `min(1, e^{-w})`. This is the exact Metropolis-Hastings test, and the mean number of terms
 is `3` for every `t ≠ 0`.
@@ -182,7 +182,7 @@ theorem prob_eq {t : ℝ} (ht : t ≠ 0) (w : ℝ) :
     Measure.restrict_apply measurableSet_Iio, i, Real.volume_Ico, sub_zero]
 
 /-- **Two values.** For every `t ≠ 0` the rule satisfies detailed balance at every log ratio, accepts with probability
-`min(1, e^{-w})` and draws three terms on average. The left side of the pair bound of `prop:sequential` at `w = 0` is `2`, and its
+`min(1, e^{-w})` and draws three terms on average. The left side of the pair bound for sequential rules at `w = 0` is `2`, and its
 right side `4 (3 + 3) / t²` tends to `0` as `t` grows. -/
 theorem two_values {t : ℝ} (ht : t ≠ 0) (w : ℝ) :
     SeqPair.Balanced both (volume.restrict (Set.Icc 0 1)) (two t) w ∧

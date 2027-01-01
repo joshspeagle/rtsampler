@@ -1,30 +1,35 @@
 import RTS.Adjusted.NoisyTests.WhitenedExample
 import RTS.Basics.Metropolis.ProposalLogRatio
+import RTS.Basics.MarkovChains.AsymptoticVarianceLimit
 
 /-!
-# Complexity lower bound for mini-batch Metropolis adjustment (`prop:batch-test`, Proposition 12)
+# Mini-batch Metropolis bound (`prop:batch-test`, Proposition 12)
 
-The paper (renumbered from Proposition 11 after moving `prop:position` to Section 6.3):
+The paper:
 
-> **Proposition 12 (Complexity lower bound for mini-batch Metropolis adjustment).** Let every coordinate have variance one under `π`. Consider a Metropolis-Hastings chain with
-> any proposal and with a test that sees the log ratio `Λ` of a move from `x` to `x'` only through a Gaussian estimate from `B` observations, with
-> mean `Λ` and variance at least `σ₁² |x' - x|²/B` that is the same for the reverse move. Suppose that the acceptance probabilities
-> satisfy detailed balance for every value of `Λ`. Then an effective sample of the coordinate that moves least costs at least `¼ D σ₁²` single-observation
-> gradients, for every batch size.
+> **Proposition 12 (Mini-batch Metropolis bound).** Let `π` have finite coordinate variances. Consider any Metropolis-Hastings chain whose
+> acceptance rule observes the negative log ratio `Λ` of a move `x → x'` solely through a Gaussian estimate from `B` observations. Suppose
+> this estimate has mean `Λ` and variance at least `σ₁² |x' - x|²/B`, identical for the reverse move. If the acceptance probabilities
+> satisfy detailed balance for every `Λ ∈ ℝ`, then an effective sample of the slowest-mixing coordinate requires at least
+> `σ₁² ∑_{j=1}^D Var_π(x_j)` observation evaluations for every batch size `B`. For unit variances this number is `D σ₁²`.
 
-**Where to look.** `LogRatio` says what the log ratio of a move is, `accepts` is the probability of an acceptance for a normal estimate,
+**Where to look.** `LogRatio` says what the negative log ratio `Λ` of a move is, `accepts` is the probability of an acceptance for a normal estimate,
 `MetropolisChain` is the chain, and `batch_test` is the proposition.
 
 **Notation.** The proposal is a kernel `q`: from the state `x` the chain proposes a draw `x'` from the distribution `q x`. `π ⊗ₘ q` is the
-distribution of the pair `(x, x')` if `x ~ π`. The test sees a draw `y ~ N(Λ, v)` and accepts with the probability `a v y`, for any function
-`a` with values in `[0, 1]`. The cost of a draw of the coordinate `i` is the product of two numbers. The first is the number of steps for one
-independent draw, that is the limit `τ` of `Var(x_0 + ⋯ + x_{n-1})/n` for the coordinate `i` of the stationary chain, whose variance is one.
-The second is the mean batch size.
+distribution of the pair `(x, x')` if `x ~ π`. The test sees a draw `y ~ N(Λ, v)` and accepts with the probability `a (x, x') y`, for any
+function `a` with values in `[0, 1]`. Let `τ` be the limit of `Var(x_0 + ⋯ + x_{n-1})/n` for the coordinate `i` of the stationary chain. One
+effective sample of this coordinate takes `τ / Var(x_i)` steps, and its cost is the product of this number and the mean batch size.
 
 **Differences from the paper.**
-* The batch size `B` and the variance `v` of the estimate may depend on the move.
+* The coordinate `i` is the one whose mean square of the move is least relative to its variance. The coordinate that mixes most slowly costs at
+  least as much.
+* The batch size `B`, the variance `v` of the estimate and the rule `a` may depend on the move.
 * The chain rejects every move whose reverse is impossible (`T` is the set of the other moves). For such a move there is no log ratio.
-* The limit `τ` is assumed to be finite. If it is infinite, no number of steps gives an independent draw.
+* Detailed balance is assumed only for moves whose estimate has noise.
+* The limit `τ` is not assumed to exist. Either `Var(x_0 + ⋯ + x_{n-1})/n` tends to infinity, and then no number of steps gives an
+  effective sample, or it converges, and then the bound holds.
+* The mean square of the move of the coordinate `i` is at most `4 E B Var(x_i) / (σ₁² ∑ⱼ Var(x_j) + E B)`.
 
 **The conditions can hold** together, for example in the case of `batch_test_example`.
 -/
@@ -43,7 +48,7 @@ section Definitions
 
 variable {X : Type*} [MeasurableSpace X]
 
-/-- **`Λ` is the log ratio** of the moves in `T`, for the target `π` and the proposal `q`. Let `x ~ π` and `x' ~ q x`. On `T` the distribution of the
+/-- **`Λ` is the negative log ratio** of the moves in `T`, for the target `π` and the proposal `q`. Let `x ~ π` and `x' ~ q x`. On `T` the distribution of the
 reversed pair `(x', x)` has the density `e^{-Λ(x, x')}` with respect to the distribution of `(x, x')`. If `π` and `q` have densities, this means
 `Λ(x, x') = log (π(x) q(x, x') / (π(x') q(x', x)))`. An exact test accepts a move with the probability `min{1, e^{-Λ}}`. -/
 structure LogRatio (π : Measure X) (q : Kernel X X) (T : Set (X × X)) (Λ : X × X → ℝ) : Prop where
@@ -57,9 +62,9 @@ structure LogRatio (π : Measure X) (q : Kernel X X) (T : Set (X × X)) (Λ : X 
 /-- **The probability of an acceptance**, if the test sees a draw `y ~ N(w, v)` and accepts with the probability `a y`. -/
 noncomputable def accepts (a : ℝ → ℝ) (v : ℝ≥0) (w : ℝ) : ℝ := ∫ y, a y ∂gaussianReal w v
 
-/-- The probability that the chain accepts the move `z = (x, x')`, if the estimate of `Λ z` has the variance `v z`. -/
-noncomputable def moveAccepted (T : Set (X × X)) (a : ℝ≥0 → ℝ → ℝ) (v : X × X → ℝ≥0) (Λ : X × X → ℝ) : X × X → ℝ≥0∞ :=
-  T.indicator fun z => ENNReal.ofReal (accepts (a (v z)) (v z) (Λ z))
+/-- The probability that the chain accepts the move `z = (x, x')`, if the estimate of `Λ z` has the variance `v z` and the rule is `a z`. -/
+noncomputable def moveAccepted (T : Set (X × X)) (a : X × X → ℝ → ℝ) (v : X × X → ℝ≥0) (Λ : X × X → ℝ) : X × X → ℝ≥0∞ :=
+  T.indicator fun z => ENNReal.ofReal (accepts (a z) (v z) (Λ z))
 
 /-- **A stationary Metropolis-Hastings chain** `x 0, x 1, …` with the target `π`, the proposal `q`, and the probability `A (x, x')` for the
 acceptance of the move from `x` to `x'`. The events in `ℱ k` are those that are decided after `k` steps. Given the past, the next state is `x'`
@@ -127,13 +132,13 @@ theorem move_eq {D : ℕ} {π : Measure (EuclideanSpace ℝ (Fin D))} [IsProbabi
   refine lintegral_congr fun z => ?_
   simp
 
-theorem moveAccepted_le {T : Set (X × X)} {a : ℝ≥0 → ℝ → ℝ} (a1 : ∀ s y, a s y ≤ 1) (v : X × X → ℝ≥0) (Λ : X × X → ℝ) (z : X × X) :
+theorem moveAccepted_le {T : Set (X × X)} {a : X × X → ℝ → ℝ} (a1 : ∀ z y, a z y ≤ 1) (v : X × X → ℝ≥0) (Λ : X × X → ℝ) (z : X × X) :
     moveAccepted T a v Λ z ≤ 1 := by
   refine Set.indicator_apply_le' (fun _ => ?_) fun _ => zero_le_one
   rw [← ENNReal.ofReal_one]
   refine ENNReal.ofReal_le_ofReal ?_
-  by_cases h : Integrable (a (v z)) (gaussianReal (Λ z) (v z))
-  · calc accepts (a (v z)) (v z) (Λ z) ≤ ∫ _, (1 : ℝ) ∂gaussianReal (Λ z) (v z) := integral_mono h (integrable_const _) fun y => a1 _ y
+  by_cases h : Integrable (a z) (gaussianReal (Λ z) (v z))
+  · calc accepts (a z) (v z) (Λ z) ≤ ∫ _, (1 : ℝ) ∂gaussianReal (Λ z) (v z) := integral_mono h (integrable_const _) fun y => a1 _ y
       _ = 1 := by simp
   · rw [accepts, integral_undef h]; exact zero_le_one
 
@@ -141,10 +146,12 @@ end Bridge
 
 /-! ### The proposition -/
 
-/-- **Proposition 12 (Complexity lower bound for mini-batch Metropolis adjustment).** -/
+/-- **Proposition 12 (Mini-batch Metropolis bound).** Let `i` be the coordinate that moves least relative to its variance. Its mean square of the
+move is at most `4 E B Var(x_i) / (σ₁² ∑ⱼ Var(x_j) + E B)`. Either no number of steps gives an effective sample of it, or an effective sample takes
+`τ / Var(x_i)` steps and at least `σ₁² ∑ⱼ Var(x_j)` data. -/
 theorem batch_test {D : ℕ} {π : Measure (EuclideanSpace ℝ (Fin D))} [IsProbabilityMeasure π]
-    -- Every coordinate has the variance one under `π`.
-    (unit : ∀ j, Var[fun x => x j; π] = 1)
+    -- Every coordinate has a finite variance under `π`.
+    (finite : ∀ j, MemLp (fun x => x j) 2 π)
     -- The chain has any proposal `q`, and `Λ` is the log ratio of a move.
     {q : Kernel (EuclideanSpace ℝ (Fin D)) (EuclideanSpace ℝ (Fin D))} [IsMarkovKernel q]
     {T : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))} {Λ : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D) → ℝ}
@@ -154,87 +161,93 @@ theorem batch_test {D : ℕ} {π : Measure (EuclideanSpace ℝ (Fin D))} [IsProb
     (B_mean : Integrable B (π ⊗ₘ q)) {σ₁ : ℝ} (hσ : 0 < σ₁)
     {v : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D) → ℝ≥0} (v_measurable : Measurable v)
     (v_lower : ∀ x x', σ₁ ^ 2 * ‖x' - x‖ ^ 2 ≤ v (x, x') * B (x, x')) (v_reverse : ∀ x x', v (x', x) = v (x, x'))
-    -- The probabilities of acceptance satisfy detailed balance for every value `w` of `Λ`.
-    {a : ℝ≥0 → ℝ → ℝ} (a_measurable : Measurable (Function.uncurry a)) (a_nonneg : ∀ s y, 0 ≤ a s y) (a_le_one : ∀ s y, a s y ≤ 1)
-    (balance : ∀ s, s ≠ 0 → ∀ w, accepts (a s) s w = exp (-w) * accepts (a s) s (-w))
-    -- The coordinate `i` of the stationary chain moves least, and it needs `τ` steps for a draw.
+    -- The rule `a` may depend on the move. The probabilities of acceptance satisfy detailed balance for every value `w` of `Λ`.
+    {a : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D) → ℝ → ℝ} (a_measurable : Measurable (Function.uncurry a))
+    (a_nonneg : ∀ z y, 0 ≤ a z y) (a_le_one : ∀ z y, a z y ≤ 1)
+    (balance : ∀ x x', (x, x') ∈ T → v (x, x') ≠ 0 →
+      ∀ w, accepts (a (x, x')) (v (x, x')) w = exp (-w) * accepts (a (x', x)) (v (x, x')) (-w))
+    -- The coordinate `i` of the stationary chain moves least, relative to its variance.
     {Ω : Type*} {m0 : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {ℱ : Filtration ℕ m0} {x : ℕ → Ω → EuclideanSpace ℝ (Fin D)}
-    (chain : MetropolisChain P ℱ π q (moveAccepted T a v Λ) x) {i : Fin D}
-    (least : ∀ j, meanSquareMove π q (moveAccepted T a v Λ) i ≤ meanSquareMove π q (moveAccepted T a v Λ) j) {τ : ℝ}
-    (steps : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ Finset.range n, x k ω i; P] / n) atTop (𝓝 τ)) :
-    -- Then a draw of this coordinate costs at least `D σ₁²/4` data.
-    1 / 4 * (D * σ₁ ^ 2) ≤ τ * ∫ z, B z ∂(π ⊗ₘ q) := by
+    (chain : MetropolisChain P ℱ π q (moveAccepted T a v Λ) x) {i : Fin D} (random : 0 < Var[fun x => x i; π])
+    (least : ∀ j, meanSquareMove π q (moveAccepted T a v Λ) i * ENNReal.ofReal Var[fun x => x j; π] ≤
+      meanSquareMove π q (moveAccepted T a v Λ) j * ENNReal.ofReal Var[fun x => x i; π]) :
+    -- Then its move is small,
+    meanSquareMove π q (moveAccepted T a v Λ) i ≤ ENNReal.ofReal
+      (4 * (∫ z, B z ∂(π ⊗ₘ q)) * Var[fun x => x i; π] / ((∑ j, Var[fun x => x j; π]) * σ₁ ^ 2 + ∫ z, B z ∂(π ⊗ₘ q))) ∧
+    -- and either this coordinate needs infinitely many steps for a draw,
+    (Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ Finset.range n, x k ω i; P] / n) atTop atTop ∨
+    -- or it needs `τ / Var(x_i)` steps, and the draw costs at least `σ₁² ∑ⱼ Var(x_j)` data.
+    ∃ τ, Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ Finset.range n, x k ω i; P] / n) atTop (𝓝 τ) ∧
+      (∑ j, Var[fun x => x j; π]) * σ₁ ^ 2 ≤ τ / Var[fun x => x i; π] * ∫ z, B z ∂(π ⊗ₘ q)) := by
   have hA := AnyProposal.measurable_rul ratio.set_measurable a_measurable v_measurable ratio.measurable
   have A1 : ∀ z, AnyProposal.rul T a v Λ z ≤ 1 := moveAccepted_le a_le_one v Λ
-  have H := WhitePenalty.white_any_rule ratio.set_measurable (fun z => ratio.set_reverse z.1 z.2) ratio.flip v_measurable
-    (fun z => v_reverse z.1 z.2) B_measurable B_nonneg B_mean (pow_pos hσ 2) unit (fun z => v_lower z.1 z.2) a_measurable a_nonneg a_le_one balance
-  refine (H.2 i fun j => ?_).2 ((metropolis_iff hA A1).mp chain) steps
-  rw [move_eq hA A1, move_eq hA A1]
-  exact least j
+  have C := (metropolis_iff hA A1).mp chain
+  have := TestChain.isMarkov_mh (q := q) (hA := hA) A1
+  obtain ⟨rev, H⟩ := WhitePenalty.white_any_rule ratio.set_measurable (fun z => ratio.set_reverse z.1 z.2) ratio.flip v_measurable
+    (fun z => v_reverse z.1 z.2) B_measurable B_nonneg B_mean (pow_pos hσ 2) finite (fun z => v_lower z.1 z.2) a_measurable
+    a_nonneg a_le_one fun z => balance z.1 z.2
+  have F := H i random fun j => by rw [move_eq hA A1, move_eq hA A1]; exact least j
+  refine ⟨(move_eq hA A1 i).ge.trans F.jump, (VarianceLimit.chain_limit C rev (finite i)).imp_right fun ⟨τ, h⟩ => ⟨τ, h, ?_⟩⟩
+  rw [div_mul_eq_mul_div, le_div_iff₀ random]
+  exact F.cost C h
 
 /-! ### An example
 
 The target has the mass `1/2` at each of the two points `±(1, …, 1)`, the proposal is `x' = -x`, all batches have the size `b`, and the estimate has
-the smallest variance that the proposition allows. The rule is the penalty test of Ceperley and Dewing, `a v y = min{1, e^{-y - v/2}}`. All
+the smallest variance that the proposition allows. The rule is the penalty test of Ceperley and Dewing, `a z y = min{1, e^{-y - v z/2}}`. All
 hypotheses hold together, and the proposition becomes an inequality for the probability `p = 2 Φ(-(D σ₁²/b)^{1/2})` of an acceptance. -/
 
 section Example
 
 open TestChain ExPenalty EssSharp SeqExample WhiteExample
 
+/-- **The hypotheses hold together.** With the probability `p = acp D σ₁² b` of an acceptance the proposition says `D σ₁² ≤ (1 - p)/p · b`. -/
 theorem batch_test_example {D : ℕ} (hD : 0 < D) {σ₁ b : ℝ} (hσ : 0 < σ₁) (hb : 0 < b) :
-    1 / 4 * (D * σ₁ ^ 2) ≤ (1 - acp D (σ₁ ^ 2) b) / acp D (σ₁ ^ 2) b * b := by
+    D * σ₁ ^ 2 ≤ (1 - acp D (σ₁ ^ 2) b) / acp D (σ₁ ^ 2) b * b := by
   have s0 : 0 < σ₁ ^ 2 := pow_pos hσ 2
   have c0 : ∀ j : Fin D, (0 : ℝ) ≤ (fun _ => 1) j := fun _ => zero_le_one
   have cD : ∑ j : Fin D, (fun _ => (1 : ℝ)) j = D := by simp
   have a0 := acp_pos (D := D) (σ2 := σ₁ ^ 2) (b := b)
   have a1 := acp_lt hD s0 hb
-  have ml := measurable_lev (σ₁ ^ 2) b fun _ : Fin D => (1 : ℝ)
-  have mv : Measurable fun z : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D) => lev (σ₁ ^ 2) b (fun _ => 1) z ^ 2 := ml.pow_const 2
+  -- the noise level of a move, and the rule
+  obtain ⟨s, hs⟩ : ∃ s : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D) → ℝ≥0, s = lev (σ₁ ^ 2) b fun _ => 1 := ⟨_, rfl⟩
+  have ms : Measurable s := hs ▸ measurable_lev (σ₁ ^ 2) b fun _ : Fin D => (1 : ℝ)
+  have sw : ∀ z, s z.swap = s z := hs ▸ lev_swap _ _ _
+  have low : ∀ z : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D), σ₁ ^ 2 * ‖z.2 - z.1‖ ^ 2 ≤ (s z ^ 2 : ℝ≥0) * b := fun z => by
+    have := lev_sq s0 hb c0 z
+    rwa [TextCleanPenalty.len_one, ← hs, ← NNReal.coe_pow] at this
   have ratio : LogRatio (two : Measure (EuclideanSpace ℝ (Fin D))) refl Set.univ fun _ => 0 :=
     LogRatio.of_flip MeasurableSet.univ (fun _ => Iff.rfl) ExPenalty.flip
   -- the probability of an acceptance
-  have eq : moveAccepted (Set.univ : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))) rule (fun z => lev (σ₁ ^ 2) b (fun _ => 1) z ^ 2)
-      (fun _ => 0) = AnyProposal.pen Set.univ (lev (σ₁ ^ 2) b fun _ => 1) fun _ => 0 := by
-    funext z
-    rw [moveAccepted, AnyProposal.pen, Set.indicator_univ, Set.indicator_univ]
-    change ENNReal.ofReal (AnyRule.acc _ _ _) = _
-    rw [acc_rule, NNReal.sqrt_sq, ENNReal.ofReal_toReal]
-    exact ne_top_of_le_ne_top ENNReal.one_ne_top (TestChain.accN_le_one _ _)
-  have A1 := moveAccepted_le (T := (Set.univ : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D)))) (a := rule)
-    (fun _ _ => min_le_left _ _) (fun z => lev (σ₁ ^ 2) b (fun _ => 1) z ^ 2) fun _ => 0
-  have hA : Measurable (moveAccepted (Set.univ : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))) rule
-      (fun z => lev (σ₁ ^ 2) b (fun _ => 1) z ^ 2) fun _ => 0) :=
-    AnyProposal.measurable_rul MeasurableSet.univ measurable_rule mv measurable_const
-  have p1 : moveAccepted (Set.univ : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))) rule (fun z => lev (σ₁ ^ 2) b (fun _ => 1) z ^ 2)
-      (fun _ => 0) (e1, -e1) = ENNReal.ofReal (acp D (σ₁ ^ 2) b) := by
-    rw [eq]; exact pen_at s0 hb cD fun j => by rw [e1_apply]; norm_num
-  have p2 : moveAccepted (Set.univ : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))) rule (fun z => lev (σ₁ ^ 2) b (fun _ => 1) z ^ 2)
-      (fun _ => 0) (-e1, e1) = ENNReal.ofReal (acp D (σ₁ ^ 2) b) := by
-    have := pen_at (x := -(e1 : EuclideanSpace ℝ (Fin D))) s0 hb cD fun j => by
-      change (-(e1 : EuclideanSpace ℝ (Fin D)) j) ^ 2 = 1; rw [e1_apply]; norm_num
-    rw [eq]; rwa [neg_neg] at this
-  have hr : (mh refl _ hA).IsReversible (two : Measure (EuclideanSpace ℝ (Fin D))) :=
-    (WhitePenalty.white_any_rule.{0} MeasurableSet.univ (fun _ => Iff.rfl) ExPenalty.flip mv (fun z => by rw [lev_swap]) (B := fun _ => b)
-      measurable_const (fun _ => hb.le) (integrable_const _) s0 var_coord
-      (fun z => by rw [NNReal.coe_pow, ← TextCleanPenalty.len_one]; exact lev_sq s0 hb c0 z) measurable_rule
-      (fun _ _ => le_min zero_le_one (exp_pos _).le) (fun _ _ => min_le_left _ _) fun s _ w => rule_balance s w).1
+  have eq : moveAccepted (Set.univ : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))) (fun z => rule (s z ^ 2)) (fun z => s z ^ 2)
+      (fun _ => 0) = AnyProposal.pen Set.univ s fun _ => 0 := rul_rule _ _ _
+  have A1 := moveAccepted_le (T := (Set.univ : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D)))) (a := fun z => rule (s z ^ 2))
+    (fun _ _ => min_le_left _ _) (fun z => s z ^ 2) fun _ => 0
+  have hA : Measurable (moveAccepted (Set.univ : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))) (fun z => rule (s z ^ 2))
+      (fun z => s z ^ 2) fun _ => 0) :=
+    AnyProposal.measurable_rul MeasurableSet.univ (measurable_rule_sq ms) (ms.pow_const 2) measurable_const
+  have p : ∀ x : EuclideanSpace ℝ (Fin D), (∀ j, x j ^ 2 = 1) → moveAccepted (Set.univ : Set (EuclideanSpace ℝ (Fin D) ×
+      EuclideanSpace ℝ (Fin D))) (fun z => rule (s z ^ 2)) (fun z => s z ^ 2) (fun _ => 0) (x, -x) = ENNReal.ofReal (acp D (σ₁ ^ 2) b) :=
+    fun x hx => by rw [eq, hs]; exact pen_at s0 hb cD hx
+  have p1 := p e1 fun j => by rw [e1_apply]; norm_num
+  have p2 := p (-e1) fun j => by change (-(e1 : EuclideanSpace ℝ (Fin D)) j) ^ 2 = 1; rw [e1_apply]; norm_num
+  rw [neg_neg] at p2
+  have hr : (mh refl _ hA).IsReversible (two : Measure (EuclideanSpace ℝ (Fin D))) := by
+    rw [mh_congr (hA' := AnyProposal.measurable_pen MeasurableSet.univ ms measurable_const) eq]
+    exact reversible_on MeasurableSet.univ ExPenalty.flip (AnyProposal.pen_le_one _) (fun z hz => absurd (Set.mem_univ z) hz)
+      (AnyProposal.pen_balance (fun _ => Iff.rfl) ExPenalty.flip.odd sw)
   have J := flip_jump hA A1 a0 a1 p1 p2 hr
   have := isMarkov_mh (q := (refl : Kernel (EuclideanSpace ℝ (Fin D)) (EuclideanSpace ℝ (Fin D)))) (hA := hA) A1
   have C := exists_chain (mh refl _ hA) two
-  have i : Fin D := ⟨0, hD⟩
-  have key := batch_test (π := two) var_coord ratio (B := fun _ => b) measurable_const (fun _ => hb.le) (integrable_const _) hσ mv
-    (fun x x' => by
-      have := lev_sq s0 hb c0 (x, x')
-      rw [TextCleanPenalty.len_one] at this
-      rw [NNReal.coe_pow]; exact this)
-    (fun x x' => by
-      change lev _ _ _ (x, x').swap ^ 2 = _
-      rw [lev_swap])
-    measurable_rule (fun _ _ => le_min zero_le_one (exp_pos _).le) (fun _ _ => min_le_left _ _) (fun s _ w => rule_balance s w)
-    ((metropolis_iff hA A1).mpr C) (i := i)
-    (fun j => by rw [← move_eq hA A1, ← move_eq hA A1, (J i).1, (J j).1]) ((J i).2 C)
-  simpa using key
+  have key := batch_test (π := two) memLp_coord ratio (B := fun _ => b) measurable_const (fun _ => hb.le) (integrable_const _) hσ
+    (ms.pow_const 2) (fun x x' => low (x, x')) (fun x x' => congrArg (· ^ 2) (sw (x, x'))) (measurable_rule_sq ms)
+    (fun _ _ => le_min zero_le_one (exp_pos _).le) (fun _ _ => min_le_left _ _) (fun x x' _ _ => rule_sq_balance sw (x, x'))
+    ((metropolis_iff hA A1).mpr C) (i := ⟨0, hD⟩) (by rw [var_coord]; exact one_pos)
+    (fun j => by rw [← move_eq hA A1, ← move_eq hA A1, (J _).1, (J j).1, var_coord, var_coord])
+  obtain ⟨-, h | ⟨τ, h, le⟩⟩ := key
+  · exact absurd ((J _).2 C) (not_tendsto_nhds_of_tendsto_atTop h _)
+  · rw [tendsto_nhds_unique h ((J _).2 C)] at le
+    simpa [var_coord] using le
 
 end Example
 

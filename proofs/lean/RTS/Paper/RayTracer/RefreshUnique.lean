@@ -3,7 +3,7 @@ import RTS.Langevin.FixedDimension.OneStationaryLaw
 import RTS.Concentration.UTurn.SquaredCoordinateFlow
 
 /-!
-# One stationary distribution at the full refreshes (a step of the proof of `thm:s-refreshes`(ii) in Online Appendix 1)
+# One stationary distribution at the full refreshes (a step of the proof of `thm:s-refreshes`(ii) in the Online Supplement)
 
 The target is the standard normal distribution, the errors are standard normal with `σ > 0`, and a full refresh starts every trajectory. The positions at
 the refreshes are then a chain with at most one stationary distribution, for every step `h > 0`, every number of steps `K ≥ 1` and every `D ≥ 2` (`unique`).

@@ -5,11 +5,11 @@ import RTS.Directional.NoiseLimit.NoiseLimitMatrix
 # The algorithm on a normal posterior
 
 The theorems on the step rule, on the automatic step and on the cost are about the same setting, which the paper describes in Theorem 6:
-the posterior is `N(m, H⁻¹)`, and the errors of the single gradients have mean zero, finitely many values and a distribution that does not
-depend on the position. This file defines the setting and the three conditions of the step rule.
+the posterior is `N(m, H⁻¹)`, and the errors of the single gradients have mean zero and a distribution that does not depend on the position.
+The theorems assume finite second moments. This file defines the setting and the three conditions of the step rule.
 
 **Where to look.** `normalScore` are the estimates of the score, `Setting` holds the assumptions, and `StepRule` holds the three
-conditions (18).
+conditions (24), `eq:rule`.
 -/
 
 open MeasureTheory ProbabilityTheory Finset Real Filter Topology
@@ -25,7 +25,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 has the error `ζ i` at every position. -/
 def normalScore {ι : Type*} (H : E →L[ℝ] E) (m : E) (ζ : ι → E) (i : ι) (y : E) : E := -H (y - m) + ζ i
 
-/-- **The assumptions on the posterior and on the errors.** The errors have finitely many values, because the set `ι` is finite. -/
+/-- **The assumptions on the posterior and on the errors.** The error of an estimate is `ζ i` for a random index `i` with the distribution `p`. The
+theorems add the assumption that the errors have finite second moments. It always holds if the set `ι` is finite. -/
 structure Setting (J : Type*) [Fintype J] {ι : Type*} [MeasurableSpace ι] (p : Measure ι) (H Hinv : E →L[ℝ] E) (ζ : ι → E) (γ : ℝ) :
     Prop where
   /-- The precision matrix `H` is symmetric. -/
@@ -48,7 +49,7 @@ differences `g_j - ḡ_a` do not contain the score (`halfCov_normalScore`). -/
 noncomputable def meanEigenvalue (h : ℝ) (ζ : ι → E) (b : (J → ι) × (J → ι)) : ℝ :=
   largestEigenvalue ((1 / 2 : ℝ) • (halfCov h (fun j => ζ (b.1 j)) + halfCov h fun j => ζ (b.2 j)))
 
-/-- **The three conditions (18) of the step rule.** `excess h` is the number `max {λ₁ - 3/2, 0}` for the first half of the batch `b`. -/
+/-- **The three conditions (24) of the step rule.** `excess h` is the number `max {λ₁ - 3/2, 0}` for the first half of the batch `b`. -/
 structure StepRule (J : Type*) [Fintype J] [MeasurableSpace ι] (p : Measure ι) (H : E →L[ℝ] E) (ζ : ι → E) (γ h : ℝ) : Prop where
   /-- `h² λ_max(H) ≤ 0.16` -/
   curvature : h ^ 2 * largestEigenvalue H ≤ 0.16
@@ -112,6 +113,14 @@ theorem form_le_largest {A : E →L[ℝ] E} (sA : ∀ x y, ⟪A x, y⟫ = ⟪x, 
     _ = c * largestEigenvalue A * ‖x‖ ^ 2 := by ring
     _ ≤ t * ‖x‖ ^ 2 := mul_le_mul_of_nonneg_right h (sq_nonneg _)
 
+/-- A bound of the quadratic form bounds the largest eigenvalue. -/
+theorem largest_le_of_form {A : E →L[ℝ] E} (sA : ∀ x y, ⟪A x, y⟫ = ⟪x, A y⟫) {c t : ℝ} (c0 : 0 ≤ c) (t0 : 0 ≤ t)
+    (h : ∀ x, c * ⟪A x, x⟫ ≤ t * ‖x‖ ^ 2) : c * largestEigenvalue A ≤ t := by
+  rw [largestEigenvalue, Real.mul_iSup_of_nonneg c0]
+  refine Real.iSup_le (fun i => ?_) t0
+  have := h (AlgoTwo.eb A i)
+  rwa [(AlgoTwo.eb A).orthonormal.1 i, one_pow, mul_one, ← AlgoTwo.ev_form sA] at this
+
 variable [DecidableEq J]
 
 omit [FiniteDimensional ℝ E] in
@@ -131,17 +140,10 @@ theorem largestEigenvalue_smul {R : E →L[ℝ] E} (sR : ∀ x y, ⟪R x, y⟫ =
     change ⟪t • R x, x⟫ = _
     rw [real_inner_smul_left]
   have p' : ∀ x, 0 ≤ ⟪(t • R) x, x⟫ := fun x => by rw [f]; exact mul_nonneg t0 (R0 x)
-  refine le_antisymm (Real.iSup_le (fun i => ?_) (mul_nonneg t0 (CutSharp.lmax_nonneg sR R0))) ?_
-  · have := CutSharp.lmax_le sR (AlgoTwo.eb (t • R) i)
-    rw [(AlgoTwo.eb (t • R)).orthonormal.1 i, one_pow, mul_one] at this
-    change AlgoTwo.ev (t • R) i ≤ _
-    rw [AlgoTwo.ev_form s', f]; exact mul_le_mul_of_nonneg_left this t0
-  · rw [largestEigenvalue, Real.mul_iSup_of_nonneg t0]
-    refine Real.iSup_le (fun i => ?_) (CutSharp.lmax_nonneg s' p')
-    have := CutSharp.lmax_le s' (AlgoTwo.eb R i)
-    rw [(AlgoTwo.eb R).orthonormal.1 i, one_pow, mul_one, f] at this
-    change t * AlgoTwo.ev R i ≤ _
-    rwa [AlgoTwo.ev_form sR]
+  refine le_antisymm ?_ (largest_le_of_form sR t0 (CutSharp.lmax_nonneg s' p') fun x => by rw [← f]; exact CutSharp.lmax_le s' x)
+  rw [← one_mul (largestEigenvalue (t • R))]
+  exact largest_le_of_form s' zero_le_one (mul_nonneg t0 (CutSharp.lmax_nonneg sR R0)) fun x => by
+    rw [one_mul, f]; exact form_le_largest sR t0 le_rfl x
 
 /-! #### Weights instead of a probability measure -/
 

@@ -2,7 +2,7 @@ import RTS.Adjusted.NoisyTests.SequentialGaussian
 import RTS.Adjusted.NoisyTests.PenaltyExample
 
 /-!
-# An example for `prop:sequential`
+# An example for sequential rules (paper: `prop:f-batch-tests`, part (ii))
 
 A penalty test in two stages. With a uniform `u`, the rule draws one term `y₀` and accepts if `u < a₁/2`, where `a₁` is the
 acceptance probability of the penalty test on `y₀`. Otherwise it draws `y₁` and accepts if `u < (a₁ + a₂)/2`, where `a₂` is
@@ -322,7 +322,7 @@ theorem terms_pair (hD : 0 < D) (σ0 : 0 < σ2) {x : Eu} (hx : ‖x‖ ^ 2 = D) 
   rw [mt, ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_ofNat]
   exact ENNReal.eq_sub_of_add_eq ENNReal.ofReal_ne_top h
 
-/-- **`prop:sequential` applies**, with a rule whose number of terms depends on the first one. The last two inequalities are
+/-- **`prop:f-batch-tests`(ii) applies**, with a rule whose number of terms depends on the first one. The last two inequalities are
 the bound on the squared jump, `4a ≤ 4 E N / (Dσ₁²)`, and the bound on the cost of an effective sample. -/
 theorem applies (hD : 0 < D) (σ0 : 0 < σ2) : 0 < ap D σ2 ∧ ap D σ2 < 1 ∧
     4 * ap D σ2 ≤ 4 * mt D σ2 / (D * σ2) ∧ (4 - 4 * ap D σ2) * (D * σ2) / 4 ≤ (1 - ap D σ2) / ap D σ2 * mt D σ2 ∧

@@ -5,25 +5,25 @@ import RTS.Langevin.GeneralTargets.LipschitzScoreSize
 /-!
 # Metropolis adjustment with full gradients (`thm:test`, Theorem 11)
 
-The paper (renumbered from Theorem 10 after moving `prop:position` to Section 6.3; `ΔE` replaces `W` and `z_h` replaces `Z`):
+The paper (`ΔE` is `W` and `z_h` is `Z` in Lean):
 
-> For a trajectory of `K` steps from `(x₀, v₀)` to `(x_K, v_K)` the energy error is
-> `ΔE = L(x_K) - L(x₀) + (D - 1) ∑_{k=1}^K log z_{h,k}`,
-> where `z_{h,k}` is the turn normalizer in step `k`. […] The sampler accepts the end of the trajectory with probability
-> `min{1, e^{-ΔE}}`, and after a rejection it returns to `x₀` and reverses the velocity.
+> Across a trajectory of `K` steps from `(x₀, v₀)` to `(x_K, v_K)` with per-step normalizers `z_{h,1}, …, z_{h,K}` from (5), define the
+> energy-volume discrepancy `ΔE = L(x_K) - L(x₀) + (D - 1) ∑_{k=1}^K log z_{h,k}`. (27) Accepting `(x_K, v_K)` with probability
+> `min{1, e^{-ΔE}}` (and reverting to `(x₀, -v₀)` upon rejection) yields an exact Metropolis-adjusted transition.
 >
-> **Theorem 11 (Metropolis adjustment with full gradients).** Consider trajectories of `K` steps with the Metropolis test above.
+> **Theorem 11 (Metropolis adjustment with full gradients).** Consider `K`-step trajectories of (4) paired with the Metropolis-Hastings
+> acceptance probability `min{1, e^{-ΔE}}` using (27).
 >
-> (i) If `π > 0`, the distribution in Proposition 1(i) is invariant for every `h` and `K`. This remains true if the scores have errors of
-> any size and distribution, provided that the random numbers of a trajectory do not depend on the state and have the same distribution in
-> the reversed order of the steps.
+> (i) Whenever `π > 0`, the joint distribution `ρ` of Proposition 1(i) is strictly invariant for every `h > 0` and `K ≥ 1`. This remains
+> true under score errors of arbitrary size and distribution, provided the trajectory's random noise sequence is state-independent and has
+> a time-reversal-invariant joint law.
 >
-> (ii) Let the scores be exact, let `L` have three continuous derivatives, and let the operator norm of `∇²L(x)` be at most `M` and the
-> Frobenius norm of `∇²L(x) - ∇²L(x')` be at most `M_F |x - x'|` for all `x` and `x'`. Let the start have the distribution in
-> Proposition 1(i). If `h = ℓ M^{-1/2} D^{-1/4}` with `0 < ℓ ≤ 1/9`, a trajectory of duration `ϑ = K h` is rejected with probability
-> at most `½ (5 + M_F M^{-3/2}) √M ϑ ℓ²`.
+> (ii) Suppose the scores are exact, `L` has three continuous derivatives, and the Hessian satisfies `‖∇²L(x)‖ ≤ M` in operator norm and
+> `‖∇²L(x) - ∇²L(x')‖_F ≤ M_F |x - x'|` in Frobenius norm for all `x, x' ∈ ℝ^D`. Starting from `ρ` with step size
+> `h = ℓ M^{-1/2} D^{-1/4}` (`0 < ℓ ≤ 1/9`) and trajectory duration `ϑ = K h`, the rejection probability is bounded by
+> `½ (5 + M_F M^{-3/2}) √M ϑ ℓ²`. (28)
 
-**Where to look.** `energyError` is `ΔE` (written `W` internally), `testedTrajectory` is a trajectory with the test, and `test` is the theorem.
+**Where to look.** `energyError` is `ΔE`, `testedTrajectory` is a trajectory with the test, and `test` is the theorem.
 
 **Notation.** `s b y` is the score that the step with the random input `b` uses at the position `y`. The function `s` is arbitrary, so the
 errors can have any size and distribution. `Ξ` is the distribution of the random inputs `b 0, b 1, …` of a trajectory. The test accepts if
@@ -51,10 +51,10 @@ section Definitions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {B : Type*}
 
-/-- The states `z 0, z 1, …` of a trajectory of steps (2) from `z` with the random inputs `b 0, b 1, …`. -/
+/-- The states `z 0, z 1, …` of a trajectory of steps (4) from `z` with the random inputs `b 0, b 1, …`. -/
 noncomputable def states (h : ℝ) (s : B → E → E) (z : State E) (b : ℕ → B) : ℕ → State E := path (fun z b => step h (s b) z) z b
 
-/-- **The energy error** (22), `W = L(x_K) - L(x₀) + (D - 1) ∑_k log Z_k`. -/
+/-- **The energy error** (27), `W = L(x_K) - L(x₀) + (D - 1) ∑_k log Z_k`. -/
 noncomputable def energyError (L : E → ℝ) (h : ℝ) (s : B → E → E) (K : ℕ) (z : State E) (b : ℕ → B) : ℝ :=
   L (states h s z b K).1 - L z.1 +
     (dim E - 1) * ∑ k ∈ Finset.range K, log (Z h (states h s z b k).2 (s (b k) (mid h (states h s z b k))))

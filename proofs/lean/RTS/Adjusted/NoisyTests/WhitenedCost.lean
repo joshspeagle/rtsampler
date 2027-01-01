@@ -2,12 +2,12 @@ import RTS.Adjusted.NoisyTests.WhitenedNumbers
 import RTS.Adjusted.NoisyTests.PenaltyAnisotropicNoise
 
 /-!
-# The cost of an effective sample on whitened targets (paper: `prop:penalty-white`)
+# The cost of an effective sample of a coordinate (paper: `prop:s-batch-test`, part (ii))
 
 `α` is the acceptance probability of the proposed pair `z = (x, x')` and `a` the mean acceptance probability of the pair and its
-swap. On a coordinate with variance one, `ESJD_i + E [(x_i' - x_i)² α (1 - a)] ≤ 4` (`coord_le`): the rejections use up a part of
-the variance. If the cost `N` of a pair satisfies `N (1 - a) ≥ (k/2) σ₁² |x' - x|² a` on average over the pair and its swap, an
-effective sample costs at least `k D σ₁²`, for every mean cost `E N` (`floor`).
+swap. On every coordinate, `ESJD_i + E [(x_i' - x_i)² α (1 - a)] ≤ 4 Var(x_i)` (`coord_le`): the rejections use up a part of the
+variance. If the cost `N` of a pair satisfies `N (1 - a) ≥ (k/2) σ₁² |x' - x|² a` on average over the pair and its swap, an
+effective sample costs at least `k σ₁² ∑ⱼ Var(xⱼ)`, for every mean cost `E N` (`floor`). This is `k D σ₁²` for unit variances.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Finset Real
@@ -182,18 +182,15 @@ theorem ejump_eq (hT : MeasurableSet T) (A1 : ∀ z, A z ≤ 1) (A0 : ∀ z, z �
   refine lintegral_congr fun z => ?_
   simp
 
-/-- **One coordinate of variance one.** `ESJD_i + E [(x_i' - x_i)² α (1 - a)] ≤ 4`. -/
+/-- **One coordinate.** `ESJD_i + E [(x_i' - x_i)² α (1 - a)] ≤ 4 Var(x_i)`. -/
 theorem coord_le (hT : MeasurableSet T) (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) (A1 : ∀ z, A z ≤ 1)
     (A0 : ∀ z, z ∉ T → A z = 0) (hdb : ∀ z, A z.swap * ENNReal.ofReal (exp (-Λ z)) = A z) {j : Fin D}
-    (hv : Var[fun x : Eu => x j; μ] = 1) :
-    ejump (mh q A hA) μ j + part μ q T (fun z => (A z).toReal * (1 - avg Λ (fun z => (A z).toReal) z)) j ≤ 4 := by
+    (hx : MemLp (fun x : Eu => x j) 2 μ) :
+    ejump (mh q A hA) μ j + part μ q T (fun z => (A z).toReal * (1 - avg Λ (fun z => (A z).toReal) z)) j ≤
+      ENNReal.ofReal (4 * Var[fun x : Eu => x j; μ]) := by
   have h := acc_of hA hΛ A1 hdb
   have m1 := h.meas
   have m2 := h.measurable_avg
-  have hx : MemLp (fun x : Eu => x j) 2 μ := by
-    by_contra h
-    rw [variance_of_not_memLp (by fun_prop) h] at hv
-    exact zero_ne_one hv
   set m := μ[fun x : Eu => x j] with hm
   have u := upper h (y := fun z : Eu × Eu => z.1 j - m) (by fun_prop)
   rw [ejump_eq hT A1 A0, part, part, ← lintegral_add_left (by fun_prop)]
@@ -209,31 +206,43 @@ theorem coord_le (hT : MeasurableSet T) (hΛ : FlipSymmetric ((μ ⊗ₘ q).rest
     _ = ∫⁻ x, ENNReal.ofReal (4 * (x j - m) ^ 2) ∂μ := by
         rw [Measure.lintegral_compProd (f := fun z : Eu × Eu => ENNReal.ofReal (4 * (z.1 j - m) ^ 2)) (by fun_prop)]
         simp
-    _ = 4 := by
+    _ = ENNReal.ofReal (4 * Var[fun x : Eu => x j; μ]) := by
         have i : Integrable (fun x : Eu => (x j - m) ^ 2) μ := (hx.sub (memLp_const m)).integrable_sq
         rw [← ofReal_integral_eq_lintegral_ofReal (i.const_mul 4) (.of_forall fun x => by positivity), integral_const_mul,
-          ← variance_eq_integral (by fun_prop), hv]
-        norm_num
+          ← variance_eq_integral (by fun_prop)]
 
-/-- **The floor.** Every coordinate that carries noise has variance one, and the mean cost `n̄` of a pair in `T` and its swap
-satisfies `(k/2) σ₁² |x' - x|² a ≤ n̄ (1 - a)`. Then the coordinate that moves least has a squared jump of at most
-`4 E N / (k D σ₁² + E N)`, and an effective sample costs at least `k D σ₁²`. -/
+/-- **A floor under the cost of an effective sample.** The coordinate `i` of the chain with the kernel `P` has a mean squared jump of
+at most `4 E Var(x_i) / (S + E)`, where `E` is the mean cost of one iteration. Let `τ` be the limit of `Var(x_i^{(0)} + ⋯ + x_i^{(n-1)})/n`
+for the stationary chain, if this limit is finite. An effective sample takes `τ / Var(x_i)` iterations, and it costs at least `S`. -/
+structure Floor (P : Kernel Eu Eu) (μ : Measure Eu) (i : Fin D) (S E : ℝ) : Prop where
+  jump : ejump P μ i ≤ ENNReal.ofReal (4 * E * Var[fun x : Eu => x i; μ] / (S + E))
+  cost : ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q] {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu}
+    (_ : ReversibleChain.Chain Q ℱ P μ x) {τ : ℝ}
+    (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 τ)), S * Var[fun x : Eu => x i; μ] ≤ τ * E
+
+/-- **The floor.** Every coordinate that carries noise has a finite variance, and the mean cost `n̄` of a pair in `T` and its swap
+satisfies `(k/2) σ₁² ∑ⱼ cⱼ (xⱼ' - xⱼ)² a ≤ n̄ (1 - a)`. Take the coordinate whose squared jump is the smallest relative to its
+variance. An effective sample of it costs at least `k σ₁² ∑ⱼ cⱼ Var(xⱼ)`. -/
 theorem floor (hT : MeasurableSet T) (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ)
     (A1 : ∀ z, A z ≤ 1) (A0 : ∀ z, z ∉ T → A z = 0) (hdb : ∀ z, A z.swap * ENNReal.ofReal (exp (-Λ z)) = A z)
-    {c : Fin D → ℝ} (c0 : ∀ j, 0 ≤ c j) (cD : ∑ j, c j = D) (hv : ∀ j, c j ≠ 0 → Var[fun x : Eu => x j; μ] = 1)
+    {c : Fin D → ℝ} (c0 : ∀ j, 0 ≤ c j) (hx : ∀ j, c j ≠ 0 → MemLp (fun x : Eu => x j) 2 μ)
     {N : Eu × Eu → ℝ≥0∞} (mN : Measurable N) {k σ2 EN : ℝ} (k0 : 0 < k) (σ0 : 0 < σ2) (E0 : 0 ≤ EN)
     (iN : ∫⁻ z in T, N z ∂(μ ⊗ₘ q) ≤ ENNReal.ofReal EN)
     (hN : ∀ z ∈ T, N z ≠ ∞ → N z.swap ≠ ∞ → k * σ2 * len c z * (A z).toReal * (1 + exp (-Λ z)) ≤
       ((N z).toReal + (N z.swap).toReal * exp (-Λ z)) * (1 + exp (-Λ z) - 2 * (A z).toReal))
-    {i : Fin D} (hi : c i ≠ 0) (hmin : ∀ j, c j ≠ 0 → ejump (mh q A hA) μ i ≤ ejump (mh q A hA) μ j) :
-    ejump (mh q A hA) μ i ≤ ENNReal.ofReal (4 * EN / (k * (D * σ2) + EN)) ∧
-    ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q] {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu}
-      (_ : ReversibleChain.Chain Q ℱ (mh q A hA) μ x) {avar : ℝ}
-      (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)), k * (D * σ2) ≤ avar * EN := by
+    {i : Fin D} (hi : c i ≠ 0) (hv : 0 < Var[fun x : Eu => x i; μ])
+    (hmin : ∀ j, c j ≠ 0 → ejump (mh q A hA) μ i * ENNReal.ofReal Var[fun x : Eu => x j; μ] ≤
+      ejump (mh q A hA) μ j * ENNReal.ofReal Var[fun x : Eu => x i; μ]) :
+    Floor (mh q A hA) μ i (k * ((∑ j, c j * Var[fun x : Eu => x j; μ]) * σ2)) EN := by
   have h := acc_of hA hΛ A1 hdb
   have m1 := h.meas
   have m2 := h.measurable_avg
-  have D0 : 0 < (D : ℝ) := by exact_mod_cast i.pos
+  have w0 : ∀ j, 0 ≤ Var[fun x : Eu => x j; μ] := fun j => variance_nonneg _ _
+  obtain ⟨V, hV⟩ : ∃ V, V = ∑ j, c j * Var[fun x : Eu => x j; μ] := ⟨_, rfl⟩
+  have V0 : 0 < V := by
+    rw [hV]
+    exact Finset.sum_pos' (fun j _ => mul_nonneg (c0 j) (w0 j)) ⟨i, mem_univ i, mul_pos (lt_of_le_of_ne (c0 i) (Ne.symm hi)) hv⟩
+  rw [← hV]
   set α : Eu × Eu → ℝ := fun z => (A z).toReal with hα
   set r : Eu × Eu → ℝ := fun z => α z * (1 - avg Λ α z) with hr
   have r0 : ∀ z, 0 ≤ r z := fun z => mul_nonneg (h.nonneg z) (by linarith [h.avg_le_one z])
@@ -246,14 +255,14 @@ theorem floor (hT : MeasurableSet T) (hΛ : FlipSymmetric ((μ ⊗ₘ q).restric
     rw [hX, ← sum_part c0 m1 h.nonneg]
     exact Finset.sum_congr rfl fun j _ => by rw [ejump_eq hT A1 A0]
   have hY' : Y = ∫⁻ z in T, ENNReal.ofReal (len c z * r z) ∂(μ ⊗ₘ q) := by rw [hY, sum_part c0 mr r0]
-  have XY : X + Y ≤ ENNReal.ofReal (4 * D) := by
-    rw [hX, hY, ← Finset.sum_add_distrib, ← cD, Finset.mul_sum,
-      ENNReal.ofReal_sum_of_nonneg fun j _ => mul_nonneg (by norm_num) (c0 j)]
+  have XY : X + Y ≤ ENNReal.ofReal (4 * V) := by
+    rw [hX, hY, ← Finset.sum_add_distrib, hV, Finset.mul_sum,
+      ENNReal.ofReal_sum_of_nonneg fun j _ => mul_nonneg (by norm_num) (mul_nonneg (c0 j) (w0 j))]
     refine Finset.sum_le_sum fun j _ => ?_
     by_cases hj : c j = 0
     · simp [hj]
-    · rw [← mul_add, mul_comm (4 : ℝ), ENNReal.ofReal_mul (c0 j), ENNReal.ofReal_ofNat]
-      exact mul_le_mul' le_rfl (coord_le hT hΛ A1 A0 hdb (hv j hj))
+    · rw [← mul_add, mul_left_comm, ENNReal.ofReal_mul (c0 j)]
+      exact mul_le_mul' le_rfl (coord_le hT hΛ A1 A0 hdb (hx j hj))
   have YX : Y ≤ X := by
     rw [hX', hY']
     exact lintegral_mono fun z => ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (rα z) (len_nonneg c0 z))
@@ -285,46 +294,48 @@ theorem floor (hT : MeasurableSet T) (hΛ : FlipSymmetric ((μ ⊗ₘ q).restric
     have p' := p.trans (add_le_add_left iN _)
     rw [← ENNReal.ofReal_add E0 (by positivity)] at p'
     exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp p'
-  have xy : X.toReal + Y.toReal ≤ 4 * D := by
+  have xy : X.toReal + Y.toReal ≤ 4 * V := by
     rw [← ENNReal.toReal_add fX fY]
     exact ENNReal.toReal_le_of_le_ofReal (by positivity) XY
   have s := solve (by positivity : 0 < k * σ2 / 2) ENNReal.toReal_nonneg ENNReal.toReal_nonneg E0
     (ENNReal.toReal_mono fX YX) xy low
   -- the coordinate that moves least
-  have J4 : ejump (mh q A hA) μ i ≤ 4 := le_self_add.trans (coord_le hT hΛ A1 A0 hdb (hv i hi))
-  have fJ : ejump (mh q A hA) μ i ≠ ∞ := ne_top_of_le_ne_top (by norm_num) J4
-  have sh : D * (ejump (mh q A hA) μ i).toReal ≤ X.toReal := by
-    have := ENNReal.toReal_mono fX (hX ▸ share c0 cD hmin)
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_natCast] at this
+  have fJ : ejump (mh q A hA) μ i ≠ ∞ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (le_self_add.trans (coord_le hT hΛ A1 A0 hdb (hx i hi)))
+  have sh : V * (ejump (mh q A hA) μ i).toReal ≤ X.toReal * Var[fun x : Eu => x i; μ] := by
+    have p : ejump (mh q A hA) μ i * ENNReal.ofReal V ≤ X * ENNReal.ofReal Var[fun x : Eu => x i; μ] := by
+      rw [hV, hX, ENNReal.ofReal_sum_of_nonneg fun j _ => mul_nonneg (c0 j) (w0 j), Finset.mul_sum, Finset.sum_mul]
+      refine Finset.sum_le_sum fun j _ => ?_
+      by_cases hj : c j = 0
+      · simp [hj]
+      · rw [ENNReal.ofReal_mul (c0 j), mul_left_comm, mul_assoc]
+        exact mul_le_mul' le_rfl (hmin j hj)
+    have := ENNReal.toReal_mono (ENNReal.mul_ne_top fX ENNReal.ofReal_ne_top) p
+    rwa [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal V0.le, ENNReal.toReal_ofReal hv.le, mul_comm] at this
+  obtain ⟨w, hw⟩ : ∃ w, w = Var[fun x : Eu => x i; μ] := ⟨_, rfl⟩
   obtain ⟨J, hJ⟩ : ∃ J, J = (ejump (mh q A hA) μ i).toReal := ⟨_, rfl⟩
-  rw [← hJ] at sh
+  rw [← hJ, ← hw] at sh
   have J0 : 0 ≤ J := hJ ▸ ENNReal.toReal_nonneg
-  have key : k * (D * σ2) * J ≤ (4 - J) * EN := by
-    have h1 : D * (k * (D * σ2) * J) ≤ D * ((4 - J) * EN) := by
-      have h2 := mul_le_mul_of_nonneg_left sh (by positivity : 0 ≤ k * σ2 * D)
-      have h3 := mul_le_mul_of_nonneg_right sh E0
-      nlinarith
-    exact le_of_mul_le_mul_left h1 D0
-  have den : 0 < k * (D * σ2) + EN := by positivity
-  refine ⟨?_, fun {Ω m0 Q _ ℱ x} C {avar} hl => ?_⟩
-  · rw [← ENNReal.ofReal_toReal fJ, ← hJ]
+  have key : k * (V * σ2) * J ≤ (4 * w - J) * EN := by
+    refine le_of_mul_le_mul_left (?_ : V * _ ≤ V * _) V0
+    have h2 := mul_le_mul_of_nonneg_left sh (by positivity : 0 ≤ k * σ2 * V)
+    have h3 := mul_le_mul_of_nonneg_right sh E0
+    have h4 := mul_le_mul_of_nonneg_right s (hw ▸ hv.le : 0 ≤ w)
+    linarith
+  have den : 0 < k * (V * σ2) + EN := by positivity
+  refine ⟨?_, fun {Ω m0 Q _ ℱ x} C {τ} hl => ?_⟩
+  · rw [← ENNReal.ofReal_toReal fJ, ← hJ, ← hw]
     refine ENNReal.ofReal_le_ofReal ?_
-    rw [le_div_iff₀ den]; nlinarith
-  · have hrev := reversible (hA := hA) hT hΛ A1 A0 hdb
+    rw [le_div_iff₀ den]; linarith
+  · have hrev := reversible_on (hA := hA) hT hΛ A1 A0 hdb
     have := isMarkov_mh (q := q) (hA := hA) A1
-    have hvi := hv i hi
-    have hx : MemLp (fun x : Eu => x i) 2 μ := by
-      by_contra h
-      rw [variance_of_not_memLp (by fun_prop) h] at hvi
-      exact zero_ne_one hvi
-    have eJ : J = jump (mh q A hA) μ i := by
-      rw [hJ, ejump, jump, integral_eq_lintegral_of_nonneg_ae (.of_forall fun z => sq_nonneg _) (by fun_prop)]
-    obtain ⟨Jp, h1⟩ := ReversibleChain.ess C hrev.invariant hrev hx (by rw [hvi]; exact one_pos)
-      (J := jump (mh q A hA) μ i) rfl hl
-    rw [hvi, one_mul, mul_one, ← eJ] at h1
-    rw [← eJ] at Jp
+    obtain ⟨Jp, h1⟩ := ReversibleChain.ess C hrev.invariant hrev (hx i hi) hv (J := jump (mh q A hA) μ i) rfl hl
+    rw [← toReal_ejump, ← hJ] at h1 Jp
+    rw [← hw] at h1 ⊢
     refine le_trans ?_ (mul_le_mul_of_nonneg_right h1 E0)
-    rw [div_mul_eq_mul_div, le_div_iff₀ Jp]; exact key
+    rw [div_mul_eq_mul_div, le_div_iff₀ Jp]
+    have := mul_le_mul_of_nonneg_left key (hw ▸ hv.le : 0 ≤ w)
+    linarith
 
 end Chain
 

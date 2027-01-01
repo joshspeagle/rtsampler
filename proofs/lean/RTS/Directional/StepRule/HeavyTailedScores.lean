@@ -386,7 +386,7 @@ theorem exact_moments {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ 
     | succ k ih => rw [ls]; exact (moments S hn ih).1
   have b1 : ∀ z, a₁ * Gs J V z ≤ (a₁ + a₂) * Gs J V z := fun z => mul_le_mul_of_nonneg_right (by linarith) (G0 z)
   have b2 : ∀ z, a₂ * Gs J V z ≤ (a₁ + a₂) * Gs J V z := fun z => mul_le_mul_of_nonneg_right (by linarith) (G0 z)
-  refine converge S hχ γ0 γ1 hγ hΓ (a := a₁ + a₂) (by linarith) (fun z => (h1 z).trans (b1 z))
+  refine DampLimit.converge_of_fixed S hχ γ0 γ1 hγ hΓ (a := a₁ + a₂) (by linarith) (fun z => (h1 z).trans (b1 z))
     (u := fun k z => ∫ w, lin m z w ^ 2 ∂law p K H n m h c s X k)
     (l := fun k z => ∫ w, lin m z w ∂law p K H n m h c s X k) (r := fun b z => h * ⟪ee h c z, n b⟫) D0
     (fun z => ((le_abs_self _).trans (h2 z)).trans (b2 z)) hD

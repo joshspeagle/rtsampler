@@ -8,25 +8,26 @@ import RTS.LargeData.Window.StationaryCovPosterior
 
 The paper (writing `x_⋆` for the mode and `γ_r` for refresh friction, called `m` and `γ` in the Lean definitions below):
 
-> Assume the per-observation losses `L_i` are continuously differentiable, `L` attains a minimum at `x_⋆` with Hessian `H = ∇²L(x_⋆)`, and
-> there exist constants `M ≥ 1` and `λ, ς, r > 0` such that for all observations `i` and all `x, x'` within distance `r` of `x_⋆`,
+> [...] assume continuously differentiable `L_i` and constants `M ≥ 1` and `λ, ς, r > 0` such that for all `i` and all `x, x'` within `r` of
+> `x_⋆`,
 >
 > `|∇L_i(x_⋆)| ≤ M`, `|∇L_i(x) - ∇L_i(x')| ≤ M |x - x'|`,
 > `‖∇²L(x) - H‖ ≤ N M |x - x_⋆|`,
 > `N λ I ≼ H ≼ N M I`, `∑_{i=1}^N ∇L_i(x_⋆) ∇L_i(x_⋆)ᵀ ≽ N ς I`.
 >
-> **Theorem 8 (Large-sample variance guarantee).** Fix `D`, even `B ≥ 4`, `γ_r > 0`, and `p ≥ 1`. Let Algorithm 2 choose `h` from `R` batches
-> at a starting point `q₀` satisfying `|q₀ - x_⋆| ≤ C₀ N^{-1/2}`, and start Algorithm 1 at `q₀` with a standard Gaussian velocity. Then there
-> exist constants `c, C > 0`, and for every `ε ∈ (0, 1/2]` a threshold `N₀`, depending on the data only through `(M, λ, ς, r, C₀)`, such that
-> for all `N ≥ N₀` the following holds outside a warm-up failure event of probability at most `e^{-cR}`. For every step count `k` with
-> `C log(1/ε) N ≤ k ≤ N^p`, the chain position `x_k` lies, with probability at least `1 - ε`, within distance `ε N^{-1/2}` of a random vector
-> with mean `x_⋆` and covariance `S` satisfying
+> **Theorem 8 (Large-sample variance guarantee).** Assume (29), and fix `D`, even `B ≥ 4`, `γ_r > 0`, and `p ≥ 1`. Let Algorithm 2 choose `h`
+> from `R` batches at `q₀` with `|q₀ - x_⋆| ≤ C₀ N^{-1/2}`, and start Algorithm 1 at `q₀` with standard Gaussian velocity. There exist
+> `c, C > 0`, and for every `ε ∈ (0, 1/2]` a threshold `N₀`, depending on the data only through `(M, λ, ς, r, C₀)`, such that for `N ≥ N₀` the
+> following holds outside a warm-up event of probability at most `e^{-cR}`. For every `k` with `C log(1/ε) N ≤ k ≤ N^p`, the position `x_k`
+> lies, with probability at least `1 - ε`, within `ε N^{-1/2}` of a random vector with mean `x_⋆` and covariance `S` satisfying
 >
 > `0.841 H⁻¹ ≼ S ≼ 1.146 H⁻¹`.
 >
 > If `L` is convex, the exact posterior covariance replaces `H⁻¹` after widening the factors by `ε`.
 
-**Where to look.** `Regular` is the condition (22). `Near` says that a random vector is close to one with a given mean and covariance
+The first sentence is the condition (29), `eq:regular`, in which `x_⋆` is the mode of the posterior and `H = ∇²L(x_⋆)`.
+
+**Where to look.** `Regular` is the condition (29). `Near` says that a random vector is close to one with a given mean and covariance
 matrix. `NearPosterior` is the conclusion for one step size, and `many_data` is the theorem.
 
 **Notation.** The observations are the elements of a finite set `ι`, so `N` is `Fintype.card ι`. The loss `loss i` is `L_i`, and
@@ -56,7 +57,7 @@ variable [FiniteDimensional ℝ E]
 /-- The Hessian matrix `∇²L(x)`. -/
 noncomputable def hessian (L : E → ℝ) (x : E) : E →L[ℝ] E := fderiv ℝ (gradient L) x
 
-/-- **Condition (22).** The losses are smooth near `m`, and the data inform every direction. -/
+/-- **Condition (29).** The losses are smooth near `m`, and the data inform every direction. -/
 structure Regular {ι : Type*} [Fintype ι] (loss : ι → E → ℝ) (m : E) (M lam ς r : ℝ) : Prop where
   one_le : 1 ≤ M
   lam_pos : 0 < lam
@@ -191,7 +192,7 @@ theorem near (A : Regular loss m M lam ς r) {q : E} (hq : ‖q - m‖ ≤ r) (x
   have c : Fintype.card ι * M * ‖q - m‖ * ‖x‖ ^ 2 ≤ Fintype.card ι * M * r * ‖x‖ ^ 2 := by gcongr
   constructor <;> nlinarith
 
-/-- **Condition (22) gives the assumptions of the archive**, in which `H` is the mean of the Hessians of the losses. -/
+/-- **Condition (29) gives the assumptions of the archive**, in which `H` is the mean of the Hessians of the losses. -/
 theorem data (A : Regular loss m M lam ς r) (N0 : 0 < Fintype.card ι) :
     BigDefs.Data (fun i => gradient (loss i)) m ((Fintype.card ι : ℝ)⁻¹ • hessian (total loss) m) M lam ς r := by
   have N1 : (0 : ℝ) < Fintype.card ι := by exact_mod_cast N0
@@ -491,7 +492,7 @@ theorem gradient_square (a x : E) : gradient (fun x => ‖x - a‖ ^ 2 / 2) x = 
   simp
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- **Condition (22) holds for all these data sets with the same constants.** The loss of an observation is half of its squared distance to
+/-- **Condition (29) holds for all these data sets with the same constants.** The loss of an observation is half of its squared distance to
 the parameter, so the posterior is normal. -/
 theorem regular_signs [Nontrivial E] (n : ℕ) :
     Regular (fun i x => ‖x - signs E n i‖ ^ 2 / 2) 0 1 1 (1 / Module.finrank ℝ E) 1 := by

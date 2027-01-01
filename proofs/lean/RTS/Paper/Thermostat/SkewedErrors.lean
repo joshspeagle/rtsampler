@@ -2,16 +2,16 @@ import RTS.Paper.Thermostat.NormalMoments
 import RTS.Accuracy.BiasSize.IndependentDrawsField
 
 /-!
-# The mean of a kick (from the text of `sec:relation`, with `prop:s-skewed`(i) of Online Appendix 1)
+# The mean of a kick (from the text of `sec:thermostat`, with `prop:s-skewed`(i) of the Online Supplement)
 
-The subsection `sec:relation` of the paper compares Algorithm 1 with two methods whose friction also multiplies the noise of the same batch:
+The section `sec:thermostat` of the paper explains why the friction acts before the kick:
 
-> If the distribution of the gradients is skewed, this product does not average to zero, and it shifts the posterior means in proportion to
-> `h²` (Online Appendix 1). Our friction acts on the old velocity alone, so that the mean of the kick (14) contains the exact score for every
-> distribution of the gradients.
+> Whenever per-observation gradients are skewed, `E[Ẑ ζ̄ | y] ≠ 0`, shifting the stationary posterior mean by `O(h²)`. Applying empirical
+> friction strictly before the kick restricts `Ẑ` to act on pre-kick velocity `v`, which is conditionally independent of the fresh mini-batch
+> given midpoint `y`. Pre-kick placement therefore preserves exact conditional mean kicks under arbitrary skewness.
 
-Online Appendix 1 calculates the mean of the product (`eq:s-skew`). If `ζ` is the error of a single estimate and `ζ̄` is the error of the batch
-mean, then `E[Ẑ h ζ̄] = (h³ / B²) E[ζ |ζ|²]`. Its proposition `prop:s-skewed` also contains the shifts of the two other methods, and their
+The Online Supplement calculates the mean of the product (`eq:s-skew`). If `ζ` is the error of a single estimate and `ζ̄` is the error of the
+batch mean, then `E[Ẑ h ζ̄] = (h³ / B²) E[ζ |ζ|²]`. Its proposition `prop:s-skewed` also contains the shifts of the two other methods, and their
 formal versions are in the folder `RTS/Directional/OtherKicks` of the archive.
 
 **Where to look.** `skewed_product` is this identity. `kick_mean` is the last sentence of the quote: the mean of the kick of Algorithm 1 is
@@ -20,10 +20,10 @@ posterior: the mean of the positions of Algorithm 1 converges to the mean `m` of
 
 **Notation.** In `skewed_product` the set `J` is the whole batch, so `B = |J|`. The errors `ζ (β j)` are independent draws with the
 distribution of the error `ζ i`, where `i` has the distribution `p` on a finite set. `sampleMean` is `ζ̄`, and `singleCov` is the estimate `Ẑ`
-of (11), which depends only on the errors. In the other two statements the batch has two halves, as in `Algorithm.lean`.
+of (14), `eq:one-estimate`, which depends only on the errors. In the other two statements the batch has two halves, as in `Algorithm.lean`.
 
 **Differences from the text.** The errors in `skewed_product` have finitely many values, as they have for data. The paper does not state
-`positions_mean` as a theorem. It follows from the proof of the step rule in the appendix `app:rule`, where the first condition of (18)
+`positions_mean` as a theorem. It follows from the proof of the step rule in the appendix `app:rule`, where the first condition of (24)
 suffices. Here the condition is `h² λ_max(H) ≤ 1`.
 -/
 

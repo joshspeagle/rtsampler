@@ -1,11 +1,10 @@
-import RTS.Adjusted.NoisyTests.CostBoundExamples
+import RTS.Adjusted.NoisyTests.PenaltyConstant
 
 /-!
-# Numbers behind the bound for whitened targets (paper: `prop:penalty-white`)
+# Numbers behind the bound for an effective sample (paper: `prop:s-batch-test` and `prop:f-batch-tests`)
 
 * `tail_le`: `Φ(-t) (2 + 4t²) ≤ 1` for `t ≥ 0`. In the form `s² a ≤ 2 (1 - a)` with `a = 2Φ(-s/2)` (`penalty_cap`) it says that a
   penalty test with little noise needs a large batch for every rejection that it avoids.
-* `rule_cap`: `v a / 4 ≤ 2 (1 - a)` with `a = e^{-v/8}`, the bound for every rule.
 * `pair_sq`: a pair and its swap with the proposal weights `1` and `m` and the accepted weight `f`.
 * `quad`, `solve`: the choice of the free parameter `l` after averaging (Cauchy-Schwarz).
 -/
@@ -14,7 +13,7 @@ open Real Filter Topology ProbabilityTheory
 
 namespace RTS.WhiteScalar
 
-open Tuning OracleExamples
+open Tuning PenaltyConst
 
 /-! ### The normal tail -/
 
@@ -162,12 +161,6 @@ theorem penalty_cap {s : ℝ} (hs : 0 ≤ s) : 1 * s ^ 2 * (2 * Phi (-s / 2)) �
   have := tail_le (t := s / 2) (by positivity)
   rw [show -s / 2 = -(s / 2) by ring]
   nlinarith
-
-/-- Every rule: `v a / 4 ≤ 2 (1 - a)` with `a = e^{-v/8}`. -/
-theorem rule_cap (v : ℝ) : 1 / 4 * v * exp (-v / 8) ≤ 2 * (1 - exp (-v / 8)) := by
-  have h := mul_le_mul_of_nonneg_right (add_one_le_exp (v / 8)) (exp_pos (-v / 8)).le
-  rw [← exp_add, show v / 8 + -v / 8 = 0 by ring, exp_zero] at h
-  linarith
 
 /-! ### One pair and its swap -/
 

@@ -3,10 +3,11 @@ import RTS.Adjusted.NoisyTests.WhitenedTests
 import RTS.Adjusted.NoisyTests.SequentialExample
 
 /-!
-# Rules that choose their batch size on whitened targets (paper: `prop:penalty-white`, part (iv))
+# Rules that choose their batch size (paper: `prop:f-batch-tests`, part (i))
 
-A sequential rule as in `prop:sequential`, on a target whose coordinates have variance one. An effective sample of the
-coordinate that moves least costs at least `D σ₁² / 25` terms, for every mean number `E N` of terms per iteration.
+A sequential rule on a target with finite variances. An effective sample of the coordinate with the smallest squared jump relative
+to its variance costs at least `σ₁² ∑ⱼ Var(xⱼ) / 25` terms, for every mean number `E N` of terms per iteration. This is
+`D σ₁² / 25` for unit variances.
 `any_terms` has terms of any laws with at most the information of normal terms and noise of covariance `σ₁² diag c`,
 `white_sequential` normal terms and isotropic noise. `applies` checks the hypotheses for the two-stage penalty test on a target
 with two points.
@@ -27,25 +28,22 @@ variable {q : Kernel (EuclideanSpace ℝ (Fin D)) (EuclideanSpace ℝ (Fin D))} 
   {μ : Measure (EuclideanSpace ℝ (Fin D))} [IsProbabilityMeasure μ]
   {T : Set (EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D))} {Λ : EuclideanSpace ℝ (Fin D) × EuclideanSpace ℝ (Fin D) → ℝ}
 
-/-- **`prop:penalty-white`(iv) for terms of any law**, with noise of covariance `σ₁² diag c`, `∑ⱼ cⱼ = D`. The rule satisfies
-detailed balance at every log ratio. If some directions carry no noise, this includes the pairs with `v = 0`. -/
+/-- **`prop:f-batch-tests`(i) for terms of any law**, with noise of covariance `σ₁² diag c`. The rule satisfies detailed balance at
+every log ratio. If some directions carry no noise, this includes the pairs with `v = 0`. -/
 theorem any_terms (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
     (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {v : Eu × Eu → ℝ} (hvs : ∀ z, v z.swap = v z) {σ2 : ℝ} (σ0 : 0 < σ2)
-    {c : Fin D → ℝ} (c0 : ∀ j, 0 ≤ c j) (cD : ∑ j, c j = D) (hv : ∀ j, c j ≠ 0 → Var[fun x : Eu => x j; μ] = 1)
+    {c : Fin D → ℝ} (c0 : ∀ j, 0 ≤ c j) (hx : ∀ j, c j ≠ 0 → MemLp (fun x : Eu => x j) 2 μ)
     (hn : ∀ z, σ2 * len c z ≤ v z) {P : Eu × Eu → ℝ → Measure Y} [∀ z w, IsProbabilityMeasure (P z w)]
     (hPs : ∀ z, P z.swap = P z) (hP : ∀ z, v z ≠ 0 → ∀ w w', klDiv (P z w) (P z w') ≤ ENNReal.ofReal ((w - w') ^ 2 / (2 * v z)))
     {R : Eu × Eu → Rule U Y} (hRs : ∀ z, R z.swap = R z) (mA : Measurable fun z => (R z).prob ν (P z (Λ z)))
     (mN : Measurable fun z => (R z).terms ν (P z (Λ z)))
     (hb : ∀ z, (v z ≠ 0 ∨ ∃ j, c j = 0) → ∀ w, Balanced (R z) ν (P z) w) (iN : meanTerms μ q T ν R P Λ ≠ ∞) :
     (mh q (SeqChain.acc T ν R P Λ) (SeqChain.measurable_acc hT mA)).IsReversible μ ∧
-    ∀ i, c i ≠ 0 → (∀ j, c j ≠ 0 → ejump (mh q (SeqChain.acc T ν R P Λ) (SeqChain.measurable_acc hT mA)) μ i ≤
-      ejump (mh q (SeqChain.acc T ν R P Λ) (SeqChain.measurable_acc hT mA)) μ j) →
-    ejump (mh q (SeqChain.acc T ν R P Λ) (SeqChain.measurable_acc hT mA)) μ i ≤
-      ENNReal.ofReal (4 * (meanTerms μ q T ν R P Λ).toReal / (1 / 25 * (D * σ2) + (meanTerms μ q T ν R P Λ).toReal)) ∧
-    ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q] {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu}
-      (_ : ReversibleChain.Chain Q ℱ (mh q (SeqChain.acc T ν R P Λ) (SeqChain.measurable_acc hT mA)) μ x) {avar : ℝ}
-      (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)),
-      1 / 25 * (D * σ2) ≤ avar * (meanTerms μ q T ν R P Λ).toReal := by
+    ∀ i, c i ≠ 0 → 0 < Var[fun x : Eu => x i; μ] →
+    (∀ j, c j ≠ 0 → ejump (mh q (SeqChain.acc T ν R P Λ) (SeqChain.measurable_acc hT mA)) μ i * ENNReal.ofReal Var[fun x : Eu => x j; μ] ≤
+      ejump (mh q (SeqChain.acc T ν R P Λ) (SeqChain.measurable_acc hT mA)) μ j * ENNReal.ofReal Var[fun x : Eu => x i; μ]) →
+    Floor (mh q (SeqChain.acc T ν R P Λ) (SeqChain.measurable_acc hT mA)) μ i (1 / 25 * ((∑ j, c j * Var[fun x : Eu => x j; μ]) * σ2))
+      (meanTerms μ q T ν R P Λ).toReal := by
   have v0 : ∀ z, 0 ≤ v z := fun z => (mul_nonneg σ0.le (len_nonneg c0 z)).trans (hn z)
   have r1 : ∀ z, SeqChain.acc T ν R P Λ z ≤ 1 := fun z =>
     Set.indicator_le' (fun z _ => prob_le_one _ _) (fun _ _ => zero_le_one) z
@@ -59,19 +57,16 @@ theorem any_terms (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
       · simp only [not_or, not_exists, not_not] at h
         have h0 := hn z
         rw [h.1] at h0
-        have h3 := WhitePenalty.eq_of_len c0 h.2 (z := z) (by nlinarith)
-        have h4 : Λ z = 0 := by
-          have := hΛ.odd z
-          rw [show z.swap = z from Prod.ext h3 h3.symm] at this; linarith
+        have h4 : Λ z = 0 := ratio_zero hΛ.odd (WhitePenalty.eq_of_len c0 h.2 (by nlinarith))
         rw [show (R z).prob ν (P z (-Λ z)) = (R z).prob ν (P z (Λ z)) from prob_congr _ (by rw [h4, neg_zero]),
           show ENNReal.ofReal (exp (-Λ z)) = 1 by rw [h4]; simp, mul_one]
     · rw [SeqChain.acc, Set.indicator_of_notMem hz, Set.indicator_of_notMem fun h => hz ((hTs z).mp h), zero_mul]
   have mA' := SeqChain.measurable_acc hT mA
-  refine ⟨AnyProposal.reversible (hA := mA') hT hΛ r1 (fun z hz => Set.indicator_of_notMem hz _) bal, fun i hi hmin => ?_⟩
+  refine ⟨reversible_on (hA := mA') hT hΛ r1 (fun z hz => Set.indicator_of_notMem hz _) bal, fun i hi hv hmin => ?_⟩
   have h := acc_of mA' hΛ r1 bal
-  refine WhiteFloor.floor (hA := mA') hT hΛ r1 (fun z hz => Set.indicator_of_notMem hz _) bal c0 cD hv mN
+  refine WhiteFloor.floor (hA := mA') hT hΛ r1 (fun z hz => Set.indicator_of_notMem hz _) bal c0 hx mN
     (by norm_num : (0 : ℝ) < 1 / 25) σ0 ENNReal.toReal_nonneg (le_of_eq (ENNReal.ofReal_toReal iN).symm)
-    (fun z hz i1 i2 => ?_) hi hmin
+    (fun z hz i1 i2 => ?_) hi hv hmin
   have e2 : (R z.swap).terms ν (P z.swap (Λ z.swap)) = (R z).terms ν (P z (-Λ z)) := by
     rw [hRs]; exact terms_congr _ (by rw [hPs, hΛ.odd])
   have a0 := h.nonneg z
@@ -94,27 +89,24 @@ theorem any_terms (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
     have := mul_nonneg a0 (by positivity : 0 ≤ 1 + exp (-Λ z))
     nlinarith [mul_le_mul_of_nonneg_right (hn z) this]
 
-/-- **`prop:penalty-white`(iv).** The setting of `prop:sequential` on a target whose coordinates have variance one. -/
+/-- **`prop:f-batch-tests`(i) for sequential rules** on normal terms and a target with finite variances. -/
 theorem white_sequential (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T)
     (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {v : Eu × Eu → ℝ≥0} (hvm : Measurable v) (hvs : ∀ z, v z.swap = v z)
-    {σ2 : ℝ} (σ0 : 0 < σ2) (hv : ∀ j, Var[fun x : Eu => x j; μ] = 1) (hn : ∀ z, σ2 * ‖z.2 - z.1‖ ^ 2 ≤ v z)
+    {σ2 : ℝ} (σ0 : 0 < σ2) (hx : ∀ j, MemLp (fun x : Eu => x j) 2 μ) (hn : ∀ z, σ2 * ‖z.2 - z.1‖ ^ 2 ≤ v z)
     {R : Eu × Eu → Rule U ℝ} (hR : Joint R) (hRs : ∀ z, R z.swap = R z)
     (hb : ∀ z, v z ≠ 0 → ∀ w, Balanced (R z) ν (normal v z) w) (iN : meanTerms μ q T ν R (normal v) Λ ≠ ∞) :
     ∃ hA : Measurable (SeqChain.acc T ν R (normal v) Λ), (mh q _ hA).IsReversible μ ∧
-    ∀ i, (∀ j, ejump (mh q _ hA) μ i ≤ ejump (mh q _ hA) μ j) →
-    ejump (mh q _ hA) μ i ≤ ENNReal.ofReal (4 * (meanTerms μ q T ν R (normal v) Λ).toReal /
-      (1 / 25 * (D * σ2) + (meanTerms μ q T ν R (normal v) Λ).toReal)) ∧
-    ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q] {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu}
-      (_ : ReversibleChain.Chain Q ℱ (mh q _ hA) μ x) {avar : ℝ}
-      (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)),
-      1 / 25 * (D * σ2) ≤ avar * (meanTerms μ q T ν R (normal v) Λ).toReal := by
+    ∀ i, 0 < Var[fun x : Eu => x i; μ] →
+    (∀ j, ejump (mh q _ hA) μ i * ENNReal.ofReal Var[fun x : Eu => x j; μ] ≤
+      ejump (mh q _ hA) μ j * ENNReal.ofReal Var[fun x : Eu => x i; μ]) →
+    Floor (mh q _ hA) μ i (1 / 25 * ((∑ j, Var[fun x : Eu => x j; μ]) * σ2)) (meanTerms μ q T ν R (normal v) Λ).toReal := by
   obtain ⟨h1, h2⟩ := any_terms (c := fun _ => 1) hT hTs hΛ (v := fun z => (v z : ℝ)) (fun z => by rw [hvs]) σ0
-    (fun _ => zero_le_one) (by simp) (fun j _ => hv j) (fun z => by rw [len_one]; exact hn z) (P := normal v)
+    (fun _ => zero_le_one) (fun j _ => hx j) (fun z => by rw [len_one]; exact hn z) (P := normal v)
     (fun z => by funext w; rw [normal, normal, hvs])
     (fun z h w w' => (klDiv_gaussian (by exact_mod_cast h) w w').le) hRs (hR.measurable_prob hΛ.measW hvm)
     (hR.measurable_terms hΛ.measW hvm)
     (fun z h w => hb z (by exact_mod_cast h.resolve_right fun ⟨_, h⟩ => one_ne_zero h) w) iN
-  exact ⟨_, h1, fun i hmin => h2 i one_ne_zero fun j _ => hmin j⟩
+  exact ⟨_, h1, fun i hv hmin => by simpa only [one_mul] using h2 i one_ne_zero hv fun j _ => hmin j⟩
 
 /-! ### An example -/
 
@@ -146,7 +138,7 @@ theorem applies {σ2 : ℝ} (hD : 0 < D) (σ0 : 0 < σ2) :
     rw [meanTerms, Measure.restrict_univ, lintegral_pair mt', terms_pair hD σ0 n1, t, ← two_mul, ← mul_assoc,
       ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
   obtain ⟨hA, hr, H⟩ := white_sequential (μ := two) (q := (refl : Kernel Eu Eu)) MeasurableSet.univ (fun _ => Iff.rfl) flip mv
-    (var_swap σ2) σ0 var_coord (fun z => (Real.coe_toNNReal _ (by positivity)).ge) hR (fun z => by rw [var_swap])
+    (var_swap σ2) σ0 memLp_coord (fun z => (Real.coe_toNNReal _ (by positivity)).ge) hR (fun z => by rw [var_swap])
     (fun z _ w => balanced (var σ2 z) w) (by rw [eN]; exact ENNReal.ofReal_ne_top)
   have ac : ∀ z : Eu × Eu, SeqChain.acc Set.univ volume (fun z : Eu × Eu => twoStage (var σ2 z)) (normal (var σ2))
       (fun _ => 0) z = (twoStage (var σ2 z)).prob volume (normal (var σ2) z 0) := fun z => Set.indicator_of_mem (Set.mem_univ z) _
@@ -156,11 +148,12 @@ theorem applies {σ2 : ℝ} (hD : 0 < D) (σ0 : 0 < σ2) :
   rw [neg_neg] at q2
   have := isMarkov_mh (q := (refl : Kernel Eu Eu)) (hA := hA) A1
   have J := flip_jump hA A1 p0 p1 ((ac _).trans (prob_pair σ0 n1)) ((ac _).trans q2) hr
-  obtain ⟨h1, h2⟩ := H ⟨0, hD⟩ fun j => ((J _).1.trans (J j).1.symm).le
+  simp only [var_coord, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, ENNReal.ofReal_one, zero_lt_one] at H
+  obtain ⟨h1, h2⟩ := H ⟨0, hD⟩ trivial fun j => ((J _).1.trans (J j).1.symm).le
   have C := exists_chain (mh refl _ hA) two
   have h3 := h2 C ((J _).2 C)
-  rw [(J _).1, eN, ENNReal.toReal_ofReal m0.le] at h1
-  rw [eN, ENNReal.toReal_ofReal m0.le] at h3
+  rw [(J _).1, eN, ENNReal.toReal_ofReal m0.le, var_coord, mul_one] at h1
+  rw [eN, ENNReal.toReal_ofReal m0.le, var_coord, mul_one] at h3
   exact ⟨(ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h1, h3⟩
 
 end RTS.WhiteSeq

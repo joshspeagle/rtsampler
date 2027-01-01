@@ -1,13 +1,17 @@
 import RTS.Adjusted.NoisyTests.NoisyTestChain
+import RTS.Adjusted.NoisyTests.PenaltyConstant
 import RTS.Basics.Metropolis.ProposalLogRatio
 
 /-!
 # Noisy accept tests for every proposal kernel and every target
-(paper: `prop:penalty`, `prop:any-rule`)
+(paper: `prop:f-batch-tests`, part (ii))
 
 `T` is a swap-invariant set of proposed pairs on which the log ratio `Λ` exists (`LogRatio.exists_logRatio`
 supplies both for every `μ` and `q`). Proposals outside `T` are rejected. The target needs no moments and the
 batch size `B` need not be symmetric.
+
+No balanced rule accepts more often than the penalty test (`AnyRule.acc_le_accN`), so `total_le` and `cost` treat both at once. They
+hold for every acceptance probability `A` below `pen`, the one of the penalty test. `any_rule` allows a rule that depends on the move.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Finset Real
@@ -17,50 +21,7 @@ namespace RTS.AnyProposal
 
 open TestChain
 
-variable {X : Type*} [MeasurableSpace X]
-
-theorem lintegral_off {ν : Measure X} {T : Set X} (hT : MeasurableSet T) {f : X → ℝ≥0∞} (h : ∀ z, z ∉ T → f z = 0) :
-    ∫⁻ z, f z ∂ν.restrict T = ∫⁻ z, f z ∂ν := by
-  rw [← lintegral_indicator hT]
-  refine lintegral_congr fun z => ?_
-  by_cases hz : z ∈ T
-  · rw [Set.indicator_of_mem hz]
-  · rw [Set.indicator_of_notMem hz, h z hz]
-
-variable {q : Kernel X X} [IsMarkovKernel q] {A : X × X → ℝ≥0∞} {hA : Measurable A} {μ : Measure X} [IsProbabilityMeasure μ]
-  {T : Set (X × X)} {Λ : X × X → ℝ}
-
-/-- Detailed balance on `T` and rejection outside `T` make the chain reversible. -/
-theorem reversible (hT : MeasurableSet T) (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) (A1 : ∀ z, A z ≤ 1)
-    (A0 : ∀ z, z ∉ T → A z = 0) (hdb : ∀ z, A z.swap * ENNReal.ofReal (exp (-Λ z)) = A z) : (mh q A hA).IsReversible μ := by
-  have := isMarkov_mh (q := q) (hA := hA) A1
-  have key : ∀ S R, MeasurableSet S → MeasurableSet R → ∫⁻ x in S, mh q A hA x R ∂μ =
-      ∫⁻ z, (A z * (S.indicator 1 z.1 * R.indicator 1 z.2) + (1 - A z) * (S.indicator 1 z.1 * R.indicator 1 z.1)) ∂(μ ⊗ₘ q) :=
-    fun S R hS hR => by
-      have hg : Measurable fun z : X × X => (S.indicator 1 z.1 * R.indicator 1 z.2 : ℝ≥0∞) :=
-        ((measurable_one.indicator hS).comp measurable_fst).mul ((measurable_one.indicator hR).comp measurable_snd)
-      rw [← lintegral_step (hA := hA) A1 hg, Measure.lintegral_compProd hg, ← lintegral_indicator hS]
-      refine lintegral_congr fun x => ?_
-      have := lintegral_const_mul (μ := mh q A hA x) (S.indicator 1 x) (measurable_one.indicator hR (β := ℝ≥0∞))
-      refine Eq.trans ?_ this.symm
-      rw [lintegral_indicator_one hR]
-      by_cases h : x ∈ S <;> simp [h]
-  intro S R hS hR
-  have mI : ∀ {S : Set X}, MeasurableSet S → Measurable (S.indicator (1 : X → ℝ≥0∞)) := fun h => measurable_one.indicator h
-  have m1 : ∀ {S R : Set X}, MeasurableSet S → MeasurableSet R →
-      Measurable fun z : X × X => A z * (S.indicator 1 z.1 * R.indicator 1 z.2) := fun hS hR =>
-    hA.mul (((mI hS).comp measurable_fst).mul ((mI hR).comp measurable_snd))
-  have o1 : ∀ {S R : Set X}, ∀ z : X × X, z ∉ T → A z * (S.indicator 1 z.1 * R.indicator 1 z.2) = 0 := fun z hz => by
-    rw [A0 z hz, zero_mul]
-  rw [key S R hS hR, key R S hR hS, lintegral_add_left (m1 hS hR), lintegral_add_left (m1 hR hS)]
-  congr 1
-  · have e1 := lintegral_off (ν := μ ⊗ₘ q) hT (f := fun z : X × X => A z * (S.indicator 1 z.1 * R.indicator 1 z.2)) o1
-    have e2 := lintegral_off (ν := μ ⊗ₘ q) hT (f := fun z : X × X => A z * (R.indicator 1 z.1 * S.indicator 1 z.2)) o1
-    rw [← e1, ← e2, ← hΛ.cov _ (m1 hS hR)]
-    refine lintegral_congr fun z => ?_
-    rw [Prod.fst_swap, Prod.snd_swap, ← hdb z]; ring
-  · refine lintegral_congr fun z => ?_
-    rw [mul_comm (S.indicator (1 : X → ℝ≥0∞) z.1)]
+variable {X : Type*} [MeasurableSpace X] {T : Set (X × X)} {Λ : X × X → ℝ}
 
 /-! ### Squared jumps -/
 
@@ -82,7 +43,44 @@ theorem sum_ejump {q : Kernel Eu Eu} [IsMarkovKernel q] {A : Eu × Eu → ℝ≥
   refine lintegral_congr fun z => ?_
   simp [mul_comm]
 
-/-- The cost step shared by `prop:penalty` and `prop:any-rule`. -/
+theorem toReal_ejump (P : Kernel Eu Eu) (μ : Measure Eu) (i : Fin D) : (ejump P μ i).toReal = jump P μ i := by
+  rw [ejump, jump, integral_eq_lintegral_of_nonneg_ae (.of_forall fun z => sq_nonneg _) (by fun_prop)]
+
+theorem ofReal_jump {P : Kernel Eu Eu} [IsMarkovKernel P] {μ : Measure Eu} [IsProbabilityMeasure μ] (hi : P.Invariant μ) {i : Fin D}
+    (hx : MemLp (fun x : Eu => x i) 2 μ) : ENNReal.ofReal (jump P μ i) = ejump P μ i :=
+  ofReal_integral_eq_lintegral_ofReal ((hx.comp_measurePreserving (ReversibleChain.mp_snd hi)).sub
+    (hx.comp_measurePreserving ReversibleChain.mp_fst)).integrable_sq (.of_forall fun z => sq_nonneg _)
+
+theorem memLp_of_var {μ : Measure Eu} [IsProbabilityMeasure μ] {i : Fin D} (hv : Var[fun x : Eu => x i; μ] ≠ 0) :
+    MemLp (fun x : Eu => x i) 2 μ := by
+  by_contra h
+  exact hv (variance_of_not_memLp (by fun_prop) h)
+
+/-- The cost of an effective sample of a coordinate with variance one whose squared jump is at most `κ EB / S`. -/
+theorem cost_one {P : Kernel Eu Eu} [IsMarkovKernel P] {μ : Measure Eu} [IsProbabilityMeasure μ] (hr : P.IsReversible μ)
+    {S κ EB : ℝ} (S0 : 0 < S) (κ0 : 0 < κ) (B0 : 0 ≤ EB) {i : Fin D} (b1 : ejump P μ i ≤ ENNReal.ofReal (κ * EB / S))
+    (hv : Var[fun x : Eu => x i; μ] = 1) {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
+    {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu} (C : ReversibleChain.Chain Q ℱ P μ x) {avar : ℝ}
+    (hl : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)) :
+    0 < (ejump P μ i).toReal ∧ (4 - (ejump P μ i).toReal) * S / κ ≤ avar * EB ∧
+      4 / κ * S - EB ≤ (4 - (ejump P μ i).toReal) * S / κ := by
+  have hx : MemLp (fun x : Eu => x i) 2 μ := memLp_of_var (by rw [hv]; exact one_ne_zero)
+  have b2 := ENNReal.toReal_le_of_le_ofReal (by positivity) b1
+  rw [toReal_ejump] at b2 ⊢
+  obtain ⟨Jp, h1⟩ := ReversibleChain.ess C hr.invariant hr hx (by rw [hv]; exact one_pos) (J := jump P μ i) rfl hl
+  rw [hv, one_mul, mul_one] at h1
+  obtain ⟨c1, c2⟩ := Penalty.cost_ge Jp (by simpa [hv, jump] using sq_jump_le hr.invariant hx) κ0 S0 b2
+  exact ⟨Jp, c1.trans (mul_le_mul_of_nonneg_right h1 B0), c2⟩
+
+/-- A jump `J` that is at most the share `1/d` of a total `X` with `σ₁² X ≤ κ E B`. -/
+theorem least_le {J X : ℝ≥0∞} {d σ2 κ EB : ℝ} (d0 : 0 < d) (σ0 : 0 < σ2) (κ0 : 0 ≤ κ) (s : ENNReal.ofReal d * J ≤ X)
+    (t : ENNReal.ofReal σ2 * X ≤ ENNReal.ofReal κ * ENNReal.ofReal EB) : J ≤ ENNReal.ofReal (κ * EB / (d * σ2)) := by
+  rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.mpr (by positivity)).ne')
+    (.inl ENNReal.ofReal_ne_top), ENNReal.ofReal_mul d0.le, ENNReal.ofReal_mul κ0]
+  calc _ = ENNReal.ofReal σ2 * (ENNReal.ofReal d * J) := by ring
+    _ ≤ _ := (mul_le_mul' le_rfl s).trans t
+
+/-- The cost step for the coordinate that moves least. -/
 theorem cost {q : Kernel Eu Eu} [IsMarkovKernel q] {A : Eu × Eu → ℝ≥0∞} {hA : Measurable A} {μ : Measure Eu}
     [IsProbabilityMeasure μ] (A1 : ∀ z, A z ≤ 1) (hr : (mh q A hA).IsReversible μ)
     {σ2 κ EB : ℝ} (σ0 : 0 < σ2) (κ0 : 0 < κ) (B0 : 0 ≤ EB)
@@ -96,46 +94,11 @@ theorem cost {q : Kernel Eu Eu} [IsMarkovKernel q] {A : Eu × Eu → ℝ≥0∞}
       (4 - (ejump (mh q A hA) μ i).toReal) * (D * σ2) / κ ≤ avar * EB ∧
         4 / κ * (D * σ2) - EB ≤ (4 - (ejump (mh q A hA) μ i).toReal) * (D * σ2) / κ) := by
   have := isMarkov_mh (q := q) (hA := hA) A1
-  have hi : (mh q A hA).Invariant μ := hr.invariant
   have D0 : 0 < (D : ℝ) := by exact_mod_cast i.pos
-  have b1 : ejump (mh q A hA) μ i ≤ ENNReal.ofReal (κ * EB / (D * σ2)) := by
-    rw [← sum_ejump (hA := hA) A1] at hT
-    have s := Finset.card_nsmul_le_sum Finset.univ (ejump (mh q A hA) μ) _ fun j _ => hmin j
-    rw [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at s
-    have h : ENNReal.ofReal (D * σ2) * ejump (mh q A hA) μ i ≤ ENNReal.ofReal (κ * EB) := by
-      rw [ENNReal.ofReal_mul D0.le, ENNReal.ofReal_natCast, ENNReal.ofReal_mul κ0.le]
-      calc _ = ENNReal.ofReal σ2 * (D * ejump (mh q A hA) μ i) := by ring
-        _ ≤ _ := (mul_le_mul' le_rfl s).trans hT
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.mpr (by positivity)).ne')
-      (.inl ENNReal.ofReal_ne_top), mul_comm]
-    exact h
-  refine ⟨b1, fun hv Ω m0 Q _ ℱ x C avar hA' => ?_⟩
-  have hx : MemLp (fun x : Eu => x i) 2 μ := by
-    by_contra h
-    rw [variance_of_not_memLp (by fun_prop) h] at hv
-    exact zero_ne_one hv
-  have L1 : MemLp (fun z : Eu × Eu => z.2 i - z.1 i) 2 (μ ⊗ₘ mh q A hA) :=
-    (hx.comp_measurePreserving (ReversibleChain.mp_snd hi)).sub (hx.comp_measurePreserving ReversibleChain.mp_fst)
-  have eJ : (ejump (mh q A hA) μ i).toReal = jump (mh q A hA) μ i := by
-    rw [ejump, jump, integral_eq_lintegral_of_nonneg_ae (.of_forall fun z => sq_nonneg _) (by fun_prop)]
-  have b2 : jump (mh q A hA) μ i ≤ κ * EB / (D * σ2) := by
-    rw [← eJ]; exact ENNReal.toReal_le_of_le_ofReal (by positivity) b1
-  rw [eJ]
-  obtain ⟨Jp, h1⟩ := ReversibleChain.ess C hi hr hx (by rw [hv]; exact one_pos) (J := jump (mh q A hA) μ i) rfl hA'
-  rw [hv, one_mul, mul_one] at h1
-  have J4 : jump (mh q A hA) μ i ≤ 4 := by
-    rw [jump, ReversibleChain.sq_jump hi hx, ReversibleChain.norm_cen, hv]
-    have := abs_real_inner_le_norm (ReversibleChain.cen hx) (ReversibleChain.op hi (ReversibleChain.cen hx))
-    have n1 := ReversibleChain.norm_op hi (ReversibleChain.cen hx)
-    have n2 := ReversibleChain.norm_cen hx
-    rw [hv] at n2
-    have n3 : ‖ReversibleChain.cen hx‖ = 1 := by
-      rw [← Real.sqrt_sq (norm_nonneg (ReversibleChain.cen hx)), n2, Real.sqrt_one]
-    rw [n3, one_mul] at this
-    rw [n3] at n1
-    linarith [neg_abs_le ⟪ReversibleChain.cen hx, ReversibleChain.op hi (ReversibleChain.cen hx)⟫]
-  obtain ⟨c1, c2⟩ := Penalty.cost_ge Jp J4 κ0 (by positivity : (0:ℝ) < D * σ2) b2
-  exact ⟨Jp, c1.trans (mul_le_mul_of_nonneg_right h1 B0), c2⟩
+  have s := Finset.card_nsmul_le_sum Finset.univ (ejump (mh q A hA) μ) _ fun j _ => hmin j
+  rw [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, sum_ejump A1, ← ENNReal.ofReal_natCast] at s
+  have b1 := least_le D0 σ0 κ0.le s hT
+  exact ⟨b1, fun hv Ω m0 Q _ ℱ x C avar hl => cost_one hr (by positivity) κ0 B0 b1 hv C hl⟩
 
 /-! ### The penalty test -/
 
@@ -155,7 +118,28 @@ theorem pen_balance (hsw : ∀ z, z.swap ∈ T ↔ z ∈ T) (odd : ∀ z : X × 
   · rw [pen, Set.indicator_of_mem hz, Set.indicator_of_mem ((hsw z).mpr hz), hs, odd]; exact accN_balance _ _
   · rw [pen, Set.indicator_of_notMem hz, Set.indicator_of_notMem fun h => hz ((hsw z).mp h), zero_mul]
 
-/-- `prop:penalty` for every proposal kernel `q` and every target `μ` on `ℝ^D`. -/
+/-- **The total jump of a rule that accepts at most as often as the penalty test.** `r` is a squared length of the move, `B` the
+batch size, and `κ` bounds `2 s² Φ(-s/2)`. -/
+theorem total_le {q : Kernel X X} [IsMarkovKernel q] {μ : Measure X} [IsProbabilityMeasure μ] {T : Set (X × X)}
+    (hT : MeasurableSet T) {Λ : X × X → ℝ} (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {s : X × X → ℝ≥0}
+    (hs : Measurable s) (hsw : ∀ z, s z.swap = s z) {A : X × X → ℝ≥0∞} (hA : ∀ z, A z ≤ pen T s Λ z) {r : X × X → ℝ}
+    (mr : Measurable r) (hr : ∀ z, r z.swap = r z) {B : X × X → ℝ} (mB : Measurable B) (B0 : ∀ z, 0 ≤ B z)
+    (iB : Integrable B (μ ⊗ₘ q)) {σ2 : ℝ} (σ0 : 0 < σ2) (hn : ∀ z, σ2 * r z ≤ (s z : ℝ) ^ 2 * B z) {κ : ℝ≥0∞}
+    (hκ : ∀ t : ℝ≥0, (t : ℝ≥0∞) ^ 2 * Penalty.cap t ≤ κ) :
+    ENNReal.ofReal σ2 * ∫⁻ z, ENNReal.ofReal (r z) * A z ∂(μ ⊗ₘ q) ≤ κ * ENNReal.ofReal (∫ z, B z ∂(μ ⊗ₘ q)) := by
+  have t := Penalty.total_jump_le hΛ hs hsw (r2 := fun z => ENNReal.ofReal (r z)) (by fun_prop) (fun z => by rw [hr])
+    (B := fun z => ENNReal.ofReal (B z)) (by fun_prop) (σ2 := ENNReal.ofReal σ2) (by simpa using σ0) ENNReal.ofReal_ne_top
+    (fun z => by
+      rw [← ENNReal.ofReal_mul σ0.le, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow (s z).coe_nonneg,
+        ← ENNReal.ofReal_mul (by positivity)]
+      exact ENNReal.ofReal_le_ofReal (hn z)) hκ
+  rw [ofReal_integral_eq_lintegral_ofReal iB (.of_forall B0)]
+  refine le_trans (mul_le_mul' le_rfl ?_) (t.trans (mul_le_mul' le_rfl (lintegral_mono' Measure.restrict_le_self le_rfl)))
+  rw [← lintegral_off hT fun z hz => by
+    rw [le_antisymm ((hA z).trans_eq (Set.indicator_of_notMem hz _)) zero_le, mul_zero]]
+  exact setLIntegral_mono' hT fun z hz => mul_le_mul' le_rfl ((hA z).trans_eq (Set.indicator_of_mem hz _))
+
+/-- **`prop:f-batch-tests`(ii) for the penalty test**, for every proposal kernel `q` and every target `μ` on `ℝ^D`. -/
 theorem penalty {q : Kernel Eu Eu} [IsMarkovKernel q] {μ : Measure Eu} [IsProbabilityMeasure μ] {T : Set (Eu × Eu)}
     (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T) {Λ : Eu × Eu → ℝ}
     (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {s : Eu × Eu → ℝ≥0} (hs : Measurable s)
@@ -173,28 +157,13 @@ theorem penalty {q : Kernel Eu Eu} [IsMarkovKernel q] {μ : Measure Eu} [IsProba
       (4 - (ejump (mh q _ (measurable_pen hT hs hΛ.measW)) μ i).toReal) * (D * σ2) / κ ≤ avar * (∫ z, B z ∂(μ ⊗ₘ q)) ∧
         4 / κ * (D * σ2) - (∫ z, B z ∂(μ ⊗ₘ q)) ≤
           (4 - (ejump (mh q _ (measurable_pen hT hs hΛ.measW)) μ i).toReal) * (D * σ2) / κ) := by
-  obtain ⟨w, w0, hw, hκ⟩ := Penalty.kappa
-  have κ0 : 0 < 2 * w ^ 2 * Tuning.Phi (-w / 2) := by
-    have : 0 < Tuning.phi (w / 2) := Tuning.phi_pos _
-    have : 0 < Tuning.Phi (-w / 2) := by nlinarith [mul_pos w0 this]
-    positivity
-  have hr := reversible (hA := measurable_pen hT hs hΛ.measW) hT hΛ (pen_le_one s)
+  obtain ⟨w, w0, hw, κ0, hκ⟩ := Penalty.kappa
+  have hr := reversible_on (hA := measurable_pen hT hs hΛ.measW) hT hΛ (pen_le_one s)
     (fun z hz => Set.indicator_of_notMem hz _) (pen_balance hTs hΛ.odd hsw)
   refine ⟨w, _, w0, hw, rfl, κ0, hr, fun i hmin => ?_⟩
   refine cost (pen_le_one s) hr σ0 κ0 (integral_nonneg B0) ?_ hmin
-  rw [ofReal_integral_eq_lintegral_ofReal iB (.of_forall B0)]
-  have t := Penalty.total_jump_le hΛ hs hsw (r2 := fun z => ENNReal.ofReal (‖z.2 - z.1‖ ^ 2)) (by fun_prop)
-    (fun z => by rw [Prod.fst_swap, Prod.snd_swap, norm_sub_rev]) (B := fun z => ENNReal.ofReal (B z)) (by fun_prop)
-    (σ2 := ENNReal.ofReal σ2) (by simpa using σ0) ENNReal.ofReal_ne_top
-    (fun z => by
-      rw [← ENNReal.ofReal_mul σ0.le, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow (s z).coe_nonneg,
-        ← ENNReal.ofReal_mul (by positivity)]
-      exact ENNReal.ofReal_le_ofReal (hn z)) hκ
-  refine le_trans (le_of_eq ?_) (t.trans (mul_le_mul' le_rfl (lintegral_mono' Measure.restrict_le_self le_rfl)))
-  rw [← lintegral_off hT fun z hz => by rw [pen, Set.indicator_of_notMem hz, mul_zero]]
-  congr 1
-  refine setLIntegral_congr_fun hT fun z hz => ?_
-  simp only [pen, Set.indicator_of_mem hz]
+  exact total_le hT hΛ hs hsw (fun _ => le_rfl) (by fun_prop) (fun z => by rw [Prod.fst_swap, Prod.snd_swap, norm_sub_rev]) mB B0 iB σ0
+    hn hκ
 
 /-! ### Any rule -/
 
@@ -209,80 +178,86 @@ theorem acc_eq (a : ℝ → ℝ) (v : ℝ≥0) (w : ℝ) (ha : Measurable a) : A
     · ext; simp [Real.sq_sqrt v.coe_nonneg]
   rw [AnyRule.acc, e, integral_map (φ := fun ξ : ℝ => w + √(v : ℝ) * ξ) (by fun_prop) ha.aestronglyMeasurable]
 
-theorem measurable_acc {a : ℝ≥0 → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) :
-    Measurable fun p : ℝ≥0 × ℝ => AnyRule.acc (a p.1) p.1 p.2 := by
-  have h1 : ∀ v, Measurable (a v) := fun v => ha.comp measurable_prodMk_left
+theorem measurable_acc {Y : Type*} [MeasurableSpace Y] {a : Y → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) {v : Y → ℝ≥0}
+    (hv : Measurable v) {w : Y → ℝ} (hw : Measurable w) : Measurable fun z => AnyRule.acc (a z) (v z) (w z) := by
+  have h1 : ∀ z, Measurable (a z) := fun z => ha.comp measurable_prodMk_left
   simp only [acc_eq _ _ _ (h1 _)]
-  have h3 : Measurable fun z : (ℝ≥0 × ℝ) × ℝ => (z.1.1, z.1.2 + √(z.1.1 : ℝ) * z.2) := by fun_prop
-  have h2 : Measurable fun z : (ℝ≥0 × ℝ) × ℝ => a z.1.1 (z.1.2 + √(z.1.1 : ℝ) * z.2) := ha.comp h3
+  have h3 : Measurable fun p : Y × ℝ => (p.1, w p.1 + √(v p.1 : ℝ) * p.2) := by fun_prop
+  have h2 : Measurable fun p : Y × ℝ => a p.1 (w p.1 + √(v p.1 : ℝ) * p.2) := ha.comp h3
   exact (h2.stronglyMeasurable.integral_prod_right' (ν := gaussianReal 0 1)).measurable
 
-/-- Acceptance probability of the rule `a`, which may depend on the noise variance. -/
-noncomputable def rul (T : Set (X × X)) (a : ℝ≥0 → ℝ → ℝ) (v : X × X → ℝ≥0) (Λ : X × X → ℝ) : X × X → ℝ≥0∞ :=
-  T.indicator fun z => ENNReal.ofReal (AnyRule.acc (a (v z)) (v z) (Λ z))
+/-- Acceptance probability of the rule `a`, which may depend on the move. -/
+noncomputable def rul (T : Set (X × X)) (a : X × X → ℝ → ℝ) (v : X × X → ℝ≥0) (Λ : X × X → ℝ) : X × X → ℝ≥0∞ :=
+  T.indicator fun z => ENNReal.ofReal (AnyRule.acc (a z) (v z) (Λ z))
 
-theorem measurable_rul (hT : MeasurableSet T) {a : ℝ≥0 → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) {v : X × X → ℝ≥0}
+theorem measurable_rul (hT : MeasurableSet T) {a : X × X → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) {v : X × X → ℝ≥0}
     (hv : Measurable v) (mΛ : Measurable Λ) : Measurable (rul T a v Λ) :=
-  ((measurable_acc ha).comp (hv.prodMk mΛ)).ennreal_ofReal.indicator hT
+  (measurable_acc ha hv mΛ).ennreal_ofReal.indicator hT
 
-/-- `prop:any-rule` for every proposal kernel `q` and every target `μ` on `ℝ^D`. -/
+omit [MeasurableSpace X] in
+/-- A move that does not change the state has the log ratio zero. -/
+theorem ratio_zero (odd : ∀ z : X × X, Λ z.swap = -Λ z) {z : X × X} (h : z.2 = z.1) : Λ z = 0 := by
+  have := odd z
+  rw [show z.swap = z from Prod.ext h h.symm] at this
+  linarith
+
+omit [MeasurableSpace X] in
+/-- **A balanced rule accepts at most as often as the penalty test, and it satisfies detailed balance.** The balance at every log
+ratio is needed for the moves with noise and for those that change the state. -/
+theorem rul_spec (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T) (odd : ∀ z : X × X, Λ z.swap = -Λ z) {v : X × X → ℝ≥0} (hvw : ∀ z, v z.swap = v z)
+    {a : X × X → ℝ → ℝ} (ha : ∀ z, Measurable (a z)) (a0 : ∀ z y, 0 ≤ a z y) (a1 : ∀ z y, a z y ≤ 1)
+    (hdb : ∀ z ∈ T, (v z ≠ 0 ∨ z.2 ≠ z.1) → ∀ w, AnyRule.acc (a z) (v z) w = exp (-w) * AnyRule.acc (a z.swap) (v z) (-w)) :
+    (∀ z, rul T a v Λ z ≤ pen T (fun z => NNReal.sqrt (v z)) Λ z) ∧
+      ∀ z, rul T a v Λ z.swap * ENNReal.ofReal (exp (-Λ z)) = rul T a v Λ z := by
+  have at_ : ∀ z ∈ T, AnyRule.acc (a z) (v z) (Λ z) = exp (-Λ z) * AnyRule.acc (a z.swap) (v z) (-Λ z) := fun z hz => by
+    by_cases h : z.2 = z.1
+    · have e : z.swap = z := Prod.ext h h.symm
+      rw [ratio_zero odd h, e]; simp
+    · exact hdb z hz (.inr h) _
+  refine ⟨fun z => ?_, fun z => ?_⟩
+  · refine Set.indicator_le_indicator' fun hz => ?_
+    exact AnyRule.acc_le_accN (ha z) (a0 z) (a1 z) (ha z.swap) (a0 _) (a1 _) (fun h => hdb z hz (.inl h)) (at_ z hz)
+  · by_cases hz : z ∈ T
+    · rw [rul, Set.indicator_of_mem hz, Set.indicator_of_mem ((hTs z).mpr hz), hvw, odd,
+        ← ENNReal.ofReal_mul (AnyRule.acc_nonneg (a0 _) _ _), at_ z hz, mul_comm]
+    · rw [rul, Set.indicator_of_notMem hz, Set.indicator_of_notMem fun h => hz ((hTs z).mp h), zero_mul]
+
+/-- If the noise bounds the length of the move, a move without noise is no move. -/
+theorem no_move {σ2 : ℝ} (σ0 : 0 < σ2) {z : Eu × Eu} {v b : ℝ} (hn : σ2 * ‖z.2 - z.1‖ ^ 2 ≤ v * b) (h : v ≠ 0 ∨ z.2 ≠ z.1) : v ≠ 0 := by
+  rintro rfl
+  have h1 : 0 < ‖z.2 - z.1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (h.resolve_left fun h => h rfl))
+  have := mul_pos σ0 (pow_pos h1 2)
+  linarith
+
+/-- **`prop:f-batch-tests`(ii) for every rule**, for every proposal kernel `q` and every target `μ` on `ℝ^D`. The rule `a z` may
+depend on the move `z = (x, x')`, and `a z.swap` is the rule for the reversed move. Let `i` be the coordinate that moves least. Its
+mean squared jump is at most `(4/3.01) E B / (D σ₁²)`, and if it has variance one, then `E B + avar · E B ≥ 3.01 D σ₁²`. -/
 theorem any_rule {q : Kernel Eu Eu} [IsMarkovKernel q] {μ : Measure Eu} [IsProbabilityMeasure μ] {T : Set (Eu × Eu)}
     (hT : MeasurableSet T) (hTs : ∀ z, z.swap ∈ T ↔ z ∈ T) {Λ : Eu × Eu → ℝ}
     (hΛ : FlipSymmetric ((μ ⊗ₘ q).restrict T) Prod.swap Λ) {v : Eu × Eu → ℝ≥0} (hv : Measurable v)
     (hvw : ∀ z, v z.swap = v z) {B : Eu × Eu → ℝ} (mB : Measurable B) (B0 : ∀ z, 0 ≤ B z) (iB : Integrable B (μ ⊗ₘ q))
     {σ2 : ℝ} (σ0 : 0 < σ2) (hn : ∀ z, σ2 * ‖z.2 - z.1‖ ^ 2 ≤ (v z : ℝ) * B z)
-    {a : ℝ≥0 → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) (a0 : ∀ s y, 0 ≤ a s y) (a1 : ∀ s y, a s y ≤ 1)
-    (hdb : ∀ s, s ≠ 0 → ∀ w, AnyRule.acc (a s) s w = exp (-w) * AnyRule.acc (a s) s (-w)) {i : Fin D}
+    {a : Eu × Eu → ℝ → ℝ} (ha : Measurable (Function.uncurry a)) (a0 : ∀ z y, 0 ≤ a z y) (a1 : ∀ z y, a z y ≤ 1)
+    (hdb : ∀ z ∈ T, v z ≠ 0 → ∀ w, AnyRule.acc (a z) (v z) w = exp (-w) * AnyRule.acc (a z.swap) (v z) (-w)) {i : Fin D}
     (hmin : ∀ j, ejump (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ i ≤ ejump (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ j) :
     (mh q _ (measurable_rul hT ha hv hΛ.measW)).IsReversible μ ∧
-    ejump (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ i ≤ ENNReal.ofReal (8 / exp 1 * (∫ z, B z ∂(μ ⊗ₘ q)) / (D * σ2)) ∧
+    ejump (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ i ≤ ENNReal.ofReal (4 / 3.01 * (∫ z, B z ∂(μ ⊗ₘ q)) / (D * σ2)) ∧
     (Var[fun x : Eu => x i; μ] = 1 → ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
       {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu}
       (_ : ReversibleChain.Chain Q ℱ (mh q _ (measurable_rul hT ha hv hΛ.measW)) μ x) {avar : ℝ}
       (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)),
-      exp 1 / 2 * (D * σ2) - (∫ z, B z ∂(μ ⊗ₘ q)) ≤ avar * (∫ z, B z ∂(μ ⊗ₘ q))) := by
-  have h1 : ∀ v, Measurable (a v) := fun v => ha.comp measurable_prodMk_left
-  have n1 : ∀ z, AnyRule.acc (a (v z)) (v z) (Λ z) ≤ 1 := fun z => by
-    have := integral_mono (AnyRule.integrable_rule (h1 (v z)) (a0 _) (a1 _) (Λ z) (v z)) (integrable_const (1:ℝ)) (a1 _)
-    simpa [AnyRule.acc] using this
-  have r1 : ∀ z, rul T a v Λ z ≤ 1 := fun z =>
-    Set.indicator_le' (fun z _ => ENNReal.ofReal_le_one.mpr (n1 z)) (fun _ _ => zero_le_one) z
-  have κ0 : 0 < 8 / exp 1 := by positivity
-  have bal : ∀ z, rul T a v Λ z.swap * ENNReal.ofReal (exp (-Λ z)) = rul T a v Λ z := fun z => by
-    by_cases hz : z ∈ T
-    · rw [rul, Set.indicator_of_mem hz, Set.indicator_of_mem ((hTs z).mpr hz), hvw, hΛ.odd]
-      rcases eq_or_ne (v z) 0 with e | e
-      · have h0 := hn z
-        rw [e, NNReal.coe_zero, zero_mul] at h0
-        have h2 : ‖z.2 - z.1‖ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg ‖z.2 - z.1‖]) (sq_nonneg _)
-        have h3 : z.2 = z.1 := sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp h2))
-        have h4 : Λ z = 0 := by
-          have := hΛ.odd z
-          rw [show z.swap = z from Prod.ext h3 h3.symm] at this; linarith
-        rw [h4]; simp
-      · have h0 : 0 ≤ AnyRule.acc (a (v z)) (v z) (-Λ z) := integral_nonneg (a0 _)
-        rw [← ENNReal.ofReal_mul h0, hdb _ e (Λ z), mul_comm]
-    · rw [rul, Set.indicator_of_notMem hz, Set.indicator_of_notMem fun h => hz ((hTs z).mp h), zero_mul]
-  have hr := reversible (hA := measurable_rul hT ha hv hΛ.measW) hT hΛ r1 (fun z hz => Set.indicator_of_notMem hz _) bal
-  have t := AnyRule.total_jump_le hΛ hv hvw (r2 := fun z => ENNReal.ofReal (‖z.2 - z.1‖ ^ 2)) (by fun_prop)
-    (fun z => by rw [Prod.fst_swap, Prod.snd_swap, norm_sub_rev]) (B := fun z => ENNReal.ofReal (B z)) (by fun_prop)
-    (σ2 := ENNReal.ofReal σ2) (by simpa using σ0) ENNReal.ofReal_ne_top
-    (fun z => by
-      rw [← ENNReal.ofReal_mul σ0.le, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]
-      exact ENNReal.ofReal_le_ofReal (hn z)) h1 a0 a1 hdb ((measurable_acc ha).comp (hv.prodMk hΛ.measW))
-  have t' : ENNReal.ofReal σ2 * ∫⁻ z, ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) * rul T a v Λ z ∂(μ ⊗ₘ q) ≤
-      ENNReal.ofReal (8 / exp 1) * ENNReal.ofReal (∫ z, B z ∂(μ ⊗ₘ q)) := by
-    rw [ofReal_integral_eq_lintegral_ofReal iB (.of_forall B0)]
-    refine le_trans (le_of_eq ?_) (t.trans (mul_le_mul' le_rfl (lintegral_mono' Measure.restrict_le_self le_rfl)))
-    rw [← lintegral_off hT fun z hz => by rw [rul, Set.indicator_of_notMem hz, mul_zero]]
-    congr 1
-    refine setLIntegral_congr_fun hT fun z hz => ?_
-    simp only [rul, Set.indicator_of_mem hz]
-  obtain ⟨c0, c⟩ := cost (hA := measurable_rul hT ha hv hΛ.measW) r1 hr σ0 κ0 (integral_nonneg B0) t' hmin
+      3.01 * (D * σ2) - (∫ z, B z ∂(μ ⊗ₘ q)) ≤ avar * (∫ z, B z ∂(μ ⊗ₘ q))) := by
+  obtain ⟨le, bal⟩ := rul_spec hTs hΛ.odd hvw (fun z => ha.comp measurable_prodMk_left) a0 a1 fun z hz h =>
+    hdb z hz (by exact_mod_cast no_move σ0 (hn z) (h.imp_left fun h => by exact_mod_cast h))
+  have r1 : ∀ z, rul T a v Λ z ≤ 1 := fun z => (le z).trans (pen_le_one _ z)
+  have hr := reversible_on (hA := measurable_rul hT ha hv hΛ.measW) hT hΛ r1 (fun z hz => Set.indicator_of_notMem hz _) bal
+  obtain ⟨c0, c⟩ := cost (hA := measurable_rul hT ha hv hΛ.measW) r1 hr σ0 (by norm_num : (0 : ℝ) < 4 / 3.01) (integral_nonneg B0)
+    (total_le hT hΛ (by fun_prop) (fun z => by rw [hvw]) le (by fun_prop)
+      (fun z => by rw [Prod.fst_swap, Prod.snd_swap, norm_sub_rev]) mB B0 iB σ0
+      (fun z => by rw [Real.coe_sqrt, sq_sqrt (v z).coe_nonneg]; exact hn z) PenaltyConst.cap_max) hmin
   refine ⟨hr, c0, fun hv1 Ω m0 Q _ ℱ x C avar hl => ?_⟩
   obtain ⟨-, c1, c2⟩ := c hv1 C hl
-  have : 4 / (8 / exp 1) = exp 1 / 2 := by field_simp; norm_num
-  rw [this] at c2
+  rw [show (4 : ℝ) / (4 / 3.01) = 3.01 by norm_num] at c2
   exact c2.trans c1
 
 end RTS.AnyProposal

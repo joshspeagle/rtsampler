@@ -87,9 +87,56 @@ theorem failure_power [MeasurableSingletonClass (Ω × Ω)] [Finite Ω] (Q : Mea
   rw [measureReal_def, Measure.pi_pi, ENNReal.toReal_prod, prod_const, card_univ, Fintype.card_fin, ← one]
   rfl
 
-end looks
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {H : E →L[ℝ] E} {hp : ℝ}
+  {Q : Measure (Ω × Ω)} [IsProbabilityMeasure Q]
 
 /-! ### The step is rarely too long -/
+
+/-- **`thm:s-automatic`(ii).** Except with a probability of at most `p₊ + 3.7 · 10⁻⁶ √D` the picked step exists, it is the largest one that satisfies the measured conditions, it is
+at most `h₊`, and `ĥ² H ≤ 1/2`. The numbers `s` and `l` of the batches are any functions that are not negative, and the batches have any law `Q`. -/
+theorem rarely_long (s0 : ∀ c, 0 ≤ s c) (l0 : ∀ a, 0 ≤ l a) (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (hγ : 0 < γ) (nt : Nontrivial E) (p0 : 0 < hp) (R : ℕ) :
+    (draws R Q E).real {ω | ¬ (0 < pick s l γ (est H 10 ω.2) ω.1 ∧
+      (∀ h, 0 < h → (Meas s l γ (est H 10 ω.2) ω.1 h ↔
+        h ≤ pick s l γ (est H 10 ω.2) ω.1)) ∧
+      pick s l γ (est H 10 ω.2) ω.1 ≤ hp ∧
+      ∀ x, pick s l γ (est H 10 ω.2) ω.1 ^ 2 * ⟪H x, x⟫ ≤ 1 / 2 * ‖x‖ ^ 2)} ≤
+      failure Q s l γ R hp + 3.7e-6 * √(Module.finrank ℝ E) := by
+  obtain ⟨Λ, e, he, hHe, hΛ⟩ := exists_top sH
+  obtain ⟨n, hn⟩ : ∃ n, Module.finrank ℝ E = n + 1 := Nat.exists_eq_succ_of_ne_zero Module.finrank_pos.ne'
+  obtain ⟨σ, hσ⟩ : ∃ σ : ℝ, σ = (0.16 / (1 / 2)) ^ (2 * 10 + 2) := ⟨_, rfl⟩
+  have σ0 : 0 ≤ σ := by rw [hσ]; positivity
+  have σ3 : σ ≤ 1 / 3 := by rw [hσ]; norm_num
+  have hz : HasLaw (fun ω : (Fin R → Ω × Ω) × E => ω.2) (stdGaussian E) (draws R Q E) := draws_start
+  have B : (draws R Q E).real {ω | ω.2 = 0 ∨ ⟪ω.2, e⟫ ^ 2 < σ * ‖ω.2‖ ^ 2} ≤ 3.7e-6 * √(Module.finrank ℝ E) := by
+    have ms : MeasurableSet {x : E | x = 0 ∨ ⟪x, e⟫ ^ 2 < σ * ‖x‖ ^ 2} := by
+      have a : MeasurableSet {x : E | ⟪x, e⟫ ^ 2 < σ * ‖x‖ ^ 2} := measurableSet_lt (by fun_prop) (by fun_prop)
+      exact (measurableSet_singleton (0 : E)).union a
+    have k := bad_start hn he σ0 σ3
+    rw [← hz.map_eq, Measure.map_apply_of_aemeasurable hz.aemeasurable ms] at k
+    have j := ENNReal.toReal_mono ENNReal.ofReal_ne_top k
+    rw [ENNReal.toReal_ofReal (sqrt_nonneg _)] at j
+    have i := WarmUp.num_start (n + 1)
+    rw [← hσ] at i
+    push_cast at i
+    rw [hn]; push_cast
+    exact le_trans j i
+  rw [failure_eq (E := E)]
+  refine le_trans (measureReal_mono fun ω hω => ?_) ((measureReal_union_le _ _).trans (add_le_add le_rfl B))
+  by_contra k
+  rw [Set.mem_union, not_or] at k
+  obtain ⟨k1, k2⟩ := k
+  have k3 : ω.2 ≠ 0 ∧ σ * ‖ω.2‖ ^ 2 ≤ ⟪ω.2, e⟫ ^ 2 := ⟨fun q => k2 (Or.inl q), not_lt.mp fun q => k2 (Or.inr q)⟩
+  have ρ0 := (est_spec sH posH he hHe hΛ 10 k3.1).1
+  obtain ⟨p, q⟩ := pick_spec (γ := γ) s0 l0 hγ ρ0 ω.1
+  refine hω ⟨p, q, not_lt.mp fun c => k1 (looks_of_lt s0 l0 hγ p0 c), fun x => ?_⟩
+  have c := curvature sH posH he hHe hΛ 10 k3.1 (by norm_num : (0 : ℝ) < 1 / 2) p ((q _ p).mpr le_rfl).1 (by rw [← hσ]; exact k3.2)
+  calc _ ≤ _ ^ 2 * (Λ * ‖x‖ ^ 2) := mul_le_mul_of_nonneg_left (hΛ x) (sq_nonneg _)
+    _ = _ ^ 2 * Λ * ‖x‖ ^ 2 := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right c (sq_nonneg _)
+
+end looks
+
+/-! ### The probability `p₊` -/
 
 section general
 
@@ -166,51 +213,6 @@ theorem failure_exp (hγ : 0 < γ) (hQ : ∀ c, Q.real {c} = pp μ c) (p0 : 0 < 
     rw [mean_along T]
     have i := mul_le_mul_of_nonneg_left low R0.le
     linarith
-
-omit [MeasurableSingletonClass (Ω × Ω)] in
-/-- **`thm:s-automatic`(ii).** Except with a probability of at most `p₊ + 3.7 · 10⁻⁶ √D` the picked step exists, it is the largest one that satisfies the measured conditions, it is
-at most `h₊`, and `ĥ² H ≤ 1/2`. -/
-theorem rarely_long (sH : ∀ x y, ⟪H x, y⟫ = ⟪x, H y⟫) (posH : ∀ x, x ≠ 0 → 0 < ⟪H x, x⟫) (hγ : 0 < γ) (nt : Nontrivial E) (p0 : 0 < hp) (R : ℕ) :
-    (draws R Q E).real {ω | ¬ (0 < pick (fun c => lmax (pool A c)) (fun a => lmax (A a)) γ (est H 10 ω.2) ω.1 ∧
-      (∀ h, 0 < h → (Meas (fun c => lmax (pool A c)) (fun a => lmax (A a)) γ (est H 10 ω.2) ω.1 h ↔
-        h ≤ pick (fun c => lmax (pool A c)) (fun a => lmax (A a)) γ (est H 10 ω.2) ω.1)) ∧
-      pick (fun c => lmax (pool A c)) (fun a => lmax (A a)) γ (est H 10 ω.2) ω.1 ≤ hp ∧
-      ∀ x, pick (fun c => lmax (pool A c)) (fun a => lmax (A a)) γ (est H 10 ω.2) ω.1 ^ 2 * ⟪H x, x⟫ ≤ 1 / 2 * ‖x‖ ^ 2)} ≤
-      failure Q (fun c => lmax (pool A c)) (fun a => lmax (A a)) γ R hp + 3.7e-6 * √(Module.finrank ℝ E) := by
-  have s0 : ∀ c, 0 ≤ lmax (pool A c) := T.pool_nonneg
-  have l0 : ∀ a, 0 ≤ lmax (A a) := fun a => lmax_nonneg (T.sym a) (T.nn a)
-  obtain ⟨Λ, e, he, hHe, hΛ⟩ := exists_top sH
-  obtain ⟨n, hn⟩ : ∃ n, Module.finrank ℝ E = n + 1 := Nat.exists_eq_succ_of_ne_zero Module.finrank_pos.ne'
-  obtain ⟨σ, hσ⟩ : ∃ σ : ℝ, σ = (0.16 / (1 / 2)) ^ (2 * 10 + 2) := ⟨_, rfl⟩
-  have σ0 : 0 ≤ σ := by rw [hσ]; positivity
-  have σ3 : σ ≤ 1 / 3 := by rw [hσ]; norm_num
-  have hz : HasLaw (fun ω : (Fin R → Ω × Ω) × E => ω.2) (stdGaussian E) (draws R Q E) := draws_start
-  have B : (draws R Q E).real {ω | ω.2 = 0 ∨ ⟪ω.2, e⟫ ^ 2 < σ * ‖ω.2‖ ^ 2} ≤ 3.7e-6 * √(Module.finrank ℝ E) := by
-    have ms : MeasurableSet {x : E | x = 0 ∨ ⟪x, e⟫ ^ 2 < σ * ‖x‖ ^ 2} := by
-      have a : MeasurableSet {x : E | ⟪x, e⟫ ^ 2 < σ * ‖x‖ ^ 2} := measurableSet_lt (by fun_prop) (by fun_prop)
-      exact (measurableSet_singleton (0 : E)).union a
-    have k := bad_start hn he σ0 σ3
-    rw [← hz.map_eq, Measure.map_apply_of_aemeasurable hz.aemeasurable ms] at k
-    have j := ENNReal.toReal_mono ENNReal.ofReal_ne_top k
-    rw [ENNReal.toReal_ofReal (sqrt_nonneg _)] at j
-    have i := WarmUp.num_start (n + 1)
-    rw [← hσ] at i
-    push_cast at i
-    rw [hn]; push_cast
-    exact le_trans j i
-  rw [failure_eq (E := E)]
-  refine le_trans (measureReal_mono fun ω hω => ?_) ((measureReal_union_le _ _).trans (add_le_add le_rfl B))
-  by_contra k
-  rw [Set.mem_union, not_or] at k
-  obtain ⟨k1, k2⟩ := k
-  have k3 : ω.2 ≠ 0 ∧ σ * ‖ω.2‖ ^ 2 ≤ ⟪ω.2, e⟫ ^ 2 := ⟨fun q => k2 (Or.inl q), not_lt.mp fun q => k2 (Or.inr q)⟩
-  have ρ0 := (est_spec sH posH he hHe hΛ 10 k3.1).1
-  obtain ⟨p, q⟩ := pick_spec (γ := γ) s0 l0 hγ ρ0 ω.1
-  refine hω ⟨p, q, not_lt.mp fun c => k1 (looks_of_lt s0 l0 hγ p0 c), fun x => ?_⟩
-  have c := curvature sH posH he hHe hΛ 10 k3.1 (by norm_num : (0 : ℝ) < 1 / 2) p ((q _ p).mpr le_rfl).1 (by rw [← hσ]; exact k3.2)
-  calc _ ≤ _ ^ 2 * (Λ * ‖x‖ ^ 2) := mul_le_mul_of_nonneg_left (hΛ x) (sq_nonneg _)
-    _ = _ ^ 2 * Λ * ‖x‖ ^ 2 := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right c (sq_nonneg _)
 
 /-! ### The step is rarely too short -/
 
@@ -364,7 +366,7 @@ theorem automatic [MeasurableSpace ι] [MeasurableSingletonClass ι] {q : Measur
   obtain ⟨hmax, m0, m1, -⟩ := exists_relax (t := 0) (γ := γ) T1.p0 T1.pool_nonneg (fun a => lmax_nonneg (T1.sym a) (T1.nn a)) hγ zero_lt_one pos
   obtain ⟨hp, p0, p1, p2⟩ := exists_largest T1 hγ pos
   refine ⟨hmax, hp, m0, fun h h0 => (WarmUp.relax_zero h).symm.trans (m1 h h0), (p1 hmax m0).mp (safe_of_rule T1 hγ m0 ((m1 hmax m0).mpr le_rfl)), p1,
-    fun h h0 le cur => ?_, fun R => rarely_long T1 sH posH hγ nt p0 R, fun R => failure_power (batch J q) R, ?_, fun χ sp Λ Λ0 hΛ R hR => ?_⟩
+    fun h h0 le cur => ?_, fun R => rarely_long T1.pool_nonneg (fun a => lmax_nonneg (T1.sym a) (T1.nn a)) sH posH hγ nt p0 R, fun R => failure_power (batch J q) R, ?_, fun χ sp Λ Λ0 hΛ R hR => ?_⟩
   · rw [WarmUp.run_chain hN]
     exact ⟨((p1 h h0).mpr le).covariance T sH posH hγ h0 cur, ((p1 h h0).mpr le).keeps T sH posH hγ h0 cur⟩
   · rcases p2 with eq | ⟨e, e1, eq⟩

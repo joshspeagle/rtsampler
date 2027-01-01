@@ -2,7 +2,7 @@ import RTS.Cost.Subsampling.FiniteDataReading
 import RTS.Directional.NoiseLimit.NoiseLimitRule
 
 /-!
-# Linear regression with a finite data set (paper: `prop:finite`)
+# Linear regression with a finite data set (paper: `prop:f-finite-data`)
 
 `θ ~ N(0, λ⁻¹)`, `y_j = ⟪a_j, θ⟫ + s ε_j` for `j : ι`. `prec S = λ + ∑_{j ∈ S} a_j a_j' / s²` is the precision given the data in
 `S`. `floor` bounds the error of any estimate by the posterior variance given the data that were read, `share` bounds the
@@ -114,7 +114,7 @@ theorem norm_rest (l0 : 0 < lam) (s0 : 0 < s) (hJ : ∀ S x, prec lam s a S (J S
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace U]
   {μ : Measure U} [IsProbabilityMeasure μ] {pick : ℕ → U × (ℕ → ℝ) → Option ι}
 
-/-- `prop:finite`(i): the mean squared error of any estimate of `⟪w, θ⟫` is at least the mean of `⟪w, H_S⁻¹ w⟫` over the sets
+/-- `prop:f-finite-data`(i): the mean squared error of any estimate of `⟪w, θ⟫` is at least the mean of `⟪w, H_S⁻¹ w⟫` over the sets
 `S` of data that were read. `U` carries the start and all auxiliary randomness, and `pick` chooses the next datum from these and
 the values read. -/
 theorem floor (l0 : 0 < lam) (s0 : 0 < s) (hJ : ∀ S x, prec lam s a S (J S x) = x)
@@ -197,7 +197,7 @@ theorem tangent {x t : ℝ} (hx : 0 < x) (ht : 0 < t) : 2 / t - x / t ^ 2 ≤ x�
   have : 0 ≤ (x - t) ^ 2 / (x * t ^ 2) := by positivity
   linarith
 
-/-- `prop:finite`(ii): if an estimate of `⟪w, m⟫`, for the posterior mean `m`, is as accurate as the mean of `k` independent
+/-- `prop:f-finite-data`(ii): if an estimate of `⟪w, m⟫`, for the posterior mean `m`, is as accurate as the mean of `k` independent
 draws from the posterior, then the prior and the data that were read carry at least the share `k / (1 + k)` of the information
 `⟪w, H⁻¹ w⟫ = λ ‖H⁻¹ w‖² + ∑ j, ⟪a_j, H⁻¹ w⟫² / s²`. -/
 theorem share (l0 : 0 < lam) (s0 : 0 < s) (hJ : ∀ S x, prec lam s a S (J S x) = x)
@@ -361,7 +361,7 @@ theorem count (mp : ∀ k o, MeasurableSet {q | pick k q = o}) (n : ℕ) :
         exact_mod_cast card_seen _ n
     _ = n := by simp
 
-/-- `prop:finite`(ii), the number of data: if no datum carries more than the share `r` of the information along `w`, then the
+/-- `prop:f-finite-data`(ii), the number of data: if no datum carries more than the share `r` of the information along `w`, then the
 number `n` of datum-gradients satisfies `n r ≥ k / (1 + k) - (share of the prior)`. -/
 theorem reads (l0 : 0 < lam) (s0 : 0 < s) (hJ : ∀ S x, prec lam s a S (J S x) = x)
     (mp : ∀ k o, MeasurableSet {q | pick k q = o}) (n : ℕ)
@@ -407,7 +407,7 @@ theorem exists_inv [FiniteDimensional ℝ E] (l0 : 0 < lam) (s : ℝ) (a : ι �
   choose J hJ using this
   exact ⟨J, hJ⟩
 
-/-- `prop:finite`(iii): after one pass over the data the posterior mean is known without error. No bound on the cost of one more
+/-- `prop:f-finite-data`(iii): after one pass over the data the posterior mean is known without error. No bound on the cost of one more
 effective sample can hold beyond this point. -/
 theorem one_pass (hJ : ∀ S x, prec lam s a S (J S x) = x) (w : E) : ∃ pick : ℕ → U × (ℕ → ℝ) → Option ι,
     (∀ k o, MeasurableSet {q | pick k q = o}) ∧ ∃ T : U × (ℕ → ℝ) → ℝ, Measurable T ∧ ∀ u (x : Space E ι),

@@ -8,16 +8,17 @@ import RTS.Concentration.FixedStep.OrbitRadiusExpansion
 
 The paper:
 
-> We measure this speed by the integrated autocorrelation time `τ(g)` of a statistic `g`, in units of the time `n h` of the chain. The average of `g` over a long
-> run of duration `T` has the variance `τ(g) Var_π(g)/T` […].
+> The integrated autocorrelation time `τ(g)` of an observable `g` is measured in units of integration time `n h`, so a stationary run of
+> duration `t_max` achieves effective sample size `t_max/τ(g)`.
 >
-> **Proposition 5 (Variance and autocorrelation times).** Let `π = N(0, I)`, let the errors be standard normal, and run Algorithm 1 without full
-> refreshes and with fixed `γ_n > 0` and `γ_r ≥ 0`. Let `γ = γ_n + γ_r`.
+> **Proposition 5 (Variance and autocorrelation times).** Let `π = N(0, I)` with standard Gaussian gradient errors, and run Algorithm 1
+> without full refreshment at fixed `γ_n > 0` and `γ_r ≥ 0`, setting `γ = γ_n + γ_r`.
 >
-> (i) There are `h₀ > 0`, `D₀` and `C`, which depend only on `γ_n` and `γ_r`, such that the chain has a stationary distribution for `h ≤ h₀` and `D ≥ D₀`, and
-> under every stationary distribution `| E |x|²/D - 1 - γ_n h/6 | ≤ C (h² + 1/D)`. (16)
+> (i) There exist `h₀ > 0`, `D₀`, and `c₃`, depending only on `γ_n` and `γ_r`, such that a stationary distribution exists whenever
+> `h ≤ h₀` and `D ≥ D₀`, and every stationary distribution satisfies `| E |x|²/D - 1 - γ_n h/6 | ≤ c₃ (h² + 1/D)`. (19)
 >
-> (ii) As `D → ∞` and then `h → 0`, the autocorrelation times under stationary distributions tend to `τ(x₁) = 2γ`, `τ(x₁²) = γ + 1/γ` and `τ(|x|²) = γ`. (17)
+> (ii) Taking `D → ∞` followed by `h → 0`, the stationary integrated autocorrelation times satisfy `τ(x₁) = 2γ`, `τ(x₁²) = γ + 1/γ`,
+> `τ(|x|²) = γ`. (20)
 
 **Where to look.** `autocorrelation` and `autocorrelationTime` define `τ(g)`, `TimeNear` says that it is close to a number, and `times` is the proposition.
 Algorithm 1 and its stationary distributions are in `Algorithm.lean`.
@@ -27,7 +28,7 @@ the score of `N(0, I)` with the errors `σ ζ`. A coordinate `x₁` is `⟪e, x�
 
 **Differences from the paper.**
 * `τ(g)` is defined by the autocorrelations `r_k` of the values of `g` at the lag `k`, as `τ(g) = h (1 + 2 (r_1 + r_2 + …))`.
-* "`D → ∞` and then `h → 0`" is written out: for every `ε > 0` there is `h₁ > 0` such that for every `h ≤ h₁` there is `D₁` such that for every `D ≥ D₁` the
+* "`D → ∞` followed by `h → 0`" is written out: for every `ε > 0` there is `h₁ > 0` such that for every `h ≤ h₁` there is `D₁` such that for every `D ≥ D₁` the
   three times differ from their limits by at most `ε`, under every stationary distribution.
 * The theorem also says that the sums of the autocorrelations converge absolutely.
 

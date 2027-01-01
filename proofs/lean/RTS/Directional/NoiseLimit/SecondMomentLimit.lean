@@ -181,62 +181,63 @@ theorem hchi {ν : E → ℝ} (ν0 : ∀ e, 0 ≤ ν e) {a : ℝ} (a1 : 1 ≤ a)
   have : 0 ≤ a * (2 * ⟪e - A e, e⟫ - chi p K A e / (1 - q / 4)) := by linarith
   exact nonneg_of_mul_nonneg_right this (by linarith)
 
-/-- **The fixed point and its bounds.** -/
-theorem fixed [FiniteDimensional ℝ E] (S : Step p K A H J V h c s q) (s0 : 0 < s) {ν : E → ℝ} (ν0 : ∀ e, 0 ≤ ν e) {a a' : ℝ} (a1 : 1 ≤ a)
-    (up : ∀ e, ν e + a * (chi p K A e / (1 - q / 4)) ≤ a * (2 * ⟪e - A e, e⟫)) (a0' : 0 ≤ a') (a1' : a' ≤ 1 - q / 4)
-    (lo : ∀ e, a' * (2 * ⟪e - A e, e⟫ - chi p K A e) ≤ ν e) :
-    ∃ Γ : E × E → ℝ, (∀ z, Γ z = Op p K H h c Γ z + Nz ν h c s z) ∧ ∀ z, a' * Gs J V z ≤ Γ z ∧ Γ z ≤ a * Gs J V z := by
-  have hχ := hchi ν0 a1 up
-  obtain ⟨γ, γ0, γ1, hγ⟩ := two_steps S s0 hχ
-  have G0 := S.Gs_nonneg
-  have N0 : ∀ z, 0 ≤ Nz ν h c s z := fun z => add_nonneg (ν0 _) (by positivity)
-  let U : (E × E → ℝ) → E × E → ℝ := fun F z => Op p K H h c F z + Nz ν h c s z
-  let F : ℕ → E × E → ℝ := fun k => U^[k] fun _ => 0
-  have Fs : ∀ k z, F (k + 1) z = Op p K H h c (F k) z + Nz ν h c s z := fun k z => by
-    simp only [F, Function.iterate_succ_apply']; rfl
-  have mono : ∀ k z, F k z ≤ F (k + 1) z := fun k => by
+variable {γ : ℝ}
+
+/-- **The fixed point.** `N` is the fresh noise of a step, `F` an upper and `L` a lower solution. -/
+theorem fixed_of_bounds (S : Step p K A H J V h c s q) (hχ : ∀ e, 0 ≤ 2 * ⟪e - A e, e⟫ - chi p K A e / (1 - q / 4)) (γ0 : 0 < γ)
+    (γ1 : γ < 1)
+    (hγ : ∀ z, Op p K H h c (Op p K H h c (Gs J V)) z ≤ γ ^ 4 * Gs J V z) {N F L : E × E → ℝ} (N0 : ∀ z, 0 ≤ N z)
+        (F0 : ∀ z, 0 ≤ F z)
+    (hF : ∀ z, Op p K H h c F z + N z ≤ F z) {D : ℝ} (D0 : 0 ≤ D) (L1 : ∀ z, L z ≤ D * Gs J V z)
+    (hL : ∀ z, L z ≤ Op p K H h c L z + N z) :
+    ∃ Γ : E × E → ℝ, (∀ z, Γ z = Op p K H h c Γ z + N z) ∧ ∀ z, L z ≤ Γ z ∧ Γ z ≤ F z := by
+  let W : (E × E → ℝ) → E × E → ℝ := fun F z => Op p K H h c F z + N z
+  let f : ℕ → E × E → ℝ := fun k => W^[k] fun _ => 0
+  have fs : ∀ k z, f (k + 1) z = Op p K H h c (f k) z + N z := fun k z => by simp only [f, Function.iterate_succ_apply']; rfl
+  have mono : ∀ k z, f k z ≤ f (k + 1) z := fun k => by
     induction k with
-    | zero => intro z; rw [Fs]; simp only [F, Function.iterate_zero, id, Op, mul_zero, sum_const_zero, zero_add]; exact N0 z
-    | succ k ih => intro z; rw [Fs k, Fs (k + 1)]; exact add_le_add (S.Op_mono ih z) le_rfl
-  have ub : ∀ k z, F k z ≤ a * Gs J V z := fun k => by
+    | zero => intro z; rw [fs]; simp only [f, Function.iterate_zero, id, Op, mul_zero, sum_const_zero, zero_add]; exact N0 z
+    | succ k ih => intro z; rw [fs k, fs (k + 1)]; exact add_le_add (S.Op_mono ih z) le_rfl
+  have ub : ∀ k z, f k z ≤ F z := fun k => by
     induction k with
-    | zero => intro z; exact mul_nonneg (by linarith) (G0 z)
-    | succ k ih => intro z; rw [Fs]; exact super S a1 up ih z
-  let Γ : E × E → ℝ := fun z => ⨆ k, F k z
-  have lim : ∀ z, Tendsto (fun k => F k z) atTop (𝓝 (Γ z)) := fun z =>
+    | zero => exact F0
+    | succ k ih => intro z; rw [fs]; exact (add_le_add (S.Op_mono ih z) le_rfl).trans (hF z)
+  let Γ : E × E → ℝ := fun z => ⨆ k, f k z
+  have lim : ∀ z, Tendsto (fun k => f k z) atTop (𝓝 (Γ z)) := fun z =>
     tendsto_atTop_ciSup (monotone_nat_of_le_succ fun k => mono k z) ⟨_, by rintro _ ⟨k, rfl⟩; exact ub k z⟩
-  let F' : ℕ → E × E → ℝ := fun k => U^[k] fun z => a' * Gs J V z
-  have Fs' : ∀ k z, F' (k + 1) z = Op p K H h c (F' k) z + Nz ν h c s z := fun k z => by
-    simp only [F', Function.iterate_succ_apply']; rfl
-  have lb : ∀ k z, a' * Gs J V z ≤ F' k z := fun k => by
+  let f' : ℕ → E × E → ℝ := fun k => W^[k] L
+  have fs' : ∀ k z, f' (k + 1) z = Op p K H h c (f' k) z + N z := fun k z => by simp only [f', Function.iterate_succ_apply']; rfl
+  have lb : ∀ k z, L z ≤ f' k z := fun k => by
     induction k with
     | zero => intro z; exact le_rfl
-    | succ k ih => intro z; rw [Fs']; exact sub S a0' a1' lo ih z
-  obtain ⟨C, C0, hC⟩ := decay S hχ (κ := γ ^ 4) (δ := γ) (R := 0) (D := a') hγ γ0 le_rfl a0' γ1.le
-    (Or.inl (pow_lt_pow_right_of_lt_one₀ γ0 γ1 (by norm_num))) (F := fun k z => F' k z - F k z)
-    (fun z => by simp [F, F']) fun k z => by rw [Fs, Fs', Op_sub]; linarith
+    | succ k ih => intro z; rw [fs']; exact (hL z).trans (add_le_add (S.Op_mono ih z) le_rfl)
+  obtain ⟨C, C0, hC⟩ := decay S hχ (κ := γ ^ 4) (δ := γ) (R := 0) (D := D) hγ γ0 le_rfl D0 γ1.le
+    (Or.inl (pow_lt_pow_right_of_lt_one₀ γ0 γ1 (by norm_num))) (F := fun k z => f' k z - f k z)
+    (fun z => by simpa [f, f'] using L1 z) fun k z => by rw [fs, fs', Op_sub]; linarith
   refine ⟨Γ, fun z => ?_, fun z => ⟨?_, le_of_tendsto' (lim z) fun k => ub k z⟩⟩
   · refine tendsto_nhds_unique ((lim z).comp (tendsto_add_atTop_nat 1)) ?_
-    have : Tendsto (fun k => Op p K H h c (F k) z + Nz ν h c s z) atTop (𝓝 (Op p K H h c Γ z + Nz ν h c s z)) :=
+    have : Tendsto (fun k => Op p K H h c (f k) z + N z) atTop (𝓝 (Op p K H h c Γ z + N z)) :=
       (tendsto_finsetSum _ fun b _ => (lim _).const_mul _).add_const _
-    exact this.congr fun k => (Fs k z).symm
-  · have t : Tendsto (fun k => F k z + C * γ ^ k * Gs J V z) atTop (𝓝 (Γ z + C * 0 * Gs J V z)) :=
+    exact this.congr fun k => (fs k z).symm
+  · have t : Tendsto (fun k => f k z + C * γ ^ k * Gs J V z) atTop (𝓝 (Γ z + C * 0 * Gs J V z)) :=
       (lim z).add (((tendsto_pow_atTop_nhds_zero_of_lt_one γ0.le γ1).const_mul C).mul_const _)
     rw [mul_zero, zero_mul, add_zero] at t
     exact ge_of_tendsto' t fun k => by linarith [lb k z, hC k z]
 
-/-- **Convergence with a decaying mean.** `u` are the second moments and `l` the means. -/
-theorem converge [FiniteDimensional ℝ E] (S : Step p K A H J V h c s q) (s0 : 0 < s) {ν : E → ℝ} (ν0 : ∀ e, 0 ≤ ν e) {a : ℝ} (a1 : 1 ≤ a)
-    (up : ∀ e, ν e + a * (chi p K A e / (1 - q / 4)) ≤ a * (2 * ⟪e - A e, e⟫)) {Γ : E × E → ℝ}
-    (hΓ : ∀ z, Γ z = Op p K H h c Γ z + Nz ν h c s z) (Γ0 : ∀ z, |Γ z| ≤ a * Gs J V z) {u l : ℕ → E × E → ℝ} {r : B → E → ℝ} {D : ℝ} (D0 : 0 ≤ D)
-    (hr : ∀ e, ∑ b, p b * r b e ^ 2 = ν e) (u0 : ∀ z, |u 0 z| ≤ D * Gs J V z) (l0 : ∀ z, l 0 z ^ 2 ≤ D * Gs J V z)
+/-- **Convergence to the fixed point.** `u` are the second moments and `l` the means of the chain. -/
+theorem converge_of_fixed (S : Step p K A H J V h c s q) (hχ : ∀ e, 0 ≤ 2 * ⟪e - A e, e⟫ - chi p K A e / (1 - q / 4)) (γ0 : 0 < γ)
+    (γ1 : γ < 1)
+    (hγ : ∀ z, Op p K H h c (Op p K H h c (Gs J V)) z ≤ γ ^ 4 * Gs J V z) {N Γ : E × E → ℝ}
+    (hΓ : ∀ z, Γ z = Op p K H h c Γ z + N z) {a : ℝ} (a0 : 0 ≤ a) (Γ0 : ∀ z, |Γ z| ≤ a * Gs J V z) {u l : ℕ → E × E → ℝ}
+        {r : B → E × E → ℝ}
+    {D : ℝ} (D0 : 0 ≤ D) (hr : ∀ z, ∑ b, p b * r b z ^ 2 ≤ a * Gs J V z) (u0 : ∀ z, |u 0 z| ≤ D * Gs J V z) (l0 : ∀ z, l 0 z ^ 2 ≤
+        D * Gs J V z)
     (hl : ∀ k z, l (k + 1) z = ∑ b, p b * l k (T H h c (K b) z))
-    (hu : ∀ k z, u (k + 1) z = Op p K H h c (u k) z + Nz ν h c s z + 2 * ∑ b, p b * (l k (T H h c (K b) z) * r b (ee h c z))) :
+    (hu : ∀ k z, u (k + 1) z = Op p K H h c (u k) z + N z + 2 * ∑ b, p b * (l k (T H h c (K b) z) * r b z)) :
     ∃ C γ, 0 ≤ C ∧ 0 < γ ∧ γ < 1 ∧ ∀ k z, |u k z - Γ z| ≤ C * γ ^ k * Gs J V z := by
-  have hχ := hchi ν0 a1 up
-  obtain ⟨γ, γ0, γ1, hγ⟩ := two_steps S s0 hχ
   have G0 := S.Gs_nonneg
-  obtain ⟨M, M0, hM⟩ := decay S hχ (κ := γ ^ 4) (δ := γ ^ 2) (R := 0) (D := D) hγ (by positivity) le_rfl D0 (pow_le_one₀ γ0.le γ1.le)
+  obtain ⟨M, M0, hM⟩ := decay S hχ (κ := γ ^ 4) (δ := γ ^ 2) (R := 0) (D := D) hγ (by positivity) le_rfl D0
+      (pow_le_one₀ γ0.le γ1.le)
     (Or.inr ⟨by rw [← pow_mul], rfl⟩) (F := fun k z => l k z ^ 2) l0 fun k z => by
       rw [hl, zero_mul, zero_mul, add_zero]
       have cs' := sum_mul_sq_le_sq_mul_sq univ (fun b => √(p b)) (fun b => √(p b) * l k (T H h c (K b) z))
@@ -246,19 +247,14 @@ theorem converge [FiniteDimensional ℝ E] (S : Step p K A H J V h c s q) (s0 : 
       have e3 : ∑ b, (√(p b) * l k (T H h c (K b) z)) ^ 2 = Op p K H h c (fun z => l k z ^ 2) z :=
         sum_congr rfl fun b _ => by rw [mul_pow, sq_sqrt (S.p0 b)]
       rw [e1, e2, e3, one_mul] at cs'; exact cs'
-  have νG : ∀ z, ν (ee h c z) ≤ a * Gs J V z := fun z => by
-    have x := super S a1 up (F := fun _ => 0) (fun z => mul_nonneg (by linarith) (G0 z)) z
-    simp only [Op, mul_zero, sum_const_zero, zero_add, Nz] at x
-    have : 0 ≤ s ^ 2 * ‖z.2‖ ^ 2 := by positivity
-    linarith
-  have pert : ∀ k z, |2 * ∑ b, p b * (l k (T H h c (K b) z) * r b (ee h c z))| ≤ (M + a) * γ ^ k * Gs J V z := fun k z => by
+  have pert : ∀ k z, |2 * ∑ b, p b * (l k (T H h c (K b) z) * r b z)| ≤ (M + a) * γ ^ k * Gs J V z := fun k z => by
     have gk : 0 < γ ^ k := by positivity
-    have x : |2 * ∑ b, p b * (l k (T H h c (K b) z) * r b (ee h c z))| ≤
-        (γ ^ k)⁻¹ * Op p K H h c (fun z => l k z ^ 2) z + γ ^ k * ν (ee h c z) := by
-      rw [← hr, Op, mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
+    have x : |2 * ∑ b, p b * (l k (T H h c (K b) z) * r b z)| ≤
+        (γ ^ k)⁻¹ * Op p K H h c (fun z => l k z ^ 2) z + γ ^ k * ∑ b, p b * r b z ^ 2 := by
+      rw [Op, mul_sum, mul_sum, mul_sum, ← sum_add_distrib]
       refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun b _ => ?_)
       obtain ⟨x, hx⟩ : ∃ x, x = l k (T H h c (K b) z) := ⟨_, rfl⟩
-      obtain ⟨y, hy⟩ : ∃ y, y = r b (ee h c z) := ⟨_, rfl⟩
+      obtain ⟨y, hy⟩ : ∃ y, y = r b z := ⟨_, rfl⟩
       rw [← hx, ← hy]
       have t : |2 * (x * y)| ≤ (γ ^ k)⁻¹ * x ^ 2 + γ ^ k * y ^ 2 := by
         have e : (γ ^ k)⁻¹ * x ^ 2 + γ ^ k * y ^ 2 - 2 * (x * y) = (γ ^ k)⁻¹ * (x - γ ^ k * y) ^ 2 := by field_simp; ring
@@ -274,7 +270,7 @@ theorem converge [FiniteDimensional ℝ E] (S : Step p K A H J V h c s q) (s0 : 
       rw [Op_mul] at this
       exact this.trans (mul_le_mul_of_nonneg_left (Op_le S hχ z) (by positivity))
     calc _ ≤ (γ ^ k)⁻¹ * (M * (γ ^ 2) ^ k * Gs J V z) + γ ^ k * (a * Gs J V z) := x.trans (add_le_add
-          (mul_le_mul_of_nonneg_left y (by positivity)) (mul_le_mul_of_nonneg_left (νG z) gk.le))
+          (mul_le_mul_of_nonneg_left y (by positivity)) (mul_le_mul_of_nonneg_left (hr z) gk.le))
       _ = _ := by rw [← pow_mul, mul_comm 2 k, pow_mul]; field_simp
   obtain ⟨C, C0, hC⟩ := decay S hχ (κ := γ ^ 4) (δ := γ) (R := M + a) (D := D + a) hγ γ0 (by linarith) (by linarith) γ1.le
     (Or.inl (pow_lt_pow_right_of_lt_one₀ γ0 γ1 (by norm_num))) (F := fun k z => |u k z - Γ z|)
@@ -283,7 +279,7 @@ theorem converge [FiniteDimensional ℝ E] (S : Step p K A H J V h c s q) (s0 : 
       have := u0 z
       have := Γ0 z
       linarith) fun k z => by
-        have e : u (k + 1) z - Γ z = Op p K H h c (fun z => u k z - Γ z) z + 2 * ∑ b, p b * (l k (T H h c (K b) z) * r b (ee h c z)) := by
+        have e : u (k + 1) z - Γ z = Op p K H h c (fun z => u k z - Γ z) z + 2 * ∑ b, p b * (l k (T H h c (K b) z) * r b z) := by
           rw [Op_sub, hu, hΓ z]
           have := hΓ z
           linarith
@@ -292,5 +288,33 @@ theorem converge [FiniteDimensional ℝ E] (S : Step p K A H J V h c s q) (s0 : 
         refine (abs_sum_le_sum_abs _ _).trans (le_of_eq (sum_congr rfl fun b _ => ?_))
         rw [abs_mul, abs_of_nonneg (S.p0 b)]
   exact ⟨C, γ, C0, γ0, γ1, hC⟩
+
+/-- **The fixed point and its bounds.** -/
+theorem fixed [FiniteDimensional ℝ E] (S : Step p K A H J V h c s q) (s0 : 0 < s) {ν : E → ℝ} (ν0 : ∀ e, 0 ≤ ν e) {a a' : ℝ} (a1 : 1 ≤ a)
+    (up : ∀ e, ν e + a * (chi p K A e / (1 - q / 4)) ≤ a * (2 * ⟪e - A e, e⟫)) (a0' : 0 ≤ a') (a1' : a' ≤ 1 - q / 4)
+    (lo : ∀ e, a' * (2 * ⟪e - A e, e⟫ - chi p K A e) ≤ ν e) :
+    ∃ Γ : E × E → ℝ, (∀ z, Γ z = Op p K H h c Γ z + Nz ν h c s z) ∧ ∀ z, a' * Gs J V z ≤ Γ z ∧ Γ z ≤ a * Gs J V z := by
+  have hχ := hchi ν0 a1 up
+  obtain ⟨γ, γ0, γ1, hγ⟩ := two_steps S s0 hχ
+  exact fixed_of_bounds S hχ γ0 γ1 hγ (fun z => add_nonneg (ν0 _) (by positivity)) (fun z => mul_nonneg (by linarith) (S.Gs_nonneg z))
+    (super S a1 up fun _ => le_rfl) a0' (fun _ => le_rfl) (sub S a0' a1' lo fun _ => le_rfl)
+
+/-- **Convergence with a decaying mean.** `u` are the second moments and `l` the means. -/
+theorem converge [FiniteDimensional ℝ E] (S : Step p K A H J V h c s q) (s0 : 0 < s) {ν : E → ℝ} (ν0 : ∀ e, 0 ≤ ν e) {a : ℝ} (a1 : 1 ≤ a)
+    (up : ∀ e, ν e + a * (chi p K A e / (1 - q / 4)) ≤ a * (2 * ⟪e - A e, e⟫)) {Γ : E × E → ℝ}
+    (hΓ : ∀ z, Γ z = Op p K H h c Γ z + Nz ν h c s z) (Γ0 : ∀ z, |Γ z| ≤ a * Gs J V z) {u l : ℕ → E × E → ℝ} {r : B → E → ℝ} {D : ℝ} (D0 : 0 ≤ D)
+    (hr : ∀ e, ∑ b, p b * r b e ^ 2 = ν e) (u0 : ∀ z, |u 0 z| ≤ D * Gs J V z) (l0 : ∀ z, l 0 z ^ 2 ≤ D * Gs J V z)
+    (hl : ∀ k z, l (k + 1) z = ∑ b, p b * l k (T H h c (K b) z))
+    (hu : ∀ k z, u (k + 1) z = Op p K H h c (u k) z + Nz ν h c s z + 2 * ∑ b, p b * (l k (T H h c (K b) z) * r b (ee h c z))) :
+    ∃ C γ, 0 ≤ C ∧ 0 < γ ∧ γ < 1 ∧ ∀ k z, |u k z - Γ z| ≤ C * γ ^ k * Gs J V z := by
+  have hχ := hchi ν0 a1 up
+  obtain ⟨γ, γ0, γ1, hγ⟩ := two_steps S s0 hχ
+  have G0 := S.Gs_nonneg
+  have νG : ∀ z, ν (ee h c z) ≤ a * Gs J V z := fun z => by
+    have x := super S a1 up (F := fun _ => 0) (fun z => mul_nonneg (by linarith) (G0 z)) z
+    simp only [Op, mul_zero, sum_const_zero, zero_add, Nz] at x
+    have : 0 ≤ s ^ 2 * ‖z.2‖ ^ 2 := by positivity
+    linarith
+  exact converge_of_fixed S hχ γ0 γ1 hγ hΓ (by linarith) Γ0 (r := fun b z => r b (ee h c z)) D0 (fun z => (hr _).trans_le (νG z)) u0 l0 hl hu
 
 end RTS.DampLimit

@@ -35,13 +35,23 @@ x' = x + hv, \qquad v' = (1 - \gamma h)\,v + h\,\bar g(x') + \bigl(2\gamma h - h
 with scalar friction $\gamma > 0$ and mean per-coordinate batch variance $\bar\sigma^2$. Evaluating stationary covariance at the midpoints $x + \frac{h}{2}v$ cancels the $O(h^2)$ symplectic position-velocity shift of \eqref{eq:sghmc}, exposing the exact effect of noise anisotropy without discretization clutter.
 
 \begin{proposition}[Scalar friction yields anisotropic variances]\label{prop:one-friction}
-Let $\pi = \Normal(0, I_D)$, and suppose the batch-mean error $\zbar$ has a constant, nonzero covariance matrix $\Sigma \in \R^{D \times D}$ independent of $x$. Run \eqref{eq:sghmc} with the exact average noise variance $\bar\sigma^2 = \tr(\Sigma)/D$, scalar friction $\gamma \ge h\bar\sigma^2/2$, and step size satisfying $h^2 + 2\gamma h < 4$. From any initial state with finite second moments, the covariance matrix of the midpoints $x + \frac{h}{2}v$ converges to
+Let $\pi = \Normal(x_\star, H^{-1})$, and suppose the batch-mean error $\zbar$ has a constant covariance matrix $\Sigma \in \R^{D \times D}$ independent of $x$. Run \eqref{eq:sghmc} with any assumed noise level $\bar\sigma^2 \ge 0$, scalar friction $\gamma > 0$ with $\gamma \ge h\bar\sigma^2/2$, and step size satisfying $h^2\lambda_{\max}(H) + 2\gamma h < 4$. From any initial state with finite second moments, the covariance matrix of the midpoints $x + \frac{h}{2}v$ converges to one matrix $S$. With
+\begin{equation}\label{eq:one-friction-M}
+M = I_D + \frac{h}{2\gamma}\bigl(\Sigma - \bar\sigma^2 I_D\bigr),
+\end{equation}
+\begin{enumerate}[label=(\roman*)]
+\item $\tr(HS) = \tr(M)$, which equals $D$ for the exact average noise variance $\bar\sigma^2 = \tr(\Sigma)/D$.
+\item $\lambda_{\min}(M)\,H^{-1} \preceq S \preceq \lambda_{\max}(M)\,H^{-1}$, and $S = H^{-1}M$ whenever $H$ and $\Sigma$ commute.
+\end{enumerate}
+For $H = I_D$, $\Sigma \ne 0$, and $\bar\sigma^2 = \tr(\Sigma)/D$ this gives
 \begin{equation}\label{eq:one-friction}
 S = (1 - \theta)\,I_D + \theta\,\frac{\Sigma}{\bar\sigma^2}, \qquad \theta = \frac{h\bar\sigma^2}{2\gamma} \in (0, 1].
 \end{equation}
 \end{proposition}
 
-Here $\theta \in (0, 1]$ is the fraction of heating supplied by mini-batches (Online Supplement, \cref{S-sec:s-one-friction}). Equation~\eqref{eq:one-friction} forms a convex combination of the true covariance $I_D$ and the normalized noise covariance $\Sigma/\bar\sigma^2$. Because $\tr(S) = D$ identically, the average variance is exact even under severe directional distortion. The velocity covariance is $V S$ with $V = (1 - \frac{1}{2}\gamma h - \frac{1}{4}h^2)^{-1}$, so global kinetic temperature equals the same number $V$ for every $\Sigma$, which tends to unity as $h \to 0$. Shrinking the step size $h$ (or inflating $\gamma$) lowers $\theta$ and shrinks this distortion, yet raises gradient cost proportionally to $1/h$ (an explicit budget-matched comparison follows in \cref{sec:race}). On $\Sigma/\bar\sigma^2 = \diag(2, 0)$ at $h\bar\sigma^2/(2\gamma_r) = 1$, \cref{fig:scalar-vs-directional} contrasts undamped variances $(3, 1)$, scalar-friction distortion $(3/2, 1/2)$ at $\theta = 1/2$ (and mode-freezing $(2, 0)$ at $\theta = 1$), and exact directional calibration $(1, 1)$.
+The matrix $M$ divides the heat that one step receives in each direction by the heat that the friction removes, and the posterior is reproduced exactly when $M = I_D$. A single scalar can match this ratio only on average. With the exact $\bar\sigma^2$, the $D$ variances along the eigenvectors of $H$, each divided by its posterior value, average to one, yet every one of them can be wrong (Online Supplement, \cref{S-sec:s-one-friction}). When the noise is proportional to the precision, $\Sigma = cH$, as in the well-specified models below, part~(ii) reads $S = (1 - \theta)H^{-1} + \theta\,\frac{D}{\tr(H)}I_D$. All variances move toward one common value, so stiff directions run hot and soft directions run cold.
+
+In \eqref{eq:one-friction}, $\theta \in (0, 1]$ is the fraction of heating supplied by mini-batches, and $S$ is a convex combination of the true covariance $I_D$ and the normalized noise covariance $\Sigma/\bar\sigma^2$. Because $\tr(S) = D$ identically, the average variance is exact even under severe directional distortion. The velocity covariance is $V S$ with $V = (1 - \frac{1}{2}\gamma h - \frac{1}{4}h^2)^{-1}$, so global kinetic temperature equals the same number $V$ for every $\Sigma$, which tends to unity as $h \to 0$. Shrinking the step size $h$ (or inflating $\gamma$) lowers $\theta$ and shrinks this distortion, yet raises gradient cost proportionally to $1/h$ (an explicit budget-matched comparison follows in \cref{sec:race}). On $\Sigma/\bar\sigma^2 = \diag(2, 0)$ at $h\bar\sigma^2/(2\gamma_r) = 1$, \cref{fig:scalar-vs-directional} contrasts undamped variances $(3, 1)$, scalar-friction distortion $(3/2, 1/2)$ at $\theta = 1/2$ (and mode-freezing $(2, 0)$ at $\theta = 1$), and exact directional calibration $(1, 1)$.
 
 \begin{figure}[t]
 \centering

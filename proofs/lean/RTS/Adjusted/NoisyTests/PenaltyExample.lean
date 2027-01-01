@@ -3,12 +3,12 @@ import RTS.Basics.MarkovChains.SquaredJumpSharp
 import RTS.Dynamics.ProductTargets.AcceptanceOfGaussian
 
 /-!
-# An example for `prop:penalty` and `prop:any-rule`, and the constant of `prop:penalty` is attained
+# An example for `prop:f-batch-tests`(ii), where the constant of the penalty test is attained
 
 The target puts mass `1/2` on each of `±(1, …, 1)` in `ℝ^D`, and the proposal is `x' = -x`. Every coordinate has variance one, the
 log ratio is zero, and a test with `b` datum-gradients accepts with probability `a = 2Φ(-S/2)`, `S² = 4Dσ₁²/b`. The chain has
 the expected squared jump `4a` and the asymptotic variance `(1 - a)/a` in every coordinate. At `S = S*` both bounds of
-`prop:penalty` hold with equality, for every `D`.
+`AnyProposal.penalty` hold with equality, for every `D`.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Finset Real
@@ -184,7 +184,7 @@ theorem eigenvalue (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) (i : Fin D) :
   exact ae_two (key e1 norm_e1) (key (-e1) (by rw [norm_neg, norm_e1]))
 
 theorem reversible (σ0 : 0 < σ2) (b0 : 0 < b) : (P (D := D) σ2 b).IsReversible two :=
-  AnyProposal.reversible (hA := measurable_pen MeasurableSet.univ (measurable_sd σ2 b) measurable_const) MeasurableSet.univ flip
+  reversible_on (hA := measurable_pen MeasurableSet.univ (measurable_sd σ2 b) measurable_const) MeasurableSet.univ flip
     (pen_le_one _) (fun _ hz => absurd (Set.mem_univ _) hz) (pen_balance (fun _ => Iff.rfl) (fun _ => neg_zero.symm) (sd_swap σ2 b))
 
 theorem memLp_coord (i : Fin D) : MemLp (fun x : Eu => x i) 2 two := by
@@ -217,7 +217,7 @@ theorem jump_avar (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) (i : Fin D) :
       field_simp; ring
     rw [e] at T; exact T
 
-/-- `prop:penalty` applies to this chain, and its conclusion is an inequality between explicit numbers. -/
+/-- `AnyProposal.penalty` applies to this chain, and its conclusion is an inequality between explicit numbers. -/
 theorem penalty_applies (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) :
     ∃ w κ : ℝ, 0 < w ∧ 4 * Tuning.Phi (-w / 2) = w * Tuning.phi (w / 2) ∧ κ = 2 * w ^ 2 * Tuning.Phi (-w / 2) ∧ 0 < κ ∧
       4 * acp D σ2 b ≤ κ * b / (D * σ2) ∧ (4 - 4 * acp D σ2 b) * (D * σ2) / κ ≤ (1 - acp D σ2 b) / acp D σ2 b * b ∧
@@ -239,7 +239,7 @@ theorem penalty_applies (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) :
   rw [J] at h1
   exact ⟨w, κ, w0, hw, hκ, κ0, (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h1, h3.2.1, h3.2.2⟩
 
-/-- At `S = S*`, that is `b = 4Dσ₁²/S*²`, both bounds of `prop:penalty` are equalities, for every `D ≥ 1`. -/
+/-- At `S = S*`, that is `b = 4Dσ₁²/S*²`, both bounds of `AnyProposal.penalty` are equalities, for every `D ≥ 1`. -/
 theorem attained (hD : 0 < D) (σ0 : 0 < σ2) {w : ℝ} (w0 : 0 < w) (hb : b = 4 * (D * σ2) / w ^ 2) :
     acp D σ2 b = 2 * Tuning.Phi (-w / 2) ∧ 4 * acp D σ2 b = 2 * w ^ 2 * Tuning.Phi (-w / 2) * b / (D * σ2) ∧
       (4 - 4 * acp D σ2 b) * (D * σ2) / (2 * w ^ 2 * Tuning.Phi (-w / 2)) = (1 - acp D σ2 b) / acp D σ2 b * b := by
@@ -250,12 +250,10 @@ theorem attained (hD : 0 < D) (σ0 : 0 < σ2) {w : ℝ} (w0 : 0 < w) (hb : b = 4
     rw [acp, this, sqrt_sq (by positivity)]; congr 2; ring
   refine ⟨e, ?_, ?_⟩ <;> rw [e, hb] <;> field_simp <;> ring
 
-/-! ### The rule of the penalty test in `prop:any-rule` -/
+/-! ### The rule of the penalty test as a balanced rule -/
 
 /-- `a_s(y) = min {1, e^{-y - s²/2}}`, as a function of `s²` and `y`. -/
 noncomputable def rule (v : ℝ≥0) (y : ℝ) : ℝ := min 1 (exp (-(y + v / 2)))
-
-theorem measurable_rule : Measurable (Function.uncurry rule) := by unfold Function.uncurry rule; fun_prop
 
 theorem acc_rule (v : ℝ≥0) (w : ℝ) : AnyRule.acc (rule v) v w = (Penalty.accN (NNReal.sqrt v) w).toReal := by
   have m : Measurable (rule v) := by unfold rule; fun_prop
@@ -268,32 +266,47 @@ theorem acc_rule (v : ℝ≥0) (w : ℝ) : AnyRule.acc (rule v) v w = (Penalty.a
   rw [Penalty.m, rule, Real.coe_sqrt, sq_sqrt v.coe_nonneg]
   congr 4; ring
 
-/-- The rule of the penalty test satisfies detailed balance on average, as `prop:any-rule` assumes. -/
+/-- The rule of the penalty test satisfies detailed balance on average, as `AnyProposal.any_rule` assumes. -/
 theorem rule_balance (v : ℝ≥0) (w : ℝ) : AnyRule.acc (rule v) v w = exp (-w) * AnyRule.acc (rule v) v (-w) := by
   rw [acc_rule, acc_rule, ← accN_balance (NNReal.sqrt v) w, ENNReal.toReal_mul, ENNReal.toReal_ofReal (exp_pos _).le, mul_comm]
 
-/-- `prop:any-rule` applies to the same chain. -/
+section
+
+variable {X : Type*} [MeasurableSpace X] {s : X × X → ℝ≥0}
+
+theorem measurable_rule_sq (hs : Measurable s) : Measurable (Function.uncurry fun z => rule (s z ^ 2)) := by
+  unfold Function.uncurry rule; fun_prop
+
+omit [MeasurableSpace X] in
+/-- The penalty test is the case of the rule `rule`. -/
+theorem rul_rule (T : Set (X × X)) (s : X × X → ℝ≥0) (Λ : X × X → ℝ) :
+    rul T (fun z => rule (s z ^ 2)) (fun z => s z ^ 2) Λ = pen T s Λ := by
+  refine congrArg T.indicator (funext fun z => ?_)
+  rw [acc_rule, NNReal.sqrt_sq, ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top (accN_le_one _ _))]
+
+omit [MeasurableSpace X] in
+theorem rule_sq_balance (hs : ∀ z, s z.swap = s z) (z : X × X) (w : ℝ) : AnyRule.acc (rule (s z ^ 2)) (s z ^ 2) w =
+    exp (-w) * AnyRule.acc (rule (s z.swap ^ 2)) (s z ^ 2) (-w) := by rw [hs]; exact rule_balance _ w
+
+end
+
+/-- `AnyProposal.any_rule` applies to the same chain. -/
 theorem any_rule_applies (hD : 0 < D) (σ0 : 0 < σ2) (b0 : 0 < b) :
-    4 * acp D σ2 b ≤ 8 / exp 1 * b / (D * σ2) ∧ exp 1 / 2 * (D * σ2) - b ≤ (1 - acp D σ2 b) / acp D σ2 b * b := by
-  have a0 := acp_pos (D := D) (σ2 := σ2) (b := b)
+    4 * acp D σ2 b ≤ 4 / 3.01 * b / (D * σ2) ∧ 3.01 * (D * σ2) - b ≤ (1 - acp D σ2 b) / acp D σ2 b * b := by
   have D0 : (0 : ℝ) < D := by exact_mod_cast hD
-  have mv : Measurable fun z : Eu × Eu => sd σ2 b z ^ 2 := (measurable_sd σ2 b).pow_const 2
-  have eq : rul (Set.univ : Set (Eu × Eu)) rule (fun z => sd σ2 b z ^ 2) (fun _ => 0) = pen Set.univ (sd σ2 b) fun _ => 0 := by
-    funext z
-    rw [rul, pen, Set.indicator_univ, Set.indicator_univ, acc_rule, NNReal.sqrt_sq, ENNReal.ofReal_toReal]
-    exact ne_top_of_le_ne_top ENNReal.one_ne_top (accN_le_one _ _)
-  have eP : mh (refl : Kernel Eu Eu) _ (measurable_rul MeasurableSet.univ measurable_rule mv (measurable_const (a := (0 : ℝ)))) =
-      P σ2 b := by unfold P; congr 1
+  have ms := measurable_sd (D := D) σ2 b
   have J := fun i => (jump_avar (D := D) hD σ0 b0 i).1
   have mb : ∫ _, b ∂(two ⊗ₘ (refl : Kernel Eu Eu)) = b := by simp
-  have H := any_rule (μ := two) (q := (refl : Kernel Eu Eu)) MeasurableSet.univ (fun _ => Iff.rfl) flip mv
+  have eP : mh (refl : Kernel Eu Eu) _ (measurable_rul MeasurableSet.univ (measurable_rule_sq ms) (ms.pow_const 2)
+      (measurable_const (a := (0 : ℝ)))) = P σ2 b := mh_congr (rul_rule _ _ _)
+  have H := any_rule (μ := two) (q := (refl : Kernel Eu Eu)) MeasurableSet.univ (fun _ => Iff.rfl) flip (ms.pow_const 2)
     (fun z => by rw [sd_swap]) (B := fun _ => b) measurable_const (fun _ => b0.le) (integrable_const _) σ0
-    (fun z => by rw [NNReal.coe_pow]; exact sd_sq σ0 b0 z) measurable_rule (fun _ _ => le_min zero_le_one (exp_pos _).le)
-    (fun _ _ => min_le_left _ _) (fun s _ w => rule_balance s w) (i := ⟨0, hD⟩)
+    (fun z => by rw [NNReal.coe_pow]; exact sd_sq σ0 b0 z) (measurable_rule_sq ms) (fun _ _ => le_min zero_le_one (exp_pos _).le)
+    (fun _ _ => min_le_left _ _) (fun z _ _ => rule_sq_balance (sd_swap σ2 b) z) (i := ⟨0, hD⟩)
   rw [mb, eP] at H
   obtain ⟨-, h1, h2⟩ := H fun j => ((J _).trans (J j).symm).le
   rw [J] at h1
-  exact ⟨(ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h1,
-    h2 (var_coord _) (exists_chain (P σ2 b) two) (jump_avar hD σ0 b0 _).2⟩
+  have B0 : 0 ≤ 4 / 3.01 * b / (D * σ2) := by positivity
+  exact ⟨(ENNReal.ofReal_le_ofReal_iff B0).mp h1, h2 (var_coord _) (exists_chain (P σ2 b) two) (jump_avar hD σ0 b0 _).2⟩
 
 end RTS.ExPenalty

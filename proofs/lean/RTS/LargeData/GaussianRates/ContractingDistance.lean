@@ -5,7 +5,8 @@ import RTS.LargeData.GaussianRates.GaussianTwoCopies
 
 `GsrForm.Dat.contract` is a statement about linear functions of the state. For the existence of a stationary law a squared distance `W` of two states is
 needed that decreases on average in every step. `Ph k D z` is the second moment of the linear function `z` on the difference of two copies after `k` steps
-when the difference starts at `D`. `W` is a finite weighted sum of these numbers (`weight`).
+when the difference starts at `D`. If the sum of these numbers over a basis decays geometrically, then a finite weighted sum of them is such a distance (`weight_of_decay`).
+`weight` is the case of the chains of `GsrForm.Dat`.
 -/
 
 open Finset Real
@@ -168,25 +169,39 @@ theorem Ps_le (D : Dat p K A H J V h c s q α l) : ∃ C, 0 ≤ C ∧ ∀ k d, P
     _ ≤ (‖H‖ + 2) * (‖d.1‖ ^ 2 + ‖d.2‖ ^ 2) * (1 - rg h c α l) ^ k * G := by gcongr
     _ = _ := by rw [Ps_zero]; ring
 
-/-- **A squared distance that contracts in every step.** -/
-theorem weight (D : Dat p K A H J V h c s q α l) : ∃ (W : E × E → ℝ) (ρ : ℝ), Qd W ∧ 0 < ρ ∧ ρ < 1 ∧ (∀ d, ‖d.1‖ ^ 2 + ‖d.2‖ ^ 2 ≤ W d) ∧
+/-- **A squared distance that contracts in every step**, if the mean square of the difference decays geometrically. It is a combination of squares
+of linear functions. -/
+theorem weight_of_decay (p0 : ∀ b, 0 ≤ p b) {C r : ℝ} (C0 : 0 ≤ C) (r0 : 0 < r) (r1 : r < 1)
+    (hC : ∀ k d, Ps p K H h c k d ≤ C * (1 - r) ^ k * Ps p K H h c 0 d) : ∃ (W : E × E → ℝ) (ρ : ℝ), Qd W ∧ 0 < ρ ∧ ρ < 1 ∧
+    (∀ d, ‖d.1‖ ^ 2 + ‖d.2‖ ^ 2 ≤ W d) ∧ W ∈ Submodule.span ℝ (Set.range fun z D : E × E => lin 0 z D ^ 2) ∧
     ∀ (D' : B → E × E) (d : E × E), (∀ b z, lin 0 z (D' b) = lin 0 (T H h c (K b) z) d) → ∑ b, p b * W (D' b) ≤ ρ * W d := by
-  obtain ⟨r0, r1⟩ := D.rg_mem
-  obtain ⟨C, C0, hC⟩ := Ps_le D
-  obtain ⟨r, hr⟩ : ∃ r, r = rg h c α l := ⟨_, rfl⟩
-  rw [← hr] at r0 r1 hC
+  have sPh : ∀ k z, (fun D => Ph p K H h c k D z) ∈ Submodule.span ℝ (Set.range fun z D : E × E => lin 0 z D ^ 2) := fun k => by
+    induction k with
+    | zero => exact fun z => Submodule.subset_span ⟨z, rfl⟩
+    | succ k ih =>
+      intro z
+      have : (fun D => Ph p K H h c (k + 1) D z) = ∑ b, p b • fun D => Ph p K H h c k D (T H h c (K b) z) := by
+        funext D; rw [Ph_succ, Finset.sum_apply]; rfl
+      rw [this]; exact Submodule.sum_mem _ fun b _ => Submodule.smul_mem _ _ (ih _)
   obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = 1 - r / 2 := ⟨_, rfl⟩
   have ρ0 : 0 < ρ := by linarith
   have ρ1 : ρ < 1 := by linarith
   have x1 : ρ⁻¹ * (1 - r) < 1 := by rw [inv_mul_lt_iff₀ ρ0]; linarith
   have x0 : 0 ≤ ρ⁻¹ * (1 - r) := mul_nonneg (inv_nonneg.mpr ρ0.le) (by linarith)
   obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show (0 : ℝ) < 1 / (C + 1) by positivity) x1
-  have P0 : ∀ k d, 0 ≤ Ps p K H h c k d := fun k d => (Ps_qd D.st.p0 k).g0 d
-  refine ⟨fun d => ∑ k ∈ range (n + 1), ρ⁻¹ ^ k * Ps p K H h c k d, ρ, Qd.sum _ (fun k => by positivity) fun k => Ps_qd D.st.p0 k, ρ0, ρ1,
-    fun d => ?_, fun D' d hD => ?_⟩
+  have P0 : ∀ k d, 0 ≤ Ps p K H h c k d := fun k d => (Ps_qd p0 k).g0 d
+  refine ⟨fun d => ∑ k ∈ range (n + 1), ρ⁻¹ ^ k * Ps p K H h c k d, ρ, Qd.sum _ (fun k => by positivity) fun k => Ps_qd p0 k, ρ0, ρ1,
+    fun d => ?_, ?_, fun D' d hD => ?_⟩
   · rw [← Ps_zero (p := p) (K := K) (H := H) (h := h) (c := c) d]
     have := single_le_sum (f := fun k => ρ⁻¹ ^ k * Ps p K H h c k d) (fun k _ => mul_nonneg (by positivity) (P0 k d)) (mem_range.mpr n.succ_pos)
     simpa using this
+  · have : (fun d => ∑ k ∈ range (n + 1), ρ⁻¹ ^ k * Ps p K H h c k d) = ∑ k ∈ range (n + 1), ρ⁻¹ ^ k •
+        (∑ i, (fun D => Ph p K H h c k D (stdOrthonormalBasis ℝ E i, 0)) + ∑ i, fun D => Ph p K H h c k D (0, stdOrthonormalBasis ℝ E i)) := by
+      funext d
+      simp only [Finset.sum_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul, Ps, one_mul]
+    rw [this]
+    exact Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _ (Submodule.add_mem _ (Submodule.sum_mem _ fun i _ => sPh _ _)
+      (Submodule.sum_mem _ fun i _ => sPh _ _))
   · have e1 : ∑ b, p b * ∑ k ∈ range (n + 1), ρ⁻¹ ^ k * Ps p K H h c k (D' b) = ∑ k ∈ range (n + 1), ρ⁻¹ ^ k * Ps p K H h c (k + 1) d := by
       simp only [← Ps_first hD, mul_sum]
       rw [sum_comm]
@@ -212,5 +227,12 @@ theorem weight (D : Dat p K A H J V h c s q α l) : ∃ (W : E × E → ℝ) (ρ
     calc ρ⁻¹ ^ n * Ps p K H h c (n + 1) d ≤ ρ⁻¹ ^ n * (C * (1 - r) ^ (n + 1) * Ps p K H h c 0 d) := by gcongr
       _ = ρ⁻¹ ^ n * (C * (1 - r) ^ (n + 1)) * Ps p K H h c 0 d := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right k2 (P0 0 d)
+
+/-- **A squared distance that contracts in every step**, for the chains of `GsrForm.Dat`. -/
+theorem weight (D : Dat p K A H J V h c s q α l) : ∃ (W : E × E → ℝ) (ρ : ℝ), Qd W ∧ 0 < ρ ∧ ρ < 1 ∧ (∀ d, ‖d.1‖ ^ 2 + ‖d.2‖ ^ 2 ≤ W d) ∧
+    ∀ (D' : B → E × E) (d : E × E), (∀ b z, lin 0 z (D' b) = lin 0 (T H h c (K b) z) d) → ∑ b, p b * W (D' b) ≤ ρ * W d := by
+  obtain ⟨C, C0, hC⟩ := Ps_le D
+  obtain ⟨W, ρ, QW, ρ0, ρ1, low, -, con⟩ := weight_of_decay D.st.p0 C0 D.rg_mem.1 D.rg_mem.2 hC
+  exact ⟨W, ρ, QW, ρ0, ρ1, low, con⟩
 
 end RTS.GsrWeight

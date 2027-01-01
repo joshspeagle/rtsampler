@@ -1,7 +1,7 @@
 import RTS.Adjusted.NoisyTests.SequentialExample
 
 /-!
-# The constant of `prop:sequential` cannot be lowered
+# The constant of the pair bound for sequential rules cannot be lowered (paper: `prop:f-batch-tests`, part (ii))
 
 The terms are `±1` with probabilities proportional to `e^{±w/(2a)}`, for an integer `a ≥ 1`. Their information is at most that
 of normal terms with the variance `v = 4a²`. The rule adds up the terms, accepts when the sum is `-a` and rejects when it is
@@ -447,7 +447,7 @@ theorem ruins_balanced (a0 : 0 < a) (z : Eu × Eu) (w : ℝ) : SeqPair.Balanced 
     rw [prob_congr _ (e w), prob_congr _ (e (-w))]; exact b
   · rw [SeqPair.Balanced, reject_prob, reject_prob, mul_zero]
 
-/-- **The cost of `prop:sequential` is attained up to the factor `1 + 1/a`.** On the two-point target with `Dσ₁² = a²` every
+/-- **The cost of `prop:f-batch-tests`(ii) for sequential rules is attained up to the factor `1 + 1/a`.** On the two-point target with `Dσ₁² = a²` every
 hypothesis of `SeqChain.any_terms` holds. A proposal draws `a` terms on average, the squared jump is `4/(a + 1)` and the
 asymptotic variance is `a` in every coordinate, so an effective sample costs `a² = Dσ₁²` terms. The lower bound is
 `(4 - 4/(a + 1)) Dσ₁²/4 = a³/(a + 1)`. -/

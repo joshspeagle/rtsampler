@@ -1,16 +1,13 @@
 import RTS.Cost.AdaptiveRuns.EquivariantSamplerBound
 import RTS.Cost.CostLaw.EstimatedCovarianceExcess
-import RTS.Adjusted.NoisyTests.NoisyTestChain
-import RTS.Dynamics.ProductTargets.AcceptanceOfGaussian
+import RTS.Adjusted.NoisyTests.PenaltyEveryProposal
 
 /-!
-# Examples for the cost bounds (paper: text around `prop:cramer-rao` and `prop:any-rule`)
+# Examples for the cost bounds (paper: text around `prop:cramer-rao` and `prop:f-batch-tests`)
 
 `info_start` and `info_prior` compute the shift informations of normal laws. `attained` is an equivariant sampler with equality in
-`prop:cramer-rao`(ii), and `bad_product` a sampler that uses its absolute position and violates that bound at one center.
-    `bayes_start`
-shows that every such sampler pays on average over the centers. `any_rule_terms` extends `prop:any-rule` to rules that see every
-term of the batch.
+`prop:cramer-rao`(ii), and `bad_product` a sampler that uses its absolute position and violates that bound at one center. `bayes_start` shows that every
+such sampler pays on average over the centers. `any_rule_terms` extends `prop:f-batch-tests`(ii) to rules that see every term of the batch.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Finset
@@ -18,7 +15,7 @@ open scoped RealInnerProductSpace ENNReal NNReal
 
 namespace RTS.OracleExamples
 
-open Oracle ShiftedNoise GaussianStart
+open Oracle ShiftedNoise GaussianStart PenaltyConst
 open ConstFrictionMoments (HI)
 
 set_option linter.unusedSectionVars false
@@ -299,9 +296,6 @@ theorem attained {σ B : ℝ} (σ0 : 0 < σ) (B0 : 0 < B) (c : E) {e : E} (he : 
 
 /-! ### A rule that looks at its absolute position -/
 
-/-- The factor of the standard normal density on `ℝ`. -/
-noncomputable def kk : ℝ := (√(2 * π))⁻¹
-
 theorem p0_real (y : ℝ) : p0 y = kk * exp (-(y ^ 2 / 2)) := by
   unfold p0 L0 kk
   rw [neg_add, exp_add, mul_comm, Module.finrank_self, norm_eq_abs, sq_abs]
@@ -328,37 +322,6 @@ theorem trunc {h : ℝ → ℝ} (mh : Measurable h) {a C : ℝ} (a0 : 0 ≤ a) (
     simp only [e]
     rw [integral_indicator measurableSet_Ioo, integral_const_mul, intervalIntegral.integral_of_le (by linarith),
       integral_Ioc_eq_integral_Ioo]
-
-theorem kk_bounds : 0.39894 < kk ∧ kk < 0.39895 := by
-  have h1 := Real.pi_gt_d6
-  have h2 := Real.pi_lt_d6
-  have p : 0 < 2 * π := by positivity
-  have k0 : 0 < kk := by unfold kk; positivity
-  have k2 : kk ^ 2 * (2 * π) = 1 := by
-    unfold kk; rw [inv_pow, sq_sqrt p.le]; exact inv_mul_cancel₀ p.ne'
-  constructor
-  · by_contra h
-    have := pow_le_pow_left₀ k0.le (not_lt.mp h) 2
-    nlinarith
-  · by_contra h
-    have := pow_le_pow_left₀ (by norm_num) (not_lt.mp h) 2
-    nlinarith
-
-/-- `e^{-y²/2}` against its Taylor polynomial on `|y| ≤ r`. -/
-theorem taylor_gen {y r : ℝ} (hy : |y| ≤ r) (hr : r ^ 2 / 2 ≤ 1) : |exp (-(y ^ 2 / 2)) -
-    (1 - y ^ 2 / 2 + y ^ 4 / 8 - y ^ 6 / 48 + y ^ 8 / 384 - y ^ 10 / 3840)| ≤ (r ^ 2 / 2) ^ 6 * (7 / 4320) := by
-  have h2 : y ^ 2 ≤ r ^ 2 := by rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg y) hy 2
-  have ha : |-(y ^ 2 / 2)| = y ^ 2 / 2 := by rw [abs_neg, abs_of_nonneg (by positivity)]
-  have h := Real.exp_bound (x := -(y ^ 2 / 2)) (by rw [ha]; linarith) (n := 6) (by norm_num)
-  rw [ha] at h
-  have e : ∑ m ∈ range 6, (-(y ^ 2 / 2)) ^ m / (m.factorial : ℝ) =
-      1 - y ^ 2 / 2 + y ^ 4 / 8 - y ^ 6 / 48 + y ^ 8 / 384 - y ^ 10 / 3840 := by
-    simp only [sum_range_succ, sum_range_zero, Nat.factorial]; push_cast; ring
-  rw [e] at h
-  refine h.trans ?_
-  have h6 : (y ^ 2 / 2) ^ 6 ≤ (r ^ 2 / 2) ^ 6 := pow_le_pow_left₀ (by positivity) (by linarith) 6
-  refine (mul_le_mul_of_nonneg_right h6 (by positivity)).trans (le_of_eq ?_)
-  norm_num [Nat.factorial]
 
 theorem taylor {y : ℝ} (hy : |y| ≤ 0.85) : |exp (-(y ^ 2 / 2)) -
     (1 - y ^ 2 / 2 + y ^ 4 / 8 - y ^ 6 / 48 + y ^ 8 / 384 - y ^ 10 / 3840)| ≤ 4e-6 :=
@@ -856,74 +819,41 @@ variable {D : ℕ}
 
 local notation "Eu" => EuclideanSpace ℝ (Fin D)
 
-/-- The bound of `prop:any-rule` from its pointwise form: the mean acceptance `α` of the pair may depend on anything that
-    is symmetric
-in the pair. -/
+/-- The bound of `prop:f-batch-tests`(ii) from its pointwise form: the mean acceptance `α` of a pair is at most the one of the penalty
+test, and it may depend on anything. -/
 theorem of_pointwise {q : Kernel Eu Eu} [IsMarkovKernel q] {μ : Measure Eu} [IsProbabilityMeasure μ] {Λ : Eu × Eu → ℝ}
     (hΛ : FlipSymmetric (μ ⊗ₘ q) Prod.swap Λ) (hx : ∀ i, MemLp (fun x : Eu => x i) 2 μ) {v : Eu × Eu → ℝ≥0}
-    (hv : Measurable v) (hvw : ∀ z, v z.swap = v z) {B : Eu × Eu → ℝ} (B0 : ∀ z, 0 ≤ B z)
+    (hv : Measurable v) (hvw : ∀ z, v z.swap = v z) {B : Eu × Eu → ℝ} (mB : Measurable B) (B0 : ∀ z, 0 ≤ B z)
     (iB : Integrable B (μ ⊗ₘ q)) {σ2 : ℝ} (σ0 : 0 < σ2) (hn : ∀ z, σ2 * ‖z.2 - z.1‖ ^ 2 ≤ (v z : ℝ) * B z)
-    {α : Eu × Eu → ℝ} (mα : Measurable α) (α0 : ∀ z, 0 ≤ α z) (α1 : ∀ z, α z ≤ 1) (hdb : ∀ z, α z.swap * exp (-Λ z) = α z)
-    (hle : ∀ z, v z ≠ 0 → α z ≤ exp (-Λ z / 2 - v z / 8)) {i : Fin D}
+    {α : Eu × Eu → ℝ} (mα : Measurable α) (α0 : ∀ z, 0 ≤ α z) (hdb : ∀ z, α z.swap * exp (-Λ z) = α z)
+    (hle : ∀ z, ENNReal.ofReal (α z) ≤ Penalty.accN (NNReal.sqrt (v z)) (Λ z)) {i : Fin D}
     (hmin : ∀ j, jump (mh q _ mα.ennreal_ofReal) μ i ≤ jump (mh q _ mα.ennreal_ofReal) μ j) :
-    jump (mh q _ mα.ennreal_ofReal) μ i ≤ 8 / exp 1 * (∫ z, B z ∂(μ ⊗ₘ q)) / (D * σ2) ∧
+    jump (mh q _ mα.ennreal_ofReal) μ i ≤ 4 / 3.01 * (∫ z, B z ∂(μ ⊗ₘ q)) / (D * σ2) ∧
     (Var[fun x : Eu => x i; μ] = 1 → ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
       {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu} (_ : ReversibleChain.Chain Q ℱ (mh q _ mα.ennreal_ofReal) μ x) {avar : ℝ}
       (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)),
-      exp 1 / 2 * (D * σ2) - (∫ z, B z ∂(μ ⊗ₘ q)) ≤ avar * (∫ z, B z ∂(μ ⊗ₘ q))) := by
-  have κ0 : 0 < 8 / exp 1 := by positivity
-  have r0 : ∀ z, v z = 0 → ‖z.2 - z.1‖ ^ 2 = 0 := fun z h => by
-    have h0 := hn z
-    rw [h, NNReal.coe_zero, zero_mul] at h0
-    exact le_antisymm (by nlinarith [sq_nonneg ‖z.2 - z.1‖]) (sq_nonneg _)
-  have T := TestChain.cost (hA := mα.ennreal_ofReal) (EB := ∫ z, B z ∂(μ ⊗ₘ q)) hΛ (fun z => ENNReal.ofReal_le_one.mpr (α1 z))
-    (fun z => by rw [← ENNReal.ofReal_mul (α0 _), hdb]) hx σ0 κ0 (integral_nonneg B0) ?_ hmin
-  · refine ⟨T.1, fun h1 Ω m0 Q _ ℱ x C avar hl => ?_⟩
-    obtain ⟨c1, c2⟩ := T.2 h1 C hl
-    have : 4 / (8 / exp 1) = exp 1 / 2 := by field_simp; norm_num
-    rw [this] at c2
+      3.01 * (D * σ2) - (∫ z, B z ∂(μ ⊗ₘ q)) ≤ avar * (∫ z, B z ∂(μ ⊗ₘ q))) := by
+  have A1 : ∀ z, ENNReal.ofReal (α z) ≤ 1 := fun z => (hle z).trans (accN_le_one _ _)
+  have hr := reversible (hA := mα.ennreal_ofReal) hΛ A1 fun z => by rw [← ENNReal.ofReal_mul (α0 _), hdb]
+  have := isMarkov_mh (q := q) (hA := mα.ennreal_ofReal) A1
+  have E0 : 0 ≤ ∫ z, B z ∂(μ ⊗ₘ q) := integral_nonneg B0
+  obtain ⟨c0, c⟩ := AnyProposal.cost (hA := mα.ennreal_ofReal) (i := i) A1 hr σ0 (by norm_num : (0 : ℝ) < 4 / 3.01) E0
+    (AnyProposal.total_le MeasurableSet.univ (by rwa [Measure.restrict_univ]) (s := fun z => NNReal.sqrt (v z)) (by fun_prop)
+      (fun z => by rw [hvw]) (fun z => by rw [AnyProposal.pen, Set.indicator_univ]; exact hle z) (by fun_prop)
+      (fun z => by rw [Prod.fst_swap, Prod.snd_swap, norm_sub_rev]) mB B0 iB σ0
+      (fun z => by rw [Real.coe_sqrt, sq_sqrt (v z).coe_nonneg]; exact hn z) cap_max)
+    fun j => by
+      rw [← AnyProposal.ofReal_jump hr.invariant (hx i), ← AnyProposal.ofReal_jump hr.invariant (hx j)]
+      exact ENNReal.ofReal_le_ofReal (hmin j)
+  refine ⟨?_, fun h1 Ω m0 Q _ ℱ x C avar hl => ?_⟩
+  · rw [← AnyProposal.toReal_ejump]; exact ENNReal.toReal_le_of_le_ofReal (by positivity) c0
+  · obtain ⟨-, c1, c2⟩ := c h1 C hl
+    rw [show (4 : ℝ) / (4 / 3.01) = 3.01 by norm_num] at c2
     exact c2.trans c1
-  · have mr : Measurable fun z : Eu × Eu => ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) := by fun_prop
-    have mg : Measurable fun z : Eu × Eu => ENNReal.ofReal (exp (-(v z : ℝ) / 8)) := by fun_prop
-    have pair : ∫⁻ z, ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) * ENNReal.ofReal (α z) ∂(μ ⊗ₘ q) ≤
-        ∫⁻ z, ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) * ENNReal.ofReal (exp (-(v z : ℝ) / 8)) ∂(μ ⊗ₘ q) :=
-      Penalty.lintegral_le_of_paired (f := fun z => ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) * ENNReal.ofReal (α z))
-        (g := fun z => ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) * ENNReal.ofReal (exp (-(v z : ℝ) / 8))) hΛ
-        (mr.mul mα.ennreal_ofReal) (mr.mul mg) (fun z => by
-      change ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) * ENNReal.ofReal (α z) +
-        ENNReal.ofReal (‖z.1 - z.2‖ ^ 2) * ENNReal.ofReal (α z.swap) * ENNReal.ofReal (exp (-Λ z)) ≤
-        ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) * ENNReal.ofReal (exp (-(v z : ℝ) / 8)) +
-        ENNReal.ofReal (‖z.1 - z.2‖ ^ 2) * ENNReal.ofReal (exp (-(v z.swap : ℝ) / 8)) * ENNReal.ofReal (exp (-Λ z))
-      rw [norm_sub_rev z.1 z.2, hvw, mul_assoc, ← ENNReal.ofReal_mul (α0 _), hdb, ← mul_add,
-        mul_assoc _ _ (ENNReal.ofReal (exp (-Λ z))), ← mul_add, ← ENNReal.ofReal_add (α0 _) (α0 _),
-            ← ENNReal.ofReal_mul (exp_pos _).le,
-        ← ENNReal.ofReal_add (exp_pos _).le (by positivity)]
-      by_cases h : v z = 0
-      · rw [r0 z h]; simp
-      · refine mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal ?_)
-        have h1 := hle z h
-        have e1 : exp (-Λ z / 2 - v z / 8) = exp (-(v z : ℝ) / 8) * exp (-Λ z / 2) := by rw [← exp_add]; congr 1; ring
-        have e2 : exp (-Λ z) = exp (-Λ z / 2) ^ 2 := by rw [← exp_natCast_mul]; congr 1; push_cast; ring
-        rw [e1] at h1
-        rw [e2]
-        nlinarith [mul_nonneg (exp_pos (-(v z : ℝ) / 8)).le (sq_nonneg (1 - exp (-Λ z / 2)))])
-    refine (mul_le_mul' le_rfl pair).trans ?_
-    have mg' : Measurable fun z : Eu × Eu => ENNReal.ofReal (‖z.2 - z.1‖ ^ 2) * ENNReal.ofReal (exp (-(v z : ℝ) / 8)) := mr.mul mg
-    rw [← lintegral_const_mul _ mg', ← ENNReal.ofReal_mul κ0.le, ← integral_const_mul,
-      ofReal_integral_eq_lintegral_ofReal (iB.const_mul _) (.of_forall fun z => mul_nonneg κ0.le (B0 z))]
-    refine lintegral_mono fun z => ?_
-    rw [← ENNReal.ofReal_mul (sq_nonneg _), ← ENNReal.ofReal_mul σ0.le]
-    refine ENNReal.ofReal_le_ofReal ?_
-    calc σ2 * (‖z.2 - z.1‖ ^ 2 * exp (-(v z : ℝ) / 8)) = σ2 * ‖z.2 - z.1‖ ^ 2 * exp (-(v z : ℝ) / 8) := by ring
-      _ ≤ v z * B z * exp (-(v z : ℝ) / 8) := mul_le_mul_of_nonneg_right (hn z) (exp_pos _).le
-      _ = v z * exp (-(v z : ℝ) / 8) * B z := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right (AnyRule.kappa _) (B0 z)
 
-/-- **`prop:any-rule` for rules that see every term.** The batch at the pair `z` has `b z ≥ 1` terms `Λ z +
-    t z ζ_j` with independent
-standard normal `ζ_j`, and the variance `t z ^ 2` of a term is at least `σ₁² |x' -
-    x|²`. The rule `A n s` is any measurable function of the
-`n` terms with values in `[0, 1]` that satisfies detailed balance at every log ratio. -/
+/-- **`prop:f-batch-tests`(ii) for rules that see every term.** The batch at the pair `z` has `b z ≥ 1` terms `Λ z + t z ζ_j` with
+independent standard normal `ζ_j`, and the variance `t z ^ 2` of a term is at least `σ₁² |x' - x|²`. The rule `A n s` is any measurable
+function of the `n` terms with values in `[0, 1]` that satisfies detailed balance at every log ratio. -/
 theorem any_rule_terms {q : Kernel Eu Eu} [IsMarkovKernel q] {μ : Measure Eu} [IsProbabilityMeasure μ] {Λ : Eu × Eu → ℝ}
     (hΛ : FlipSymmetric (μ ⊗ₘ q) Prod.swap Λ) (hx : ∀ i, MemLp (fun x : Eu => x i) 2 μ) {t : Eu × Eu → ℝ≥0}
     (ht : Measurable t) (htw : ∀ z, t z.swap = t z) {b : Eu × Eu → ℕ} (mb : Measurable b) (b1 : ∀ z, b z ≠ 0) (hbw : ∀ z,
@@ -933,40 +863,33 @@ theorem any_rule_terms {q : Kernel Eu Eu} [IsMarkovKernel q] {μ : Measure Eu} [
     (hdb : ∀ n s, n ≠ 0 → s ≠ 0 → ∀ w, accT (A n s) s w = exp (-w) * accT (A n s) s (-w))
     (hA : Measurable fun z => accT (A (b z) (t z)) (t z) (Λ z)) {i : Fin D}
     (hmin : ∀ j, jump (mh q _ hA.ennreal_ofReal) μ i ≤ jump (mh q _ hA.ennreal_ofReal) μ j) :
-    jump (mh q _ hA.ennreal_ofReal) μ i ≤ 8 / exp 1 * (∫ z, (b z : ℝ) ∂(μ ⊗ₘ q)) / (D * σ2) ∧
+    jump (mh q _ hA.ennreal_ofReal) μ i ≤ 4 / 3.01 * (∫ z, (b z : ℝ) ∂(μ ⊗ₘ q)) / (D * σ2) ∧
     (Var[fun x : Eu => x i; μ] = 1 → ∀ {Ω : Type*} {m0 : MeasurableSpace Ω} {Q : Measure Ω} [IsProbabilityMeasure Q]
       {ℱ : Filtration ℕ m0} {x : ℕ → Ω → Eu} (_ : ReversibleChain.Chain Q ℱ (mh q _ hA.ennreal_ofReal) μ x) {avar : ℝ}
       (_ : Tendsto (fun n : ℕ => Var[fun ω => ∑ k ∈ range n, x k ω i; Q] / n) atTop (𝓝 avar)),
-      exp 1 / 2 * (D * σ2) - (∫ z, (b z : ℝ) ∂(μ ⊗ₘ q)) ≤ avar * (∫ z, (b z : ℝ) ∂(μ ⊗ₘ q))) := by
+      3.01 * (D * σ2) - (∫ z, (b z : ℝ) ∂(μ ⊗ₘ q)) ≤ avar * (∫ z, (b z : ℝ) ∂(μ ⊗ₘ q))) := by
   have b0 : ∀ z, (0:ℝ) < b z := fun z => by exact_mod_cast Nat.pos_of_ne_zero (b1 z)
-  have N : ∀ (n : ℕ) (s : ℝ≥0) (w : ℝ), 0 ≤ accT (A n s) s w ∧ accT (A n s) s w ≤ 1 := fun n s w => by
-    have m1 : Measurable fun ζ : Fin n → ℝ => A n s fun j => w + s * ζ j := (mA n s).comp (measurable_pi_iff.mpr fun j =>
-        by fun_prop)
-    have i1 : Integrable (fun ζ : Fin n → ℝ => A n s fun j => w + s * ζ j) (Measure.pi fun _ : Fin n => gaussianReal 0 1) :=
-      Integrable.of_bound (C := 1) m1.aestronglyMeasurable (.of_forall fun ζ => by rw [norm_of_nonneg (A0 _ _ _)]; exact A1 _ _ _)
-    refine ⟨integral_nonneg fun ζ => A0 _ _ _, ?_⟩
-    have := integral_mono i1 (integrable_const (1:ℝ)) fun ζ => A1 _ _ _
-    simpa [accT] using this
-  refine of_pointwise (v := fun z => t z ^ 2 / b z) hΛ hx (by fun_prop) (fun z => by rw [htw, hbw]) (fun z => (b0 z).le) ib σ0
-    (fun z => ?_) hA (fun z => (N _ _ _).1) (fun z => (N _ _ _).2) (fun z => ?_) (fun z hz => ?_) hmin
-  · push_cast; rw [div_mul_cancel₀ _ (b0 z).ne']; exact hn z
-  · rw [hbw, htw, hΛ.odd]
+  -- detailed balance at the log ratio of the pair, since no noise forces `x' = x`
+  have bal : ∀ z, accT (A (b z) (t z)) (t z) (Λ z) = exp (-Λ z) * accT (A (b z) (t z)) (t z) (-Λ z) := fun z => by
     rcases eq_or_ne (t z) 0 with e | e
-    · have h0 := hn z
-      rw [e, NNReal.coe_zero, zero_pow two_ne_zero] at h0
-      have h1 : ‖z.2 - z.1‖ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg ‖z.2 - z.1‖]) (sq_nonneg _)
-      have h2 : z.2 = z.1 := sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp h1))
-      have h3 : Λ z = 0 := by
-        have := hΛ.odd z
-        rw [show z.swap = z from Prod.ext h2 h2.symm] at this; linarith
-      rw [h3]; simp
-    · rw [hdb _ _ (b1 z) e (Λ z)]; ring
+    · have h : z.2 = z.1 := by
+        by_contra h
+        have h1 := hn z
+        rw [e, NNReal.coe_zero, zero_pow two_ne_zero, ← mul_zero (0 : ℝ)] at h1
+        exact AnyProposal.no_move σ0 h1 (.inr h) rfl
+      rw [AnyProposal.ratio_zero hΛ.odd h]; simp
+    · exact hdb _ _ (b1 z) e (Λ z)
+  refine of_pointwise (v := fun z => t z ^ 2 / b z) hΛ hx (by fun_prop) (fun z => by rw [htw, hbw]) (by fun_prop) (fun z => (b0 z).le)
+    ib σ0 (fun z => ?_) hA (fun z => integral_nonneg fun ζ => A0 _ _ _) (fun z => ?_) (fun z => ?_) hmin
+  · push_cast; rw [div_mul_cancel₀ _ (b0 z).ne']; exact hn z
+  · rw [hbw, htw, hΛ.odd, bal z, mul_comm]
   · have : NeZero (b z) := ⟨b1 z⟩
-    have t0 : t z ≠ 0 := fun h => hz (by simp [h])
     obtain ⟨f1, f2, f3⟩ := red_facts (mA (b z) (t z)) (A0 _ _) (A1 _ _) (t z)
     have R := reduce (mA (b z) (t z)) (A0 _ _) (A1 _ _) (t z)
-    have := AnyRule.acc_le f1 f2 f3 hz (AnyRule.le_exp_neg f1 f2 f3 fun w => by rw [← R, ← R]; exact hdb _ _ (b1 z) t0 w) (Λ z)
-    rw [R]; exact this
+    rw [R]
+    refine AnyRule.acc_le_accN f1 f2 f3 f1 f2 f3 (fun h w => ?_) ?_
+    · rw [← R, ← R]; exact hdb _ _ (b1 z) (fun e => h (by simp [e])) w
+    · rw [← R, ← R]; exact bal z
 
 /-- The penalty test on the mean of the terms, as a rule on all terms. -/
 noncomputable def pen (n : ℕ) (s : ℝ≥0) (T : Fin n → ℝ) : ℝ := min 1 (exp (-((n : ℝ)⁻¹ * ∑ j, T j) - s ^ 2 / (2 * n)))
@@ -974,218 +897,28 @@ noncomputable def pen (n : ℕ) (s : ℝ≥0) (T : Fin n → ℝ) : ℝ := min 1
 /-- It satisfies the hypotheses of `any_rule_terms`. -/
 theorem pen_rule (n : ℕ) (s : ℝ≥0) : Measurable (pen n s) ∧ (∀ T, 0 ≤ pen n s T) ∧ (∀ T, pen n s T ≤ 1) ∧
     (n ≠ 0 → s ≠ 0 → ∀ w, accT (pen n s) s w = exp (-w) * accT (pen n s) s (-w)) := by
-  refine ⟨by unfold pen; fun_prop, fun T => le_min zero_le_one (exp_pos _).le, fun T => min_le_left _ _, fun n1 _ w => ?_⟩
+  refine ⟨by unfold pen; fun_prop, fun T => le_min zero_le_one (exp_pos _).le, fun T => min_le_left _ _, fun n1 s1 w => ?_⟩
   have : NeZero n := ⟨n1⟩
   have n0 : (0:ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero n1
   have ma := av_meas (J := Fin n) (E := ℝ)
   obtain ⟨v, hv⟩ : ∃ v : ℝ≥0, v = s ^ 2 / n := ⟨_, rfl⟩
-  have hv' : (v : ℝ) = s ^ 2 / n := by rw [hv]; push_cast; rfl
-  have key : ∀ w, ENNReal.ofReal (accT (pen n s) s w) = Penalty.accN (NNReal.sqrt v) w := fun w => by
-    have e : ∀ ζ : Fin n → ℝ, pen n s (fun j => w + s * ζ j) = min 1 (exp (-(w + s * av ζ) - v / 2)) := fun ζ => by
-      unfold pen
-      rw [sum_add_distrib, ← mul_sum, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, av_eq, Fintype.card_fin,
-          smul_eq_mul, hv']
-      congr 2; field_simp
-    have m : Measurable fun y : ℝ => min 1 (exp (-y - v / 2)) := by fun_prop
-    have i : Integrable (fun y : ℝ => min 1 (exp (-y - v / 2))) (gaussianReal w v) :=
-      Integrable.of_bound (C := 1) m.aestronglyMeasurable (.of_forall fun y => by
-        rw [norm_of_nonneg (le_min zero_le_one (exp_pos _).le)]; exact min_le_left _ _)
-    have h1 : accT (pen n s) s w = ∫ y, min 1 (exp (-y - v / 2)) ∂gaussianReal w v := by
-      rw [accT, hv, ← law_av (n := n) s w, integral_map (by fun_prop) (by rw [← hv]; exact m.aestronglyMeasurable), ← hv]
-      simp only [e]
-    have h2 : gaussianReal w v = (gaussianReal ((v : ℝ) / 2) v).map ((w - v / 2) + ·) := by
-      rw [gaussianReal_map_const_add]; congr 1; ring
-    rw [h1, ofReal_integral_eq_lintegral_ofReal i (.of_forall fun y => le_min zero_le_one (exp_pos _).le), h2,
-      lintegral_map m.ennreal_ofReal (by fun_prop), Penalty.accN_eq, NNReal.sq_sqrt, ← NNReal.coe_pow, NNReal.sq_sqrt]
-    refine lintegral_congr fun y => ?_
-    rw [Penalty.m]; congr 3; ring
-  have p0 : ∀ w, 0 ≤ accT (pen n s) s w := fun w => integral_nonneg fun ζ => le_min zero_le_one (exp_pos _).le
-  have := accN_balance (NNReal.sqrt v) w
-  rw [← key, ← key, ← ENNReal.ofReal_mul (p0 _)] at this
-  have := (ENNReal.ofReal_eq_ofReal_iff (mul_nonneg (p0 _) (exp_pos _).le) (p0 _)).mp this
-  rw [← this]; ring
+  have v0 : v ≠ 0 := by rw [hv]; positivity
+  have m : Measurable fun y : ℝ => min 1 (exp (-y - v / 2)) := by fun_prop
+  -- the rule sees the mean of the terms, which is normal with the variance `v`
+  have key : ∀ w, accT (pen n s) s w = AnyRule.acc (fun y => min 1 (exp (-y - v / 2))) v w := fun w => by
+    rw [AnyRule.acc, hv, ← law_av (n := n) s w, integral_map (by fun_prop) (by rw [← hv]; exact m.aestronglyMeasurable), accT]
+    refine integral_congr_ae (.of_forall fun ζ => ?_)
+    simp only [pen]
+    rw [sum_add_distrib, ← mul_sum, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, av_eq, Fintype.card_fin, smul_eq_mul]
+    push_cast
+    congr 2; field_simp
+  rw [key, key]
+  refine (AnyRule.balance_iff m (fun _ => le_min zero_le_one (exp_pos _).le) (fun _ => min_le_left _ _) m
+    (fun _ => le_min zero_le_one (exp_pos _).le) (fun _ => min_le_left _ _) v0).mpr (.of_forall fun y => ?_) w
+  rw [mul_min_of_nonneg _ _ (exp_pos _).le, mul_one, ← exp_add, min_comm]
+  congr 1
+  rw [show -y - (v : ℝ) / 2 + (-(-y - v) - v / 2) = 0 by ring, exp_zero]
 
 end Rules
-
-/-! ### The penalty test against the bound for every rule -/
-
-section Constants
-
-open Tuning
-
-theorem Phi_zero : Phi 0 = 1 / 2 := by
-  have h : ENNReal.ofReal (Phi 0) = gaussianReal 0 1 (Set.Iic 0) := ofReal_cdf _ _
-  rw [FluctAll.half] at h
-  have := congrArg ENNReal.toReal h
-  rw [ENNReal.toReal_ofReal (Phi_pos 0).le] at this
-  rw [this]; simp
-
-theorem phi_kk (x : ℝ) : phi x = kk * exp (-(x ^ 2 / 2)) := by rw [phi_eq, kk]; congr 2; ring
-
-theorem hasDerivAt_tail (x : ℝ) : HasDerivAt (fun x => Phi (-x)) (-phi x) x := by
-  have := (hasDerivAt_Phi (-x)).comp x (hasDerivAt_neg x)
-  rw [phi_neg] at this
-  exact this.congr_deriv (by ring)
-
-theorem tail_tendsto : Tendsto (fun x => Phi (-x)) atTop (𝓝 0) := (tendsto_cdf_atBot _).comp tendsto_neg_atTop_atBot
-
-theorem gauss_tendsto : Tendsto (fun x : ℝ => exp (-(x ^ 2 / 2))) atTop (𝓝 0) :=
-  tendsto_exp_neg_atTop_nhds_zero.comp ((tendsto_pow_atTop two_ne_zero).atTop_div_const two_pos)
-
-theorem hasDerivAt_gauss (x : ℝ) : HasDerivAt (fun x : ℝ => exp (-(x ^ 2 / 2))) (-x * exp (-(x ^ 2 / 2))) x := by
-  have := ((hasDerivAt_pow 2 x).div_const 2).neg.exp
-  refine this.congr_deriv ?_
-  simp only [Pi.neg_apply]; push_cast; ring
-
-/-- `2Φ(-s/2) ≤ e^{-s²/8}`. -/
-theorem cap_le {s : ℝ} (hs : 0 ≤ s) : 2 * Phi (-s / 2) ≤ exp (-s ^ 2 / 8) := by
-  have k0 : 0 < kk := by linarith [kk_bounds.1]
-  have d : ∀ x, HasDerivAt (fun x => exp (-(x ^ 2 / 2)) - 2 * Phi (-x)) (exp (-(x ^ 2 / 2)) * (2 * kk - x)) x := fun x =>
-    ((hasDerivAt_gauss x).sub ((hasDerivAt_tail x).const_mul 2)).congr_deriv (by rw [phi_kk]; ring)
-  have c : Continuous fun x => exp (-(x ^ 2 / 2)) - 2 * Phi (-x) := continuous_iff_continuousAt.mpr fun x => (d x).continuousAt
-  have key : ∀ x : ℝ, 0 ≤ x → 0 ≤ exp (-(x ^ 2 / 2)) - 2 * Phi (-x) := fun x hx => by
-    rcases le_total x (2 * kk) with h | h
-    · have m : MonotoneOn (fun x => exp (-(x ^ 2 / 2)) - 2 * Phi (-x)) (Set.Icc 0 (2 * kk)) :=
-        monotoneOn_of_deriv_nonneg (convex_Icc _ _) c.continuousOn (fun x _ => (d x).differentiableAt.differentiableWithinAt)
-          fun x hx => by
-            rw [interior_Icc] at hx
-            rw [(d x).deriv]; exact mul_nonneg (exp_pos _).le (by linarith [hx.2])
-      have := m ⟨le_rfl, by positivity⟩ ⟨hx, h⟩ hx
-      simp only [neg_zero, Phi_zero] at this
-      norm_num at this
-      linarith
-    · have m : AntitoneOn (fun x => exp (-(x ^ 2 / 2)) - 2 * Phi (-x)) (Set.Ici (2 * kk)) :=
-        antitoneOn_of_deriv_nonpos (convex_Ici _) c.continuousOn (fun x _ => (d x).differentiableAt.differentiableWithinAt)
-          fun x hx => by
-            rw [interior_Ici] at hx
-            rw [(d x).deriv]; exact mul_nonpos_of_nonneg_of_nonpos (exp_pos _).le (by linarith [Set.mem_Ioi.mp hx])
-      have l := gauss_tendsto.sub (tail_tendsto.const_mul 2)
-      rw [mul_zero, sub_zero] at l
-      refine le_of_tendsto l ?_
-      filter_upwards [eventually_ge_atTop x] with y hy
-      exact m h (h.trans hy) hy
-  have := key (s / 2) (by positivity)
-  rw [show -s / 2 = -(s / 2) by ring, show -s ^ 2 / 8 = -((s / 2) ^ 2 / 2) by ring]
-  linarith
-
-/-- Mills' lower bound for the normal tail. -/
-theorem mills (x : ℝ) : x / (1 + x ^ 2) * phi x ≤ Phi (-x) := by
-  have d : ∀ x, HasDerivAt (fun x => Phi (-x) - x / (1 + x ^ 2) * phi x) (-(2 * phi x / (1 + x ^ 2) ^ 2)) x := fun x => by
-    have h1 : HasDerivAt (fun x : ℝ => 1 + x ^ 2) (2 * x) x := by simpa using (hasDerivAt_pow 2 x).const_add 1
-    have h0 : 1 + x ^ 2 ≠ 0 := by positivity
-    refine ((hasDerivAt_tail x).sub (((hasDerivAt_id' x).div h1 h0).mul (hasDerivAt_phi x))).congr_deriv ?_
-    simp only [Pi.div_apply]
-    field_simp; ring
-  have m : Antitone fun x => Phi (-x) - x / (1 + x ^ 2) * phi x :=
-    antitone_of_deriv_nonpos (fun x => (d x).differentiableAt) fun x => by
-      rw [(d x).deriv]
-      have := phi_pos x
-      exact neg_nonpos.mpr (by positivity)
-  have l1 : Tendsto (fun x => x / (1 + x ^ 2) * phi x) atTop (𝓝 0) := by
-    have l2 : Tendsto phi atTop (𝓝 0) := by
-      have := gauss_tendsto.const_mul kk
-      rw [mul_zero] at this
-      exact this.congr fun x => (phi_kk x).symm
-    refine squeeze_zero' ?_ ?_ l2
-    · filter_upwards [eventually_ge_atTop 0] with y hy
-      have := phi_pos y
-      positivity
-    · filter_upwards [eventually_ge_atTop 0] with y hy
-      refine mul_le_of_le_one_left (phi_pos y).le ?_
-      rw [div_le_one (by positivity)]; nlinarith [sq_nonneg (y - 1)]
-  have l := tail_tendsto.sub l1
-  rw [sub_zero] at l
-  exact sub_nonneg.mp (m.le_of_tendsto l x)
-
-/-- **The penalty test and the bound for every rule decay with the same exponent.** -/
-theorem same_exponent : Tendsto (fun s => log (2 * Phi (-s / 2)) / (s ^ 2 / 8)) atTop (𝓝 (-1)) := by
-  have k0 : 0 < kk := by linarith [kk_bounds.1]
-  have up : ∀ s : ℝ, 2 ≤ s → log (2 * Phi (-s / 2)) / (s ^ 2 / 8) ≤ -1 := fun s hs => by
-    have h := log_le_log (by have := Phi_pos (-s / 2); positivity) (cap_le (by linarith : 0 ≤ s))
-    rw [log_exp] at h
-    rw [div_le_iff₀ (by positivity)]; linarith
-  have lo : ∀ s : ℝ, 2 ≤ s → -1 + (log (2 * kk) * (8 / s ^ 2) - 8 / s) ≤ log (2 * Phi (-s / 2)) / (s ^ 2 / 8) := fun s hs => by
-    have s0 : 0 < s := by linarith
-    have h1 := mills (s / 2)
-    rw [phi_kk, show -(s / 2) = -s / 2 by ring] at h1
-    have h2 : 2 * kk / s * exp (-((s / 2) ^ 2 / 2)) ≤ 2 * Phi (-s / 2) := by
-      refine le_trans ?_ (mul_le_mul_of_nonneg_left h1 two_pos.le)
-      have h3 : 1 / s ≤ s / 2 / (1 + (s / 2) ^ 2) := by
-        rw [div_le_div_iff₀ s0 (by positivity)]; nlinarith
-      calc 2 * kk / s * exp (-((s / 2) ^ 2 / 2)) = 2 * (1 / s * (kk * exp (-((s / 2) ^ 2 / 2)))) := by ring
-        _ ≤ _ := by
-          refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h3 (by positivity)) two_pos.le
-    have h4 := log_le_log (by positivity) h2
-    rw [log_mul (by positivity) (exp_pos _).ne', log_div (by positivity) s0.ne', log_exp] at h4
-    have h5 : log s ≤ s := (log_le_sub_one_of_pos s0).trans (by linarith)
-    rw [le_div_iff₀ (by positivity)]
-    calc (-1 + (log (2 * kk) * (8 / s ^ 2) - 8 / s)) * (s ^ 2 / 8) = -(s ^ 2 / 8) + log (2 * kk) - s := by field_simp; ring
-      _ ≤ _ := by linarith [show (s / 2) ^ 2 / 2 = s ^ 2 / 8 by ring]
-  have l : Tendsto (fun s : ℝ => -1 + (log (2 * kk) * (8 / s ^ 2) - 8 / s)) atTop (𝓝 (-1)) := by
-    have a1 : Tendsto (fun s : ℝ => 8 / s ^ 2) atTop (𝓝 0) := tendsto_const_nhds.div_atTop (tendsto_pow_atTop two_ne_zero)
-    have a2 : Tendsto (fun s : ℝ => 8 / s) atTop (𝓝 0) := tendsto_const_nhds.div_atTop tendsto_id
-    have := (tendsto_const_nhds (x := (-1:ℝ))).add ((a1.const_mul (log (2 * kk))).sub a2)
-    simpa using this
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' l tendsto_const_nhds ?_ ?_
-  · filter_upwards [eventually_ge_atTop 2] with s hs using lo s hs
-  · filter_upwards [eventually_ge_atTop 2] with s hs using up s hs
-
-theorem tail_12 : 0.1146 ≤ Phi (-1.2) := by
-  obtain ⟨k1, k2⟩ := kk_bounds
-  have k0 : 0 < kk := by linarith
-  have dp : ∀ (n : ℕ) (y : ℝ), HasDerivAt (fun y : ℝ => y ^ (n + 1) / (n + 1)) (y ^ n) y := fun n y => by
-    have := (hasDerivAt_pow (n + 1) y).div_const (n + 1 : ℝ)
-    refine this.congr_deriv ?_
-    have : (n + 1 : ℝ) ≠ 0 := by positivity
-    simp only [Nat.add_sub_cancel]; push_cast; field_simp
-  obtain ⟨F, hF⟩ : ∃ F : ℝ → ℝ, F = fun y => Phi (-y) + kk * (y ^ (0 + 1) / ((0:ℕ) + 1) - y ^ (2 + 1) / ((2:ℕ) + 1) / 2 +
-      y ^ (4 + 1) / ((4:ℕ) + 1) / 8 - y ^ (6 + 1) / ((6:ℕ) + 1) / 48 + y ^ (8 + 1) / ((8:ℕ) + 1) / 384 -
-      y ^ (10 + 1) / ((10:ℕ) + 1) / 3840 + y * 2.3e-4) := ⟨_, rfl⟩
-  have d : ∀ y, HasDerivAt F (-phi y + kk * (1 - y ^ 2 / 2 + y ^ 4 / 8 - y ^ 6 / 48 + y ^ 8 / 384 - y ^ 10 / 3840 + 2.3e-4)) y :=
-    fun y => by
-      rw [hF]
-      refine ((hasDerivAt_tail y).add ((((((((dp 0 y).sub ((dp 2 y).div_const 2)).add ((dp 4 y).div_const 8)).sub
-        ((dp 6 y).div_const 48)).add ((dp 8 y).div_const 384)).sub ((dp 10 y).div_const 3840)).add
-        ((hasDerivAt_id' y).mul_const 2.3e-4)).const_mul kk)).congr_deriv ?_
-      ring
-  have m : MonotoneOn F (Set.Icc 0 1.2) :=
-    monotoneOn_of_deriv_nonneg (convex_Icc _ _) (fun y _ => (d y).continuousAt.continuousWithinAt)
-      (fun y _ => (d y).differentiableAt.differentiableWithinAt) fun y hy => by
-        rw [interior_Icc] at hy
-        have hy' : |y| ≤ 1.2 := abs_le.mpr ⟨by linarith [hy.1], hy.2.le⟩
-        have t := (abs_le.mp ((taylor_gen hy' (by norm_num)).trans (by norm_num : _ ≤ (2.3e-4 : ℝ)))).2
-        rw [(d y).deriv, phi_kk]
-        nlinarith
-  have h := m ⟨le_rfl, by norm_num⟩ ⟨by norm_num, le_rfl⟩ (by norm_num : (0:ℝ) ≤ 1.2)
-  rw [hF] at h
-  norm_num [Phi_zero] at h
-  norm_num
-  linarith
-
-/-- **At most a constant factor**: the constant `κ` of `prop:penalty` and the constant `8/e` of `prop:any-rule` satisfy
-`κ ≤ 8/e ≤ 2.23 κ`. -/
-theorem constant_factor : ∃ w : ℝ, 0 < w ∧ 4 * Phi (-w / 2) = w * phi (w / 2) ∧
-    (∀ t, 0 ≤ t → 2 * t ^ 2 * Phi (-t / 2) ≤ 2 * w ^ 2 * Phi (-w / 2)) ∧
-    2 * w ^ 2 * Phi (-w / 2) ≤ 8 / exp 1 ∧ 8 / exp 1 ≤ 2.23 * (2 * w ^ 2 * Phi (-w / 2)) := by
-  obtain ⟨w, w0, hw, hmax⟩ := exists_unique_max (p := 2) two_pos
-  have hm : ∀ t, 0 ≤ t → 2 * t ^ 2 * Phi (-t / 2) ≤ 2 * w ^ 2 * Phi (-w / 2) := fun t ht => by
-    by_cases h : t = w
-    · rw [h]
-    · have := hmax t ht h
-      rw [rpow_two, rpow_two] at this
-      linarith
-  refine ⟨w, w0, by linarith, hm, ?_, ?_⟩
-  · have h1 := mul_le_mul_of_nonneg_left (cap_le w0.le) (sq_nonneg w)
-    have h2 := AnyRule.kappa (w ^ 2)
-    rw [show -(w ^ 2) / 8 = -w ^ 2 / 8 by ring] at h2
-    linarith
-  · have h := hm 2.4 (by norm_num)
-    rw [show (-2.4 : ℝ) / 2 = -1.2 by norm_num] at h
-    have t := tail_12
-    have e := Real.exp_one_gt_d9
-    rw [div_le_iff₀ (exp_pos 1)]
-    nlinarith
-
-end Constants
 
 end RTS.OracleExamples
