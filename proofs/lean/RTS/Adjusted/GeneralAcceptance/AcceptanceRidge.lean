@@ -1,15 +1,15 @@
 import RTS.Adjusted.GeneralAcceptance.FrobeniusNorm
 
 /-!
-# Ridge functions: a class of targets for the acceptance theorem (paper: `thm:acceptance`)
+# Ridge functions: derivatives of the potential (paper: `thm:test`, examples)
 
-The potentials are `U(x) = x·Px/2 + ∑ₙ ψₙ(aₙ·x)` with a symmetric matrix `P`, vectors `aₙ` and functions `ψₙ` of one variable with bounded second
-and third derivatives. The class contains normal laws (no function `ψₙ`), laws with independent coordinates (`P = 0`, the `aₙ` are an orthonormal
-basis) and the posteriors of generalized linear models with a normal prior (`P` is the precision of the prior, the `aₙ` are the features).
+The potentials are `U(x) = x·Px/2 + ∑ₙ ψₙ(aₙ·x)` with a symmetric matrix `P`, vectors `aₙ` and functions `ψₙ` of one variable. They contain normal laws (no
+function `ψₙ`), laws with independent coordinates (`P = 0`, the `aₙ` are an orthonormal basis) and the posteriors of generalized linear models with a normal
+prior (`P` is the precision of the prior, the `aₙ` are the features). `RidgeLinearTerm` adds a linear term and applies the acceptance theorem.
 
-`Ridge.smo`: with `‖P‖ ≤ λ`, `|ψₙ''| ≤ m₂`, `|ψₙ'''| ≤ m₃`, `|aₙ| ≤ A` and `∑ₙ (aₙ·x)² ≤ Λ |x|²` the target is in the class `Smo` with `M = λ + m₂ Λ`
-and `N = m₃ Λ A`. The vectors do not have to be orthogonal, and their number does not enter. `len_le` shows that `A = √Λ` is always possible, and
-then `N ≤ m₃ m₂^{-3/2} M^{3/2}` (`ratio`), so the ratio of the two constants depends on the functions `ψₙ` only.
+* `grad`, `has_hes`, `smooth`: the gradient, the Hessian and the smoothness.
+* `comb_sq`, `len_le`: with `∑ₙ (aₙ·x)² ≤ Λ |x|²` the combination `∑ₙ βₙ aₙ` has at most the squared length `Λ ∑ₙ βₙ²`, and every `aₙ` at most the length `√Λ`.
+  The vectors do not have to be orthogonal, and their number does not enter.
 -/
 
 open MeasureTheory Real
@@ -62,16 +62,6 @@ theorem len_le {a : ι → E} {Λ : ℝ} (Λ0 : 0 ≤ Λ) (frame : ∀ x, ∑ n,
 /-- `M^{3/2} = (√M)³`. -/
 theorem pow_eq {M : ℝ} (M0 : 0 ≤ M) : M ^ (3 / 2 : ℝ) = √M ^ 3 := by
   rw [sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul M0]; norm_num
-
-/-- **The ratio of the two constants depends on the functions of one variable only**: `m₃ Λ A ≤ (m₃ / m₂^{3/2}) (λ + m₂ Λ)^{3/2}` for `A ≤ √Λ`. -/
-theorem ratio {lam m₂ m₃ A Λ : ℝ} (l0 : 0 ≤ lam) (h2 : 0 < m₂) (h3 : 0 ≤ m₃) (Λ0 : 0 ≤ Λ) (hA : A ≤ √Λ) :
-    m₃ * Λ * A ≤ m₃ / m₂ ^ (3 / 2 : ℝ) * (lam + m₂ * Λ) ^ (3 / 2 : ℝ) := by
-  have e : (m₂ * Λ) ^ (3 / 2 : ℝ) = m₂ ^ (3 / 2 : ℝ) * (Λ * √Λ) := by
-    rw [mul_rpow h2.le Λ0, pow_eq Λ0, pow_succ, sq_sqrt Λ0]
-  have p : 0 < m₂ ^ (3 / 2 : ℝ) := rpow_pos_of_pos h2 _
-  calc m₃ * Λ * A ≤ m₃ * Λ * √Λ := by gcongr
-    _ = m₃ / m₂ ^ (3 / 2 : ℝ) * (m₂ * Λ) ^ (3 / 2 : ℝ) := by rw [e]; field_simp
-    _ ≤ _ := by gcongr; linarith
 
 /-- A function of one variable whose derivative is bounded by `C` has the Lipschitz constant `C`. -/
 theorem lip_of {f f' : ℝ → ℝ} {C : ℝ} (hf : ∀ t, HasDerivAt f (f' t) t) (b : ∀ t, |f' t| ≤ C) (s t : ℝ) : |f t - f s| ≤ C * |t - s| := by
@@ -154,86 +144,5 @@ theorem smooth (C3 : ∀ n, ContDiff ℝ 3 (ψ n)) : ContDiff ℝ 2 (sco P a ψ)
   (P.contDiff.add (ContDiff.sum fun n _ => ((deriv_smooth C3 n).comp (innerSL ℝ (a n)).contDiff).smul contDiff_const)).neg
 
 end Deriv
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- **The class of ridge functions**, with the bound `lam` of the quadratic part, the bounds `m₂` and `m₃` of the second and third derivatives of the
-functions `ψₙ`, the bound `A` of the lengths of the vectors `aₙ`, and the bound `Λ` of the eigenvalues of `∑ₙ aₙ aₙᵀ`. -/
-structure Ridge (P : E →L[ℝ] E) (a : ι → E) (ψ : ι → ℝ → ℝ) (lam m₂ m₃ A Λ : ℝ) : Prop where
-  sym : ∀ x y, ⟪P x, y⟫ = ⟪x, P y⟫
-  quad : ‖P‖ ≤ lam
-  C3 : ∀ n, ContDiff ℝ 3 (ψ n)
-  snd : ∀ n t, |iteratedDeriv 2 (ψ n) t| ≤ m₂
-  thd : ∀ n t, |iteratedDeriv 3 (ψ n) t| ≤ m₃
-  len : ∀ n, ‖a n‖ ≤ A
-  frame : ∀ x, ∑ n, ⟪a n, x⟫ ^ 2 ≤ Λ * ‖x‖ ^ 2
-  m₂0 : 0 ≤ m₂
-  m₃0 : 0 ≤ m₃
-  A0 : 0 ≤ A
-  Λ0 : 0 ≤ Λ
-  pos : 0 < lam + m₂ * Λ
-  int : Integrable fun x => exp (-pot P a ψ x)
-
-variable {P : E →L[ℝ] E} {a : ι → E} {ψ : ι → ℝ → ℝ} {lam m₂ m₃ A Λ : ℝ}
-
-/-- **Ridge functions are in the class of the acceptance theorem** with `M = λ + m₂ Λ` and `N = m₃ Λ A`. -/
-theorem Ridge.smo (R : Ridge P a ψ lam m₂ m₃ A Λ) : Smo (pot P a ψ) (sco P a ψ) (lam + m₂ * Λ) (m₃ * Λ * A) where
-  grad := grad R.sym R.C3
-  C1 := (smooth R.C3).of_le (by norm_num)
-  M0 := R.pos
-  int := R.int
-  C2 := smooth R.C3
-  N0 := mul_nonneg (mul_nonneg R.m₃0 R.Λ0) R.A0
-  lip x y := by
-    have Λ0 := R.Λ0
-    have m0 := R.m₂0
-    have e : sco P a ψ x - sco P a ψ y = -(P (x - y) + ∑ n, (deriv (ψ n) ⟪a n, x⟫ - deriv (ψ n) ⟪a n, y⟫) • a n) := by
-      simp only [sco, map_sub, sub_smul, Finset.sum_sub_distrib]; abel
-    have h : ‖∑ n, (deriv (ψ n) ⟪a n, x⟫ - deriv (ψ n) ⟪a n, y⟫) • a n‖ ≤ m₂ * Λ * ‖x - y‖ := by
-      refine le_of_sq_le_sq ?_ (by positivity)
-      calc _ ≤ Λ * ∑ n, (deriv (ψ n) ⟪a n, x⟫ - deriv (ψ n) ⟪a n, y⟫) ^ 2 := comb_sq Λ0 R.frame _
-        _ ≤ Λ * ∑ n, m₂ ^ 2 * ⟪a n, x - y⟫ ^ 2 := by
-            gcongr with n
-            have h := lip_of (has2 R.C3 n) (R.snd n) ⟪a n, y⟫ ⟪a n, x⟫
-            rw [← inner_sub_right] at h
-            rw [← sq_abs, ← mul_pow, ← sq_abs (m₂ * _), abs_mul, abs_of_nonneg m0]
-            gcongr
-        _ ≤ Λ * (m₂ ^ 2 * (Λ * ‖x - y‖ ^ 2)) := by rw [← Finset.mul_sum]; gcongr; exact R.frame _
-        _ = _ := by ring
-    rw [e, norm_neg]
-    calc _ ≤ ‖P (x - y)‖ + ‖∑ n, (deriv (ψ n) ⟪a n, x⟫ - deriv (ψ n) ⟪a n, y⟫) • a n‖ := norm_add_le _ _
-      _ ≤ lam * ‖x - y‖ + m₂ * Λ * ‖x - y‖ := add_le_add (P.le_of_opNorm_le R.quad _) h
-      _ = _ := by ring
-  hes x y := by
-    have Λ0 := R.Λ0
-    have m0 := R.m₃0
-    have A0 := R.A0
-    rw [(has_hes R.C3 x).fderiv, (has_hes R.C3 y).fderiv]
-    have e : ∀ w, (-hes P a ψ x - -hes P a ψ y) w =
-        ∑ n, ((iteratedDeriv 2 (ψ n) ⟪a n, y⟫ - iteratedDeriv 2 (ψ n) ⟪a n, x⟫) * ⟪a n, w⟫) • a n := fun w => by
-      simp only [hes, sub_apply, neg_apply, add_apply, _root_.sum_apply, smul_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, smul_smul,
-        sub_mul, sub_smul, Finset.sum_sub_distrib]
-      abel
-    have c : ∀ n, (iteratedDeriv 2 (ψ n) ⟪a n, y⟫ - iteratedDeriv 2 (ψ n) ⟪a n, x⟫) ^ 2 ≤ m₃ ^ 2 * ⟪a n, x - y⟫ ^ 2 := fun n => by
-      have h := lip_of (has3 R.C3 n) (R.thd n) ⟪a n, y⟫ ⟪a n, x⟫
-      rw [← inner_sub_right, abs_sub_comm] at h
-      rw [← sq_abs, ← mul_pow, ← sq_abs (m₃ * _), abs_mul, abs_of_nonneg m0]
-      gcongr
-    calc fro (-hes P a ψ x - -hes P a ψ y)
-        ≤ ∑ i, Λ * ∑ n, ((iteratedDeriv 2 (ψ n) ⟪a n, y⟫ - iteratedDeriv 2 (ψ n) ⟪a n, x⟫) * ⟪a n, stdOrthonormalBasis ℝ E i⟫) ^ 2 := by
-          unfold fro
-          gcongr with i
-          rw [e]; exact comb_sq Λ0 R.frame _
-      _ = Λ * ∑ n, (iteratedDeriv 2 (ψ n) ⟪a n, y⟫ - iteratedDeriv 2 (ψ n) ⟪a n, x⟫) ^ 2 * ‖a n‖ ^ 2 := by
-          rw [← Finset.mul_sum, Finset.sum_comm]
-          congr 1
-          refine Finset.sum_congr rfl fun n _ => ?_
-          rw [← (stdOrthonormalBasis ℝ E).sum_sq_norm_inner_left (a n), Finset.mul_sum]
-          exact Finset.sum_congr rfl fun i _ => by rw [mul_pow, Real.norm_eq_abs, sq_abs]
-      _ ≤ Λ * ∑ n, m₃ ^ 2 * ⟪a n, x - y⟫ ^ 2 * A ^ 2 := by gcongr with n; exacts [c n, R.len n]
-      _ = Λ * (m₃ ^ 2 * A ^ 2 * ∑ n, ⟪a n, x - y⟫ ^ 2) := by
-          congr 1; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun n _ => by ring
-      _ ≤ Λ * (m₃ ^ 2 * A ^ 2 * (Λ * ‖x - y‖ ^ 2)) := by gcongr; exact R.frame _
-      _ = _ := by ring
 
 end RTS.AccExRidge

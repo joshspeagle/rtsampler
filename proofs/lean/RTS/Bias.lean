@@ -178,6 +178,9 @@ import RTS.Bias.BiasRemarks.UnrefreshedStayInPlane
 import RTS.Bias.BiasRemarks.DiscreteAutocorrelation
 import RTS.Bias.BiasRemarks.NoisyHmcEnergy
 import RTS.Bias.BiasRemarks.TemperingFirstOrder
+import RTS.Bias.BiasRemarks.FreeParticle
+import RTS.Bias.BiasRemarks.FreeParticleRay
+import RTS.Bias.BiasRemarks.HmcNoiseVariance
 import RTS.Bias.AveragedStep.NoisePartUniformBound
 import RTS.Bias.AveragedStep.NoisyTurnMeans
 import RTS.Bias.EveryLength.CommonPartOfChain
@@ -201,5 +204,5 @@ import RTS.Bias.ReferenceSamplers.SghmcUnboundedNoise
 * `GaussianRemainder`: the flow on the Gaussian in two variables (1 file)
 * `NoisySchemes`: the noise shift of KDK, RDKD and random splittings (20 files)
 * `ReferenceSamplers`: noisy ULA, HMC and SGHMC on the Gaussian, and noise that grows too fast (16 files)
-* `BiasRemarks`: claims of the running text on the step, the flow, tempering and the noise of HMC and SGHMC (8 files)
+* `BiasRemarks`: claims of the running text on the step, the flow, tempering and the noise of HMC and SGHMC (11 files)
 -/

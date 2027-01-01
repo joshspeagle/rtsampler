@@ -1,11 +1,12 @@
 import RTS.Dynamics.Step.RayTracer
 
 /-!
-# Kinetic temperatures: the average over the directions and the Nosé-Hoover thermostat (paper: Section 7, running text)
+# Kinetic temperatures: the average over the directions and the Nosé-Hoover thermostat (ray tracer paper: Section 6.1, thermostat paper: Section 2.2)
 
-`average_one`: the directional temperatures of any law of a unit direction average to one.
-`increment_mean`: a stationary sequence whose increments are bounded below has integrable increments of mean zero.
-`energy_one`: every stationary law of SGNHT has `E ‖p‖² = D`, for every target and every gradient noise.
+* `average_one`: the directional temperatures of any law of a unit direction average to one.
+* `increment_mean`: a stationary sequence whose increments are bounded below has integrable increments of mean zero.
+* `mean_energy`: in every stationary state of a chain with a Nosé-Hoover friction the mean of `|v|²/D` over the two velocities that the friction reads in a step
+  is one, for every target and every gradient noise. Each of the two means can differ from one. This covers SGNHT and mCCAdL as in the software.
 -/
 
 open MeasureTheory Measure ProbabilityTheory Filter Topology Real Set
@@ -146,66 +147,45 @@ end increments
 
 section thermostat
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {W : Type*} [MeasurableSpace W]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
-/-- One step of SGNHT on `(x, p, ξ)`: a drift, a kick with friction `ξ` by the random force `F x w`, which contains the
-score, its noise and any added noise, and the update of `ξ` by `|p|²/D - 1`. -/
-noncomputable def nht (h Q : ℝ) (F : E → W → E) (z : E × E × ℝ) (w : W) : E × E × ℝ :=
-  (z.1 + h • z.2.1, (1 - z.2.2 * h) • z.2.1 + h • F (z.1 + h • z.2.1) w,
-    z.2.2 + h / Q * (‖(1 - z.2.2 * h) • z.2.1 + h • F (z.1 + h • z.2.1) w‖ ^ 2 / Module.finrank ℝ E - 1))
-
-theorem measurable_nht (h Q : ℝ) {F : E → W → E} (mF : Measurable fun q : E × W => F q.1 q.2) :
-    Measurable fun q : (E × E × ℝ) × W => nht h Q F q.1 q.2 := by
-  have mx : Measurable fun q : (E × E × ℝ) × W => q.1.1 + h • q.1.2.1 := by fun_prop
-  have mf : Measurable fun q : (E × E × ℝ) × W => F (q.1.1 + h • q.1.2.1) q.2 := mF.comp (mx.prodMk measurable_snd)
-  have mp : Measurable fun q : (E × E × ℝ) × W => (1 - q.1.2.2 * h) • q.1.2.1 + h • F (q.1.1 + h • q.1.2.1) q.2 := by fun_prop
-  unfold nht
-  exact mx.prodMk (mp.prodMk (by fun_prop))
-
-/-- Every stationary law of SGNHT has mean kinetic energy `E |p|²/D = 1`. Target, noise, step and thermostat mass are
-arbitrary. -/
-theorem energy_one {h Q : ℝ} (h0 : 0 < h) (hQ : 0 < Q) (hD : 0 < Module.finrank ℝ E) {F : E → W → E}
-    (mF : Measurable fun q : E × W => F q.1 q.2) (γ : Measure W) [IsProbabilityMeasure γ]
-    (μ : Measure (E × E × ℝ)) [IsProbabilityMeasure μ] (hs : (μ.prod γ).map (fun q => nht h Q F q.1 q.2) = μ) :
-    Integrable (fun z => ‖z.2.1‖ ^ 2) μ ∧ (∫ z, ‖z.2.1‖ ^ 2 ∂μ) / Module.finrank ℝ E = 1 := by
-  have mN := measurable_nht h Q mF
-  have hD' : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hD
-  have hhQ : 0 < h / Q := by positivity
-  set D : ℝ := (Module.finrank ℝ E : ℝ) with hDdef
-  let Y : (E × E × ℝ) × W → ℝ := fun q => h / Q * (‖(nht h Q F q.1 q.2).2.1‖ ^ 2 / D - 1)
-  have mY : Measurable Y := by fun_prop
-  have law : (μ.prod γ).map (fun q => q.1.2.2 + Y q) = (μ.prod γ).map (fun q => q.1.2.2) := by
-    have a : (μ.prod γ).map (fun q => q.1.2.2 + Y q) = μ.map (fun z => z.2.2) := by
-      conv_rhs => rw [← hs]
-      rw [Measure.map_map (by fun_prop) mN]
-      rfl
-    have b : (μ.prod γ).map (fun q : (E × E × ℝ) × W => q.1.2.2) = μ.map (fun z => z.2.2) := by
-      have := Measure.map_map (μ := μ.prod γ) (f := Prod.fst) (g := fun z : E × E × ℝ => z.2.2) (by fun_prop) measurable_fst
-      rw [show (fun q : (E × E × ℝ) × W => q.1.2.2) = (fun z : E × E × ℝ => z.2.2) ∘ Prod.fst from rfl, ← this]
-      congr 1
-      exact (measurePreserving_fst (μ := μ) (ν := γ)).map_eq
-    rw [a, b]
-  obtain ⟨iY, eY⟩ := increment_mean (P := μ.prod γ) (X := fun q => q.1.2.2) (Y := Y) (by fun_prop) mY (c := h / Q)
-    (fun q => by
-      have : 0 ≤ ‖(nht h Q F q.1 q.2).2.1‖ ^ 2 / D := by positivity
-      simp only [Y]; nlinarith) law
-  have e : ∀ q, ‖(nht h Q F q.1 q.2).2.1‖ ^ 2 = D * (Q / h * Y q + 1) := fun q => by
-    simp only [Y]; field_simp; ring
-  have i1 : Integrable (fun q : (E × E × ℝ) × W => ‖(nht h Q F q.1 q.2).2.1‖ ^ 2) (μ.prod γ) := by
-    simp only [e]; exact ((iY.const_mul _).add (integrable_const _)).const_mul _
-  have mG : Measurable fun z : E × E × ℝ => ‖z.2.1‖ ^ 2 := by fun_prop
-  have i2 : Integrable (fun z : E × E × ℝ => ‖z.2.1‖ ^ 2) μ := by
-    rw [← hs, integrable_map_measure mG.aestronglyMeasurable mN.aemeasurable]
-    exact i1
-  refine ⟨i2, ?_⟩
-  have e1 : ∫ z, ‖z.2.1‖ ^ 2 ∂μ = ∫ q, ‖(nht h Q F q.1 q.2).2.1‖ ^ 2 ∂μ.prod γ := by
-    conv_lhs => rw [← hs]
-    exact integral_map mN.aemeasurable mG.aestronglyMeasurable
-  rw [e1]
+/-- **A Nosé-Hoover thermostat fixes the mean kinetic energy.** In one step the friction `ξ` changes by `h/(2Q) (|v|²/D - 1)` for each of two velocities
+`v₁` and `v₂`. If `ξ` has the same law before and after the step, as under a stationary law of the chain, the mean of `(|v₁|²/D + |v₂|²/D)/2` is one. The
+target, the batches, the noise, the friction matrix and the step are arbitrary, and no moment is assumed. An update with one velocity is the case `v₁ = v₂`. -/
+theorem mean_energy (hD : 0 < Module.finrank ℝ E) {h Q : ℝ} (h0 : 0 < h) (hQ : 0 < Q) {ξ : Ω → ℝ} {v₁ v₂ : Ω → E} (mξ : Measurable ξ)
+    (m₁ : Measurable v₁) (m₂ : Measurable v₂)
+    (hs : P.map (fun w => ξ w + (h / (2 * Q) * (‖v₁ w‖ ^ 2 / Module.finrank ℝ E - 1) + h / (2 * Q) * (‖v₂ w‖ ^ 2 / Module.finrank ℝ E - 1))) = P.map ξ) :
+    Integrable (fun w => ‖v₁ w‖ ^ 2) P ∧ Integrable (fun w => ‖v₂ w‖ ^ 2) P ∧
+      (∫ w, ‖v₁ w‖ ^ 2 / Module.finrank ℝ E ∂P + ∫ w, ‖v₂ w‖ ^ 2 / Module.finrank ℝ E ∂P) / 2 = 1 := by
+  have D0 : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hD
+  obtain ⟨D, hDd⟩ : ∃ D : ℝ, D = Module.finrank ℝ E := ⟨_, rfl⟩
+  simp only [← hDd] at hs D0 ⊢
+  have c0 : 0 < h / (2 * Q) := by positivity
+  obtain ⟨c, hc⟩ : ∃ c, c = h / (2 * Q) := ⟨_, rfl⟩
+  simp only [← hc] at hs c0
+  have p₁ : ∀ w, 0 ≤ ‖v₁ w‖ ^ 2 / D := fun w => by positivity
+  have p₂ : ∀ w, 0 ≤ ‖v₂ w‖ ^ 2 / D := fun w => by positivity
+  obtain ⟨iY, eY⟩ := increment_mean mξ (Y := fun w => c * (‖v₁ w‖ ^ 2 / D - 1) + c * (‖v₂ w‖ ^ 2 / D - 1)) (by fun_prop) (c := 2 * c)
+    (fun w => by nlinarith [mul_nonneg c0.le (p₁ w), mul_nonneg c0.le (p₂ w)]) hs
+  have e : ∀ w, ‖v₁ w‖ ^ 2 / D + ‖v₂ w‖ ^ 2 / D = c⁻¹ * (c * (‖v₁ w‖ ^ 2 / D - 1) + c * (‖v₂ w‖ ^ 2 / D - 1)) + 2 := fun w => by field_simp; ring
+  have iS : Integrable (fun w => ‖v₁ w‖ ^ 2 / D + ‖v₂ w‖ ^ 2 / D) P := by simp only [e]; exact (iY.const_mul _).add (integrable_const _)
+  have i₁ : Integrable (fun w => ‖v₁ w‖ ^ 2 / D) P := iS.mono' (by fun_prop) (.of_forall fun w => by
+    rw [Real.norm_of_nonneg (p₁ w)]; linarith [p₂ w])
+  have i₂ : Integrable (fun w => ‖v₂ w‖ ^ 2 / D) P := iS.mono' (by fun_prop) (.of_forall fun w => by
+    rw [Real.norm_of_nonneg (p₂ w)]; linarith [p₁ w])
+  refine ⟨(i₁.mul_const D).congr (.of_forall fun w => by field_simp), (i₂.mul_const D).congr (.of_forall fun w => by field_simp), ?_⟩
+  rw [← integral_add i₁ i₂]
   simp only [e]
-  rw [integral_const_mul, integral_add (iY.const_mul _) (integrable_const _), integral_const_mul, eY]
-  simp [hD'.ne']
+  rw [integral_add (iY.const_mul _) (integrable_const _), integral_const_mul, eY]
+  simp
+
+/-- The hypothesis can hold, and the two means can differ: `|v₁|² = 3/2` and `|v₂|² = 1/2` in one dimension leave the friction unchanged. -/
+example {h Q : ℝ} (P : Measure Unit) : P.map (fun w : Unit => (0 : ℝ) + (h / (2 * Q) * (‖√(3 / 2 : ℝ)‖ ^ 2 / Module.finrank ℝ ℝ - 1) +
+    h / (2 * Q) * (‖√(1 / 2 : ℝ)‖ ^ 2 / Module.finrank ℝ ℝ - 1))) = P.map fun _ => 0 := by
+  congr 1; funext w
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs, Real.sq_sqrt (by norm_num), Real.sq_sqrt (by norm_num), Module.finrank_self]
+  push_cast; ring
 
 end thermostat
 

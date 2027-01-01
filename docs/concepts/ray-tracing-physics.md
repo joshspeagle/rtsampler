@@ -32,7 +32,7 @@ The discrete step is time-reversible under momentum flip and satisfies the exact
 
 ## Implicit Noise Friction from Sphere Projection
 
-Consider isotropic, state-independent gradient errors $\hat{s}(y) = s(y) + \sigma \zeta$ with zero mean and $\mathrm{Cov}(\zeta) = I_D$. For a free particle ($s \equiv 0$), an unconstrained HMC kick $h\sigma\zeta$ adds expected squared length $Dh^2\sigma^2$, so mean kinetic energy per coordinate grows linearly as $1 + 2\gamma_n t$ with integration time $t = nh$.
+Consider isotropic, state-independent gradient errors $\hat{s}(y) = s(y) + \sigma \zeta$ with zero mean and $\mathrm{Cov}(\zeta) = I_D$. For a free particle ($s \equiv 0$), an unconstrained HMC kick $h\sigma\zeta$ adds expected squared length $Dh^2\sigma^2$, so the mean of $|v|^2/D$ grows linearly as $1 + 2\gamma_n t$ with integration time $t = nh$.
 
 On the sphere $|v| = \sqrt{D}$, radial growth disappears. The tangential component of $h\sigma\zeta$ has squared length approximately $Dh^2\sigma^2$ in high dimensions, and restoring $|v'| = \sqrt{D}$ multiplies the old velocity direction by the cosine factor $(1 + h^2\sigma^2)^{-1/2} \approx 1 - h^2\sigma^2/2$ per step. Over $1/h$ steps (one unit of integration time), velocity memory decays exponentially at the implicit **noise friction** rate:
 

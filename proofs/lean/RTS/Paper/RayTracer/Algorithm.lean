@@ -1,5 +1,6 @@
 import RTS.Dynamics.Flow.FlowMap
 import RTS.Dynamics.Step.KickEquation
+import RTS.Dynamics.Step.TurnAngle
 import RTS.Langevin.GeneralTargets.PartialRefreshRayTracer
 import RTS.Concentration.FixedStep.NoisyStepMoments
 import RTS.Dynamics.PolarGaussian.SphereMoments
@@ -321,6 +322,18 @@ theorem turn_eq (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (h0 : 0 < h) (u : Di
   rw [turn, e, cosine, u1]
   change _ = √(dim E) • RTS.kick _ _ _
   rw [RTS.kick, n2, n1, Sampler.ZK, n2, n1]
+
+/-- **A turn rotates the velocity by an angle of at most `δ = √D h |g|/(D - 1)`**, for every score `g`. -/
+theorem turn_angle (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (h0 : 0 < h) {v : E} (hv : ‖v‖ = √(dim E)) (g : E) :
+    InnerProductGeometry.angle v (turn h v g) ≤ delta h g := by
+  have r0 := root_pos hD
+  have d1 : 0 < dim E - 1 := by linarith [one_lt_dim hD]
+  obtain ⟨u, rfl⟩ : ∃ u : Dir E, v = √(dim E) • (u : E) := ⟨⟨(√(dim E))⁻¹ • v, by
+    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, Real.norm_of_nonneg r0.le, hv, inv_mul_cancel₀ r0.ne']⟩, by
+    rw [smul_smul, mul_inv_cancel₀ r0.ne', one_smul]⟩
+  rw [(turn_eq hD h0 u g).1, InnerProductGeometry.angle_smul_smul r0.ne']
+  refine (TurnAngle.angle_turn_le _ u).trans (le_of_eq ?_)
+  rw [smul_smul, norm_smul, Real.norm_of_nonneg (by positivity), delta]; field_simp
 
 /-- **One step of the paper is one step of the archive** with the arc length `h √D`, for every estimate `s` of the score. -/
 theorem step_eq (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (h0 : 0 < h) (s : E → E) (z : Phase E) {B : Type*} (g : B → E → E) (b : B)

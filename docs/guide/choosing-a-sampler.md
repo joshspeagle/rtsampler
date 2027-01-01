@@ -16,7 +16,7 @@ If `raytrace.sample` detects anisotropic noise or a singular score scatter matri
 ## Batch Size, Step Count, and Chains
 
 - **Choose mini-batch size for `directional.sample`:** Start with $B = 16$ or $B = 32$ (must be even and at least $4$). Across $B \in [4, 128]$, total gradient cost per effective sample stays roughly flat until curvature limits the step size.
-- **Choose mini-batch size for `raytrace.sample`:** Keep $B / N \le 0.03$ (must be even and at least $2$). Larger batches increase total gradient evaluations without reducing bias beyond the configured noise budget.
+- **Choose mini-batch size for `raytrace.sample`:** Keep $B / N \le 0.03$ (must be even and at least $2$). Larger batches increase total gradient evaluations.
 - **Set run length (`n_steps`):** Diagnostics require about $320$ effective samples per chain (block thresholds are listed in [defaults](../reference/defaults.md)). Start with roughly $1{,}000\,N / B$ steps and adjust if `effective size` warns.
 - **Keep multiple chains (`n_chains`):** Use at least four chains so split $\hat{R}$ is informative. Multiple chains also supply enough warm-up batches for step calibration.
 - **Control memory with `observe` or `thin`:** `result.draws` stores `(chains, steps // thin, quantities)` in host memory. For high-dimensional models, pass a summary function to `observe` or increase `thin`.

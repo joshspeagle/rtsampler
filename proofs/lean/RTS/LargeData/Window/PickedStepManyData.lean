@@ -64,7 +64,7 @@ variable [MeasurableSpace E] [BorelSpace E]
 /-- The start of the power iteration is not zero. -/
 theorem start_ne {B : Type*} [MeasurableSpace B] {Q : Measure B} [IsProbabilityMeasure Q] : (WarmUp.draws R Q E).real {ω | ω.2 = 0} = 0 := by
   have hz : HasLaw (fun ω : (Fin R → B) × E => ω.2) (stdGaussian E) (WarmUp.draws R Q E) := WarmUp.draws_start
-  have k : stdGaussian E {(0 : E)} = 0 := RadialFreq.absCont (measure_singleton (0 : E))
+  have k : stdGaussian E {(0 : E)} = 0 := GaussianStart.absCont (measure_singleton (0 : E))
   rw [← hz.map_eq, Measure.map_apply_of_aemeasurable hz.aemeasurable (measurableSet_singleton 0)] at k
   rw [measureReal_def]
   exact (ENNReal.toReal_eq_zero_iff _).mpr (Or.inl k)

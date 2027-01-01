@@ -349,7 +349,7 @@ theorem rarely_short (setting : Setting J p H Hinv ζ γ) (mζ : Measurable ζ) 
       ⟨(min_le_right _ _).trans (by gcongr; exact q.trans le), looks.shrink s0 l0 hγ q0 (min_le_left _ _)⟩
     exact absurd (((WarmRule.pick_spec s0 l0 hγ p1 ω.1).2 _ q0).mp ok) (not_le.mpr lt)
   have nul : (warmUpLaw J p R E).real (Set.univ ×ˢ {0} : Set ((Fin R → (J → ι) × (J → ι)) × E)) = 0 := by
-    have k : stdGaussian E {(0 : E)} = 0 := RadialFreq.absCont (measure_singleton (0 : E))
+    have k : stdGaussian E {(0 : E)} = 0 := GaussianStart.absCont (measure_singleton (0 : E))
     rw [warmUpLaw, measureReal_prod_prod, measureReal_def (stdGaussian E), k]; simp
   have big : (warmUpLaw J p R E).real (A ×ˢ Set.univ) ≤ 4 * (χ - 1) / R + R * tanh (γ * hm / 2) := by
     rw [warmUpLaw, measureReal_prod_prod, probReal_univ, mul_one, hA]

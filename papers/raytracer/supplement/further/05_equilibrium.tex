@@ -8,7 +8,7 @@
 
 \ArchitectureHead Two subsections cover non-equilibrium starts and warm-start adjustment: (1)~the first tabulates the quarter-turn radial map $\mathsf T$ and proves \Cref{prop:f-off-shell} (version-A/B off-shell energy error) and \Cref{prop:f-far} (asymptotic far-tail acceptance); and (2)~the second proves \Cref{prop:f-warm} by lifting step-and-refresh adjointness onto the extended $(\text{state}, \log U)$ measure $\hat\rho$.
 
-\leancorr{\leanfile{RTS/HighDim/ExactGradients/}, \leanfile{RTS/Adjusted/}}{\lean{ShelList.rand}, \lean{FarMix.limits\_grad}, \lean{FarMix.gauss\_lim}, \lean{TestedPathDependentErrors.invariant\_with\_refreshes}, \lean{RvAWarm.chain}}{Lean uses the general symmetric-step expansion in \Cref{prop:f-off-shell}; the eight distances \eqref{eq:f-distances} and slope $-0.606$ are verified numerically in \texttt{checks/equilibrium.py}}
+\leancorr{\leanfile{RTS/HighDim/ExactGradients/}, \leanfile{RTS/Adjusted/}}{\lean{ShelList.rand}, \lean{FarMix.limits\_grad}, \lean{FarMix.gauss\_lim}, \lean{TestedPathDependentErrors.invariant\_with\_refreshes}, \lean{RvAWarm.chain}}{Lean uses the general symmetric-step expansion in \Cref{prop:f-off-shell}; the eight distances \eqref{eq:f-distances} are verified numerically in \texttt{checks/equilibrium.py}}
 
 \subsection{The Map of the Distances}
 
@@ -16,7 +16,7 @@ By \cref{thm:s-mode}(ii) an unadjusted trajectory of duration $\vartheta$ maps d
 \begin{equation}\label{eq:f-distances}
 1.571,\quad0.823,\quad1.117,\quad0.935,\quad1.041,\quad0.976,\quad1.015,\quad0.991 .
 \end{equation}
-Close to one the map multiplies the deviation from one by $\cos(\sqrt2\,\vartheta) = -0.606$, so the distances alternate around their limit.
+Close to one the map multiplies the deviation from one by $\cos(\sqrt2\,\vartheta) = -0.606$ (\lean{RadialMapSlope.slope\_distance}, \lean{RadialMapSlope.slope\_quarter}), so the distances alternate around their limit.
 
 \begin{proposition}[Other versions of the step]\label{prop:f-off-shell}
 In the setting of \cref{thm:s-mode}(ii), let every step have version~A of \cref{sec:f-versions} with probability $p$ and version~B otherwise. Then the end of the trajectory has the same limit, and

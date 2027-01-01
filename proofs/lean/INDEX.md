@@ -156,6 +156,7 @@ One kick, one step, the flow; energy error on Gaussian and product targets.
 | [LyapunovDissipation](RTS/Dynamics/Step/LyapunovDissipation.lean) | Dissipation of the Lyapunov function (paper: `lem:apx-flow`) | `Lyapunov`, namespace `RTS` |
 | [LyapunovOneStep](RTS/Dynamics/Step/LyapunovOneStep.lean) | One-step decrease of the Lyapunov function (paper: `lem:apx-lyap`) | `LyapunovStep` |
 | [TurnTaylorBounds](RTS/Dynamics/Step/TurnTaylorBounds.lean) | Taylor bounds for the turn with sharp constants | namespace `RTS.TurnTaylorBounds` |
+| [TurnAngle](RTS/Dynamics/Step/TurnAngle.lean) | The angle of a turn (paper: text after `eq:turn`) | `TurnAngle` |
 
 ### Flow: the flow of the ray tracer, invariance, radial targets
 
@@ -191,7 +192,6 @@ One kick, one step, the flow; energy error on Gaussian and product targets.
 |---|---|---|
 | [RadiusCosineChain](RTS/Dynamics/GaussianPlane/RadiusCosineChain.lean) | The reduction of the Gaussian dynamics to `(R, q)` (paper: `prop:reduction`(iii)) | `RadialChain` |
 | [RefreshedCosineLaw](RTS/Dynamics/GaussianPlane/RefreshedCosineLaw.lean) | The law of the refreshed cosine (paper: `prop:reduction`(iii)) | `RadialLaw` |
-| [RadialFrequency](RTS/Dynamics/GaussianPlane/RadialFrequency.lean) | The radial frequency (paper: `prop:radial-freq`) | `RadialFreq` |
 | [SturmReducedFlow](RTS/Dynamics/GaussianPlane/SturmReducedFlow.lean) | The reduced Gaussian flow (paper: `eq:Rq`) | `SturmFlow` |
 | [ExponentialWeightsOnFlow](RTS/Dynamics/GaussianPlane/ExponentialWeightsOnFlow.lean) | Exponential weights along the Gaussian flow (paper: `res:clean-series`, resolvent bound) | `CleanSeriesPath` |
 
@@ -243,6 +243,7 @@ One kick, one step, the flow; energy error on Gaussian and product targets.
 | [PartialRefreshCorrelation](RTS/Dynamics/LinearLangevin/PartialRefreshCorrelation.lean) | Partial-refresh correlation (paper: `prop:anu`) | `PartialRefresh` |
 | [SplittingConstants](RTS/Dynamics/LinearLangevin/SplittingConstants.lean) | Langevin-limit autocorrelation time and full-refresh autoregression | `Schemes` |
 | [CostAtEveryRefreshTime](RTS/Dynamics/LinearLangevin/CostAtEveryRefreshTime.lean) | The cost of a draw with full refreshes at any time (ray tracer paper, online supplement, `prop:s-full-refreshes`(iv)) | namespace `RTS.CostAtEveryRefreshTime` |
+| [WideDirectionTime](RTS/Dynamics/LinearLangevin/WideDirectionTime.lean) | The autocorrelation time of a direction with variance `l` (paper: `sec:f-practice`, the cost per effective sample) | `WideDirectionTime` |
 
 ## Concentration
 
@@ -501,7 +502,10 @@ The directional thermostat (Algorithm 2): damping, step rule, bias of second ord
 | file | content | former name |
 |---|---|---|
 | [SplitBatchThermometer](RTS/Directional/Thermometer/SplitBatchThermometer.lean) | The reading of the thermometer and the temperature along one direction | `Thermometer` |
-| [KineticTemperatures](RTS/Directional/Thermometer/KineticTemperatures.lean) | Kinetic temperatures: the average over the directions and the Nosé-Hoover thermostat (paper: Section 7, running text) | `TextDirTemp` |
+| [KineticTemperatures](RTS/Directional/Thermometer/KineticTemperatures.lean) | Kinetic temperatures: the average over the directions and the Nosé-Hoover thermostat (ray tracer paper: Section 6.1, thermostat paper: Section 2.2) | `TextDirTemp` |
+| [EqualShares](RTS/Directional/Thermometer/EqualShares.lean) | The stationary law of SGNHT for equal noise shares (example for `ScalarThermostats`) | `EqualShares` |
+| [QuadraticTests](RTS/Directional/Thermometer/QuadraticTests.lean) | Quadratic test functions for the stationary law of a diffusion (for `ScalarThermostats`) | `QuadraticTests` |
+| [ScalarThermostats](RTS/Directional/Thermometer/ScalarThermostats.lean) | Directional temperatures of the Nosé-Hoover thermostat (paper: Section 6.1, the sentence on SGHMC and SGNHT) | `ScalarThermostats` |
 
 ### Harris: convergence from drift and minorization (Harris)
 
@@ -810,6 +814,9 @@ The stationary law of the ray tracer with exact gradients and with weak noise.
 | [DiscreteAutocorrelation](RTS/Bias/BiasRemarks/DiscreteAutocorrelation.lean) | Discrete autocorrelation times of the reference samplers (paper: `app:cost-table`) | `TextNoiseAR` |
 | [NoisyHmcEnergy](RTS/Bias/BiasRemarks/NoisyHmcEnergy.lean) | Noisy HMC: energy along a trajectory (paper: `sec:weak`) | `TextNoiseHmc` |
 | [TemperingFirstOrder](RTS/Bias/BiasRemarks/TemperingFirstOrder.lean) | First-order shift under tempering (paper: `ss:gauss`, `ss:behroozi`) | `TextNoiseTemper` |
+| [FreeParticle](RTS/Bias/BiasRemarks/FreeParticle.lean) | The free particle under noisy kicks: unconstrained momentum (paper: Section 2.2 and the caption of `fig:mechanism`) | `FreeParticle` |
+| [FreeParticleRay](RTS/Bias/BiasRemarks/FreeParticleRay.lean) | The free particle under noisy kicks: constant speed (paper: Section 2.2 and the caption of `fig:mechanism`) | `FreeParticleRay` |
+| [HmcNoiseVariance](RTS/Bias/BiasRemarks/HmcNoiseVariance.lean) | The variance that noise adds in HMC with quarter turns (paper: text before `eq:f-line-hmc`, Online Supplement) | `HmcNoiseVariance` |
 
 ## Cost
 
@@ -907,6 +914,8 @@ Exact gradients in high dimension.
 | [LimitChainRange](RTS/HighDim/ExactGradients/LimitChainRange.lean) | The limit chain over the range of trajectories (paper: `thm:limit-chain`(ii)-(iv), `ass:C`(i)) | `RadiusRange` |
 | [UnadjustedHmc](RTS/HighDim/ExactGradients/UnadjustedHmc.lean) | Moments of a standard normal momentum (paper: `thm:unadjusted`) | `RadiusHmc` |
 | [VarianceAtFixedStep](RTS/HighDim/ExactGradients/VarianceAtFixedStep.lean) | The variance on a standard normal target at a fixed step | namespace `RTS.FixedStepVariance` |
+| [RadialMapSlope](RTS/HighDim/ExactGradients/RadialMapSlope.lean) | The slope of the radial map at the typical shell (paper: `sec:s-mode`, `sec:f-equilibrium`) | `RadialMapSlope` |
+| [RescaledScores](RTS/HighDim/ExactGradients/RescaledScores.lean) | Rescaled scores on a standard normal target (paper: `eq:f-rescaled`) | `RescaledScores` |
 
 ### MeanField: the collective mode of a product target
 
@@ -1321,6 +1330,7 @@ Regression, networks and hierarchical models.
 | [TwoSidedAveragesExamples](RTS/Models/Posteriors/TwoSidedAveragesExamples.lean) | Examples for the two-sided error of averages (paper: `cor:models-examples`) | `MdlRunTwoEx` |
 | [ModelsAveragesBlocksExamples](RTS/Models/Posteriors/ModelsAveragesBlocksExamples.lean) | Networks with the Poisson likelihood (paper: `cor:models`) | `RvBEx` |
 | [ModelsWithDescentField](RTS/Models/Posteriors/ModelsWithDescentField.lean) | Models with a descent field, for predictors with any number of values | namespace `RTS.ModelsWithDescentField` |
+| [FunnelNotRegular](RTS/Models/Posteriors/FunnelNotRegular.lean) | A hierarchical model with an unknown scale is not regular (paper: Online Supplement, the examples after `thm:s-weak`) | `FunnelNotRegular` |
 
 ## Langevin
 
@@ -1333,8 +1343,8 @@ Strong noise and small steps: the Langevin limit.
 | [NoiseFrictionCost](RTS/Langevin/GaussianLangevin/NoiseFrictionCost.lean) | Noise friction and temperature error (paper: running text of `sec:weak`, `sec:strong`) | `TextNoiseCost` |
 | [LangevinLimitWhole](RTS/Langevin/GaussianLangevin/LangevinLimitWhole.lean) | The only stationary law of the limit linear chain (paper: `thm:limit`) | `LimitWhole` |
 | [OptimalDamping](RTS/Langevin/GaussianLangevin/OptimalDamping.lean) | The choice of the damping (paper: `prop:damping`) | `DampingChoice` |
-| [TunerRegimes](RTS/Langevin/GaussianLangevin/TunerRegimes.lean) | The step rule and its three regimes (paper: `e:tuner` and Section 8.2, running text) | `TextDirTuner` |
 | [CostOfFriction](RTS/Langevin/GaussianLangevin/CostOfFriction.lean) | The larger cost as a function of the total friction (paper on constant-speed samplers, online appendix, `thm:s-refreshes`(i)) | namespace `RTS.CostOfFriction` |
+| [StepRegimes](RTS/Langevin/GaussianLangevin/StepRegimes.lean) | The three limits of the step (paper: `eq:step-choice` and "The Three Limits of the Step" in the Online Supplement) | `StepRegimes` |
 
 ### CoordinateTimes: autocorrelation time of a coordinate of the chain
 
@@ -1507,6 +1517,7 @@ Metropolis tests, trees, acceptance.
 | [JointLimitOfEnergyError](RTS/Adjusted/RadialLimit/JointLimitOfEnergyError.lean) | The start, the energy error and the proposal together (paper on constant-speed samplers, online appendix, `thm:f-tested`) | namespace `RTS.JointLimit` |
 | [LimitOfTheTestedChain](RTS/Adjusted/RadialLimit/LimitOfTheTestedChain.lean) | The limit of the tested chain (paper on constant-speed samplers, online appendix, `thm:f-tested`) | namespace `RTS.TestedLimit` |
 | [TrajectoryWithAnyLength](RTS/Adjusted/RadialLimit/TrajectoryWithAnyLength.lean) | A trajectory in high dimensions with any number of steps (paper on constant-speed samplers, online appendix, `thm:f-tested`) | namespace `RTS.AnyLength` |
+| [QuarterTurnTimes](RTS/Adjusted/RadialLimit/QuarterTurnTimes.lean) | Autocorrelation times of the tested chain with quarter turns (paper: `sec:f-acceptance`, the cost with Metropolis adjustment) | `QuarterTurnTimes` |
 
 ### FarStarts: starts far from the mode and geometric ergodicity with a first KDK step
 
@@ -1590,8 +1601,7 @@ Metropolis tests, trees, acceptance.
 | file | content | former name |
 |---|---|---|
 | [AcceptanceDefs](RTS/Adjusted/GeneralAcceptance/AcceptanceDefs.lean) | The acceptance rate of the ray tracer on general targets: definitions | `AccDefs` |
-| [AcceptanceTargetFamilies](RTS/Adjusted/GeneralAcceptance/AcceptanceTargetFamilies.lean) | Normal laws and logistic regression in the class of the acceptance theorem (paper: `cor:acceptance-examples`) | `AccExClass` |
-| [AcceptanceRidge](RTS/Adjusted/GeneralAcceptance/AcceptanceRidge.lean) | Ridge functions: a class of targets for the acceptance theorem (paper: `thm:acceptance`) | `AccExRidge` |
+| [AcceptanceRidge](RTS/Adjusted/GeneralAcceptance/AcceptanceRidge.lean) | Ridge functions: derivatives of the potential (paper: `thm:test`, examples) | `AccExRidge` |
 | [FrobeniusNorm](RTS/Adjusted/GeneralAcceptance/FrobeniusNorm.lean) | The Frobenius norm of linear maps (paper: `thm:acceptance`) | `AccFro` |
 | [KickDerivative](RTS/Adjusted/GeneralAcceptance/KickDerivative.lean) | The derivative of the kick on the unit sphere (paper: `thm:acceptance`) | `AccKick` |
 | [KickRadialPart](RTS/Adjusted/GeneralAcceptance/KickRadialPart.lean) | The radial part of the energy error at a midpoint (paper: `thm:acceptance`) | `AccKickRad` |
@@ -1615,12 +1625,12 @@ Metropolis tests, trees, acceptance.
 | [WarmStartRejections](RTS/Adjusted/GeneralAcceptance/WarmStartRejections.lean) | Rejections of a chain from a start with a bounded density | `AccTeleWarm` |
 | [AcceptanceGeneralTargets](RTS/Adjusted/GeneralAcceptance/AcceptanceGeneralTargets.lean) | The acceptance rate of the exact sampler on general targets (paper: `thm:acceptance`) | `AccMain` |
 | [AcceptanceFromPotential](RTS/Adjusted/GeneralAcceptance/AcceptanceFromPotential.lean) | The assumptions of the acceptance theorem in terms of the potential (paper: `thm:acceptance`) | `AccMainClass` |
-| [AcceptanceCorollaries](RTS/Adjusted/GeneralAcceptance/AcceptanceCorollaries.lean) | The acceptance theorem for logistic regression (paper: `cor:acceptance-examples` and the text after `thm:acceptance`) | `AccEx` |
 | [AcceptanceNormalLimit](RTS/Adjusted/GeneralAcceptance/AcceptanceNormalLimit.lean) | How far the constant of the acceptance theorem is from the limit on the normal law (paper: text after `thm:acceptance`) | `AccExLimit` |
 | [RejectionAtMidpointNormal](RTS/Adjusted/GeneralAcceptance/RejectionAtMidpointNormal.lean) | The standard normal law in the class of targets (paper: `thm:acceptance`) | `AccPointEx` |
 | [AcceptanceWarmStart](RTS/Adjusted/GeneralAcceptance/AcceptanceWarmStart.lean) | Refreshes and warm starts with the bound of `thm:acceptance` | `AccTeleMain` |
 | [AcceptanceWarmRefreshed](RTS/Adjusted/GeneralAcceptance/AcceptanceWarmRefreshed.lean) | Refreshes and warm starts with either bound of `thm:acceptance` | `RvAWarm` |
 | [RidgeLinearTerm](RTS/Adjusted/GeneralAcceptance/RidgeLinearTerm.lean) | Ridge functions with a linear term (paper on constant-speed samplers, online appendix, `thm:s-test`(iii)) | namespace `RTS.RidgeLinearTerm` |
+| [LogisticRejection](RTS/Adjusted/GeneralAcceptance/LogisticRejection.lean) | The rejection rate for logistic regression with a normal prior (paper: text after `thm:test`, and text after `thm:s-test`) | `LogisticRejection` |
 
 ## Optimality
 
@@ -1971,3 +1981,4 @@ Targets near a Gaussian, the warm-up, many data, long runs.
 | [OneStepAllStarts](RTS/LargeData/AllTimes/OneStepAllStarts.lean) | One step of the ray tracer and of the comparison chain, for every start | namespace `RTS.OneStepAllStarts` |
 | [PrintedCoefficients](RTS/LargeData/AllTimes/PrintedCoefficients.lean) | Strong noise with the printed coefficients of the Lyapunov function | namespace `RTS.PrintedCoefficients` |
 | [LongLangevinHighFriction](RTS/LargeData/AllTimes/LongLangevinHighFriction.lean) | The drift of the Lyapunov function for a large friction (paper: `thm:long-langevin`) | `LngHigh` |
+| [FrictionThreshold](RTS/LargeData/AllTimes/FrictionThreshold.lean) | The friction condition in numbers (paper: text after `thm:strong`, and `eq:s-friction`) | `FrictionThreshold` |

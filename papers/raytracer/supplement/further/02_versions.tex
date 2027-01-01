@@ -89,10 +89,11 @@ The velocity therefore takes up variance at the rate $\kappa_\gamma\sigma^2h$ pe
 \[
 \kappa_\gamma\sigma^2h\cdot\frac2\cpi\int_0^{\cpi/2}\Bigl(\frac\cpi4\cos^2t + \frac{2t - \sin2t}4\Bigr)\dd t = \kappa_\gamma\sigma^2h\Bigl(\frac\cpi4 - \frac1{2\cpi}\Bigr) .
 \]
-This is $1 - 2/\cpi^2 = 0.797$ times the value $b$ at the end of the trajectory. Multiplied by $\frac12D$ it is the shift of the mean of $L$, and it is equal to one at
+This is $1 - 2/\cpi^2 = 0.797$ times the value $b$ at the end of the trajectory (\lean{HmcNoiseVariance.mean\_variance}). Multiplied by $\frac12D$ it is the shift of the mean of $L$, and it is equal to one at
 \begin{equation}\label{eq:f-line-hmc}
-\sigma^2 = \frac2{\kappa_\gamma\bigl(\frac\cpi4 - \frac1{2\cpi}\bigr)Dh},\qquad\kappa_\gamma = \frac78 .
+\sigma^2 = \frac2{\kappa_\gamma\bigl(\frac\cpi4 - \frac1{2\cpi}\bigr)Dh},\qquad\kappa_\gamma = \frac78
 \end{equation}
+(\lean{HmcNoiseVariance.line\_hmc}).
 The first line falls like $\sigma\propto1/h$ and the second one like $\sigma\propto1/\sqrt h$. At the smallest step of the figure the code makes $209$ steps in a quarter turn, and the two formulas give $\sigma = 7.23$ and $\sigma = 0.220$. The lines in the figure use these values of $h$, and for HMC they use the exact recursion of the second moments over the $K$ steps in place of the integral. At the five steps of the figure this recursion has a factor between $0.870$ and $0.874$ in place of $\kappa_\gamma$.
 
 \subsection{Random Durations}

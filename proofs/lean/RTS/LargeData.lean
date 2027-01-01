@@ -151,6 +151,7 @@ import RTS.LargeData.AllTimes.LongRunsTheorem
 import RTS.LargeData.AllTimes.OneStepAllStarts
 import RTS.LargeData.AllTimes.PrintedCoefficients
 import RTS.LargeData.AllTimes.LongLangevinHighFriction
+import RTS.LargeData.AllTimes.FrictionThreshold
 import RTS.LargeData.GaussianRates.RateFromCutMean
 import RTS.LargeData.Logistic.LogisticRegularData
 import RTS.LargeData.NearMode.ChainNearMode
@@ -178,5 +179,5 @@ import RTS.LargeData.Window.PosteriorRelativeRate
 * `Logistic`: convex losses and logistic regression (6 files)
 * `LongRuns`: long runs with a safeguard (15 files)
 * `CostLargeData`: the cost law for large data sets (19 files)
-* `AllTimes`: long runs on strongly log-concave targets (30 files)
+* `AllTimes`: long runs on strongly log-concave targets (31 files)
 -/
