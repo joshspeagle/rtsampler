@@ -1,12 +1,13 @@
 import RTS.Adjusted.FarStarts.FarTrajectories
 
 /-!
-# Energy errors far from the mode (paper: `prop:far-start`)
+# Energy errors far from the mode (paper: `prop:f-far`)
 
 `Al s` is the filter of the states with a large score whose direction is close to the one of the score. Every DKD and every KDK
 step maps it to itself, and its energy error is at most `τ + o(1)` there. `Cone s η` is the filter of the states with a large
-score and a direction whose cosine with the score is at least `-1 + η`. A KDK step maps it to `Al s`, with an energy error of
-at most `τ + o(1)`. The energy error of a DKD step tends to infinity if the cosine is also at most `1 - η`.
+score and a direction whose cosine `α` with the score is at least `-1 + η`. A KDK step maps it to `Al s`, with an energy error
+of at most `τ + (D-1) log ((1 + α)/2) + o(1)`, where the logarithm comes from the normalizer of the first kick (`cone_lk`). The
+energy error of a DKD step tends to infinity if the cosine is also at most `1 - η`.
 -/
 
 open Real Set Filter Topology
@@ -123,6 +124,38 @@ theorem al_lk (n0 : 0 < n) (a0 : 0 < a) : Tendsto (fun z : Phase E => lk n a (s 
     linarith
   · have := lk_le n0 a0 (s z.1) z.2
     linarith
+
+/-- On the cone `n log Z ≤ a |σ| + n log ((1 + α)/2) + o(1)`, where `α` is the cosine with the score `σ`. -/
+theorem cone_lk (n0 : 0 < n) (a0 : 0 < a) (η0 : 0 < η) {ε : ℝ} (ε0 : 0 < ε) : ∀ᶠ z in Cone s η,
+    lk n a (s z.1) z.2 ≤ a * ‖s z.1‖ + n * log ((1 + ⟪(z.2 : E), sh s z.1⟫) / 2) + ε := by
+  have l1 : Tendsto (fun z : Phase E => n * (2 / η * exp (-(2 * (a * ‖s z.1‖ / n))))) (Cone s η) (𝓝 0) := by
+    have := ((cone_big (s := s) (η := η)).const_mul_atTop a0).atTop_div_const n0
+    simpa using ((tendsto_exp_neg_atTop_nhds_zero.comp (this.const_mul_atTop two_pos)).const_mul (2 / η)).const_mul n
+  filter_upwards [l1.eventually (ge_mem_nhds ε0), cone_big.eventually_gt_atTop 0, mem_inf_of_right (mem_principal_self _)]
+    with z a1 p a2
+  obtain ⟨δ, q, hδ, d0, e0, -, q1, zp, e, -⟩ := kick_eq n0 a0 (norm_pos_iff.mp p) z.2
+  have hq : η ≤ 1 + q := by
+    have : (-1 + η) * ‖s z.1‖ ≤ q * ‖s z.1‖ := e0 ▸ a2
+    linarith [le_of_mul_le_mul_right this p]
+  have eq : ⟪(z.2 : E), sh s z.1⟫ = q := by rw [sh, inner_smul_right, ← e0]; field_simp
+  have r0 : 0 < (1 + q) / 2 := by linarith
+  have up : cosh δ + q * sinh δ ≤ exp δ * ((1 + q) / 2) * exp (2 / η * exp (-(2 * δ))) := by
+    have e1 : cosh δ + q * sinh δ = exp δ * ((1 + q) / 2 + (1 - q) / 2 * exp (-(2 * δ))) := by
+      have : exp δ * exp (-(2 * δ)) = exp (-δ) := by rw [← exp_add]; congr 1; ring
+      rw [cosh_eq, sinh_eq]; linear_combination (-(1 - q) / 2) * this
+    rw [e1, mul_assoc]
+    gcongr
+    calc (1 + q) / 2 + (1 - q) / 2 * exp (-(2 * δ)) ≤ (1 + q) / 2 + (1 + q) / η * exp (-(2 * δ)) := by
+          refine add_le_add le_rfl (mul_le_mul_of_nonneg_right ?_ (exp_pos _).le)
+          exact (show (1 - q) / 2 ≤ 1 by linarith).trans ((one_le_div η0).mpr hq)
+      _ = (1 + q) / 2 * (2 / η * exp (-(2 * δ)) + 1) := by field_simp; ring
+      _ ≤ _ := by gcongr; exact add_one_le_exp _
+  have lg := log_le_log zp up
+  rw [log_mul (by positivity) (exp_ne_zero _), log_mul (exp_ne_zero _) r0.ne', log_exp, log_exp] at lg
+  rw [e, eq]
+  calc n * log (cosh δ + q * sinh δ) ≤ n * (δ + log ((1 + q) / 2) + 2 / η * exp (-(2 * δ))) := by gcongr
+    _ = a * ‖s z.1‖ + n * log ((1 + q) / 2) + n * (2 / η * exp (-(2 * δ))) := by rw [hδ]; field_simp
+    _ ≤ _ := by rw [hδ]; gcongr
 
 /-- The direction is close to the one of the score. -/
 theorem al_dir : Tendsto (fun z : Phase E => (z.2 : E) - sh s z.1) (Al s) (𝓝 0) := by

@@ -70,6 +70,16 @@ for X in (1e1, 1e2, 1e3):
     print(f"far start |x| = {X:.0f}, p = {p}: acceptance {np.mean(acc):.3f} +- {np.std(acc) / math.sqrt(200):.3f} (limit {1 - p})")
 assert abs(np.mean(acc) - (1 - p)) < 4 * np.std(acc) / math.sqrt(200) + .01
 
+# the two lower bounds for far starts, with z = K M h^2: E min{1, exp(-z D/4) (2/(1 + alpha))^(D - 1)} >= 1 - (z D/(D - 1))^((D - 1)/2)
+rows = []
+for d in (2, 3, 10, 100, 1000):
+    g = (np.arange(200000) + .5) / 200000 * math.pi; lw = (d - 2) * np.log(np.sin(g)); w = np.exp(lw - lw.max()); w /= w.sum()
+    for z in (.01, .1, .4, .9, 2.):
+        first = (w * np.exp(np.minimum(0, -z * d / 4 - (d - 1) * np.log((1 + np.cos(g)) / 2)))).sum()
+        second = 1 - (z * d / (d - 1))**((d - 1) / 2); rows.append((first - second, first - math.exp(-z * d / 4)))
+        assert first >= second - 1e-6 and first >= math.exp(-z * d / 4) - 1e-6
+print("lower bounds for far starts in 25 cases: smallest first - second %.1e, smallest first - exp(-z D/4) %.1e" % tuple(np.min(rows, axis=0)))
+
 # refreshes inside a tested trajectory: invariance of N(0, I) for order R S R S R (palindrome), D = 3, large step
 D = 3; sD = math.sqrt(D); h = 0.9; nu = 0.7; n = 400000
 x = rng.normal(size=(n, D)); u = rng.normal(size=(n, D)); u /= np.linalg.norm(u, axis=1)[:, None]

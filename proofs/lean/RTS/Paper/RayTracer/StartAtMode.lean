@@ -1,5 +1,6 @@
 import RTS.Paper.RayTracer.Test
 import RTS.Adjusted.OffShell.AdjustedChainFromMode
+import RTS.Adjusted.OffShell.FollowLimitUntilRejection
 import RTS.Adjusted.OffShell.UntestedReachShell
 
 /-!
@@ -8,14 +9,17 @@ import RTS.Adjusted.OffShell.UntestedReachShell
 The paper shows in the figure on the Metropolis test that a chain with the test can remain where its first trajectory from the mode has put it. The Online
 Supplement states this for the standard normal target in its section on a start at the mode:
 
-> **Proposition (A start at the mode).** Let `π = N(0, I)`, let the scores be exact, and start every trajectory with a full refresh. Let
-> `D → ∞`, `h → 0`, `h √D → ∞` and `K h → ϑ > 0`, and let the chain start at `x = 0`.
+> **Proposition (A start at the mode).** Let `π = N(0, I)` with `D ≥ 2`, let the scores be exact, start every trajectory with a
+> full refresh, and let the chain start at `x = 0`.
 >
-> (i) With Metropolis adjustment, the first trajectory ends at distance `K h √D` from the mode and is always accepted. If `ϑ > 1`, then for every `n`
-> the probability that the chain is still at this point after `n` further trajectories converges to one.
+> (i) With Metropolis adjustment, the first trajectory ends at distance `K h √D` from the mode and is always accepted.
 >
-> (ii) Without Metropolis adjustment and for `ϑ < π/√2`, there is for every `ε > 0` a number `n₀` such that for every `n ≥ n₀` the position after `n`
-> trajectories satisfies `| |x|/√D - 1 | ≤ ε` with probability converging to one.
+> (ii) For every `ϑ > 1` there are `c, δ > 0` such that for all `D ≥ 2`, `h ≤ δ`, `K` with `|K h - ϑ| ≤ δ`, and `n`, the
+> adjusted chain stays at this point during the next `n` trajectories with probability at least `1 - 3 n exp (-c D h²)`.
+>
+> (iii) Let `0 < ϑ ≤ π/√2`, `D → ∞`, `h → 0` and `K h → ϑ`. Without Metropolis adjustment, there is for every `ε > 0` a number
+> `n₀` such that for every `n ≥ n₀` the position after `n` trajectories satisfies `| |x|/√D - 1 | ≤ ε` with probability
+> converging to one.
 
 **Where to look.** `refreshed` is a trajectory without the test, `refreshedTested` is a trajectory with the test, and `start_at_mode` is the
 statement. The states, the energy error and the test are those of Theorem 11 (file `Test.lean`).
@@ -26,11 +30,12 @@ random number `U`. `(Measure.infinitePi fun _ => ρ).real A` is the probability 
 distribution `ρ`.
 
 **Differences from the text.**
-* The limits are written out: for every `p > 0` there are bounds for `D`, `h`, `h √D` and `K h` for which the probability is at least `1 - p`. For
-  part (ii) the condition `h √D → ∞` is not needed.
+* The limits in part (iii) are written out: for every `p > 0` there are bounds for `D`, `h` and `K h` for which the probability
+  is at least `1 - p`.
 * The velocity before the first refresh is any vector of length `√D`. The refresh replaces it.
 
-**The conditions can hold.** They are conditions on numbers, and they are true for `D = n⁴`, `h = 1/n` and `K = ⌊ϑ n⌋` with a large `n`.
+**The conditions can hold.** They are conditions on numbers. In every dimension `D ≥ 2`, `h = ϑ/K` with a large `K` satisfies
+those of part (ii), and `D = n⁴`, `h = 1/n` and `K = ⌊ϑ n⌋` with a large `n` satisfy those of parts (ii) and (iii).
 -/
 
 open MeasureTheory ProbabilityTheory Real
@@ -215,12 +220,13 @@ theorem leaves (hD : 2 ≤ Module.finrank ℝ E) {h : ℝ} (h0 : 0 < h) (K : ℕ
   simp only [a]
   rw [energy_word hD h0]
 
-/-- **A chain that rarely leaves its place.** The first step brings the chain to the distance `r`. If the chain leaves a position at the distance `r` with a
-probability of at most `q`, it is at another position after `n` further steps with a probability of at most `n q`. -/
+/-- **A chain that rarely leaves its place.** The first step brings the chain to the distance `r`. If the chain leaves a
+position at the distance `r` with a probability of at most `q`, it leaves the first position during `n` further steps with a
+probability of at most `n q`. -/
 theorem rarely_leaves {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} [IsProbabilityMeasure ρ] {F : State E → Ω → State E}
     (mF : Measurable fun q : State E × Ω => F q.1 q.2) (z : State E) {r : ℝ} (first : ∀ w, ‖(F z w).1‖ = r) {q : ℝ≥0∞}
     (hq : ∀ s : State E, ‖s.1‖ = r → ρ {w | (F s w).1 ≠ s.1} ≤ q) (n : ℕ) :
-    (Measure.infinitePi fun _ : ℕ => ρ) {ω | (path F z ω (n + 1)).1 ≠ (path F z ω 1).1} ≤ n * q := by
+    (Measure.infinitePi fun _ : ℕ => ρ) {ω | ∀ k ≤ n, (path F z ω (k + 1)).1 = (path F z ω 1).1}ᶜ ≤ n * q := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -230,15 +236,18 @@ theorem rarely_leaves {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} [IsPro
     have mp : Measurable[CostSequential.past Ω (n + 1)] fun ω : ℕ → Ω => path F z ω (n + 1) := by
       simp only [path_eq]; exact GrowRuns.run_meas mF z (n + 1)
     have mp' : Measurable fun ω : ℕ → Ω => path F z ω (n + 1) := mp.mono (CostSequential.past_le _) le_rfl
-    have sub : {ω : ℕ → Ω | (path F z ω (n + 1 + 1)).1 ≠ (path F z ω 1).1} ⊆
-        {ω | (path F z ω (n + 1)).1 ≠ (path F z ω 1).1} ∪ (fun ω => (path F z ω (n + 1), ω (n + 1))) ⁻¹' B := fun ω hω => by
-      by_cases e : (path F z ω (n + 1)).1 = (path F z ω 1).1
-      · refine Or.inr ⟨?_, ?_⟩
+    have sub : {ω : ℕ → Ω | ∀ k ≤ n + 1, (path F z ω (k + 1)).1 = (path F z ω 1).1}ᶜ ⊆
+        {ω | ∀ k ≤ n, (path F z ω (k + 1)).1 = (path F z ω 1).1}ᶜ ∪
+          (fun ω => (path F z ω (n + 1), ω (n + 1))) ⁻¹' B := fun ω hω => by
+      by_cases H : ∀ k ≤ n, (path F z ω (k + 1)).1 = (path F z ω 1).1
+      · have e := H n le_rfl
+        refine Or.inr ⟨?_, fun h => hω fun k hk => ?_⟩
         · change ‖(path F z ω (n + 1)).1‖ = r
           rw [e]; exact first _
-        · change (path F z ω (n + 1 + 1)).1 ≠ (path F z ω (n + 1)).1
-          rw [e]; exact hω
-      · exact Or.inl e
+        · rcases Nat.le_succ_iff.mp hk with h' | rfl
+          · exact H k h'
+          · exact Eq.trans h e
+      · exact Or.inl H
     have pr : (Measure.infinitePi fun _ : ℕ => ρ) ((fun ω => (path F z ω (n + 1), ω (n + 1))) ⁻¹' B) ≤ q := by
       have law := CostSequential.law_pair (ν := ρ) mp
       rw [← Measure.map_apply (mp'.prodMk (measurable_pi_apply _)) mB]
@@ -253,7 +262,7 @@ theorem rarely_leaves {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} [IsPro
             · have : Prod.mk s ⁻¹' B = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun w hw => hs hw.1
               rw [this, measure_empty]; exact zero_le
         _ = q := by simp
-    calc (Measure.infinitePi fun _ : ℕ => ρ) {ω | (path F z ω (n + 1 + 1)).1 ≠ (path F z ω 1).1} ≤ n * q + q :=
+    calc _ ≤ n * q + q :=
           (measure_mono sub).trans ((measure_union_le _ _).trans (add_le_add ih pr))
       _ = ((n + 1 : ℕ) : ℝ≥0∞) * q := by push_cast; ring
 
@@ -309,52 +318,63 @@ section Limits
 open Sampler (DKD unif)
 open GaussianStart (L0)
 
-/-- **The part (i), the chain with the test.** -/
-theorem stuck {ϑ : ℝ} (h1 : 1 < ϑ) (n : ℕ) {p : ℝ} (hp : 0 < p) : ∃ δ : ℝ, 0 < δ ∧ ∃ H₀ : ℝ, ∃ D₀ : ℕ,
+/-- **Part (ii), the chain with the test.** -/
+theorem stuck {ϑ : ℝ} (h1 : 1 < ϑ) : ∃ c : ℝ, 0 < c ∧ ∃ δ : ℝ, 0 < δ ∧
     ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ δ → H₀ ≤ h * √(dim E) → |K * h - ϑ| ≤ δ →
-        ∀ z : State E, z.1 = 0 → ‖z.2‖ = √(dim E) → 1 - p ≤
+      2 ≤ Module.finrank ℝ E → ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ δ → |K * h - ϑ| ≤ δ →
+        ∀ z : State E, z.1 = 0 → ‖z.2‖ = √(dim E) → ∀ n : ℕ, 1 - 3 * n * exp (-(c * dim E * h ^ 2)) ≤
           (Measure.infinitePi fun _ : ℕ => (stdGaussian E).prod (volume : Measure unitInterval)).real
-            {ω | (path (refreshedTested h K) z ω (n + 1)).1 = (path (refreshedTested h K) z ω 1).1} := by
+            {ω | ∀ k ≤ n, (path (refreshedTested h K) z ω (k + 1)).1 = (path (refreshedTested h K) z ω 1).1} := by
   have ϑ0 : 0 < ϑ := zero_lt_one.trans h1
-  have e0 : 0 < p / (n + 1) := by positivity
   have b0 : 0 < ShadowWord.beta (DKD 1) := by rw [ShadowWord.const_DKD.2]; norm_num
-  obtain ⟨d, d0, H₀, -, D₀, D2, A⟩ := ShelMode.low (l := fun _ : Unit => DKD 1) (fun _ => ShelSign.comp_DKD) (fun _ => rfl)
-    (ShelMode.sign_mode ϑ0 (Or.inl ⟨b0, h1⟩)) e0
-  refine ⟨d, d0, H₀, D₀, fun E _ _ _ _ _ hD h K h0 hd hH hK z hx hz => ?_⟩
-  have hD2 : 2 ≤ Module.finrank ℝ E := D2.trans hD
-  have r0 : √(dim E) ≠ 0 := (root_pos hD2).ne'
+  have κ0 := ShelMode.sign_mode ϑ0 (Or.inl ⟨b0, h1⟩)
+  obtain ⟨d, d0, D₀, D2, A⟩ := ShelNext.reject_rate (l := fun _ : Unit => DKD 1) (fun _ => ShelSign.comp_DKD) (fun _ => rfl) ϑ0
+    (half_pos κ0) (half_lt_self κ0)
+  obtain ⟨c, hc⟩ : ∃ c, c = min (ShadowWord.beta (DKD 1) * (ϑ ^ 2 - ShelFlow.mt ϑ ϑ) / 2) (1 / (D₀ * d ^ 2)) := ⟨_, rfl⟩
+  have D1 : (0 : ℝ) < D₀ := by exact_mod_cast (by omega : 0 < D₀)
+  refine ⟨c, by rw [hc]; positivity, d, d0, fun E _ _ _ _ _ hD h K h0 hd hK z hx hz n => ?_⟩
+  have r0 : √(dim E) ≠ 0 := (root_pos hD).ne'
+  have dD : 0 < dim E := by have := one_lt_dim hD; linarith
+  obtain ⟨p, hp⟩ : ∃ p, p = 3 * exp (-(c * dim E * h ^ 2)) := ⟨_, rfl⟩
+  have p0 : 0 < p := by rw [hp]; positivity
   have q := rarely_leaves (ρ := (stdGaussian E).prod (volume : Measure unitInterval)) (refreshedTested_meas h K) z
-    (fun w => (first_trajectory hD2 h0 K hx hz w).2) (q := ENNReal.ofReal (p / (n + 1))) (fun s hs => by
-      refine (leaves hD2 h0 K s).trans ?_
-      refine A E hD K (fun _ => ()) s.1 (h * √(dim E)) hH ?_ ?_ ?_
+    (fun w => (first_trajectory hD h0 K hx hz w).2) (q := ENNReal.ofReal p) (fun s hs => by
+      rcases lt_or_ge (Module.finrank ℝ E) D₀ with small | large
+      -- in a small dimension the bound is at least one
+      · refine prob_le_one.trans (ENNReal.one_le_ofReal.mpr ?_)
+        have a : dim E ≤ D₀ := by rw [dim]; exact_mod_cast small.le
+        have b : c * dim E * h ^ 2 ≤ 1 := by
+          calc c * dim E * h ^ 2 ≤ 1 / (D₀ * d ^ 2) * D₀ * d ^ 2 := by gcongr; rw [hc]; exact min_le_right _ _
+            _ = 1 := by field_simp
+        have e : exp (-1) ≤ exp (-(c * dim E * h ^ 2)) := exp_le_exp.mpr (by linarith)
+        rw [hp]; linarith [exp_neg_one_gt_d9]
+      refine (leaves hD h0 K s).trans ((A E large K (fun _ => ()) s.1 (h * √(dim E)) (by positivity) ?_ ?_ ?_).trans ?_)
       · rwa [mul_div_assoc, div_self r0, mul_one]
       · rwa [hs, mul_div_assoc, div_self r0, mul_one]
-      · rwa [← mul_assoc, mul_div_assoc, div_self r0, mul_one]) n
+      · rwa [← mul_assoc, mul_div_assoc, div_self r0, mul_one]
+      · rw [hp, mul_pow, sq_sqrt dD.le, mul_comm (h ^ 2), ← mul_assoc]
+        gcongr
+        rw [hc]; exact min_le_left _ _) n
   have mA : MeasurableSet {ω : ℕ → E × unitInterval |
-      (path (refreshedTested h K) z ω (n + 1)).1 = (path (refreshedTested h K) z ω 1).1} := by
+      ∀ k ≤ n, (path (refreshedTested h K) z ω (k + 1)).1 = (path (refreshedTested h K) z ω 1).1} := by
     have m : ∀ k, Measurable fun ω : ℕ → E × unitInterval => (path (refreshedTested h K) z ω k).1 := fun k =>
       ((path_meas (refreshedTested_meas h K) k).comp ((measurable_const (a := z)).prodMk measurable_id)).fst
-    exact measurableSet_eq_fun (m _) (m _)
-  have c : (Measure.infinitePi fun _ : ℕ => (stdGaussian E).prod (volume : Measure unitInterval)).real
-      {ω | (path (refreshedTested h K) z ω (n + 1)).1 = (path (refreshedTested h K) z ω 1).1}ᶜ ≤ p := by
-    rw [measureReal_def]
-    refine ENNReal.toReal_le_of_le_ofReal hp.le (q.trans ?_)
-    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-    nlinarith
-  rw [probReal_compl_eq_one_sub mA] at c
-  linarith
+    simp only [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun k => MeasurableSet.iInter fun _ => measurableSet_eq_fun (m _) (m _)
+  have e : 3 * n * exp (-(c * dim E * h ^ 2)) = n * p := by rw [hp]; ring
+  rw [e]
+  refine real_of_le (by positivity) ?_
+  rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, ← compl_compl {ω | _}, prob_compl_eq_one_sub mA.compl]
+  exact tsub_le_tsub_left q 1
 
-/-- **The part (ii), the chain without the test.** -/
-theorem free_chain {ϑ : ℝ} (h0 : 0 < ϑ) (h2 : ϑ < π / √2) {ε : ℝ} (hε : 0 < ε) : ∃ n₀ : ℕ, ∀ n, n₀ ≤ n → ∀ p : ℝ, 0 < p →
+/-- **Part (iii), the chain without the test.** -/
+theorem free_chain {ϑ : ℝ} (h0 : 0 < ϑ) (h2 : ϑ ≤ π / √2) {ε : ℝ} (hε : 0 < ε) : ∃ n₀ : ℕ, ∀ n, n₀ ≤ n → ∀ p : ℝ, 0 < p →
     ∃ δ : ℝ, 0 < δ ∧ ∃ D₀ : ℕ,
     ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
       D₀ ≤ Module.finrank ℝ E → ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ δ → |K * h - ϑ| ≤ δ →
         ∀ z : State E, z.1 = 0 → 1 - p ≤ (Measure.infinitePi fun _ : ℕ => stdGaussian E).real
           {ω | |‖(path (refreshed h K) z ω n).1‖ / √(dim E) - 1| ≤ ε} := by
-  have hϑ : ϑ * √2 < π := (lt_div_iff₀ (by positivity)).mp h2
+  have hϑ : ϑ * √2 ≤ π := (le_div_iff₀ (by positivity)).mp h2
   obtain ⟨n₀, H⟩ := ShelWarm.warm_mode (Measure.dirac ()) (l := fun _ : Unit => DKD 1) (fun _ => ShelSign.comp_DKD) h0 hϑ hε
   refine ⟨n₀, fun n hn p hp => ?_⟩
   obtain ⟨d, d0, D₀, D2, A⟩ := H n hn hp
@@ -403,19 +423,22 @@ end Limits
 
 /-- **A start at the mode** (`prop:s-start` of the Online Supplement). -/
 theorem start_at_mode :
-    -- (i) With the test, the first trajectory from the mode is accepted for all random numbers and ends at the distance `K h √D`.
+    -- (i) With the test, the first trajectory from the mode is accepted for all random numbers and ends at the
+    -- distance `K h √D`.
     (∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E], 2 ≤ Module.finrank ℝ E →
       ∀ (h : ℝ) (K : ℕ), 0 < h → ∀ z : State E, z.1 = 0 → ‖z.2‖ = √(dim E) → ∀ ω : E × unitInterval,
         refreshedTested h K z ω = refreshed h K z ω.1 ∧ ‖(refreshedTested h K z ω).1‖ = K * h * √(dim E)) ∧
-    -- For `ϑ > 1` the chain is still at this point after `n` further trajectories, with probability converging to one.
-    (∀ ϑ : ℝ, 1 < ϑ → ∀ (n : ℕ) (p : ℝ), 0 < p → ∃ δ : ℝ, 0 < δ ∧ ∃ H₀ : ℝ, ∃ D₀ : ℕ,
+    -- (ii) For `ϑ > 1` the chain stays at this point during all of `n` further trajectories with probability at least
+    -- `1 - 3 n exp (-c D h²)`.
+    (∀ ϑ : ℝ, 1 < ϑ → ∃ c : ℝ, 0 < c ∧ ∃ δ : ℝ, 0 < δ ∧
       ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-        D₀ ≤ Module.finrank ℝ E → ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ δ → H₀ ≤ h * √(dim E) → |K * h - ϑ| ≤ δ →
-          ∀ z : State E, z.1 = 0 → ‖z.2‖ = √(dim E) → 1 - p ≤
+        2 ≤ Module.finrank ℝ E → ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ δ → |K * h - ϑ| ≤ δ →
+          ∀ z : State E, z.1 = 0 → ‖z.2‖ = √(dim E) → ∀ n : ℕ, 1 - 3 * n * exp (-(c * dim E * h ^ 2)) ≤
             (Measure.infinitePi fun _ : ℕ => (stdGaussian E).prod (volume : Measure unitInterval)).real
-              {ω | (path (refreshedTested h K) z ω (n + 1)).1 = (path (refreshedTested h K) z ω 1).1}) ∧
-    -- (ii) Without Metropolis adjustment and for `ϑ < π/√2`, the position after `n ≥ n₀` trajectories is close to the distance `√D`.
-    (∀ ϑ : ℝ, 0 < ϑ → ϑ < π / √2 → ∀ ε : ℝ, 0 < ε → ∃ n₀ : ℕ, ∀ n, n₀ ≤ n → ∀ p : ℝ, 0 < p → ∃ δ : ℝ, 0 < δ ∧ ∃ D₀ : ℕ,
+              {ω | ∀ k ≤ n, (path (refreshedTested h K) z ω (k + 1)).1 = (path (refreshedTested h K) z ω 1).1}) ∧
+    -- (iii) Without Metropolis adjustment and for `ϑ ≤ π/√2`, the position after `n ≥ n₀` trajectories is close to the
+    -- distance `√D`.
+    (∀ ϑ : ℝ, 0 < ϑ → ϑ ≤ π / √2 → ∀ ε : ℝ, 0 < ε → ∃ n₀ : ℕ, ∀ n, n₀ ≤ n → ∀ p : ℝ, 0 < p → ∃ δ : ℝ, 0 < δ ∧ ∃ D₀ : ℕ,
       ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
         D₀ ≤ Module.finrank ℝ E → ∀ (h : ℝ) (K : ℕ), 0 < h → h ≤ δ → |K * h - ϑ| ≤ δ →
           ∀ z : State E, z.1 = 0 → 1 - p ≤ (Measure.infinitePi fun _ : ℕ => stdGaussian E).real
@@ -424,6 +447,6 @@ theorem start_at_mode :
       let _ : MeasurableSpace E := borel E
       have : BorelSpace E := ⟨rfl⟩
       exact first_trajectory hD h0 K hx hz ω,
-    fun _ h1 n _ hp => stuck h1 n hp, fun _ h0 h2 _ hε => free_chain h0 h2 hε⟩
+    fun _ h1 => stuck h1, fun _ h0 h2 _ hε => free_chain h0 h2 hε⟩
 
 end RTS.Paper.RayTracer

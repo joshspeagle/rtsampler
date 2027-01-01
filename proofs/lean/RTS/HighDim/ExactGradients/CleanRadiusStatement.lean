@@ -152,7 +152,7 @@ theorem concentration {ϑ₀ ϑ₁ : ℝ} (hϑ : 0 < ϑ₀) (h01 : ϑ₀ ≤ ϑ�
   have ex : ∫⁻ x, ENNReal.ofReal (exp (θ * D * √(rad (D - 1) x))) ∂μ ≤ ENNReal.ofReal (2 * exp (θ * D * (√M₀ + ϑ))) := by
     have m := rad_measurable (E := E) (D - 1)
     refine drift_exp inv (g := fun x => θ * D * √(rad (D - 1) x)) (by fun_prop) (exp_pos _).le fun x => ?_
-    refine drift_step At hM₀ es s0 q1 (by omega) q3 (by positivity) r2 ?_ x
+    refine drift_step At hM₀ es s0 q1 q3 (by positivity) r2 ?_ x
     rw [← eD]; exact r3
   have tail := exp_tail (rad_nonneg s0) (rad_measurable (E := E) (D - 1)) (M := M) r1 ex
   have tail2 : ∫⁻ x in {x | M < rad (D - 1) x}, ENNReal.ofReal ((1 + rad (D - 1) x) ^ p) ∂μ ≤

@@ -1,7 +1,7 @@
 import RTS.Adjusted.FarStarts.FarAdjustedChain
 
 /-!
-# Starts far from the mode, main statements (paper: `prop:far-start`)
+# Starts far from the mode, main statements (paper: `prop:f-far`)
 
 `far_end`: a trajectory with a first KDK step ends near `x + K h s(x)/‖s(x)‖`, in probability as `‖x‖ → ∞`. `not_geometric_target`:
 the adjusted chain with a first DKD step is not geometrically ergodic for the target `e^{-L}`. `grad` collects the acceptance
@@ -58,7 +58,8 @@ variable (gr : ∀ x, HasFDerivAt L (-(innerSL ℝ (s x))) x) (hl : ∀ x y, ‖
   (hs : Tendsto (fun x => ‖s x‖) (cocompact E) atTop) (hD : 2 ≤ Module.finrank ℝ E) (l : List Bool)
 include gr hl M0 h0 hs hD
 
-/-- **`prop:far-start`** for every potential with an `M`-Lipschitz gradient that grows without bound. -/
+/-- **Fixed lists of steps**, for every potential with an `M`-Lipschitz gradient that grows without bound. The sharper lower
+bound of `prop:f-far` is `FarMix.limits_grad`. -/
 theorem grad : Tendsto (rate L s h (true :: l)) (cocompact E) (𝓝 0) ∧
     (∀ c < exp (-((l.length + 1) * (M * h ^ 2 / 4))), ∀ᶠ x in cocompact E, ENNReal.ofReal c ≤ rate L s h (false :: l) x) ∧
     ∀ ε : ℝ, 0 < ε → Tendsto (fun x => unif E {u : Dir E |

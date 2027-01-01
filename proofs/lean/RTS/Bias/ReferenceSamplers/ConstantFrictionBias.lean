@@ -9,7 +9,7 @@ The target is `N(0, I_D)` and the noise variance is `v T(x₁)` with a profile `
 `exp(β x₁ - β²/2)` up to order `β⁴`. The total friction is `Γ = k γₙ`, where `γₙ = v h / 2` is the noise friction.
 `const_friction` gives the third and fourth cumulants of every stationary law of the chain of `eq:sghmc` with
 explicit orders in `β` and `h`. `clipped` shows that the clipped log-linear profile satisfies the hypotheses, and
-`unclipped` that without a bound on the noise every stationary law has an infinite variance.
+`unclipped` that every stationary law has an infinite variance if the noise level grows exponentially along `x₁`.
 -/
 
 open MeasureTheory Measure Real ProbabilityTheory Filter Topology Asymptotics
@@ -559,6 +559,18 @@ theorem step1_meas (mR : Measurable R) {G : ℝ × ℝ → ℝ≥0∞} (mG : Mea
 theorem step1_mono {G G' : ℝ × ℝ → ℝ≥0∞} (le : ∀ z, G z ≤ G' z) (z : ℝ × ℝ) : step1 h Γ R G z ≤ step1 h Γ R G' z :=
   lintegral_mono fun _ => le _
 
+theorem step1_add {F G : ℝ × ℝ → ℝ≥0∞} (mR : Measurable R) (mF : Measurable F) (q : ℝ × ℝ) :
+    step1 h Γ R (fun q => F q + G q) q = step1 h Γ R F q + step1 h Γ R G q := by
+  unfold step1
+  exact lintegral_add_left (mF.comp (by have := mR; fun_prop)) _
+
+theorem step1_mul {F : ℝ × ℝ → ℝ≥0∞} (mR : Measurable R) (mF : Measurable F) (p : ℝ≥0∞) (q : ℝ × ℝ) :
+    step1 h Γ R (fun q => p * F q) q = p * step1 h Γ R F q := by
+  unfold step1
+  exact lintegral_const_mul _ (mF.comp (by have := mR; fun_prop))
+
+theorem step1_const (K : ℝ≥0∞) (q : ℝ × ℝ) : step1 h Γ R (fun _ => K) q = K := by simp [step1]
+
 theorem gauss_exp (b : ℝ) : ∫⁻ t, ENNReal.ofReal (exp (b * t)) ∂gaussianReal 0 1 = ENNReal.ofReal (exp (b ^ 2 / 2)) := by
   have h1 : ‖(1 : ℝ)‖ = 1 := by simp
   have l := NoiseMoments.law_inner (E := ℝ) h1
@@ -568,7 +580,7 @@ theorem gauss_exp (b : ℝ) : ∫⁻ t, ENNReal.ofReal (exp (b * t)) ∂gaussian
   rw [← this]
   refine lintegral_congr fun t => ?_
   congr 2
-  simp [mul_comm]
+  simp
 
 /-- A double exponential has an infinite Gaussian integral. -/
 theorem double_exp (A B : ℝ) {C D : ℝ} (hC : 0 < C) (hD : 0 < D) :
@@ -648,17 +660,17 @@ theorem two_ge {β c : ℝ} (hR : ∀ y, c * exp (β * y) ≤ R y ^ 2) {G : ℝ 
   nlinarith [sq_nonneg m]
 
 /-- Three steps: the exponential moment of a kick. -/
-theorem three_ge {β c k : ℝ} (hk : 0 < k) (hR : ∀ y, c * exp (β * y) ≤ R y ^ 2) {G : ℝ × ℝ → ℝ≥0∞}
-    (le : ∀ q : ℝ × ℝ, ENNReal.ofReal (k * exp (β * (q.1 + h * q.2))) ≤ G q) (q : ℝ × ℝ) :
-    ENNReal.ofReal (k * exp (β * (q.1 + h * q.2) + β * h * ((1 - Γ * h) * q.2 - h * (q.1 + h * q.2)) +
-      β ^ 2 * h ^ 2 * c / 2 * exp (β * (q.1 + h * q.2)))) ≤ step1 h Γ R G q := by
+theorem three_ge {b β c k : ℝ} (hk : 0 < k) (hR : ∀ y, c * exp (β * y) ≤ R y ^ 2) {G : ℝ × ℝ → ℝ≥0∞}
+    (le : ∀ q : ℝ × ℝ, ENNReal.ofReal (k * exp (b * (q.1 + h * q.2))) ≤ G q) (q : ℝ × ℝ) :
+    ENNReal.ofReal (k * exp (b * (q.1 + h * q.2) + b * h * ((1 - Γ * h) * q.2 - h * (q.1 + h * q.2)) +
+      b ^ 2 * h ^ 2 * c / 2 * exp (β * (q.1 + h * q.2)))) ≤ step1 h Γ R G q := by
   refine le_trans ?_ (step1_mono le q)
   obtain ⟨y, hy⟩ : ∃ y, y = q.1 + h * q.2 := ⟨_, rfl⟩
   obtain ⟨p, hp⟩ : ∃ p, p = (1 - Γ * h) * q.2 - h * y := ⟨_, rfl⟩
-  have m1 : Measurable fun t : ℝ => ENNReal.ofReal (exp (β * h * R y * t)) := by fun_prop
-  have k1 : 0 ≤ k * exp (β * y + β * h * p) := by positivity
-  have e : step1 h Γ R (fun q : ℝ × ℝ => ENNReal.ofReal (k * exp (β * (q.1 + h * q.2)))) q =
-      ENNReal.ofReal (k * exp (β * y + β * h * p) * exp ((β * h * R y) ^ 2 / 2)) := by
+  have m1 : Measurable fun t : ℝ => ENNReal.ofReal (exp (b * h * R y * t)) := by fun_prop
+  have k1 : 0 ≤ k * exp (b * y + b * h * p) := by positivity
+  have e : step1 h Γ R (fun q : ℝ × ℝ => ENNReal.ofReal (k * exp (b * (q.1 + h * q.2)))) q =
+      ENNReal.ofReal (k * exp (b * y + b * h * p) * exp ((b * h * R y) ^ 2 / 2)) := by
     rw [ENNReal.ofReal_mul k1, ← gauss_exp, ← lintegral_const_mul _ m1]
     unfold step1
     refine lintegral_congr fun t => ?_
@@ -669,19 +681,19 @@ theorem three_ge {β c k : ℝ} (hk : 0 < k) (hR : ∀ y, c * exp (β * y) ≤ R
   refine ENNReal.ofReal_le_ofReal ?_
   rw [mul_assoc k, ← exp_add]
   refine mul_le_mul_of_nonneg_left (exp_le_exp.mpr ?_) hk.le
-  have := mul_le_mul_of_nonneg_left (hR y) (by positivity : 0 ≤ β ^ 2 * h ^ 2 / 2)
+  have := mul_le_mul_of_nonneg_left (hR y) (by positivity : 0 ≤ b ^ 2 * h ^ 2 / 2)
   nlinarith
 
 /-- Four steps: the exponential moment of the exponential of a Gaussian. -/
-theorem four_top (hh : 0 < h) {β k d : ℝ} (hβ : 0 < β) (hk : 0 < k) (hd : 0 < d) (Rp : ∀ y, 0 < R y) {G : ℝ × ℝ → ℝ≥0∞}
-    (le : ∀ q : ℝ × ℝ, ENNReal.ofReal (k * exp (β * (q.1 + h * q.2) + β * h * ((1 - Γ * h) * q.2 - h * (q.1 + h * q.2)) +
+theorem four_top (hh : 0 < h) {b β k d : ℝ} (hβ : 0 < β) (hk : 0 < k) (hd : 0 < d) (Rp : ∀ y, 0 < R y) {G : ℝ × ℝ → ℝ≥0∞}
+    (le : ∀ q : ℝ × ℝ, ENNReal.ofReal (k * exp (b * (q.1 + h * q.2) + b * h * ((1 - Γ * h) * q.2 - h * (q.1 + h * q.2)) +
       d * exp (β * (q.1 + h * q.2)))) ≤ G q) (q : ℝ × ℝ) : step1 h Γ R G q = ∞ := by
   refine top_unique (le_trans ?_ (step1_mono le q))
   obtain ⟨y, hy⟩ : ∃ y, y = q.1 + h * q.2 := ⟨_, rfl⟩
   obtain ⟨p, hp⟩ : ∃ p, p = (1 - Γ * h) * q.2 - h * y := ⟨_, rfl⟩
   have Ry := Rp y
-  have dd := double_exp (β * (y + h * p) + β * h * ((1 - Γ * h) * p - h * (y + h * p)))
-    (β * h * R y + β * h * ((1 - Γ * h) - h * h) * R y) (C := d * exp (β * (y + h * p)))
+  have dd := double_exp (b * (y + h * p) + b * h * ((1 - Γ * h) * p - h * (y + h * p)))
+    (b * h * R y + b * h * ((1 - Γ * h) - h * h) * R y) (C := d * exp (β * (y + h * p)))
     (D := β * h * R y) (by positivity) (by positivity)
   have pos : ENNReal.ofReal k ≠ 0 := (ENNReal.ofReal_pos.mpr hk).ne'
   rw [← ENNReal.mul_top pos, ← dd, ← lintegral_const_mul _ (by fun_prop)]
@@ -703,52 +715,57 @@ theorem four (hh : 0 < h) {β c : ℝ} (hβ : 0 < β) (hc : 0 < c) (Rp : ∀ y, 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- **The unbounded log-linear profile.** Every stationary law of the chain has an infinite second moment along `a`, at
-every step size, friction and added noise. -/
-theorem unclipped {h Γ Q₀ v β : ℝ} (hh : 0 < h) (hv : 0 < v) (hβ : 0 < β) {a : E} (ha : ‖a‖ = 1)
-    {μ : Measure (Fin 2 → E)} [IsProbabilityMeasure μ]
-    (st : next h Γ Q₀ (fun x => √(v * exp (β * ⟪a, x⟫ - β ^ 2 / 2))) μ = μ) :
-    ∫⁻ z, ENNReal.ofReal (⟪a, z 0⟫ ^ 2) ∂μ = ∞ := by
-  obtain ⟨σ, hσ⟩ : ∃ σ : E → ℝ, σ = fun x => √(v * exp (β * ⟪a, x⟫ - β ^ 2 / 2)) := ⟨_, rfl⟩
-  obtain ⟨R, hR⟩ : ∃ R : ℝ → ℝ, R = fun y => √((h * √(v * exp (β * y - β ^ 2 / 2))) ^ 2 + √Q₀ ^ 2) := ⟨_, rfl⟩
+/-- The added noise does not lower the lower bound of a kick. -/
+theorem noise_low {h Q₀ c β : ℝ} (hh : 0 < h) (hc : 0 < c) {s R : ℝ → ℝ} (low : ∀ y, c * exp (β * y) ≤ s y ^ 2)
+    (hR : R = fun y => √((h * s y) ^ 2 + √Q₀ ^ 2)) :
+    (∀ y, 0 < R y) ∧ ∀ y, h ^ 2 * c * exp (β * y) ≤ R y ^ 2 := by
+  have k : ∀ y, h ^ 2 * c * exp (β * y) ≤ (h * s y) ^ 2 + √Q₀ ^ 2 := fun y => by
+    nlinarith [mul_le_mul_of_nonneg_left (low y) (sq_nonneg h), sq_nonneg √Q₀]
+  have p : ∀ y, 0 < (h * s y) ^ 2 + √Q₀ ^ 2 := fun y => lt_of_lt_of_le (by positivity) (k y)
+  exact ⟨fun y => by rw [hR]; exact sqrt_pos.mpr (p y), fun y => by rw [hR]; simp only; rw [sq_sqrt (p y).le]; exact k y⟩
+
+/-- The chain seen along `a`, for a noise level that depends on this coordinate only. -/
+theorem line_step {h Γ Q₀ : ℝ} {s R : ℝ → ℝ} (ms : Measurable s) (hR : R = fun y => √((h * s y) ^ 2 + √Q₀ ^ 2)) {a : E}
+    (ha : ‖a‖ = 1) {μ : Measure (Fin 2 → E)} [IsProbabilityMeasure μ] (st : next h Γ Q₀ (fun x => s ⟪a, x⟫) μ = μ)
+    {G : ℝ × ℝ → ℝ≥0∞} (mG : Measurable G) :
+    ∫⁻ z, G (⟪a, z 0⟫, ⟪a, z 1⟫) ∂μ = ∫⁻ z, step1 h Γ R G (⟪a, z 0⟫, ⟪a, z 1⟫) ∂μ := by
+  obtain ⟨σ, hσ⟩ : ∃ σ : E → ℝ, σ = fun x => s ⟪a, x⟫ := ⟨_, rfl⟩
   have mσ : Measurable σ := by rw [hσ]; fun_prop
-  have mR : Measurable R := by rw [hR]; fun_prop
   rw [← hσ] at st
-  have mp : Measurable fun z : Fin 2 → E => (⟪a, z 0⟫, ⟪a, z 1⟫) := by fun_prop
-  have T : ∀ G : ℝ × ℝ → ℝ≥0∞, Measurable G →
-      ∫⁻ z, G (⟪a, z 0⟫, ⟪a, z 1⟫) ∂μ = ∫⁻ z, step1 h Γ R G (⟪a, z 0⟫, ⟪a, z 1⟫) ∂μ := fun G mG => by
-    have mf : Measurable fun z : Fin 2 → E => G (⟪a, z 0⟫, ⟪a, z 1⟫) := mG.comp mp
-    calc _ = ∫⁻ z, G (⟪a, z 0⟫, ⟪a, z 1⟫) ∂next h Γ Q₀ σ μ := by rw [st]
-      _ = ∫⁻ z, ∫⁻ w, G (⟪a, chain h Γ Q₀ σ z w 0⟫, ⟪a, chain h Γ Q₀ σ z w 1⟫)
-            ∂(Measure.pi fun _ : Fin 2 => stdGaussian E) ∂μ := lint_push (chain_meas mσ) mf
-      _ = _ := by
-          refine lintegral_congr fun z => ?_
-          have hs : R ⟪a, det h Γ z 0⟫ ^ 2 = (h * σ (det h Γ z 0)) ^ 2 + √Q₀ ^ 2 := by
-            rw [hR, hσ]; exact sq_sqrt (by positivity)
-          rw [lint_chain z hs mf]
-          have l := lintegral_map (μ := stdGaussian E) (g := fun ζ : E => ⟪a, ζ⟫) (f := fun t => G (⟪a, det h Γ z 0⟫,
-            ⟪a, det h Γ z 1⟫ + R ⟪a, det h Γ z 0⟫ * t)) (mG.comp (by fun_prop)) (by fun_prop)
-          rw [NoiseMoments.law_inner (E := E) ha] at l
-          have e1 : step1 h Γ R G (⟪a, z 0⟫, ⟪a, z 1⟫) = ∫⁻ t, G (⟪a, det h Γ z 0⟫,
-              ⟪a, det h Γ z 1⟫ + R ⟪a, det h Γ z 0⟫ * t) ∂gaussianReal 0 1 := by
-            unfold step1
-            simp only [det, Matrix.cons_val_zero, Matrix.cons_val_one, inner_add_right, inner_sub_right, inner_smul_right]
-          rw [e1, l]
-          refine lintegral_congr fun ζ => ?_
-          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, inner_add_right, inner_smul_right]
+  have mf : Measurable fun z : Fin 2 → E => G (⟪a, z 0⟫, ⟪a, z 1⟫) := mG.comp (by fun_prop)
+  calc _ = ∫⁻ z, G (⟪a, z 0⟫, ⟪a, z 1⟫) ∂next h Γ Q₀ σ μ := by rw [st]
+    _ = ∫⁻ z, ∫⁻ w, G (⟪a, chain h Γ Q₀ σ z w 0⟫, ⟪a, chain h Γ Q₀ σ z w 1⟫)
+          ∂(Measure.pi fun _ : Fin 2 => stdGaussian E) ∂μ := lint_push (chain_meas mσ) mf
+    _ = _ := by
+        refine lintegral_congr fun z => ?_
+        have hs : R ⟪a, det h Γ z 0⟫ ^ 2 = (h * σ (det h Γ z 0)) ^ 2 + √Q₀ ^ 2 := by
+          rw [hR, hσ]; exact sq_sqrt (by positivity)
+        rw [lint_chain z hs mf]
+        have l := lintegral_map (μ := stdGaussian E) (g := fun ζ : E => ⟪a, ζ⟫) (f := fun t => G (⟪a, det h Γ z 0⟫,
+          ⟪a, det h Γ z 1⟫ + R ⟪a, det h Γ z 0⟫ * t)) (mG.comp (by fun_prop)) (by fun_prop)
+        rw [NoiseMoments.law_inner (E := E) ha] at l
+        have e1 : step1 h Γ R G (⟪a, z 0⟫, ⟪a, z 1⟫) = ∫⁻ t, G (⟪a, det h Γ z 0⟫,
+            ⟪a, det h Γ z 1⟫ + R ⟪a, det h Γ z 0⟫ * t) ∂gaussianReal 0 1 := by
+          unfold step1
+          simp only [det, Matrix.cons_val_zero, Matrix.cons_val_one, inner_add_right, inner_sub_right, inner_smul_right]
+        rw [e1, l]
+        refine lintegral_congr fun ζ => ?_
+        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, inner_add_right, inner_smul_right]
+
+/-- **Unbounded noise levels.** If the variance of the errors depends on `⟪a, x⟫` only and is at least `c exp (β ⟪a, x⟫)`, then every stationary law of
+the chain has an infinite second moment along `a`, at every step size, friction and added noise. -/
+theorem unclipped {h Γ Q₀ c β : ℝ} (hh : 0 < h) (hc : 0 < c) (hβ : 0 < β) {s : ℝ → ℝ} (ms : Measurable s)
+    (low : ∀ y, c * exp (β * y) ≤ s y ^ 2) {a : E} (ha : ‖a‖ = 1) {μ : Measure (Fin 2 → E)} [IsProbabilityMeasure μ]
+    (st : next h Γ Q₀ (fun x => s ⟪a, x⟫) μ = μ) : ∫⁻ z, ENNReal.ofReal (⟪a, z 0⟫ ^ 2) ∂μ = ∞ := by
+  obtain ⟨R, hR⟩ : ∃ R : ℝ → ℝ, R = fun y => √((h * s y) ^ 2 + √Q₀ ^ 2) := ⟨_, rfl⟩
+  have mR : Measurable R := by rw [hR]; fun_prop
   have m0 : Measurable fun q : ℝ × ℝ => ENNReal.ofReal (q.1 ^ 2) := by fun_prop
   have m1 := step1_meas (h := h) (Γ := Γ) mR m0
   have m2 := step1_meas (h := h) (Γ := Γ) mR m1
   have m3 := step1_meas (h := h) (Γ := Γ) mR m2
-  have c0 : 0 < h ^ 2 * v * exp (-(β ^ 2 / 2)) := by positivity
-  have fo := four (h := h) (Γ := Γ) (R := R) hh hβ c0 (fun y => by rw [hR]; positivity) fun y => by
-    rw [hR]
-    simp only
-    rw [sq_sqrt (by positivity), mul_pow, sq_sqrt (by positivity), sub_eq_add_neg, exp_add]
-    have := sq_nonneg √Q₀
-    linarith
-  rw [T _ m0, T _ m1, T _ m2, T _ m3]
-  simp only [fo, lintegral_const, measure_univ, mul_one]
+  obtain ⟨Rp, Rl⟩ := noise_low (Q₀ := Q₀) hh hc low hR
+  rw [line_step ms hR ha st m0, line_step ms hR ha st m1, line_step ms hR ha st m2, line_step ms hR ha st m3]
+  simp only [four (h := h) (Γ := Γ) hh hβ (by positivity : 0 < h ^ 2 * c) Rp Rl, lintegral_const, measure_univ, mul_one]
 
 end unclip
 

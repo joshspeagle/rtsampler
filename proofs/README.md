@@ -16,7 +16,7 @@ python3 proofs/check_ledger.py
 bash proofs/check.sh
 ```
 
-`check.sh` builds `RTS` with Lake, checks the full dependency graph (including Mathlib) for axioms and `sorry` (`audited 21853 theorems in 1688 modules: standard axioms only`), runs all 18 SymPy algebraic test suites (`proofs/sympy/`), and verifies that both ledgers match their LaTeX sources (`proofs/check_ledger.py`). The first run compiles every module and takes a few hours; later runs rebuild only modified modules.
+`check.sh` builds `RTS` with Lake, checks the full dependency graph (including Mathlib) for axioms and `sorry` (`audited 21916 theorems in 1691 modules: standard axioms only`), runs all 18 SymPy algebraic test suites (`proofs/sympy/`), and verifies that both ledgers match their LaTeX sources (`proofs/check_ledger.py`). The first run compiles every module and takes a few hours; later runs rebuild only modified modules.
 
 On a new machine, install [elan](https://github.com/leanprover/elan) first. The first run downloads the pinned Lean toolchain (`lean/lean-toolchain`) and prebuilt Mathlib caches (about 8 GB) into `${RTS_LEAN_BUILD:-$HOME/.cache/rts-verify/lean}`. Set `RTS_PYTHON` if your Python environment with `sympy`, `mpmath`, `numpy`, `scipy`, and `pytest` (or `pip install ".[proofs]"`) is not `python3`.
 
@@ -31,7 +31,7 @@ bash proofs/recheck.sh
 You can check all main-paper results without reading the 1,600+ internal modules:
 
 1. **Automated checks (5 minutes):** Run `python3 proofs/check_ledger.py` and `bash proofs/check.sh` to confirm that every paper statement matches its ledger entry, every `\lean{Module.theorem}` tag resolves, all proofs depend only on standard axioms with zero `sorry` (`Audit.lean`), and all 18 SymPy suites pass.
-2. **Paper-facing wrappers (15 minutes):** Read the 25 main-paper wrapper files: 13 for Paper 1 (`lean/RTS/Paper/RayTracer.lean`) and 12 for Paper 2 (`lean/RTS/Paper/Thermostat.lean`). These cover 26 rows in the paper summary tables because `AutomaticStep.lean` proves both Algorithm 2 (`alg:step`) and Theorem 7 (`thm:automatic`); 35 files are imported in total once appendix and shared-table files are included. Each wrapper quotes the printed result in its module docstring, defines its mathematical objects in `section Definitions`, and proves a final `theorem` that calls the internal library.
+2. **Paper-facing wrappers (15 minutes):** Read the 25 main-paper wrapper files: 13 for Paper 1 (`lean/RTS/Paper/RayTracer.lean`) and 12 for Paper 2 (`lean/RTS/Paper/Thermostat.lean`). These cover 26 rows in the paper summary tables because `AutomaticStep.lean` proves both Algorithm 2 (`alg:step`) and Theorem 7 (`thm:automatic`); 36 files are imported in total once appendix and shared-table files are included. Each wrapper quotes the printed result in its module docstring, defines its mathematical objects in `section Definitions`, and proves a final `theorem` that calls the internal library.
 3. **Core definitions & conventions (10 minutes):** Confirm that the 12 core Lean definitions below match the intended mathematics.
 
 ### Core Definitions to Inspect
@@ -66,7 +66,7 @@ You can check all main-paper results without reading the 1,600+ internal modules
 | `LEDGER_raytracer.md` | Statement-by-statement map of all 77 numbered results and algorithms in Paper 1 and its Online Supplement. |
 | `LEDGER_thermostat.md` | Statement-by-statement map of all 52 numbered results and algorithms in Paper 2 and its Online Supplement. |
 | `lean/RTS/Paper/` | Paper-facing statement files for Paper 1 (`RayTracer/`) and Paper 2 (`Thermostat/`). |
-| `lean/RTS/<Topic>/<Group>/` | Internal proof library (1,688 `.lean` files total: 1,670 non-index modules + 18 topic index files). |
+| `lean/RTS/<Topic>/<Group>/` | Internal proof library (1,691 `.lean` files total: 1,673 non-index modules + 18 topic index files). |
 | `lean/INDEX.md` | Topic-ordered one-line index of all non-index Lean modules. |
 | `lean/Audit.lean` | Full-graph dependency audit checking only `propext`, `Classical.choice`, `Quot.sound` and zero `sorry`. |
 | `lean/names.txt` | Tracked declaration list; `check_ledger.py` fails if any tracked declaration disappears. |
@@ -84,7 +84,7 @@ You can check all main-paper results without reading the 1,600+ internal modules
 | `Dynamics` | One kick, one step, the flow; energy error on Gaussian and product targets | 100 |
 | `Concentration` | High-dimensional Gaussian target with noise at a fixed step | 136 |
 | `Directional` | Directional thermostat: damping, step rule, second-order bias | 94 |
-| `Bias` | Stationary distribution of the ray tracer with exact gradients and weak noise | 229 |
+| `Bias` | Stationary distribution of the ray tracer with exact gradients and weak noise | 231 |
 | `Cost` | Information bounds for noisy scores and effective-sample cost | 39 |
 | `HighDim` | Exact gradients in high dimension | 80 |
 | `Collapse` | Low-rank noise: small-step limit and collapse | 74 |
@@ -94,10 +94,10 @@ You can check all main-paper results without reading the 1,600+ internal modules
 | `Adjusted` | Metropolis-adjusted trajectories, trees, and acceptance rates | 130 |
 | `Optimality` | Minimax lower bounds for averages and attainment by the directional thermostat | 108 |
 | `LargeData` | Near-Gaussian posteriors, warm-up, large-$N$ limits, and long runs | 176 |
-| `Paper` | Numbered statements of both papers, each next to its Lean signature | 60 |
+| `Paper` | Numbered statements of both papers, each next to its Lean signature | 61 |
 | `Extras` | Auxiliary lemmas outside the main paper statements | 5 |
 
-Total: 1,670 non-index modules plus 18 topic index files (1,688 `.lean` files under `lean/RTS/`). Every file imports only modules from its own topic or topics above it.
+Total: 1,673 non-index modules plus 18 topic index files (1,691 `.lean` files under `lean/RTS/`). Every file imports only modules from its own topic or topics above it.
 
 ## License
 

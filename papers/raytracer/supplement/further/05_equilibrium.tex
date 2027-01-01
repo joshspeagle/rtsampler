@@ -8,7 +8,7 @@
 
 \ArchitectureHead Two subsections cover non-equilibrium starts and warm-start adjustment: (1)~the first tabulates the quarter-turn radial map $\mathsf T$ and proves \Cref{prop:f-off-shell} (version-A/B off-shell energy error) and \Cref{prop:f-far} (asymptotic far-tail acceptance); and (2)~the second proves \Cref{prop:f-warm} by lifting step-and-refresh adjointness onto the extended $(\text{state}, \log U)$ measure $\hat\rho$.
 
-\leancorr{\leanfile{RTS/HighDim/ExactGradients/}, \leanfile{RTS/Adjusted/}}{\lean{ShelList.rand}, \lean{FarMix.up}, \lean{FarMix.low}, \lean{TestedPathDependentErrors.invariant\_with\_refreshes}, \lean{RvAWarm.chain}}{Lean uses the general symmetric-step expansion in \Cref{prop:f-off-shell}; the eight distances \eqref{eq:f-distances} and slope $-0.606$ are verified numerically in \texttt{checks/equilibrium.py}}
+\leancorr{\leanfile{RTS/HighDim/ExactGradients/}, \leanfile{RTS/Adjusted/}}{\lean{ShelList.rand}, \lean{FarMix.limits\_grad}, \lean{FarMix.gauss\_lim}, \lean{TestedPathDependentErrors.invariant\_with\_refreshes}, \lean{RvAWarm.chain}}{Lean uses the general symmetric-step expansion in \Cref{prop:f-off-shell}; the eight distances \eqref{eq:f-distances} and slope $-0.606$ are verified numerically in \texttt{checks/equilibrium.py}}
 
 \subsection{The Map of the Distances}
 
@@ -33,17 +33,32 @@ The planar map of version~B follows the flow \eqref{eq:s-shell-flow} as well. Th
 With version~B alone $\bar\beta = -\frac1{24}$. A start outside the typical distance is then no problem, but a chain that has come too close to the mode cannot leave. From the mode, quarter turns lead to $1.571\sqrt D$ and then to $0.823\sqrt D$, where subsequent trajectories are rejected. The two versions have opposite signs because their discretization errors have opposite signs. For the published mixture with $p = \frac12$ the constant is $\frac1{48}$, so it behaves like version~A. For $p = \frac13$ the leading term vanishes.
 
 \begin{proposition}[Starts far from the mode]\label{prop:f-far}
-Let $D\ge2$, let $s$ have Lipschitz constant $M$, and let $\abs{s(x)}\to\infty$ as $\abs x\to\infty$. Let a trajectory with exact scores begin with a full refresh and have at least one and at most $K$ steps, with the versions as in \cref{prop:f-off-shell}, and let $\mathsf a(x)$ be its acceptance rate from $x$. As $\abs x\to\infty$,
-\[
-\limsup\mathsf a(x)\le1 - p,\qquad\liminf\mathsf a(x)\ge(1 - p)\,e^{-KMDh^2/4} .
-\]
+Let $D\ge2$, let $s$ have Lipschitz constant $M$, and let $\abs{s(x)}\to\infty$ as $\abs x\to\infty$. Let a trajectory with exact scores begin with a full refresh and have at least one and at most $K$ steps, with the versions as in \cref{prop:f-off-shell}, and let $\mathsf a(x)$ be its acceptance rate from $x$. Let $\alpha$ be the first coordinate of a uniform direction. As $\abs x\to\infty$, we have $\limsup\mathsf a(x)\le1 - p$ and
+\begin{equation}\label{eq:f-far}
+\begin{aligned}
+\liminf\mathsf a(x)&\ge(1 - p)\,\E\min\Bigl\{1,\;e^{-KMDh^2/4}\Bigl(\frac2{1 + \alpha}\Bigr)^{D-1}\Bigr\}\\
+&\ge(1 - p)\Bigl[1 - \Bigl(\frac{KMDh^2}{D-1}\Bigr)^{(D-1)/2}\Bigr] .
+\end{aligned}
+\end{equation}
 \end{proposition}
 
 \begin{proof}
-Let $u$ be the direction at the start, $\hat s = s(x)/\abs{s(x)}$ and $\alpha = u\cdot\hat s$, which lies strictly between $-1$ and $1$ almost surely. For large $\abs w$ a turn by $w$ aligns the direction with $w$, and \eqref{eq:s-turn} gives $\log\zh = \abs w + \log\frac{1 + \alpha}2 + o(1)$. In a first step of version~A the normalizer contributes $h\sqrt D\abs s$ to $\DeltaE$ up to a bounded term, whereas $L$ changes by $-\frac h2\sqrt D\abs s(\alpha + 1)$ up to a bounded term. So $\DeltaE$ is $\frac h2\sqrt D\abs s(1 - \alpha)$ up to a bounded term and tends to infinity, because later steps start with an aligned direction and contribute only bounded terms. In a first step of version~B the direction is aligned before the first drift, and the terms with $\abs s$ cancel. What is left is $(D-1)\log\frac{1 + \alpha}2\le0$ and an error of the trapezoidal or midpoint rule of at most $\frac14MDh^2$ in every step. The details are in \lean{FarMix.up} and \lean{FarMix.low}.
+Let $u$ be the direction at the start, $\hat s = s(x)/\abs{s(x)}$ and $\alpha = u\cdot\hat s$, which lies strictly between $-1$ and $1$ almost surely. For large $\abs w$ a turn by $w$ aligns the direction with $w$, and \eqref{eq:s-turn} gives $\log\zh = \abs w + \log\frac{1 + \alpha}2 + o(1)$. In a first step of version~A the normalizer contributes $h\sqrt D\abs s$ to $\DeltaE$ up to a bounded term, whereas $L$ changes by $-\frac h2\sqrt D\abs s(\alpha + 1)$ up to a bounded term. So $\DeltaE$ is $\frac h2\sqrt D\abs s(1 - \alpha)$ up to a bounded term and tends to infinity, because later steps start with an aligned direction and contribute only bounded terms. In a first step of version~B the direction is aligned before the first drift, and the terms with $\abs s$ cancel. What is left is $(D-1)\log\frac{1 + \alpha}2$ and an error of the trapezoidal or midpoint rule of at most $\frac14MDh^2$ in every step. Hence
+\[
+\DeltaE\le(D-1)\log\frac{1 + \alpha}2 + \tfrac14KMDh^2 + o(1)
+\]
+for every fixed $\alpha>-1$. For every $x$ the cosine $\alpha$ has the distribution of the first coordinate of a uniform direction, so Fatou's lemma for $\min\{1, e^{-\DeltaE}\}$ gives the first bound in \eqref{eq:f-far}.
+
+For the second bound let $c = KMDh^2/(4(D-1))$ and $t = 1 - 2c$. We may assume $0<c<\frac14$, because the last expression in \eqref{eq:f-far} is at most zero for $c\ge\frac14$ and the minimum is one for $c = 0$. If $\alpha\le t$, then $\frac{1 + \alpha}2\le1 - c\le e^{-c}$, and the minimum is one. It remains to bound the probability of $\alpha>t$. \Cref{lem:s-turn}(iii) with $f = 1$ and a turn of length $\delta = \artanh t$ against the first coordinate axis gives
+\[
+\E\,(\cosh\delta - \alpha\sinh\delta)^{-(D-1)} = 1 .
+\]
+For $\alpha>t$ we have $\cosh\delta - \alpha\sinh\delta\le(1 - t^2)\cosh\delta = \sqrt{1 - t^2}$. By Markov's inequality the probability of $\alpha>t$ is at most $(1 - t^2)^{(D-1)/2}\le(4c)^{(D-1)/2}$. The machine-checked version is \lean{FarMix.limits\_grad}.
 \end{proof}
 
-With version~A and Metropolis adjustment, a chain that starts far away therefore stays at its start for arbitrarily long if the start is far enough. The distance of its distribution from $\pi$ cannot fall geometrically at a uniform rate (\lean{FarMix.fail\_target}). Consider trajectories of a fixed duration that begin with version~B with probability bounded below, and suppose that the distribution of the list of versions is invariant under reversal. A Metropolis-adjusted chain then forgets its start geometrically on every regular target for small $h$ (\lean{KergMain.fixed}, and \lean{KergMain.every} for random durations). Without Metropolis adjustment both versions do so by \cref{thm:s-weak,thm:f-versions}. This supports running warm-up unadjusted (\cref{M-sec:warm-up}).
+In high dimension $\alpha$ is close to zero with high probability, and for $KMh^2<4\log2$ the factor $(2/(1 + \alpha))^{D-1}$ from the normalizer then exceeds the factor $e^{KMDh^2/4}$ from the error of the quadrature. For fixed $KMh^2<1$ and $D\to\infty$ both lower bounds in \eqref{eq:f-far} differ from $1 - p$ by an exponentially small amount. On the standard Gaussian target both rules of quadrature are exact, and $\mathsf a(x)\to1 - p$ in every dimension $D\ge2$ (\lean{FarMix.gauss\_lim}).
+
+With version~A and Metropolis adjustment, \cref{prop:f-far} shows that a chain that starts far away stays at its start for arbitrarily long if the start is far enough. The distance of its distribution from $\pi$ cannot fall geometrically at a uniform rate (\lean{FarMix.fail\_target}). Consider trajectories of a fixed duration that begin with version~B with probability bounded below, and suppose that the distribution of the list of versions is invariant under reversal. A Metropolis-adjusted chain then forgets its start geometrically on every regular target for small $h$ (\lean{KergMain.fixed}, and \lean{KergMain.every} for random durations). Without Metropolis adjustment both versions do so by \cref{thm:s-weak,thm:f-versions}. This supports running warm-up unadjusted (\cref{M-sec:warm-up}).
 
 \subsection{Warm Starts and Refreshes inside a Trajectory}
 

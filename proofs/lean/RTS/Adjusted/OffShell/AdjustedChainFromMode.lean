@@ -11,9 +11,9 @@ import RTS.Adjusted.FarStarts.FarAdjustedChain
   acceptance rate there.
 * `pos`: one iteration of the adjusted ray tracer with a full refresh, seen in the position. `ShelChain.pos_fixed` and `ShelChain.position`
   identify it with the position part of the chain of `thm:exactness`.
-* `low`, `high`: the acceptance rate for `h → ∞`, `h/√D → 0`.
-* `stuck`: if `β₂ > 0` and `θ > 1` or `β₂ < 0` and `θ < 1`, the chain from the mode accepts the first trajectory and then stays for
-  any fixed number of iterations with probability close to one (`stuck_law` for the law from the mode).
+* `high`: the acceptance rate for `β (r² - m(θ)) < 0` is close to one if `h/√D` is small. For `β (r² - m(θ)) > 0` the bound is
+  `ShelNext.reject_rate`, and the chain that stays is in `ShelChain.stuck` and in `RTS/Paper/RayTracer/StartAtMode.lean`.
+* `sign_mode`: after the first trajectory from the mode `β (θ² - m(θ)) > 0` if `β > 0` and `θ > 1` or `β < 0` and `θ < 1`.
 -/
 
 open MeasureTheory Measure Real Set Filter Topology ProbabilityTheory
@@ -208,19 +208,6 @@ end chain
 
 variable {J : Type*} [Fintype J] {l : J → List Sub}
 
-/-- **Rejection.** If `κ = β (r² - m(θ)) > 0`, the acceptance rate is at most `ε` as soon as `h` is large and `h/√D` is small. -/
-theorem low (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ : ℝ}
-    (hκ : 0 < β * (r ^ 2 - ShelFlow.mt r θ)) {ε : ℝ} (ε0 : 0 < ε) : ∃ d : ℝ, 0 < d ∧ ∃ H₀ : ℝ, 0 < H₀ ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (x : E) (h : ℝ), H₀ ≤ h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
-        |‖x‖ / √(Module.finrank ℝ E : ℝ) - r| ≤ d → |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
-          rate ((steps l ω).map (scale h)) x ≤ ENNReal.ofReal ε := by
-  obtain ⟨d, d0, D₀, hD₀, H⟩ := formula hl hβ hκ.ne' (half_pos ε0)
-  refine ⟨d, d0, max 1 (-log (ε / 2) / (β * (r ^ 2 - ShelFlow.mt r θ))), zero_lt_one.trans_le (le_max_left _ _), D₀, hD₀,
-    fun E _ _ _ _ _ hD K ω x h h0 h1 hx hK => ?_⟩
-  have := FarRate.nontriv (hD₀.trans hD)
-  exact reject_of hκ ε0 h0 (rate_le _ x) (H E hD K ω x h (zero_lt_one.trans_le ((le_max_left _ _).trans h0)) h1 hx hK)
-
 /-- **Acceptance.** If `κ = β (r² - m(θ)) < 0`, the acceptance rate is at least `1 - ε` as soon as `h/√D` is small. -/
 theorem high (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {r θ : ℝ}
     (hκ : β * (r ^ 2 - ShelFlow.mt r θ) < 0) {ε : ℝ} (ε0 : 0 < ε) : ∃ d : ℝ, 0 < d ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
@@ -238,40 +225,5 @@ theorem sign_mode {β θ : ℝ} (θ0 : 0 < θ) (hs : 0 < β ∧ 1 < θ ∨ β < 
   rcases hs with ⟨hb, ht⟩ | ⟨hb, ht⟩
   · exact mul_pos hb (sub_pos.mpr (lt_of_gt ht (mode θ0 ht.ne')))
   · exact mul_pos_of_neg_of_neg hb (sub_neg.mpr (gt_of_lt θ0 ht (mode θ0 ht.ne)))
-
-/-- **The chain from the mode.** All steps have the constant `β`, and `β > 0`, `θ > 1` or `β < 0`, `θ < 1`. If `h` is large, `h/√D`
-small, `K h/√D` close to `θ` and `D` large, then the first iteration from the mode ends at distance `K h`, and from every point at this
-distance the chain stays where it is for `n` iterations with probability at least `1 - ε`. -/
-theorem stuck (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {θ : ℝ} (θ0 : 0 < θ)
-    (hs : 0 < β ∧ 1 < θ ∨ β < 0 ∧ θ < 1) (n : ℕ) {ε : ℝ} (ε0 : 0 < ε) :
-    ∃ d : ℝ, 0 < d ∧ ∃ H₀ : ℝ, 0 < H₀ ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (h : ℝ), H₀ ≤ h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
-        |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
-          pos (steps l ω) h (0 : E) {x | ‖x‖ = K * h} = 1 ∧
-            ∀ x : E, ‖x‖ = K * h → 1 - ENNReal.ofReal ε ≤ (pos (steps l ω) h ^ n) x {x} := by
-  obtain ⟨δ, δ0, hδ⟩ := pow_close n ε0
-  obtain ⟨d, d0, H₀, H0, D₀, hD₀, H⟩ := low hl hβ (sign_mode θ0 hs) δ0
-  refine ⟨d, d0, H₀, H0, D₀, hD₀, fun E _ _ _ _ _ hD K ω h h0 h1 hK => ?_⟩
-  have := FarRate.nontriv (hD₀.trans hD)
-  exact ⟨draw_accept (meas_acc _ h) (meas_end _ h) (measurableSet_eq_fun measurable_norm measurable_const) 0
-      fun u => accept_mode (FarRate.cod_pos (hD₀.trans hD)) hl ω (H0.le.trans h0) u,
-    fun x hx => (hδ _ (H E hD K ω x h h0 h1 (by rw [hx]; exact hK) hK)).trans (draw_stay (meas_acc _ h) (meas_end _ h) (fun z => ShelLim.acc_le _ z) x n)⟩
-
-/-- The same for the chain from the mode: after `n + 1` iterations it is at distance `K h`, where the first iteration has put it, with
-probability at least `1 - ε`. -/
-theorem stuck_law (hl : ∀ j, Comp (l j)) {β : ℝ} (hβ : ∀ j, ShadowWord.beta (l j) = β) {θ : ℝ} (θ0 : 0 < θ)
-    (hs : 0 < β ∧ 1 < θ ∨ β < 0 ∧ θ < 1) (n : ℕ) {ε : ℝ} (ε0 : 0 < ε) :
-    ∃ d : ℝ, 0 < d ∧ ∃ H₀ : ℝ, 0 < H₀ ∧ ∃ D₀ : ℕ, 2 ≤ D₀ ∧
-    ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E],
-      D₀ ≤ Module.finrank ℝ E → ∀ (K : ℕ) (ω : Fin K → J) (h : ℝ), H₀ ≤ h → h / √(Module.finrank ℝ E : ℝ) ≤ d →
-        |K * h / √(Module.finrank ℝ E : ℝ) - θ| ≤ d →
-          1 - ENNReal.ofReal ε ≤ (pos (steps l ω) h ^ (n + 1)) (0 : E) {x | ‖x‖ = K * h} := by
-  obtain ⟨d, d0, H₀, H0, D₀, hD₀, H⟩ := stuck hl hβ θ0 hs n ε0
-  refine ⟨d, d0, H₀, H0, D₀, hD₀, fun E _ _ _ _ _ hD K ω h h0 h1 hK => ?_⟩
-  have := FarRate.nontriv (hD₀.trans hD)
-  have : IsMarkovKernel (pos (E := E) (steps l ω) h) := ExactChain.markov_draw _ _ _ fun z => ShelLim.acc_le _ z
-  obtain ⟨a, b⟩ := H E hD K ω h h0 h1 hK
-  exact stay_in (measurableSet_eq_fun measurable_norm measurable_const) a b
 
 end RTS.ShelMode
